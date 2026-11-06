@@ -106,6 +106,11 @@ class Settings(BaseSettings):
     max_body_bytes: int = 2 * 1024 * 1024  # 2MB
     presign_max_bytes: int = 5 * 1024 * 1024  # 5MB
     presign_ttl_sec: int = 300
+    # Store-review Pro access (app/review_access.py): one Auth UUID until a
+    # timezone-qualified instant at most 14 days ahead. Off unless both are set;
+    # never touches subscriptions or receipts. Set as server secrets, not in code.
+    review_pro_user_id: Optional[str] = None
+    review_pro_expires_at: Optional[str] = None
     # /iap/verify makes an outbound Apple/Google call per request — cap per user.
     iap_verify_per_minute: int = 10
     # /health/iap-notifications: alert when a store has owed a notification
