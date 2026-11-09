@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/educlopez/ui-craft",
+  "website": "https://skills.smoothui.dev/",
+  "revision": "49b751742b013ebb3e0495eb7992423185f04be0",
+  "sourcePath": ".codex/skills/ui-craft",
+  "destination": ".agents/skills/ui-craft",
+  "installedOn": "2026-11-04",
+  "scope": "HumTrack project skill only",
+  "mcpConfigured": false,
+  "referenceCount": 34,
+  "skillSha256": "581bce5c1772929be91ac618a91dc0452a8bd03ddbb33110cb4ec9b68203d933",
+  "licenseIncluded": true,
+  "localMarkdownLinksVerified": true,
+  "projectGuidanceConnected": true
+}
