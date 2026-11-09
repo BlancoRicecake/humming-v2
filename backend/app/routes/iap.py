@@ -65,6 +65,7 @@ from ..deps import (
     subscription_is_pro,
 )
 from ..models import IapStatusResponse, IapVerifyRequest, IapVerifyResponse, SubStatus
+from ..review_access import REVIEW_ACCESS, review_access_until
 from ..settings import get_settings
 
 logger = logging.getLogger("humming.iap")
@@ -860,6 +861,14 @@ async def status(user: CurrentUser = Depends(get_current_user)):
         logger.exception("subscription lookup failed")
         raise HTTPException(500, "subscription lookup failed")
     now = _now_utc()
+    if not subscription_is_pro(row, now):
+        # Store-review grant: only when no store record grants Pro, so a real
+        # subscription's response is never replaced. It reports no store,
+        # product or status (none was bought) and expires with the grant.
+        until = review_access_until(user.id, now)
+        if until is not None:
+            return IapStatusResponse(pro=True, expires_at=until, server_time=now,
+                                     access=REVIEW_ACCESS)
     return IapStatusResponse(
         pro=subscription_is_pro(row, now),
         status=(row or {}).get("status"),

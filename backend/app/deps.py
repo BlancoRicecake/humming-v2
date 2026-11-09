@@ -17,6 +17,7 @@ from typing import Optional
 
 from fastapi import Depends, Header, HTTPException, status
 
+from .review_access import review_access_until
 from .settings import get_settings
 
 logger = logging.getLogger("humming.deps")
@@ -247,14 +248,17 @@ def fetch_subscription(sb, user_id: str) -> Optional[dict]:
 
 def user_is_pro(user_id: str) -> bool:
     """Same verdict as GET /iap/status ``pro`` for ``user_id`` (also used by
-    the cloud backup gate, ``cloud_quota.require_cloud_pro``)."""
+    the cloud backup gate, ``cloud_quota.require_cloud_pro``). A store
+    entitlement decides first; the store-review grant applies only without one."""
     sb = require_supabase()
     try:
         row = fetch_subscription(sb, user_id)
     except Exception:
         logger.exception("subscription lookup failed")
         raise HTTPException(500, "subscription lookup failed")
-    return subscription_is_pro(row)
+    if subscription_is_pro(row):
+        return True
+    return review_access_until(user_id) is not None
 
 
 def require_pro(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:

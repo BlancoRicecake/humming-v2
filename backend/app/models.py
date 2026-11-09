@@ -132,3 +132,6 @@ class IapStatusResponse(BaseModel):
     trial_ends_at: Optional[datetime] = None
     environment: Optional[str] = None  # Apple: Sandbox | Production
     server_time: datetime
+    # "review" while the server-side store-review grant (app/review_access.py)
+    # is the reason for ``pro``; None for store entitlements and free users.
+    access: Optional[str] = None
