@@ -354,6 +354,8 @@ class _StepGridState extends State<StepGrid> {
       _resetGesture();
       _selected.removeWhere((n) => !widget.notes.contains(n));
     }
+    _pickPlaced();
+    _placedOver = null; // a refused place never picks a later edit
     _known = List.of(widget.notes);
     widget.chrome?.changed(); // new notes / pruned selection outside too
   }
@@ -372,7 +374,10 @@ class _StepGridState extends State<StepGrid> {
 
   void _cancel() => setState(_resetGesture);
 
-  PitchNote? _at(GridPointer p) {
+  /// The note under [p]. [beyondEnd]: a picked note is also hit up to 8 px
+  /// past its end (Select's length handle). The desktop Add tool passes
+  /// false: there the cell right after a note has to stay a place to draw.
+  PitchNote? _at(GridPointer p, {bool beyondEnd = true}) {
     final row =
         widget.notes.where((n) => n.midi == p.rung.midi).toList().reversed;
     for (final n in row) {
@@ -381,7 +386,8 @@ class _StepGridState extends State<StepGrid> {
     // Short imported notes still have a usable pointer target.
     final unit = p.unitFor(widget.steps);
     for (final n in row) {
-      if (_selected.contains(n) &&
+      if (beyondEnd &&
+          _selected.contains(n) &&
           (p.position - n.endSteps).abs() * unit <= 8) {
         return n;
       }
@@ -423,7 +429,7 @@ class _StepGridState extends State<StepGrid> {
         HardwareKeyboard.instance.isShiftPressed ||
         HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
-    final note = _at(p);
+    final note = _at(p, beyondEnd: !_addEdits);
     _pasteStep = p.position.floor().clamp(0, widget.steps - 1);
     if (note != null) {
       if (note.articulation != null && widget.onPreviewNote != null) {
@@ -1264,7 +1270,31 @@ class _StepGridState extends State<StepGrid> {
       _stampAt(rung, a, b);
       return;
     }
+    // ui-009 F.4 (desktop): the note just placed is the picked one
+    if (widget.chrome != null && widget.onEdit != null) {
+      _placedOver = List.of(widget.notes);
+    }
     widget.onPlace(rung, a, b);
+    if (_placedOver != null && _pickPlaced()) setState(() {});
+  }
+
+  /// The notes as they were just before a note was placed (null: nothing
+  /// waiting to be picked).
+  List<PitchNote>? _placedOver;
+
+  /// Picks what the last place added (the editor may hand the new notes over
+  /// at once or with its next build). True when the selection changed.
+  bool _pickPlaced() {
+    final before = _placedOver;
+    if (before == null || listEquals(before, widget.notes)) return false;
+    _placedOver = null;
+    final added = {
+      for (final n in widget.notes)
+        if (!before.contains(n)) n,
+    };
+    if (added.isEmpty || setEquals(added, _selected)) return false;
+    _selected = added;
+    return true;
   }
 
   /// One commit; warns (without merging) when same-pitch notes now stack on
@@ -1792,7 +1822,7 @@ class _StepGridState extends State<StepGrid> {
   /// rule); the other picked notes stay picked. One undo step.
   void _deleteAt(GridPointer p) {
     if (!widget.enabled || widget.onEdit == null || _origin != null) return;
-    final note = _at(p);
+    final note = _at(p, beyondEnd: false);
     if (note == null) return;
     final before = List.of(widget.notes);
     final after = deletePitchNotes(before, {note});
@@ -2999,8 +3029,10 @@ class _StepGridState extends State<StepGrid> {
         // roll (sideways, up / down); a tap there adds a note (or clears a
         // selection); held 1 s there, a drag selects an area
         claimGesture:
-            (widget.phoneSimple && widget.onEdit != null) || _addEdits
+            widget.phoneSimple && widget.onEdit != null
                 ? (p) => _at(p) != null
+                : _addEdits
+                ? (p) => _at(p, beyondEnd: false) != null
                 : null,
         onSecondaryDown: widget.chrome != null ? _deleteAt : null,
         panEmpty: widget.phoneSimple && widget.onEdit != null,

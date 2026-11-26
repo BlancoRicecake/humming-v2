@@ -4,6 +4,7 @@
 //       the right end = length); empty space still draws.
 //   F.2 A right click on a note deletes that note, with any tool.
 //   F.3 The grid's shortcuts work with every tool once notes are picked.
+//   F.4 A note just placed (a chord: all of it) is the picked one.
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -316,6 +317,65 @@ void main() {
       await key(tester, LogicalKeyboardKey.delete);
       expect(notes(tester), isEmpty);
       await undo(tester);
+      expect(notes(tester), ['60@0+2', '64@8+2']);
+    });
+  });
+
+  group('F.4 a placed note is picked', () {
+    editorTest('one note: picked, the Notes tab opens; the next one replaces the pick', (tester) async {
+      await open(tester);
+      await showRow(tester, 62);
+      expect(k('grid-notes-tab'), findsNothing);
+      await click(tester, at(tester, 20.5, 60));
+      expect(notes(tester), contains('60@20+1'));
+      expect(find.descendant(of: k('desktop-tool-row'), matching: find.text('1 selected')), findsOneWidget);
+      expect(k('grid-notes-tab'), findsOneWidget, reason: 'the Notes tab');
+      expect(find.descendant(of: k('grid-notes-tab'), matching: find.textContaining('C4')), findsOneWidget);
+      await click(tester, at(tester, 24.5, 62));
+      expect(find.descendant(of: k('desktop-tool-row'), matching: find.text('1 selected')), findsOneWidget);
+      expect(find.descendant(of: k('grid-notes-tab'), matching: find.textContaining('D4')), findsOneWidget);
+      // and it can be worked on at once: Delete removes the note just placed
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      await tester.pumpAndSettle();
+      expect(notes(tester), ['60@0+2', '64@8+2', '60@20+1']);
+    });
+
+    editorTest('a note dragged longer while placing is picked whole', (tester) async {
+      await open(tester);
+      await showRow(tester, 62);
+      await drag(tester, at(tester, 16.5, 62), at(tester, 19.5, 62));
+      expect(notes(tester), contains('62@16+4'));
+      expect(find.descendant(of: k('desktop-tool-row'), matching: find.text('1 selected')), findsOneWidget);
+    });
+
+    editorTest('a chord: all of its notes are picked', (tester) async {
+      await open(tester);
+      await showRow(tester, 62);
+      await tap(tester, 'grid-chord-stamp');
+      final before = notes(tester).length;
+      await click(tester, at(tester, 20.5, 60));
+      final added = notes(tester).length - before;
+      expect(added, greaterThan(1));
+      expect(find.descendant(of: k('desktop-tool-row'), matching: find.text('$added selected')), findsOneWidget);
+    });
+
+    editorTest('the cell right after the picked note is still a place to draw (4 bars, narrow cells)', (tester) async {
+      await open(tester, bars: 4, melody: [_n(60, 0)]);
+      await showRow(tester, 60);
+      await click(tester, at(tester, 20.5, 60));
+      // 2 px into the next cell: inside the old 8 px "past the end" handle
+      await click(tester, at(tester, 21, 60) + const Offset(2, 0));
+      expect(notes(tester), ['60@0+2', '60@20+1', '60@21+1']);
+      await click(tester, at(tester, 22, 60) + const Offset(2, 0));
+      expect(notes(tester), ['60@0+2', '60@20+1', '60@21+1', '60@22+1']);
+    });
+
+    editorTest('Erase places nothing and picks nothing', (tester) async {
+      await open(tester);
+      await showRow(tester, 62);
+      await tap(tester, 'note-erase');
+      await click(tester, at(tester, 20.5, 60));
+      expect(k('grid-picked-count'), findsNothing);
       expect(notes(tester), ['60@0+2', '64@8+2']);
     });
   });
