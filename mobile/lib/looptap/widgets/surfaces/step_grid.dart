@@ -17,6 +17,7 @@ import '../../music/pitch_note_edit.dart';
 import '../../music/pitch_clipboard.dart';
 import '../../music/theory.dart';
 import '../../state/loop_prefs.dart';
+import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import '../sheets/arp_sheet.dart';
 import '../sheets/chord_type_sheet.dart';
@@ -162,7 +163,7 @@ class _StepGridState extends State<StepGrid> {
   final _toolScroll = ScrollController(), _inspectorScroll = ScrollController();
   late bool _editing = widget.initialEditMode;
   bool _snap = true, _multiple = false, _resizing = false;
-  bool _area = false, _erasing = false;
+  bool _erasing = false;
   bool get _showVelocity {
     final prefs = LoopPrefs.instance;
     if (widget.velocityLaneFold && !prefs.gridVelocityLaneChosen.value) {
@@ -422,7 +423,7 @@ class _StepGridState extends State<StepGrid> {
         HardwareKeyboard.instance.isShiftPressed ||
         HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
-    final note = _area ? null : _at(p);
+    final note = _at(p);
     _pasteStep = p.position.floor().clamp(0, widget.steps - 1);
     if (note != null) {
       if (note.articulation != null && widget.onPreviewNote != null) {
@@ -1218,9 +1219,27 @@ class _StepGridState extends State<StepGrid> {
     if (_chordStamp) {
       _editing = false;
       _erasing = false;
-      _area = false;
       _resetGesture();
     }
+  });
+
+  // The three tools (ui-009 D: Add / Select / Erase).
+  void _useDraw() => setState(() {
+    _editing = false;
+    _erasing = false;
+    _resetGesture();
+    _selected.clear();
+  });
+  void _useSelect() => setState(() {
+    _editing = true;
+    _erasing = false;
+    _resetGesture();
+  });
+  void _useErase() => setState(() {
+    _editing = false;
+    _erasing = true;
+    _resetGesture();
+    _selected.clear();
   });
 
   /// Drawing with Scale snap on lands an out-of-scale row on the nearest
@@ -2073,47 +2092,20 @@ class _StepGridState extends State<StepGrid> {
     _button(
       'note-draw',
       _ko ? '입력' : 'Draw',
-      () => setState(() {
-        _editing = false;
-        _erasing = false;
-        _area = false;
-        _resetGesture();
-        _selected.clear();
-      }),
+      _useDraw,
       active: !_editing && !_erasing,
     ),
     _button(
       'note-select',
       _ko ? '선택 편집' : 'Select',
-      () => setState(() {
-        _editing = true;
-        _area = false;
-        _erasing = false;
-        _resetGesture();
-      }),
-      active: _editing && !_area,
+      _useSelect,
+      active: _editing,
     ),
-    _button(
-      'note-area',
-      _ko ? '영역 선택' : 'Area select',
-      () => setState(() {
-        _editing = true;
-        _area = true;
-        _erasing = false;
-        _resetGesture();
-      }),
-      active: _area,
-    ),
+    // ui-009 D: no "area select" (dragging empty space in Select is the box)
     _button(
       'note-erase',
       _ko ? '지우개' : 'Eraser',
-      () => setState(() {
-        _editing = false;
-        _erasing = true;
-        _area = false;
-        _resetGesture();
-        _selected.clear();
-      }),
+      _useErase,
       active: _erasing,
     ),
     _button('note-copy', _ko ? '복사' : 'Copy', _selected.isEmpty ? null : _copy),
@@ -2479,33 +2471,116 @@ class _StepGridState extends State<StepGrid> {
   // The same item widgets as the phone rows (keys, callbacks, selection);
   // only where they are drawn changes.
 
-  /// Tool row: input (draw, chord stamp beside it) · select · area · eraser
-  /// · copy · paste · guitar · scale snap · velocity lane. Grid snap, multi
-  /// and select all move to the Notes tab; 편집 확대 and the two-row toggle
-  /// have no desktop use (the edit view and the inspector replace them).
+  /// Tool row (ui-009 D): the three tools as icons, one on (add · select ·
+  /// erase); with Add, "one note | chord"; with notes picked, their count
+  /// and copy; paste while something is copied; then guitar and the
+  /// velocity lane where they were. Scale snap is in the editor's "Key"
+  /// popover; grid snap, multi and select all are in the Notes tab.
   List<Widget> _desktopToolItems() {
+    final l = L10n.of(context);
     Widget byKey(List<Widget> items, String key) =>
         items.firstWhere((w) => w.key == ValueKey(key));
     final items = _toolItems();
+    final adding = !_editing && !_erasing;
     return [
-      byKey(items, 'note-draw'),
-      byKey(items, 'grid-chord-stamp'),
-      byKey(items, 'note-select'),
-      byKey(items, 'note-area'),
-      byKey(items, 'note-erase'),
-      byKey(items, 'note-copy'),
-      byKey(items, 'note-paste'),
-      if (widget.guitar) byKey(items, 'note-guitar-tools'),
-      _divider(),
-      byKey(items, 'note-scale-snap'),
+      _toolGroup([
+        _toolIcon('note-draw', LtIcons.edit, l.gridToolAdd, adding, _useDraw),
+        _toolIcon(
+          'note-select',
+          LtIcons.selectTool,
+          l.gridToolPick,
+          _editing,
+          _useSelect,
+        ),
+        _toolIcon(
+          'note-erase',
+          LtIcons.eraser,
+          l.gridToolErase,
+          _erasing,
+          _useErase,
+        ),
+      ]),
+      if (adding) ...[
+        const SizedBox(width: 8),
+        _toolGroup([
+          _button(
+            'grid-add-single',
+            l.gridAddSingle,
+            () => setState(() => _chordStamp = false),
+            active: !_chordStamp,
+          ),
+          // long press or right click: the chord type
+          GestureDetector(
+            onSecondaryTap: widget.enabled ? _chordSheet : null,
+            child: _button(
+              'grid-chord-stamp',
+              l.gridAddChord,
+              () => setState(() => _chordStamp = true),
+              active: _chordStamp,
+              onLongPress: _chordSheet,
+            ),
+          ),
+        ]),
+      ],
+      if (_selected.isNotEmpty) ...[
+        const SizedBox(width: 10),
+        Text(
+          l.gridPickedCount(_selected.length),
+          key: const ValueKey('grid-picked-count'),
+          style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.t2),
+        ),
+        const SizedBox(width: 4),
+        byKey(items, 'note-copy'),
+      ],
+      if (!_clipboard.isEmpty) byKey(items, 'note-paste'),
+      if (widget.guitar) ...[_divider(), byKey(items, 'note-guitar-tools')],
       if (!widget.velocityLaneFold) byKey(items, 'note-velocity-toggle'),
-      // select / edit mode: the phone row's status ("N selected" / hint)
-      if (_editing) ...[
+      // Select with nothing picked: the hint; only locked notes: says so
+      if (_editing && (_selected.isEmpty || _editable.isEmpty)) ...[
         const SizedBox(width: 8),
         byKey(items, 'note-selection-status'),
       ],
     ];
   }
+
+  /// One rounded group of 30 px buttons in the desktop tool row.
+  Widget _toolGroup(List<Widget> children) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: LT.surface2,
+      borderRadius: BorderRadius.circular(LTRadius.pill),
+      border: Border.all(color: LT.border),
+    ),
+    child: Row(mainAxisSize: MainAxisSize.min, children: children),
+  );
+
+  /// A tool of the desktop row: an icon, its name as the tooltip.
+  Widget _toolIcon(
+    String key,
+    IconData icon,
+    String name,
+    bool active,
+    VoidCallback onTap,
+  ) => Tooltip(
+    message: name,
+    child: Semantics(
+      selected: active,
+      child: TextButton(
+        key: ValueKey(key),
+        onPressed: widget.enabled ? onTap : null,
+        style: TextButton.styleFrom(
+          fixedSize: const Size(36, 30),
+          minimumSize: const Size(36, 30),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.standard,
+          padding: EdgeInsets.zero,
+          foregroundColor: active ? LT.bg : LT.t2,
+          backgroundColor: active ? LT.lime : null,
+        ),
+        child: Ms(icon, size: 18, color: active ? LT.bg : LT.t2),
+      ),
+    ),
+  );
 
   static const _footerKeys = [
     'note-duplicate',

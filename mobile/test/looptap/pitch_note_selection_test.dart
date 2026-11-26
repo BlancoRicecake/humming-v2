@@ -330,15 +330,17 @@ void main() {
   }
 
   testWidgets(
-    'area tool starts on notes, copies and pastes at a clicked cell',
+    'a box drawn from empty space selects, copies and pastes at a clicked cell',
     (tester) async {
       final key = await mount(tester, [
         note(1, midi: 64, duration: .5),
         note(3, duration: .5),
       ]);
-      await tester.tap(find.byKey(const ValueKey('note-area')));
+      // ui-009 D: no area tool. In Select a drag from empty space is the box
+      // (a press on a note is that note).
+      await tester.tap(find.byKey(const ValueKey('note-select')));
       await tester.pump();
-      final area = await tester.startGesture(point(tester, 1.3, 64));
+      final area = await tester.startGesture(point(tester, .6, 64));
       await area.moveTo(point(tester, 4.2, 60));
       await tester.pump();
       await area.up();

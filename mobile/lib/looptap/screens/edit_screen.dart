@@ -32,6 +32,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart' show DioException, DioExceptionType;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 import 'package:flutter/foundation.dart'
     show listEquals, setEquals, visibleForTesting;
 import 'package:flutter/scheduler.dart';
@@ -2431,13 +2432,54 @@ class _EditScreenState extends State<EditScreen>
         .length;
   }
 
-  /// The tool row's right end: "키 안의 음만" (+ "키 밖 음 N개") for a
-  /// pitched grid, then the primary "허밍으로 넣기".
+  final MenuController _gridKeyMenu = MenuController();
+
+  /// ui-009 E: one row of the "Key" popover, a title, what it does and a
+  /// switch. The whole row is the button; the popover stays open.
+  Widget _gridKeySwitch(String key, String title, String hint, bool on, ValueChanged<bool> onChanged) {
+    return MergeSemantics(
+      child: GestureDetector(
+        key: ValueKey(key),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(!on),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.t1)),
+                    const SizedBox(height: 2),
+                    Text(hint, style: LTType.inter(size: 11, color: LT.t2)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Switch(
+                value: on,
+                onChanged: onChanged,
+                activeThumbColor: LT.bg,
+                activeTrackColor: LT.lime,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The tool row's right end (ui-009 D, E): for a pitched grid "키 밖 음
+  /// N개" and the "Key" button (its popover holds "only notes in the key" and
+  /// "snap to the key"), then the primary "허밍".
   List<Widget> _toolRowEnd() {
     final l = L10n.of(context);
-    final pitchedGrid = _isPitched && _inputMode == 'grid' && _keyHighlight != null;
-    final on = LoopPrefs.instance.gridInKeyOnly.value;
-    final outside = pitchedGrid && on ? _outOfKeyCount : 0;
+    final prefs = LoopPrefs.instance;
+    final pitchedGrid = _isPitched && _inputMode == 'grid';
+    final hasKey = _keyHighlight != null;
+    final outside = pitchedGrid && hasKey && prefs.gridInKeyOnly.value ? _outOfKeyCount : 0;
     return [
       if (pitchedGrid) ...[
         const SizedBox(width: 8),
@@ -2449,28 +2491,96 @@ class _EditScreenState extends State<EditScreen>
           ),
           const SizedBox(width: 6),
         ],
-        Tooltip(
-          message: l.gridInKeyOnlyTip,
-          child: GestureDetector(
-            key: const ValueKey('grid-in-key-only'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => LoopPrefs.instance.setGridInKeyOnly(!on),
-            child: Container(
-              height: 30,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? LT.lime : LT.surface2,
-                borderRadius: BorderRadius.circular(LTRadius.pill),
-                border: Border.all(color: on ? LT.lime : LT.border),
+        ListenableBuilder(
+          listenable: Listenable.merge([prefs.gridInKeyOnly, prefs.scaleSnap]),
+          builder: (context, _) {
+            final only = prefs.gridInKeyOnly.value, snap = prefs.scaleSnap.value;
+            // chromatic: every note is in the key, nothing to switch
+            final on = hasKey && (only || snap);
+            final color = !hasKey ? LT.t3 : (on ? LT.lime : LT.t2);
+            return MenuAnchor(
+              controller: _gridKeyMenu,
+              alignmentOffset: const Offset(-190, 6),
+              style: const MenuStyle(
+                backgroundColor: WidgetStatePropertyAll(LT.surface),
+                side: WidgetStatePropertyAll(BorderSide(color: LT.border)),
+                padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(LTRadius.card))),
+                ),
               ),
-              child: Text(
-                l.gridInKeyOnly,
-                maxLines: 1,
-                style: LTType.inter(size: 12, weight: FontWeight.w700, color: on ? LT.bg : LT.t2),
+              menuChildren: [
+                SizedBox(
+                  key: const ValueKey('grid-key-popover'),
+                  width: 268,
+                  child: Focus(
+                    autofocus: true,
+                    onKeyEvent: (_, event) {
+                      if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
+                        _gridKeyMenu.close();
+                        return KeyEventResult.handled;
+                      }
+                      return KeyEventResult.ignored;
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _gridKeySwitch(
+                          'grid-in-key-only',
+                          l.gridKeyOnlyTitle,
+                          l.gridKeyOnlyHint('$_keyRoot ${ltScaleLabelDesktop(l, _scale)}'),
+                          only,
+                          (v) => prefs.setGridInKeyOnly(v),
+                        ),
+                        _gridKeySwitch(
+                          'grid-scale-snap',
+                          l.gridKeySnapTitle,
+                          l.gridKeySnapHint,
+                          snap,
+                          (v) => prefs.setScaleSnap(v),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              child: Tooltip(
+                message: hasKey ? '' : l.gridKeyChromatic,
+                child: Semantics(
+                  button: true,
+                  enabled: hasKey,
+                  child: GestureDetector(
+                    key: const ValueKey('grid-key'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap:
+                        !hasKey
+                            ? null
+                            : () => _gridKeyMenu.isOpen ? _gridKeyMenu.close() : _gridKeyMenu.open(),
+                    child: Container(
+                      height: 30,
+                      padding: const EdgeInsets.only(left: 12, right: 6),
+                      decoration: BoxDecoration(
+                        color: LT.surface2,
+                        borderRadius: BorderRadius.circular(LTRadius.pill),
+                        border: Border.all(color: on ? LT.lime : LT.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l.gridKeyButton,
+                            maxLines: 1,
+                            style: LTType.inter(size: 12, weight: FontWeight.w700, color: color),
+                          ),
+                          Icon(Icons.expand_more, size: 16, color: color),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ],
       if (trackById(_activeType).kind != TrackKind.vocal) ...[
@@ -2493,8 +2603,9 @@ class _EditScreenState extends State<EditScreen>
                 children: [
                   const Ms(LtIcons.mic, size: 16, color: LT.bg),
                   const SizedBox(width: 6),
+                  // ui-009 D: "허밍" (the tooltip keeps the full name)
                   Text(
-                    l.humPrimary,
+                    l.gridHum,
                     maxLines: 1,
                     style: LTType.inter(size: 12, weight: FontWeight.w800, color: LT.bg),
                   ),

@@ -381,7 +381,8 @@ void main() {
       Focus.of(tester.element(find.descendant(of: find.byKey(const ValueKey('note-octave-up')), matching: find.byType(Text)))).requestFocus();
       await tester.pump();
       expect(FocusManager.instance.primaryFocus?.debugLabel, isNot('MIDI note editor'));
-      expect(tester.widget<TextButton>(find.byKey(const ValueKey('note-paste'))).onPressed, isNull);
+      // ui-009 D: paste is only in the row while something is copied
+      expect(find.byKey(const ValueKey('note-paste')), findsNothing);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
@@ -671,7 +672,7 @@ void main() {
       try {
         await open(tester);
         await melodyGrid(tester);
-        for (final k in const ['note-draw', 'note-select', 'note-area', 'note-erase', 'note-copy', 'note-paste']) {
+        for (final k in const ['note-draw', 'note-select', 'note-erase', 'grid-add-single', 'grid-chord-stamp']) {
           expect(tester.getSize(find.byKey(ValueKey(k))).height, 30, reason: k);
         }
         await tester.tap(find.byKey(const ValueKey('inspector-tab-notes')));

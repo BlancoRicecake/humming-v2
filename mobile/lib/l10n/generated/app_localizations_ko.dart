@@ -3756,4 +3756,47 @@ class L10nKo extends L10n {
   @override
   String get shortcutHelpHumNote =>
       '피아노롤·드럼 그리드에 포커스가 있고 고칠 노트가 있으면 Ctrl/⌘+Shift+H는 기존대로 휴머나이즈입니다. 그 밖에는 활성 트랙의 허밍 창을 엽니다.';
+
+  @override
+  String get gridToolAdd => '넣기';
+
+  @override
+  String get gridToolPick => '고르기';
+
+  @override
+  String get gridToolErase => '지우기';
+
+  @override
+  String get gridAddSingle => '한 음';
+
+  @override
+  String get gridAddChord => '코드';
+
+  @override
+  String gridPickedCount(int count) {
+    return '$count개 고름';
+  }
+
+  @override
+  String get gridKeyButton => '키';
+
+  @override
+  String get gridKeyOnlyTitle => '키 안의 음만 보기';
+
+  @override
+  String gridKeyOnlyHint(String key) {
+    return '$key에 없는 줄을 숨겨요';
+  }
+
+  @override
+  String get gridKeySnapTitle => '키에 맞춰 넣기';
+
+  @override
+  String get gridKeySnapHint => '키 밖의 음은 가까운 음으로 옮겨요';
+
+  @override
+  String get gridKeyChromatic => '크로매틱에서는 모든 음이 키 안에 있어요';
+
+  @override
+  String get gridHum => '허밍';
 }

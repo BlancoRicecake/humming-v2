@@ -236,6 +236,8 @@ class LtIcons {
   static const palette = Symbols.palette;
   static const info = Symbols.info;
   static const edit = Symbols.edit;
+  static const selectTool = Symbols.arrow_selector_tool; // grid: select
+  static const eraser = Symbols.ink_eraser; // grid: erase
   static const checkCircle = Symbols.check_circle;
   static const delete = Symbols.delete;
   static const undo = Symbols.undo;

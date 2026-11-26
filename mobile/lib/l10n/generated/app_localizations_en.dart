@@ -3897,4 +3897,47 @@ class L10nEn extends L10n {
   @override
   String get shortcutHelpHumNote =>
       'With the piano roll or drum grid focused and notes to edit, Ctrl/⌘+Shift+H keeps doing humanize; elsewhere it opens humming for the active track.';
+
+  @override
+  String get gridToolAdd => 'Add';
+
+  @override
+  String get gridToolPick => 'Select';
+
+  @override
+  String get gridToolErase => 'Erase';
+
+  @override
+  String get gridAddSingle => 'Note';
+
+  @override
+  String get gridAddChord => 'Chord';
+
+  @override
+  String gridPickedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get gridKeyButton => 'Key';
+
+  @override
+  String get gridKeyOnlyTitle => 'Only notes in the key';
+
+  @override
+  String gridKeyOnlyHint(String key) {
+    return 'Hides the rows that are not in $key';
+  }
+
+  @override
+  String get gridKeySnapTitle => 'Snap to the key';
+
+  @override
+  String get gridKeySnapHint => 'Notes outside the key move to the nearest one';
+
+  @override
+  String get gridKeyChromatic => 'Every note is in the key in chromatic';
+
+  @override
+  String get gridHum => 'Hum';
 }

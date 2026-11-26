@@ -154,6 +154,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// ui-009 E: the two key switches live in the "Key" button's popover. Opens
+  /// it, flips [key], closes it again.
+  Future<void> keySwitch(WidgetTester tester, String key) async {
+    await tester.tap(find.byKey(const ValueKey('grid-key')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey(key)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('grid-key-popover')), findsOneWidget, reason: 'the popover stays open');
+    await tester.tap(find.byKey(const ValueKey('grid-key')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('grid-key-popover')), findsNothing);
+  }
+
   Future<void> closeHum(WidgetTester tester) async {
     Navigator.of(tester.element(_humModal())).pop();
     await tester.pumpAndSettle();
@@ -175,8 +188,7 @@ void main() {
       expect(tester.widget<PitchGridSurface>(find.byType(PitchGridSurface)).keyHighlight, key);
       // off: every row; the notes are the same objects / data
       final before = [for (final n in grid(tester).notes) n.toJson()];
-      await tester.tap(find.byKey(const ValueKey('grid-in-key-only')));
-      await tester.pumpAndSettle();
+      await keySwitch(tester, 'grid-in-key-only');
       expect(rows(tester), hasLength(128));
       expect(find.byKey(const ValueKey('grid-out-of-key-count')), findsNothing);
       expect([for (final n in grid(tester).notes) n.toJson()], before);
@@ -214,12 +226,10 @@ void main() {
       }
 
       final centre = centreMidi();
-      await tester.tap(find.byKey(const ValueKey('grid-in-key-only')));
-      await tester.pumpAndSettle();
+      await keySwitch(tester, 'grid-in-key-only');
       expect(centreMidi(), closeTo(centre, 2), reason: 'the same pitch stays in the middle');
       expect(find.text('1 note selected'), findsOneWidget, reason: 'selection kept');
-      await tester.tap(find.byKey(const ValueKey('grid-in-key-only')));
-      await tester.pumpAndSettle();
+      await keySwitch(tester, 'grid-in-key-only');
       expect(centreMidi(), closeTo(centre, 2));
       expect(find.text('1 note selected'), findsOneWidget);
     });
@@ -357,7 +367,7 @@ void main() {
       await melodyGrid(tester);
       final hum = tester.getRect(find.byKey(const ValueKey('desktop-hum')));
       expect(hum.height, 30);
-      expect(find.descendant(of: find.byKey(const ValueKey('desktop-hum')), matching: find.text('Add by humming')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('desktop-hum')), matching: find.text('Hum')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('desktop-hum')));
       await tester.pumpAndSettle();
       expect(_humModal(), findsOneWidget);

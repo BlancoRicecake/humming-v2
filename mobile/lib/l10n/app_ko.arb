@@ -1501,5 +1501,20 @@
   "@gridOutOfKeyCount": {"placeholders": {"count": {"type": "int"}}},
   "humPrimary": "허밍으로 넣기",
   "shortcutHum": "허밍으로 넣기",
-  "shortcutHelpHumNote": "피아노롤·드럼 그리드에 포커스가 있고 고칠 노트가 있으면 Ctrl/⌘+Shift+H는 기존대로 휴머나이즈입니다. 그 밖에는 활성 트랙의 허밍 창을 엽니다."
+  "shortcutHelpHumNote": "피아노롤·드럼 그리드에 포커스가 있고 고칠 노트가 있으면 Ctrl/⌘+Shift+H는 기존대로 휴머나이즈입니다. 그 밖에는 활성 트랙의 허밍 창을 엽니다.",
+  "gridToolAdd": "넣기",
+  "gridToolPick": "고르기",
+  "gridToolErase": "지우기",
+  "gridAddSingle": "한 음",
+  "gridAddChord": "코드",
+  "gridPickedCount": "{count}개 고름",
+  "@gridPickedCount": {"placeholders": {"count": {"type": "int"}}},
+  "gridKeyButton": "키",
+  "gridKeyOnlyTitle": "키 안의 음만 보기",
+  "gridKeyOnlyHint": "{key}에 없는 줄을 숨겨요",
+  "@gridKeyOnlyHint": {"placeholders": {"key": {"type": "String"}}},
+  "gridKeySnapTitle": "키에 맞춰 넣기",
+  "gridKeySnapHint": "키 밖의 음은 가까운 음으로 옮겨요",
+  "gridKeyChromatic": "크로매틱에서는 모든 음이 키 안에 있어요",
+  "gridHum": "허밍"
 }

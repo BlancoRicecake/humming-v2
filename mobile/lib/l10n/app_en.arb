@@ -1278,5 +1278,20 @@
   "@gridOutOfKeyCount": {"placeholders": {"count": {"type": "int"}}},
   "humPrimary": "Add by humming",
   "shortcutHum": "Add notes by humming",
-  "shortcutHelpHumNote": "With the piano roll or drum grid focused and notes to edit, Ctrl/⌘+Shift+H keeps doing humanize; elsewhere it opens humming for the active track."
+  "shortcutHelpHumNote": "With the piano roll or drum grid focused and notes to edit, Ctrl/⌘+Shift+H keeps doing humanize; elsewhere it opens humming for the active track.",
+  "gridToolAdd": "Add",
+  "gridToolPick": "Select",
+  "gridToolErase": "Erase",
+  "gridAddSingle": "Note",
+  "gridAddChord": "Chord",
+  "gridPickedCount": "{count} selected",
+  "@gridPickedCount": {"placeholders": {"count": {"type": "int"}}},
+  "gridKeyButton": "Key",
+  "gridKeyOnlyTitle": "Only notes in the key",
+  "gridKeyOnlyHint": "Hides the rows that are not in {key}",
+  "@gridKeyOnlyHint": {"placeholders": {"key": {"type": "String"}}},
+  "gridKeySnapTitle": "Snap to the key",
+  "gridKeySnapHint": "Notes outside the key move to the nearest one",
+  "gridKeyChromatic": "Every note is in the key in chromatic",
+  "gridHum": "Hum"
 }

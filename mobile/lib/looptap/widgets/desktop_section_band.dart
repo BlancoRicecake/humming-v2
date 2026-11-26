@@ -7,7 +7,6 @@
 // arrange view its own SongSectionBand, ui-009 made the edit view's track
 // list a thin one without a band.)
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../music/solo_status.dart';

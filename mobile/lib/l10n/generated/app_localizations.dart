@@ -6857,6 +6857,84 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'피아노롤·드럼 그리드에 포커스가 있고 고칠 노트가 있으면 Ctrl/⌘+Shift+H는 기존대로 휴머나이즈입니다. 그 밖에는 활성 트랙의 허밍 창을 엽니다.'**
   String get shortcutHelpHumNote;
+
+  /// No description provided for @gridToolAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'넣기'**
+  String get gridToolAdd;
+
+  /// No description provided for @gridToolPick.
+  ///
+  /// In ko, this message translates to:
+  /// **'고르기'**
+  String get gridToolPick;
+
+  /// No description provided for @gridToolErase.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get gridToolErase;
+
+  /// No description provided for @gridAddSingle.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 음'**
+  String get gridAddSingle;
+
+  /// No description provided for @gridAddChord.
+  ///
+  /// In ko, this message translates to:
+  /// **'코드'**
+  String get gridAddChord;
+
+  /// No description provided for @gridPickedCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개 고름'**
+  String gridPickedCount(int count);
+
+  /// No description provided for @gridKeyButton.
+  ///
+  /// In ko, this message translates to:
+  /// **'키'**
+  String get gridKeyButton;
+
+  /// No description provided for @gridKeyOnlyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'키 안의 음만 보기'**
+  String get gridKeyOnlyTitle;
+
+  /// No description provided for @gridKeyOnlyHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'{key}에 없는 줄을 숨겨요'**
+  String gridKeyOnlyHint(String key);
+
+  /// No description provided for @gridKeySnapTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'키에 맞춰 넣기'**
+  String get gridKeySnapTitle;
+
+  /// No description provided for @gridKeySnapHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'키 밖의 음은 가까운 음으로 옮겨요'**
+  String get gridKeySnapHint;
+
+  /// No description provided for @gridKeyChromatic.
+  ///
+  /// In ko, this message translates to:
+  /// **'크로매틱에서는 모든 음이 키 안에 있어요'**
+  String get gridKeyChromatic;
+
+  /// No description provided for @gridHum.
+  ///
+  /// In ko, this message translates to:
+  /// **'허밍'**
+  String get gridHum;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

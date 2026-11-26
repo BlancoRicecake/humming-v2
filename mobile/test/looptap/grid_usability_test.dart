@@ -382,7 +382,7 @@ void main() {
       expect(last.endSteps, lessThanOrEqualTo(128));
     });
 
-    testWidgets('area select rectangle selects exactly the notes under it, '
+    testWidgets('box select (from empty space) selects exactly the notes under it, '
         'also zoomed and scrolled', (tester) async {
       final a = n(60, 4), b = n(62, 10, dur: 2), c = n(64, 30);
       final far = n(61, 100, dur: .25);
@@ -393,7 +393,7 @@ void main() {
         far,
       ]);
       await _showRow(tester, 62);
-      await _tapKey(tester, 'note-area');
+      await _tapKey(tester, 'note-select');
       await tester.dragFrom(
         _at(tester, 3, 63.4),
         _at(tester, 13, 59.6) - _at(tester, 3, 63.4),
@@ -417,7 +417,7 @@ void main() {
         tester.getRect(find.byKey(const ValueKey('grid-ruler-bar-7'))).left - 3,
         closeTo(_lane(tester).left, .01),
       );
-      await _tapKey(tester, 'note-area');
+      await _tapKey(tester, 'note-select');
       await _showRow(tester, 61);
       await tester.dragFrom(
         _at(tester, 99, 62),
@@ -771,7 +771,7 @@ void main() {
       await tester.tapAt(_at(tester, 100.5, 67));
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
-      expect(find.textContaining('2개 선택'), findsOneWidget);
+      expect(find.textContaining('2개 고름'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       List<Map<String, dynamic>> now() => [
@@ -816,7 +816,7 @@ void main() {
         await _showRow(tester, 64);
         await tester.tapAt(_at(tester, 1, 64));
         await tester.pumpAndSettle();
-        expect(find.textContaining('1개 선택'), findsOneWidget);
+        expect(find.textContaining('1개 고름'), findsOneWidget);
         final before = _gridJson(tester);
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.pumpAndSettle();
