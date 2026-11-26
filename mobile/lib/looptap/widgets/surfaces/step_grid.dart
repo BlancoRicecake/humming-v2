@@ -1853,10 +1853,13 @@ class _StepGridState extends State<StepGrid> {
       );
       return;
     }
-    setState(() {
-      _editing = true;
-      _erasing = false;
-    });
+    // desktop (ui-009 F.3): the tool stays; the pasted notes are picked
+    if (widget.chrome == null) {
+      setState(() {
+        _editing = true;
+        _erasing = false;
+      });
+    }
     _commit(before, [...before, ...copies], selection: copies.toSet());
     _focus.requestFocus();
   }
@@ -1879,8 +1882,17 @@ class _StepGridState extends State<StepGrid> {
       _toggleChordStamp();
       return KeyEventResult.handled;
     }
+    // Outside Select the phone / legacy rows take paste only. ui-009 F.3:
+    // on desktop the grid's shortcuts work with every tool once notes are
+    // picked (and Ctrl/Cmd+A picks them); with nothing picked the key goes
+    // on to the editor as before (Ctrl+L = loop, Ctrl+Shift+H = hum ...).
+    final anyTool =
+        widget.chrome != null &&
+        (_selected.isNotEmpty || (command && key == LogicalKeyboardKey.keyA));
     if (HardwareKeyboard.instance.isAltPressed ||
-        (!_editing && !(command && key == LogicalKeyboardKey.keyV)) ||
+        (!_editing &&
+            !anyTool &&
+            !(command && key == LogicalKeyboardKey.keyV)) ||
         !widget.enabled ||
         event is KeyUpEvent ||
         ModalRoute.of(context)?.isCurrent == false) {
@@ -2128,10 +2140,12 @@ class _StepGridState extends State<StepGrid> {
       _clipboard.isEmpty
           ? null
           : () {
-            setState(() {
-              _editing = true;
-              _erasing = false;
-            });
+            if (widget.chrome == null) {
+              setState(() {
+                _editing = true;
+                _erasing = false;
+              });
+            }
             _paste();
           },
     ),

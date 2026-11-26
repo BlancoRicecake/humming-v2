@@ -3,6 +3,7 @@
 //   F.1 Add also edits what is there (click = hear and pick, drag = move,
 //       the right end = length); empty space still draws.
 //   F.2 A right click on a note deletes that note, with any tool.
+//   F.3 The grid's shortcuts work with every tool once notes are picked.
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -242,6 +243,80 @@ void main() {
       tester.widget<GestureDetector>(find.ancestor(of: find.text('Grid'), matching: find.byType(GestureDetector)).first).onTap!();
       await tester.pumpAndSettle();
       expect(tester.widget<PitchGridSurface>(find.byType(PitchGridSurface)).onSecondaryDown, isNull);
+    });
+  });
+
+  group('F.3 shortcuts with every tool', () {
+    Future<void> key(WidgetTester tester, LogicalKeyboardKey key, {bool ctrl = false, bool shift = false}) async {
+      if (ctrl) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(key);
+      if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      if (ctrl) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    bool addOn(WidgetTester tester) => tester.widget<TextButton>(k('note-draw')).style?.backgroundColor?.resolve({}) != null;
+
+    editorTest('Add: arrows, Delete, Ctrl+A / C / V / D on the picked notes; the tool stays Add', (tester) async {
+      await open(tester);
+      await showRow(tester, 62);
+      await click(tester, at(tester, .5, 60));
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      expect(notes(tester), ['60@1+2', '64@8+2']);
+      await key(tester, LogicalKeyboardKey.arrowUp);
+      expect(notes(tester).first, isNot(startsWith('60@')), reason: 'a pitch step up');
+      await undo(tester);
+      await undo(tester);
+      expect(notes(tester), ['60@0+2', '64@8+2']);
+
+      await click(tester, at(tester, .5, 60));
+      await key(tester, LogicalKeyboardKey.keyC, ctrl: true);
+      await key(tester, LogicalKeyboardKey.keyV, ctrl: true);
+      expect(notes(tester), hasLength(3), reason: 'pasted');
+      expect(addOn(tester), isTrue, reason: 'paste does not change the tool');
+      await key(tester, LogicalKeyboardKey.keyD, ctrl: true);
+      expect(notes(tester), hasLength(4), reason: 'duplicated');
+      await key(tester, LogicalKeyboardKey.delete);
+      expect(notes(tester), hasLength(3), reason: 'the duplicate (picked) is deleted');
+
+      await key(tester, LogicalKeyboardKey.keyA, ctrl: true);
+      expect(find.descendant(of: k('desktop-tool-row'), matching: find.text('3 selected')), findsOneWidget);
+      await key(tester, LogicalKeyboardKey.delete);
+      expect(notes(tester), isEmpty);
+      await undo(tester);
+      expect(notes(tester), hasLength(3), reason: 'one undo step');
+      expect(addOn(tester), isTrue);
+    });
+
+    editorTest('Add with nothing picked: the keys change nothing and go on to the editor', (tester) async {
+      await open(tester);
+      await showRow(tester, 62);
+      // focus the roll without picking: add a note, then Esc clears the pick
+      await click(tester, at(tester, 20.5, 60));
+      await key(tester, LogicalKeyboardKey.escape);
+      final before = notes(tester);
+      expect(k('grid-picked-count'), findsNothing);
+      for (final plain in [LogicalKeyboardKey.delete, LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowUp]) {
+        await key(tester, plain);
+      }
+      // Ctrl+L is the editor's loop switch, not "legato on the whole track"
+      await key(tester, LogicalKeyboardKey.keyL, ctrl: true);
+      await key(tester, LogicalKeyboardKey.keyD, ctrl: true);
+      expect(notes(tester), before);
+    });
+
+    editorTest('Erase: Ctrl+A then Delete clears the track, one undo', (tester) async {
+      await open(tester);
+      await showRow(tester, 62);
+      await tap(tester, 'note-erase');
+      await click(tester, at(tester, 20.5, 62)); // focus (empty space)
+      await key(tester, LogicalKeyboardKey.keyA, ctrl: true);
+      expect(find.descendant(of: k('desktop-tool-row'), matching: find.text('2 selected')), findsOneWidget);
+      await key(tester, LogicalKeyboardKey.delete);
+      expect(notes(tester), isEmpty);
+      await undo(tester);
+      expect(notes(tester), ['60@0+2', '64@8+2']);
     });
   });
 }
