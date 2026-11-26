@@ -5778,18 +5778,6 @@ abstract class L10n {
   /// **'자동 저장됨 {time}'**
   String topBarAutoSaved(String time);
 
-  /// No description provided for @topBarRangeLoop.
-  ///
-  /// In ko, this message translates to:
-  /// **'구간 반복 켜기/끄기'**
-  String get topBarRangeLoop;
-
-  /// No description provided for @topBarPosition.
-  ///
-  /// In ko, this message translates to:
-  /// **'재생 위치 (마디.박.16분)'**
-  String get topBarPosition;
-
   /// No description provided for @topBarBpmTap.
   ///
   /// In ko, this message translates to:
@@ -5801,24 +5789,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'키 바꾸기'**
   String get topBarKeyTap;
-
-  /// No description provided for @topBarSongSettings.
-  ///
-  /// In ko, this message translates to:
-  /// **'곡 설정'**
-  String get topBarSongSettings;
-
-  /// No description provided for @topBarTempo.
-  ///
-  /// In ko, this message translates to:
-  /// **'템포'**
-  String get topBarTempo;
-
-  /// No description provided for @topBarSwingHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'그루브가 지정되지 않은 트랙에 적용'**
-  String get topBarSwingHint;
 
   /// No description provided for @topBarSectionLength.
   ///
@@ -5945,12 +5915,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'음소거'**
   String get mixerMute;
-
-  /// No description provided for @shortcutPlay.
-  ///
-  /// In ko, this message translates to:
-  /// **'재생 / 일시정지'**
-  String get shortcutPlay;
 
   /// No description provided for @shortcutRecord.
   ///
@@ -6227,12 +6191,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'세기 크게 올리기/내리기'**
   String get shortcutDrumVelocityBig;
-
-  /// No description provided for @bandSongPlay.
-  ///
-  /// In ko, this message translates to:
-  /// **'곡 재생'**
-  String get bandSongPlay;
 
   /// No description provided for @bandAddSection.
   ///

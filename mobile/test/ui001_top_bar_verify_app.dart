@@ -7,7 +7,7 @@
 // written) and an in-memory shared_preferences store. It opens the current
 // EditScreen on a sandbox song and, through the widgets' own callbacks (code,
 // not mouse/keyboard input), captures: the top bar, the song-settings
-// popover, the more menu, the shortcut help window, the BPM entry and a
+// popover, the mixer panel, the shortcut help window, the BPM popover and a
 // playing state, into UI001_OUTPUT with native-verification.json.
 //
 // UI001_WAIT=1 (environment variable at launch): after the automatic part the
@@ -188,9 +188,10 @@ Future<void> main() async {
     tapOf(const ValueKey('top-song-settings'))!();
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
-    tapOf(const ValueKey('top-more'))!();
-    await capture('03-more-menu');
-    tapOf(const ValueKey('top-more'))!();
+    // ui-007: the more menu is gone; the mixer has its own button and panel
+    tapOf(const ValueKey('top-mixer'))!();
+    await capture('03-mixer-panel');
+    tapOf(const ValueKey('top-mixer'))!();
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
     find<DesktopCommands>()!.help!();

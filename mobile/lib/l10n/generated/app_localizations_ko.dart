@@ -3177,25 +3177,10 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get topBarRangeLoop => '구간 반복 켜기/끄기';
-
-  @override
-  String get topBarPosition => '재생 위치 (마디.박.16분)';
-
-  @override
   String get topBarBpmTap => '눌러서 BPM 입력';
 
   @override
   String get topBarKeyTap => '키 바꾸기';
-
-  @override
-  String get topBarSongSettings => '곡 설정';
-
-  @override
-  String get topBarTempo => '템포';
-
-  @override
-  String get topBarSwingHint => '그루브가 지정되지 않은 트랙에 적용';
 
   @override
   String get topBarSectionLength => '섹션 길이 (마디)';
@@ -3267,9 +3252,6 @@ class L10nKo extends L10n {
 
   @override
   String get mixerMute => '음소거';
-
-  @override
-  String get shortcutPlay => '재생 / 일시정지';
 
   @override
   String get shortcutRecord => '녹음';
@@ -3409,9 +3391,6 @@ class L10nKo extends L10n {
 
   @override
   String get shortcutDrumVelocityBig => '세기 크게 올리기/내리기';
-
-  @override
-  String get bandSongPlay => '곡 재생';
 
   @override
   String get bandAddSection => '섹션 추가';

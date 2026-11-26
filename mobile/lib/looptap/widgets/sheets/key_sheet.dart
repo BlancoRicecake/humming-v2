@@ -148,7 +148,10 @@ class _KeySheetState extends State<_KeySheet> {
         ),
       ),
       const SizedBox(height: 16),
-      Wrap(
+      // right-aligned; the long main button wraps under Cancel when it must
+      SizedBox(
+        width: double.infinity,
+        child: Wrap(
         alignment: WrapAlignment.end,
         spacing: 10,
         runSpacing: 8,
@@ -156,7 +159,12 @@ class _KeySheetState extends State<_KeySheet> {
           TextButton(
             key: const ValueKey('key-cancel'),
             onPressed: () => Navigator.of(context).pop(),
-            style: TextButton.styleFrom(minimumSize: const Size(48, 40)),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(64, 40),
+              foregroundColor: LT.t1,
+              backgroundColor: LT.surface2,
+              shape: const StadiumBorder(side: BorderSide(color: LT.border)),
+            ),
             child: Text(l.cancel),
           ),
           FilledButton(
@@ -172,6 +180,7 @@ class _KeySheetState extends State<_KeySheet> {
             ),
           ),
         ],
+        ),
       ),
     ];
   }

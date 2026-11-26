@@ -710,6 +710,16 @@ class _BpmPopoverState extends State<BpmPopover> {
       borderRadius: BorderRadius.circular(LTRadius.control),
       borderSide: BorderSide(color: color),
     );
+    // the ± buttons as round keys (the phone stepper's own buttons inside)
+    Widget round(String key, Widget child) => Container(
+      key: ValueKey(key),
+      decoration: BoxDecoration(
+        color: LT.surface2,
+        shape: BoxShape.circle,
+        border: Border.all(color: LT.border),
+      ),
+      child: child,
+    );
     return SizedBox(
       key: const ValueKey('bpm-popover'),
       width: 264,
@@ -719,10 +729,7 @@ class _BpmPopoverState extends State<BpmPopover> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              KeyedSubtree(
-                key: const ValueKey('bpm-popover-minus'),
-                child: _StepBtn('−', (m) => _step(-m)),
-              ),
+              round('bpm-popover-minus', _StepBtn('−', (m) => _step(-m))),
               const SizedBox(width: 8),
               Expanded(
                 child: TextField(
@@ -761,10 +768,7 @@ class _BpmPopoverState extends State<BpmPopover> {
                 ),
               ),
               const SizedBox(width: 8),
-              KeyedSubtree(
-                key: const ValueKey('bpm-popover-plus'),
-                child: _StepBtn('+', (m) => _step(m)),
-              ),
+              round('bpm-popover-plus', _StepBtn('+', (m) => _step(m))),
             ],
           ),
           const SizedBox(height: 10),

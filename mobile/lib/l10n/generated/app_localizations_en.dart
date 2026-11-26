@@ -3295,25 +3295,10 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get topBarRangeLoop => 'Toggle range loop';
-
-  @override
-  String get topBarPosition => 'Playhead (bar.beat.16th)';
-
-  @override
   String get topBarBpmTap => 'Click to type a BPM';
 
   @override
   String get topBarKeyTap => 'Change key';
-
-  @override
-  String get topBarSongSettings => 'Song settings';
-
-  @override
-  String get topBarTempo => 'Tempo';
-
-  @override
-  String get topBarSwingHint => 'Applies to tracks without a groove';
 
   @override
   String get topBarSectionLength => 'Section length (bars)';
@@ -3383,9 +3368,6 @@ class L10nEn extends L10n {
 
   @override
   String get mixerMute => 'Mute';
-
-  @override
-  String get shortcutPlay => 'Play / pause';
 
   @override
   String get shortcutRecord => 'Record';
@@ -3527,9 +3509,6 @@ class L10nEn extends L10n {
 
   @override
   String get shortcutDrumVelocityBig => 'Velocity up/down (big steps)';
-
-  @override
-  String get bandSongPlay => 'Play song';
 
   @override
   String get bandAddSection => 'Add section';
