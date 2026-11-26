@@ -743,8 +743,28 @@ class _EditScreenState extends State<EditScreen>
   int _countDown = 0; // count-in overlay (0 = none)
 
   bool get _hasInputToggle => _meta.kind != TrackKind.vocal;
-  String get _inputMode => _inputModes[_activeId] ?? 'pads';
-  void _setInputMode(String v) => setState(() => _inputModes[_activeId] = v);
+  // ui-009 C: on desktop every pitched track opens on the side the user
+  // chose last (LoopPrefs.editSurface). A track keeps a side of its own only
+  // while the program opened its grid by itself (after humming, "see the
+  // velocity"); the toggle drops that and the track follows the saved side.
+  // Drums, and every track on phone / tablet, keep their own side.
+  bool get _sharedSurface => _desktop && _isPitched;
+  String get _inputMode {
+    final own = _inputModes[_activeId];
+    if (_sharedSurface) {
+      return own == 'grid' ? 'grid' : LoopPrefs.instance.editSurface.value;
+    }
+    return own ?? 'pads';
+  }
+
+  void _setInputMode(String v) {
+    if (_sharedSurface) {
+      setState(() => _inputModes.remove(_activeId));
+      unawaited(LoopPrefs.instance.setEditSurface(v));
+      return;
+    }
+    setState(() => _inputModes[_activeId] = v);
+  }
 
   // Active-track kind helpers.
   bool get _isBass => _meta.kind == TrackKind.bass;

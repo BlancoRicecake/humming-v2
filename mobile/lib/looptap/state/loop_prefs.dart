@@ -133,6 +133,15 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-009 C: what the desktop editor shows for a pitched track, 'pads' or
+  /// 'grid': the side the user chose last, for every pitched track and song.
+  final ValueNotifier<String> editSurface = ValueNotifier<String>('pads');
+
+  Future<void> setEditSurface(String surface) async {
+    editSurface.value = surface == 'grid' ? 'grid' : 'pads';
+    await _persist();
+  }
+
   /// ui-008 G: the Track tab's "Advanced" fold (left–right balance) is open.
   final ValueNotifier<bool> inspectorAdvancedOpen = ValueNotifier<bool>(false);
 
@@ -284,6 +293,7 @@ class LoopPrefs {
     inspectorOpen.value = true;
     inspectorAdvancedOpen.value = false;
     editTracksFolded.value = false;
+    editSurface.value = 'pads';
   }
 
   Future<void> setQuantize({String? grid, double? strength, bool? ends}) async {
@@ -382,6 +392,9 @@ class LoopPrefs {
       }
       if (m['inspectorAdvancedOpen'] is bool) {
         inspectorAdvancedOpen.value = m['inspectorAdvancedOpen'] as bool;
+      }
+      if (m['editSurface'] case 'pads' || 'grid') {
+        editSurface.value = m['editSurface'] as String;
       }
       final view = m['desktopView'];
       if (view == kDesktopViewEdit || view == kDesktopViewArrange) {
@@ -500,6 +513,7 @@ class LoopPrefs {
           'inspectorOpen': inspectorOpen.value,
           'inspectorAdvancedOpen': inspectorAdvancedOpen.value,
           'editTracksFolded': editTracksFolded.value,
+          'editSurface': editSurface.value,
           'quantizeGrid': quantizeGrid.value,
           'quantizeStrength': quantizeStrength.value,
           'quantizeEnds': quantizeEnds.value,
