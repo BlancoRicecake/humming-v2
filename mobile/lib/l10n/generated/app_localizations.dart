@@ -6741,13 +6741,13 @@ abstract class L10n {
   /// No description provided for @inspectorMidiImport.
   ///
   /// In ko, this message translates to:
-  /// **'MIDI 구간 가져오기'**
+  /// **'MIDI 파일에서 가져오기'**
   String get inspectorMidiImport;
 
   /// No description provided for @inspectorClear.
   ///
   /// In ko, this message translates to:
-  /// **'트랙 비우기'**
+  /// **'노트 모두 지우기'**
   String get inspectorClear;
 
   /// No description provided for @inspectorNoNotes.
@@ -6965,6 +6965,48 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'세기 변화'**
   String get inspectorVariation;
+
+  /// No description provided for @inspectorRename.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름 바꾸기'**
+  String get inspectorRename;
+
+  /// No description provided for @inspectorDrumKit.
+  ///
+  /// In ko, this message translates to:
+  /// **'드럼 세트'**
+  String get inspectorDrumKit;
+
+  /// No description provided for @inspectorClearTake.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 지우기'**
+  String get inspectorClearTake;
+
+  /// No description provided for @inspectorNotesCleared.
+  ///
+  /// In ko, this message translates to:
+  /// **'노트를 모두 지웠어요'**
+  String get inspectorNotesCleared;
+
+  /// No description provided for @inspectorTakeCleared.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음을 지웠어요'**
+  String get inspectorTakeCleared;
+
+  /// No description provided for @inspectorHasTake.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 있음 · {bars}마디'**
+  String inspectorHasTake(int bars);
+
+  /// No description provided for @inspectorNoTake.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 없음'**
+  String get inspectorNoTake;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

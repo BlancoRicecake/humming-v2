@@ -1480,8 +1480,8 @@
   "inspectorVolume": "볼륨",
   "inspectorMute": "음소거",
   "inspectorHum": "허밍으로 노트 넣기",
-  "inspectorMidiImport": "MIDI 구간 가져오기",
-  "inspectorClear": "트랙 비우기",
+  "inspectorMidiImport": "MIDI 파일에서 가져오기",
+  "inspectorClear": "노트 모두 지우기",
   "inspectorNoNotes": "그리드에서 노트를 고르면 여기서 편집해요",
   "inspectorArrangeOnly": "편곡 보기에서는 트랙 탭만 보여요",
   "inspectorSelectedNotes": "고른 노트 {count}개",
@@ -1522,5 +1522,13 @@
   "inspectorSelect": "선택",
   "inspectorVelocity": "강약",
   "inspectorChance": "확률",
-  "inspectorVariation": "세기 변화"
+  "inspectorVariation": "세기 변화",
+  "inspectorRename": "이름 바꾸기",
+  "inspectorDrumKit": "드럼 세트",
+  "inspectorClearTake": "녹음 지우기",
+  "inspectorNotesCleared": "노트를 모두 지웠어요",
+  "inspectorTakeCleared": "녹음을 지웠어요",
+  "inspectorHasTake": "녹음 있음 · {bars}마디",
+  "@inspectorHasTake": {"placeholders": {"bars": {"type": "int"}}},
+  "inspectorNoTake": "녹음 없음"
 }

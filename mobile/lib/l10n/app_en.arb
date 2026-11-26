@@ -1257,8 +1257,8 @@
   "inspectorVolume": "Volume",
   "inspectorMute": "Mute",
   "inspectorHum": "Add notes by humming",
-  "inspectorMidiImport": "Import a MIDI passage",
-  "inspectorClear": "Clear this track",
+  "inspectorMidiImport": "Import from a MIDI file",
+  "inspectorClear": "Delete all notes",
   "inspectorNoNotes": "Switch to Grid and select notes to edit them here",
   "inspectorArrangeOnly": "The arrange view shows the Track tab",
   "inspectorSelectedNotes": "{count, plural, =1{1 note selected} other{{count} notes selected}}",
@@ -1299,5 +1299,13 @@
   "inspectorSelect": "Select",
   "inspectorVelocity": "Velocity",
   "inspectorChance": "Chance",
-  "inspectorVariation": "Variation"
+  "inspectorVariation": "Variation",
+  "inspectorRename": "Rename",
+  "inspectorDrumKit": "Drum kit",
+  "inspectorClearTake": "Delete the recording",
+  "inspectorNotesCleared": "All notes deleted",
+  "inspectorTakeCleared": "Recording deleted",
+  "inspectorHasTake": "Recorded · {bars} bars",
+  "@inspectorHasTake": {"placeholders": {"bars": {"type": "int"}}},
+  "inspectorNoTake": "No recording"
 }

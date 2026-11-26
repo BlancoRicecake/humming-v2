@@ -206,8 +206,11 @@ class InspectorBar extends StatelessWidget {
   }
 }
 
-/// The Track tab. Every control calls the editor's existing handler (the
-/// same ones the mixer sheet and the old surface header use).
+/// The Track tab (ui-011 A): the name (a pencil renames it in place), the
+/// instrument, octave and volume one line each, the folded "Advanced"
+/// (left–right), then the MIDI file import and "delete all notes". Every
+/// control calls the editor's existing handler. Solo, mute and humming live
+/// on the track row, the mixer and the tool row.
 class InspectorTrackPanel extends StatefulWidget {
   const InspectorTrackPanel({
     super.key,
@@ -219,16 +222,15 @@ class InspectorTrackPanel extends StatefulWidget {
     required this.pan,
     required this.onPan,
     required this.onPanReset,
-    required this.solo,
     required this.muted,
-    required this.onSolo,
-    required this.onMute,
+    this.onRename,
     this.instrument,
+    this.instrumentLabel,
     this.onInstrument,
     this.octave,
-    this.onHum,
     this.onMidiImport,
     this.onClear,
+    this.clearLabel,
   });
 
   final TrackMeta meta;
@@ -236,13 +238,26 @@ class InspectorTrackPanel extends StatefulWidget {
   final double volume, pan;
   final void Function(String id, double v) onVolume, onPan;
   final ValueChanged<String> onPanReset;
-  final bool solo, muted;
-  final VoidCallback? onSolo, onMute;
+
+  /// The mixer's rule: no volume drag while the track is muted.
+  final bool muted;
+
+  /// The pencil beside the name: the new name (blank = the kind's own name
+  /// again). Null: no pencil (locked while recording / playing the song).
+  final ValueChanged<String>? onRename;
   final String? instrument;
-  final VoidCallback? onInstrument, onHum, onMidiImport, onClear;
+
+  /// The instrument line's name ("Instrument", a drum track: "Drum kit").
+  final String? instrumentLabel;
+  final VoidCallback? onInstrument, onMidiImport, onClear;
+
+  /// "Delete all notes" (a recorded track: "Delete the recording").
+  final String? clearLabel;
 
   /// The editor's octave stepper (pitched tracks).
   final Widget? octave;
+
+  static const double lineHeight = 40;
 
   @override
   State<InspectorTrackPanel> createState() => _InspectorTrackPanelState();
@@ -252,83 +267,91 @@ class _InspectorTrackPanelState extends State<InspectorTrackPanel> {
   // Alt+click reset in progress: swallow the slider's own value jump (the
   // mixer sheet's rule)
   bool _altReset = false;
+  bool _renaming = false;
 
-  Widget _label(String text, [String? value, Key? valueKey]) => Padding(
-    padding: const EdgeInsets.only(top: 12, bottom: 2),
+  @override
+  void didUpdateWidget(InspectorTrackPanel old) {
+    super.didUpdateWidget(old);
+    // locked while it was open (recording started ...): the field goes
+    if (widget.onRename == null) _renaming = false;
+  }
+
+  void _renamed(String? name) {
+    // (also reached after this panel is gone: another track was selected
+    // while the field was open, and what was typed is kept)
+    final rename = widget.onRename;
+    if (mounted) setState(() => _renaming = false);
+    if (name != null) rename?.call(name);
+  }
+
+  /// One 40 px line: its name at the left, the control right of it.
+  Widget _line(String key, String name, List<Widget> children) => SizedBox(
+    key: ValueKey(key),
+    height: InspectorTrackPanel.lineHeight,
     child: Row(
       children: [
-        Text(text, style: LTType.inter(size: 11, weight: FontWeight.w700, color: LT.t2)),
-        const Spacer(),
-        if (value != null) Text(value, key: valueKey, style: LTType.mono(size: 11, color: LT.t2)),
+        SizedBox(
+          width: 52,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(name, maxLines: 1, style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.t1)),
+          ),
+        ),
+        const SizedBox(width: 6),
+        ...children,
       ],
     ),
   );
 
-  Widget _menuRow(String key, IconData icon, String label, VoidCallback? onTap, {String? value, Color? color}) =>
+  Widget _menuRow(String key, IconData icon, String label, VoidCallback? onTap, {String? value, Color? color, bool chevron = false}) =>
       Opacity(
         opacity: onTap == null ? .4 : 1,
-        child: GestureDetector(
-          key: ValueKey(key),
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Container(
-            height: 34,
-            margin: const EdgeInsets.only(top: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: LT.surface2,
-              borderRadius: BorderRadius.circular(LTRadius.chip),
-              border: Border.all(color: LT.border),
-            ),
-            child: Row(
-              children: [
-                Ms(icon, size: 16, color: color ?? LT.t2),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: LTType.inter(size: 12, weight: FontWeight.w700, color: color ?? LT.t1),
-                  ),
-                ),
-                if (value != null)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 90),
+        child: Semantics(
+          button: true,
+          enabled: onTap != null,
+          child: GestureDetector(
+            key: ValueKey(key),
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Container(
+              height: 34,
+              margin: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: LT.surface2,
+                borderRadius: BorderRadius.circular(LTRadius.chip),
+                border: Border.all(color: LT.border),
+              ),
+              child: Row(
+                children: [
+                  Ms(icon, size: 16, color: color ?? LT.t2),
+                  const SizedBox(width: 8),
+                  Expanded(
                     child: Text(
-                      value,
+                      label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: LTType.inter(size: 11, color: LT.t3),
+                      style: LTType.inter(size: 12, weight: FontWeight.w700, color: color ?? LT.t1),
                     ),
                   ),
-                const Ms(Symbols.chevron_right, size: 16, color: LT.t3),
-              ],
+                  if (value != null)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 110),
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: LTType.inter(size: 11, color: LT.t3),
+                      ),
+                    ),
+                  if (chevron) const Ms(Symbols.chevron_right, size: 16, color: LT.t3),
+                ],
+              ),
             ),
           ),
         ),
       );
-
-  Widget _toggle(String key, String label, bool on, VoidCallback? onTap) => Expanded(
-    child: GestureDetector(
-      key: ValueKey(key),
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        height: 30,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: on ? LT.lime : LT.surface2,
-          borderRadius: BorderRadius.circular(LTRadius.chip),
-          border: Border.all(color: on ? LT.lime : LT.border),
-        ),
-        child: Text(
-          label,
-          style: LTType.inter(size: 12, weight: FontWeight.w800, color: on ? LT.bg : LT.t2),
-        ),
-      ),
-    ),
-  );
 
   /// ui-008 G: "Left 12" / "Center" / "Right 30" for a pan in [-1, 1].
   static String balanceLabel(L10n l, double pan) {
@@ -466,12 +489,51 @@ class _InspectorTrackPanelState extends State<InspectorTrackPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      w.name,
-                      key: const ValueKey('inspector-track-name'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.t1),
+                    SizedBox(
+                      height: 24,
+                      child:
+                          _renaming
+                              ? Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: LT.lime),
+                                ),
+                                alignment: Alignment.centerLeft,
+                                child: _NameField(initial: w.name, onDone: _renamed),
+                              )
+                              : Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      w.name,
+                                      key: const ValueKey('inspector-track-name'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.t1),
+                                    ),
+                                  ),
+                                  if (w.onRename != null)
+                                    Tooltip(
+                                      message: l.inspectorRename,
+                                      child: Semantics(
+                                        button: true,
+                                        label: l.inspectorRename,
+                                        child: GestureDetector(
+                                          key: const ValueKey('inspector-rename'),
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: () => setState(() => _renaming = true),
+                                          // 36 px wide, as tall as the name line
+                                          child: const SizedBox(
+                                            width: 36,
+                                            height: 24,
+                                            child: Center(child: Ms(LtIcons.edit, size: 15, color: LT.t3)),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
                     ),
                     Text(
                       w.summary,
@@ -485,38 +547,110 @@ class _InspectorTrackPanelState extends State<InspectorTrackPanel> {
               ),
             ],
           ),
+          const SizedBox(height: 4),
           if (w.instrument != null)
-            _menuRow('inspector-instrument', Symbols.piano, l.inspectorInstrument, w.onInstrument, value: w.instrument),
-          if (w.octave != null) ...[
-            _label(l.inspectorOctave),
-            Align(alignment: Alignment.centerLeft, child: w.octave!),
-          ],
-          _label(l.inspectorVolume, '${(w.volume * 100).round()}', const ValueKey('inspector-volume-label')),
-          Slider(
-            key: const ValueKey('inspector-volume'),
-            min: 0,
-            max: 100,
-            value: (w.volume * 100).clamp(0, 100).toDouble(),
-            activeColor: w.meta.color,
-            // the mixer's rule: no volume drag while muted
-            onChanged: w.muted ? null : (v) => w.onVolume(id, v / 100),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              _toggle('inspector-solo', 'Solo', w.solo, w.onSolo),
-              const SizedBox(width: 6),
-              _toggle('inspector-mute', l.inspectorMute, w.muted, w.onMute),
-            ],
-          ),
-          const SizedBox(height: 6),
-          if (w.onHum != null) _menuRow('inspector-hum', Symbols.mic, l.inspectorHum, w.onHum),
-          if (w.onMidiImport != null)
-            _menuRow('inspector-midi-import', Symbols.library_music, l.inspectorMidiImport, w.onMidiImport),
-          if (w.onClear != null) _menuRow('inspector-clear', Symbols.delete, l.inspectorClear, w.onClear, color: LT.danger),
+            _menuRow(
+              'inspector-instrument',
+              w.meta.icon,
+              w.instrumentLabel ?? l.inspectorInstrument,
+              w.onInstrument,
+              value: w.instrument,
+              chevron: true,
+            ),
+          const SizedBox(height: 4),
+          if (w.octave != null) _line('inspector-octave-line', l.inspectorOctave, [w.octave!]),
+          _line('inspector-volume-line', l.inspectorVolume, [
+            Expanded(
+              child: Slider(
+                key: const ValueKey('inspector-volume'),
+                min: 0,
+                max: 100,
+                value: (w.volume * 100).clamp(0, 100).toDouble(),
+                activeColor: w.meta.color,
+                // the mixer's rule: no volume drag while muted
+                onChanged: w.muted ? null : (v) => w.onVolume(id, v / 100),
+              ),
+            ),
+            SizedBox(
+              width: 28,
+              child: Text(
+                '${(w.volume * 100).round()}',
+                key: const ValueKey('inspector-volume-label'),
+                textAlign: TextAlign.right,
+                style: LTType.mono(size: 11, color: LT.t2),
+              ),
+            ),
+          ]),
           _advanced(l, id, p),
+          if (w.onMidiImport != null)
+            _menuRow('inspector-midi-import', Symbols.upload_file, l.inspectorMidiImport, w.onMidiImport),
+          if (w.onClear != null)
+            _menuRow('inspector-clear', LtIcons.delete, w.clearLabel ?? l.inspectorClear, w.onClear, color: LT.danger),
         ],
       ),
     );
   }
+}
+
+/// The name being changed in place: all of it selected to start with, Enter
+/// or leaving the field = done, Esc = as it was.
+class _NameField extends StatefulWidget {
+  const _NameField({required this.initial, required this.onDone});
+  final String initial;
+  final ValueChanged<String?> onDone;
+  @override
+  State<_NameField> createState() => _NameFieldState();
+}
+
+class _NameFieldState extends State<_NameField> {
+  late final _text = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initial.length);
+  final _focus = FocusNode(debugLabel: 'inspector track name');
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _end(_text.text);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  void _end(String? name) {
+    if (_done) return;
+    _done = true;
+    widget.onDone(name);
+  }
+
+  @override
+  void dispose() {
+    // taken away while open (another track selected): what was typed is
+    // kept, once this frame is done (never a setState while the tree builds)
+    if (!_done) {
+      _done = true;
+      final done = widget.onDone, name = _text.text;
+      WidgetsBinding.instance.addPostFrameCallback((_) => done(name));
+    }
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => _end(null)},
+    child: TextField(
+      key: const ValueKey('inspector-name-field'),
+      controller: _text,
+      focusNode: _focus,
+      maxLines: 1,
+      cursorColor: LT.lime,
+      onSubmitted: _end,
+      style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.t1),
+      decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 2)),
+    ),
+  );
 }

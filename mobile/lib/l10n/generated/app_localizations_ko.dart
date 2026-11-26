@@ -3693,10 +3693,10 @@ class L10nKo extends L10n {
   String get inspectorHum => '허밍으로 노트 넣기';
 
   @override
-  String get inspectorMidiImport => 'MIDI 구간 가져오기';
+  String get inspectorMidiImport => 'MIDI 파일에서 가져오기';
 
   @override
-  String get inspectorClear => '트랙 비우기';
+  String get inspectorClear => '노트 모두 지우기';
 
   @override
   String get inspectorNoNotes => '그리드에서 노트를 고르면 여기서 편집해요';
@@ -3816,4 +3816,27 @@ class L10nKo extends L10n {
 
   @override
   String get inspectorVariation => '세기 변화';
+
+  @override
+  String get inspectorRename => '이름 바꾸기';
+
+  @override
+  String get inspectorDrumKit => '드럼 세트';
+
+  @override
+  String get inspectorClearTake => '녹음 지우기';
+
+  @override
+  String get inspectorNotesCleared => '노트를 모두 지웠어요';
+
+  @override
+  String get inspectorTakeCleared => '녹음을 지웠어요';
+
+  @override
+  String inspectorHasTake(int bars) {
+    return '녹음 있음 · $bars마디';
+  }
+
+  @override
+  String get inspectorNoTake => '녹음 없음';
 }

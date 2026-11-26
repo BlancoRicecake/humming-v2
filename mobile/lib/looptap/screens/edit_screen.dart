@@ -2852,11 +2852,21 @@ class _EditScreenState extends State<EditScreen>
         meta.kind == TrackKind.bass ||
         meta.kind == TrackKind.drums;
     final editing = _songSection == null;
+    // a recorded track (vocal, instrument recording): a take, not notes
+    final recorded = meta.kind == TrackKind.vocal;
     return InspectorTrackPanel(
       key: ValueKey('inspector-track-$id'),
       meta: meta,
       name: _trackDisplayNames[id] ?? data.label ?? meta.label,
-      summary: l.inspectorSummary(count, _bars),
+      // ui-011 A: the pencil renames in place (the track row's rule and lock)
+      onRename: _songSection != null || _viewLocked || _guided ? null : (name) => _renameTrack(id, name),
+      summary:
+          !recorded
+              ? l.inspectorSummary(count, _bars)
+              : count > 0
+              ? l.inspectorHasTake(_bars)
+              : l.inspectorNoTake,
+      instrumentLabel: meta.kind == TrackKind.drums ? l.inspectorDrumKit : null,
       instrument:
           hasInstrument
               ? instrumentLabel(
@@ -2871,13 +2881,11 @@ class _EditScreenState extends State<EditScreen>
       pan: _pan[id] ?? 0,
       onPan: _setPan,
       onPanReset: _resetPan,
-      solo: _solos.contains(id),
       muted: _mutes[id] ?? false,
-      onSolo: () => _toggleSolo(id),
-      onMute: () => _toggleMute(id),
-      onHum: meta.kind != TrackKind.vocal ? _openHum : null,
-      onMidiImport: editing ? () => _importMidiSection(_activeIdx) : null,
+      // a recorded track has no notes to import
+      onMidiImport: editing && !recorded ? () => _importMidiSection(_activeIdx) : null,
       onClear: _clearTrack,
+      clearLabel: recorded ? l.inspectorClearTake : null,
     );
   }
 
@@ -4542,9 +4550,16 @@ class _EditScreenState extends State<EditScreen>
     });
     // Offer an immediate undo — clearing has no confirm dialog (keeps the flow
     // fast), so a one-tap recovery path catches accidental clears.
+    final l = L10n.of(context);
     showTrackClearNotice(
       context,
-      message: L10n.of(context).ltEditorTrackCleared,
+      // ui-011 A: the desktop says what went (the buttons' own words)
+      message:
+          !_desktop
+              ? l.ltEditorTrackCleared
+              : trackById(_activeType).kind == TrackKind.vocal
+              ? l.inspectorTakeCleared
+              : l.inspectorNotesCleared,
       undoLabel: L10n.of(context).ltEditorUndo,
       onUndo: _undoAction,
     );

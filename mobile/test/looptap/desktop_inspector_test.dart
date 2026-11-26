@@ -479,11 +479,13 @@ void main() {
       // (not the setter: it writes prefs.json, which never completes under
       // the test's fake clock)
       LoopPrefs.instance.inspectorAdvancedOpen.value = false;
-      // Solo / mute buttons drive the same sets as the mixer and the rows
-      await tester.tap(find.byKey(const ValueKey('inspector-mute')));
-      await tester.pumpAndSettle();
+      // ui-011 A: Solo / mute / humming are not in the Track tab any more
+      // (the track row, the mixer and the tool row have them)
+      for (final gone in const ['inspector-solo', 'inspector-mute', 'inspector-hum']) {
+        expect(find.byKey(ValueKey(gone), skipOffstage: false), findsNothing, reason: gone);
+      }
       await showArrange(tester);
-      expect(find.byKey(const ValueKey('inspector-mute')), findsOneWidget, reason: 'arrange view keeps the Track tab');
+      expect(find.byKey(const ValueKey('inspector-volume')), findsOneWidget, reason: 'arrange view keeps the Track tab');
       expect(find.byKey(const ValueKey('inspector-tab-notes')), findsNothing, reason: 'Track tab only');
       expect(stage4Errors, isEmpty);
     });
@@ -547,8 +549,9 @@ void main() {
         expect(find.byKey(const ValueKey('inspector-pan'), skipOffstage: false), findsNothing, reason: 'folded');
         expect(find.descendant(of: box, matching: find.text(advanced, skipOffstage: false), skipOffstage: false), findsOneWidget);
         expect(find.descendant(of: box, matching: find.text(balance, skipOffstage: false), skipOffstage: false), findsOneWidget, reason: 'what is inside');
-        // the last row of the tab: under Clear track
-        expect(tester.getRect(box).top, greaterThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('inspector-clear'), skipOffstage: false)).bottom));
+        // ui-011 A: right under the volume line, above the MIDI import
+        expect(tester.getRect(box).top, greaterThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('inspector-volume-line'), skipOffstage: false)).bottom));
+        expect(tester.getRect(box).bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('inspector-clear'), skipOffstage: false)).top));
 
         await tester.ensureVisible(find.byKey(const ValueKey('inspector-advanced'), skipOffstage: false));
         await tester.pumpAndSettle();

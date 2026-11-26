@@ -3820,10 +3820,10 @@ class L10nEn extends L10n {
   String get inspectorHum => 'Add notes by humming';
 
   @override
-  String get inspectorMidiImport => 'Import a MIDI passage';
+  String get inspectorMidiImport => 'Import from a MIDI file';
 
   @override
-  String get inspectorClear => 'Clear this track';
+  String get inspectorClear => 'Delete all notes';
 
   @override
   String get inspectorNoNotes =>
@@ -3956,4 +3956,27 @@ class L10nEn extends L10n {
 
   @override
   String get inspectorVariation => 'Variation';
+
+  @override
+  String get inspectorRename => 'Rename';
+
+  @override
+  String get inspectorDrumKit => 'Drum kit';
+
+  @override
+  String get inspectorClearTake => 'Delete the recording';
+
+  @override
+  String get inspectorNotesCleared => 'All notes deleted';
+
+  @override
+  String get inspectorTakeCleared => 'Recording deleted';
+
+  @override
+  String inspectorHasTake(int bars) {
+    return 'Recorded · $bars bars';
+  }
+
+  @override
+  String get inspectorNoTake => 'No recording';
 }

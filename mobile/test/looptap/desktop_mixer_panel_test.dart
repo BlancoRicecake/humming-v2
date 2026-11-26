@@ -187,13 +187,11 @@ void main() {
       expect(mixer(tester).mutes['melody'], isTrue);
       expect(tester.widget<Slider>(find.byKey(const ValueKey('mixer-vol-melody'))).onChanged, isNull, reason: 'no volume drag while muted, like the inspector');
       expect(tester.widget<Slider>(find.byKey(const ValueKey('inspector-volume'))).onChanged, isNull);
-      // the inspector's mute is the same switch (it may sit below the Track
-      // tab's scroll edge: bring it into view first)
-      await tester.ensureVisible(find.byKey(const ValueKey('inspector-mute')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('inspector-mute')));
+      // (ui-011: the inspector has no mute button of its own any more)
+      await tester.tap(find.byKey(const ValueKey('mixer-mute-melody')));
       await tester.pumpAndSettle();
       expect(mixer(tester).mutes['melody'], isFalse);
+      expect(tester.widget<Slider>(find.byKey(const ValueKey('inspector-volume'))).onChanged, isNotNull);
       expect(panelErrors, isEmpty);
     });
 
