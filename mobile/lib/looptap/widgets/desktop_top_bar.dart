@@ -7,7 +7,6 @@
 // (편곡 | 편집) after the title.
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -16,12 +15,6 @@ import '../theme/atoms.dart';
 import '../theme/tokens.dart';
 import 'shortcut_help.dart';
 import 'transport_bar.dart' show BarsToggle, BpmStepper, promptBpm;
-
-/// `bar.beat.16th` (1-based) of a playhead in 16th steps.
-String playheadLabel(double step) {
-  final s = step.isFinite && step > 0 ? step.floor() : 0;
-  return '${s ~/ 16 + 1}.${(s % 16) ~/ 4 + 1}.${s % 4 + 1}';
-}
 
 class DesktopTopBar extends StatefulWidget {
   const DesktopTopBar({
@@ -39,12 +32,13 @@ class DesktopTopBar extends StatefulWidget {
     required this.rangeLoop,
     required this.onLoop,
     required this.playing,
+    required this.songPlaying,
     required this.recording,
     required this.showRecord,
     required this.onPlay,
+    required this.onPlayAll,
     required this.onStop,
     required this.onRec,
-    required this.playhead,
     required this.bpm,
     required this.onBpm,
     required this.keyLabel,
@@ -84,9 +78,11 @@ class DesktopTopBar extends StatefulWidget {
   final ValueChanged<bool> onCountIn;
   final bool rangeLoop;
   final VoidCallback? onLoop;
-  final bool playing, recording, showRecord;
-  final VoidCallback onPlay, onStop, onRec;
-  final ValueListenable<double> playhead;
+
+  /// ui-007 B: [playing] = this section is playing (▶ shows pause);
+  /// [songPlaying] = the whole-song preview is on (A shows pause). Never both.
+  final bool playing, songPlaying, recording, showRecord;
+  final VoidCallback onPlay, onPlayAll, onStop, onRec;
   final int bpm;
   final ValueChanged<int> onBpm;
   final String keyLabel;
@@ -315,7 +311,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
     );
   }
 
-  // ── centre: metronome · count-in · loop · stop · play · record · song info ──
+  // ── centre: metronome · count-in · loop · stop · play · play all · record · song info ──
   /// [compact] (narrow window): the song info's texts get shorter so the
   /// left slot keeps room for the view switch; every control stays.
   Widget _center(L10n l, {bool compact = false}) {
@@ -325,7 +321,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
         _ToolButton(
           key: const ValueKey('top-metro'),
           icon: Symbols.straighten,
-          tooltip: l.metronomeTitle,
+          tooltip: widget.metro ? l.topMetroOn : l.topMetroOff,
           active: widget.metro,
           onTap: () => widget.onMetro(!widget.metro),
         ),
@@ -333,7 +329,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
         _ToolButton(
           key: const ValueKey('top-count-in'),
           icon: Symbols.timer,
-          tooltip: l.ltTransportCountIn,
+          tooltip: widget.countIn ? l.topCountInOn : l.topCountInOff,
           active: widget.countIn,
           onTap: () => widget.onCountIn(!widget.countIn),
         ),
@@ -341,7 +337,11 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
         _ToolButton(
           key: const ValueKey('top-loop'),
           icon: Symbols.repeat,
-          tooltip: withShortcut(context, l.topBarRangeLoop, DesktopShortcutId.rangeLoop),
+          tooltip: withShortcut(
+            context,
+            widget.rangeLoop ? l.topLoopOn : l.topLoopOff,
+            DesktopShortcutId.rangeLoop,
+          ),
           active: widget.rangeLoop,
           onTap: widget.onLoop,
         ),
@@ -354,7 +354,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
         ),
         const SizedBox(width: 6),
         Tooltip(
-          message: withShortcut(context, l.shortcutPlay, DesktopShortcutId.play),
+          message: withShortcut(context, l.topPlaySection, DesktopShortcutId.play),
           child: GestureDetector(
             key: const ValueKey('top-play'),
             onTap: widget.onPlay,
@@ -373,6 +373,35 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
                   color: LT.bg,
                   fill: 1,
                 ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        // ui-007 B: the whole song. A lime ring with the letter A; lime fill
+        // and a pause icon while the song preview plays.
+        Tooltip(
+          message: withShortcut(context, l.topPlayAll, DesktopShortcutId.playAll),
+          child: GestureDetector(
+            key: const ValueKey('top-play-all'),
+            onTap: widget.onPlayAll,
+            child: AnimatedContainer(
+              duration: LTMotion.state,
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: widget.songPlaying ? LT.lime : LT.surface2,
+                shape: BoxShape.circle,
+                border: Border.all(color: LT.lime, width: 1.5),
+              ),
+              child: Center(
+                child: widget.songPlaying
+                    ? const Ms(Symbols.pause, size: 22, color: LT.bg, fill: 1)
+                    : Text(
+                      'A',
+                      textScaler: TextScaler.noScaling,
+                      style: LTType.inter(size: 18, weight: FontWeight.w900, color: LT.lime, height: 1),
+                    ),
               ),
             ),
           ),
@@ -443,25 +472,6 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Tooltip(
-                message: l.topBarPosition,
-                child: ValueListenableBuilder<double>(
-                  valueListenable: widget.playhead,
-                  builder: (_, step, _) => SizedBox(
-                    width: 56,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        playheadLabel(step),
-                        key: const ValueKey('top-position'),
-                        maxLines: 1,
-                        style: LTType.mono(size: 13, weight: FontWeight.w700, color: LT.t1),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              _divider(compact: compact),
               Tooltip(
                 // compact: the "BPM" suffix moves into the tooltip
                 message: compact ? '${widget.bpm} BPM · ${l.topBarBpmTap}' : l.topBarBpmTap,

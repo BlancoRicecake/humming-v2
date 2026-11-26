@@ -5844,6 +5844,54 @@ abstract class L10n {
   /// **'PRO'**
   String get topBarProBadge;
 
+  /// No description provided for @topPlaySection.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 섹션 재생'**
+  String get topPlaySection;
+
+  /// No description provided for @topPlayAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡 전체 재생 (ALL)'**
+  String get topPlayAll;
+
+  /// No description provided for @topMetroOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'메트로놈 켜짐 · 눌러서 끄기'**
+  String get topMetroOn;
+
+  /// No description provided for @topMetroOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'메트로놈 꺼짐 · 눌러서 켜기'**
+  String get topMetroOff;
+
+  /// No description provided for @topCountInOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'카운트인 켜짐 · 눌러서 끄기'**
+  String get topCountInOn;
+
+  /// No description provided for @topCountInOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'카운트인 꺼짐 · 눌러서 켜기'**
+  String get topCountInOff;
+
+  /// No description provided for @topLoopOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'구간 반복 켜짐 · 눌러서 끄기'**
+  String get topLoopOn;
+
+  /// No description provided for @topLoopOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'구간 반복 꺼짐 · 눌러서 켜기'**
+  String get topLoopOff;
+
   /// No description provided for @shortcutPlay.
   ///
   /// In ko, this message translates to:

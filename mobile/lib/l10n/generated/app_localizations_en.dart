@@ -3328,6 +3328,30 @@ class L10nEn extends L10n {
   String get topBarProBadge => 'PRO';
 
   @override
+  String get topPlaySection => 'Play this section';
+
+  @override
+  String get topPlayAll => 'Play whole song (ALL)';
+
+  @override
+  String get topMetroOn => 'Metronome on · click to turn off';
+
+  @override
+  String get topMetroOff => 'Metronome off · click to turn on';
+
+  @override
+  String get topCountInOn => 'Count-in on · click to turn off';
+
+  @override
+  String get topCountInOff => 'Count-in off · click to turn on';
+
+  @override
+  String get topLoopOn => 'Range loop on · click to turn off';
+
+  @override
+  String get topLoopOff => 'Range loop off · click to turn on';
+
+  @override
   String get shortcutPlay => 'Play / pause';
 
   @override

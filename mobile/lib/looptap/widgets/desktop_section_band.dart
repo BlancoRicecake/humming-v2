@@ -4,7 +4,8 @@
 // DesktopSectionBand replaces the standalone SectionBar row on desktop: a
 // 28 px strip of section cells above the ruler. Click = select, double-click
 // = rename, right-click = the existing section menu, wheel = repeats, `+` =
-// add section; LinkBadge, the linked-sections notice and Play song stay.
+// add section; LinkBadge and the linked-sections notice stay. (ui-007: Play
+// song moved to the top bar's A button.)
 //
 // DesktopSoloHeader replaces AuditionBar's Solo part and SoloStatusNotice on
 // desktop: shown only while a Solo is active, with the same compare / clear
@@ -27,24 +28,20 @@ class DesktopSectionBand extends StatelessWidget {
     super.key,
     required this.sections,
     required this.activeIdx,
-    required this.songMode,
     required this.onSwitch,
     required this.onAdd,
     required this.onRename,
     required this.onRepeats,
     required this.onMenu,
-    required this.onPlaySong,
   });
 
   final List<Section> sections;
   final int activeIdx;
-  final bool songMode;
   final ValueChanged<int> onSwitch;
   final VoidCallback onAdd;
   final void Function(int idx, String name) onRename;
   final void Function(int idx, int repeats) onRepeats;
   final ValueChanged<int> onMenu;
-  final VoidCallback onPlaySong;
 
   static const double height = 28;
 
@@ -208,40 +205,6 @@ class DesktopSectionBand extends StatelessWidget {
               style: LTType.inter(size: 10, color: LT.t3, height: 1),
             ),
           ],
-          const SizedBox(width: 8),
-          InkWell(
-            key: const ValueKey('section-play-song'),
-            onTap: onPlaySong,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                color: songMode ? LT.lime : LT.surface2,
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: songMode ? LT.lime : LT.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Ms(
-                    songMode ? LtIcons.stop : LtIcons.playlistPlay,
-                    size: 12,
-                    color: songMode ? LT.bg : LT.lime,
-                    fill: 1,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    songMode ? l.ltSectionStopSong : l.bandSongPlay,
-                    style: LTType.inter(
-                      size: 10,
-                      weight: FontWeight.w800,
-                      color: songMode ? LT.bg : LT.t1,
-                      height: 1,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );

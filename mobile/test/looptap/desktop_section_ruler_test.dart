@@ -215,7 +215,7 @@ void main() {
       Section(id: 'C', name: 'Bridge', bars: 2),
     ];
 
-    testWidgets('click selects, wheel changes repeats, + adds, play song', (tester) async {
+    testWidgets('click selects, wheel changes repeats, + adds; play song is the top bar A (ui-007)', (tester) async {
       await open(tester, sections: three());
       await tester.tap(find.byKey(const ValueKey('B')));
       await tester.pump(const Duration(milliseconds: 400)); // past the double-tap window
@@ -232,12 +232,13 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('section-add')));
       await tester.pumpAndSettle();
       expect(band(tester).sections, hasLength(4));
-      await tester.tap(find.byKey(const ValueKey('section-play-song')));
+      expect(find.byKey(const ValueKey('section-play-song')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('top-play-all')));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(band(tester).songMode, isTrue);
-      await tester.tap(find.byKey(const ValueKey('section-play-song')));
+      expect(top(tester).songPlaying, isTrue);
+      await tester.tap(find.byKey(const ValueKey('top-play-all')));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(band(tester).songMode, isFalse);
+      expect(top(tester).songPlaying, isFalse);
     });
 
     testWidgets('double-click renames (long names kept), right-click menu: repeats, linked duplicate, unique, delete', (tester) async {
@@ -450,7 +451,7 @@ void main() {
           expect(find.byKey(const ValueKey('solo-status-notice')), findsOneWidget);
           await drag(tester, 1, 20);
           expect(layoutErrors, isEmpty);
-          for (final key in const ['desktop-section-band', 'timeline-ruler', 'audition-compare', 'audition-clear-solo', 'audition-restart', 'section-add', 'section-play-song']) {
+          for (final key in const ['desktop-section-band', 'timeline-ruler', 'audition-compare', 'audition-clear-solo', 'audition-restart', 'section-add']) {
             final r = tester.getRect(find.byKey(ValueKey(key)));
             expect(r.left >= 0 && r.right <= size.width, isTrue, reason: '$key $r');
           }

@@ -2013,6 +2013,14 @@ class _EditScreenState extends State<EditScreen>
     });
   }
 
+  /// ui-007 B: the desktop ▶ button and Space always mean "this section".
+  /// During a whole-song preview they leave it and start the section, so the
+  /// two play buttons never show playing together.
+  void _desktopPlaySection() {
+    if (_songSection != null) _stopAll();
+    _togglePlay();
+  }
+
   void _stopAll() {
     _stopClock();
     _audio.stopAll();
@@ -3120,13 +3128,11 @@ class _EditScreenState extends State<EditScreen>
   Widget _sectionBand() => DesktopSectionBand(
     sections: _sections,
     activeIdx: _activeIdx,
-    songMode: _songSection != null,
     onSwitch: _switchSection,
     onAdd: _addSection,
     onRename: _renameSection,
     onRepeats: _setRepeats,
     onMenu: _openSectionMenu,
-    onPlaySong: _playSong,
   );
 
   /// ui-001 stage 2: AuditionBar's Solo part + SoloStatusNotice on desktop.
@@ -5627,7 +5633,8 @@ class _EditScreenState extends State<EditScreen>
         if (trackById(_activeType).kind == TrackKind.vocal) return;
         _openHum();
       },
-      play: _togglePlay,
+      play: _desktopPlaySection,
+      playAll: _guided ? null : _playSong,
       record: () {
         if (!_guided && _meta.kind != TrackKind.vocal) _armRecord();
       },
@@ -5899,13 +5906,14 @@ class _EditScreenState extends State<EditScreen>
       onCountIn: (v) => setState(() => _countIn = v),
       rangeLoop: _rangeLoop && _songSection == null,
       onLoop: () => _changeLoop(enabled: !_rangeLoop),
-      playing: _playing,
+      playing: _playing && _songSection == null,
+      songPlaying: _songSection != null,
       recording: _recording,
       showRecord: trackById(_activeType).kind != TrackKind.vocal,
-      onPlay: _togglePlay,
+      onPlay: _desktopPlaySection,
+      onPlayAll: _playSong,
       onStop: _stopAll,
       onRec: _armRecord,
-      playhead: _playStep,
       bpm: _bpm,
       onBpm: _setBpm,
       keyLabel: '$_keyRoot ${ltScaleLabel(l, _scale)}',

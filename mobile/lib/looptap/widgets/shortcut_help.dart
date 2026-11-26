@@ -12,6 +12,7 @@ import 'sheets/lt_modal.dart';
 
 enum DesktopShortcutId {
   play,
+  playAll,
   record,
   save,
   undo,
@@ -79,6 +80,8 @@ LogicalKeyboardKey shortcutKey(KeyEvent event) {
 /// Every desktop shortcut [DesktopCommands] handles, in help-window order.
 const List<DesktopShortcut> kDesktopShortcuts = [
   DesktopShortcut(DesktopShortcutId.play, LogicalKeyboardKey.space),
+  // ui-007: the whole song (the top bar's A button)
+  DesktopShortcut(DesktopShortcutId.playAll, LogicalKeyboardKey.space, shift: true),
   DesktopShortcut(DesktopShortcutId.record, LogicalKeyboardKey.keyR, command: true, shift: true),
   DesktopShortcut(DesktopShortcutId.save, LogicalKeyboardKey.keyS, command: true),
   DesktopShortcut(DesktopShortcutId.undo, LogicalKeyboardKey.keyZ, command: true),
@@ -196,7 +199,8 @@ final List<EditShortcut> kEditShortcuts = [
 ];
 
 String desktopShortcutLabel(L10n l, DesktopShortcutId id) => switch (id) {
-  DesktopShortcutId.play => l.shortcutPlay,
+  DesktopShortcutId.play => l.topPlaySection,
+  DesktopShortcutId.playAll => l.topPlayAll,
   DesktopShortcutId.record => l.shortcutRecord,
   DesktopShortcutId.save => l.shortcutSave,
   DesktopShortcutId.undo => l.shortcutUndo,
@@ -220,11 +224,12 @@ String desktopShortcutKeys(BuildContext context, DesktopShortcutId id) => [
     if (s.id == id) s.keysLabel(mac: _isMac(context)),
 ].join(', ');
 
-/// Tooltip text: the label, plus its keys when [id] has a shortcut.
+/// Tooltip text: the label, plus its keys when [id] has a shortcut
+/// (ui-007: "name · keys").
 String withShortcut(BuildContext context, String label, DesktopShortcutId? id) {
   if (id == null) return label;
   final keys = desktopShortcutKeys(context, id);
-  return keys.isEmpty ? label : '$label ($keys)';
+  return keys.isEmpty ? label : '$label · $keys';
 }
 
 /// The shortcut help window (F1, Ctrl/Cmd+/, top bar ?): workspace commands,

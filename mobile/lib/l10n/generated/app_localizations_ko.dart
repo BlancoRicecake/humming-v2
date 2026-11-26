@@ -3210,6 +3210,30 @@ class L10nKo extends L10n {
   String get topBarProBadge => 'PRO';
 
   @override
+  String get topPlaySection => '이 섹션 재생';
+
+  @override
+  String get topPlayAll => '곡 전체 재생 (ALL)';
+
+  @override
+  String get topMetroOn => '메트로놈 켜짐 · 눌러서 끄기';
+
+  @override
+  String get topMetroOff => '메트로놈 꺼짐 · 눌러서 켜기';
+
+  @override
+  String get topCountInOn => '카운트인 켜짐 · 눌러서 끄기';
+
+  @override
+  String get topCountInOff => '카운트인 꺼짐 · 눌러서 켜기';
+
+  @override
+  String get topLoopOn => '구간 반복 켜짐 · 눌러서 끄기';
+
+  @override
+  String get topLoopOff => '구간 반복 꺼짐 · 눌러서 켜기';
+
+  @override
   String get shortcutPlay => '재생 / 일시정지';
 
   @override

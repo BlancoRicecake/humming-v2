@@ -16,6 +16,7 @@ class DesktopCommands extends StatelessWidget {
     required this.undo,
     required this.redo,
     required this.child,
+    this.playAll,
     this.groove,
     this.duplicateLinked,
     this.rangeLoop,
@@ -46,6 +47,9 @@ class DesktopCommands extends StatelessWidget {
   final FocusNode? focusNode;
   final VoidCallback play, record, save, undo, redo;
 
+  /// ui-007: Shift+Space plays the whole song (the top bar's A button).
+  final VoidCallback? playAll;
+
   /// Ctrl/Cmd+G: the active track's groove sheet (groove-001).
   final VoidCallback? groove;
 
@@ -60,6 +64,7 @@ class DesktopCommands extends StatelessWidget {
 
   VoidCallback? _action(DesktopShortcutId id) => switch (id) {
     DesktopShortcutId.play => play,
+    DesktopShortcutId.playAll => playAll,
     DesktopShortcutId.record => record,
     DesktopShortcutId.save => save,
     DesktopShortcutId.undo => undo,

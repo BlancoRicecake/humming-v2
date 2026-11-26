@@ -19,6 +19,7 @@ import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/shortcut_help.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
 import 'package:humming/looptap/widgets/transport_bar.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../support/drum_grid_harness.dart';
@@ -45,6 +46,7 @@ const _buttons = [
   'top-loop',
   'top-stop',
   'top-play',
+  'top-play-all',
   'top-record',
   'top-song-info',
   'top-bpm',
@@ -160,7 +162,7 @@ void main() {
             expect(tester.getSize(find.byKey(ValueKey(key))).width, greaterThanOrEqualTo(36), reason: key);
           }
           // every icon button has a tooltip
-          for (final key in const ['top-back', 'top-metro', 'top-count-in', 'top-loop', 'top-stop', 'top-undo', 'top-redo', 'top-more', 'top-shortcuts']) {
+          for (final key in const ['top-back', 'top-metro', 'top-count-in', 'top-loop', 'top-stop', 'top-play', 'top-play-all', 'top-record', 'top-undo', 'top-redo', 'top-more', 'top-shortcuts', 'top-export']) {
             final f = find.byKey(ValueKey(key));
             final tips = find.descendant(of: f, matching: find.byType(Tooltip)).evaluate().length +
                 find.ancestor(of: f, matching: find.byType(Tooltip)).evaluate().length;
@@ -240,12 +242,90 @@ void main() {
       await tester.pump();
       expect(top(tester).playing, isTrue);
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byKey(const ValueKey('top-position')), findsOneWidget);
+      expect(find.byKey(const ValueKey('top-position')), findsNothing, reason: 'ui-007: no playhead readout');
       await tester.tap(find.byKey(const ValueKey('top-stop')));
       await tester.pumpAndSettle();
       expect(top(tester).playing, isFalse);
       LoopPrefs.instance.metro.value = false;
     });
+
+    // ui-007 B: ▶ = this section, A = the whole song; only the one that is
+    // playing shows pause, and pressing the other one switches over.
+    editorTest('▶ plays the section, A the whole song; each switches the other off', (tester) async {
+      await open(tester, const Size(1280, 720));
+      Finder icon(String key, IconData data) =>
+          find.descendant(of: find.byKey(ValueKey(key)), matching: find.byIcon(data));
+      expect(find.descendant(of: find.byKey(const ValueKey('top-play-all')), matching: find.text('A')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('top-play-all')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(top(tester).songPlaying, isTrue);
+      expect(top(tester).playing, isFalse, reason: 'only A shows playing');
+      expect(icon('top-play-all', Symbols.pause), findsOneWidget);
+      expect(icon('top-play', Symbols.play_arrow), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('top-play')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(top(tester).playing, isTrue, reason: '▶ took over');
+      expect(top(tester).songPlaying, isFalse);
+      expect(icon('top-play', Symbols.pause), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('top-play-all')), matching: find.text('A')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('top-play-all')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(top(tester).songPlaying, isTrue, reason: 'A took over');
+      expect(top(tester).playing, isFalse);
+
+      // A again stops
+      await tester.tap(find.byKey(const ValueKey('top-play-all')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(top(tester).songPlaying, isFalse);
+      expect(top(tester).playing, isFalse);
+    });
+
+    editorTest('Space = ▶ and Shift+Space = A, also from the other one playing', (tester) async {
+      await open(tester, const Size(1280, 720));
+      await press(tester, LogicalKeyboardKey.space, shift: true, settle: false);
+      expect(top(tester).songPlaying, isTrue);
+      expect(top(tester).playing, isFalse);
+      await press(tester, LogicalKeyboardKey.space, settle: false);
+      expect(top(tester).playing, isTrue, reason: 'Space leaves the song preview for the section');
+      expect(top(tester).songPlaying, isFalse);
+      await press(tester, LogicalKeyboardKey.space, shift: true, settle: false);
+      expect(top(tester).songPlaying, isTrue);
+      await press(tester, LogicalKeyboardKey.space, shift: true, settle: false);
+      expect(top(tester).songPlaying, isFalse);
+      expect(top(tester).playing, isFalse);
+    });
+
+    for (final locale in const ['ko', 'en']) {
+      editorTest('tooltips: name · keys, and the three toggles say their state ($locale)', (tester) async {
+        await open(tester, const Size(1280, 720), locale: locale);
+        final l = L10n.of(tester.element(find.byType(DesktopTopBar)));
+        String tip(String key) {
+          final f = find.byKey(ValueKey(key));
+          final inside = find.descendant(of: f, matching: find.byType(Tooltip));
+          final t = inside.evaluate().isNotEmpty ? inside.first : find.ancestor(of: f, matching: find.byType(Tooltip)).first;
+          return tester.widget<Tooltip>(t).message!;
+        }
+
+        expect(tip('top-play'), '${l.topPlaySection} · Space');
+        expect(tip('top-play-all'), '${l.topPlayAll} · Shift+Space');
+        expect(tip('top-undo'), endsWith(' · Ctrl+Z'));
+        expect(tip('top-metro'), l.topMetroOff);
+        expect(tip('top-loop'), '${l.topLoopOff} · Ctrl+L');
+        final countIn = top(tester).countIn;
+        expect(tip('top-count-in'), countIn ? l.topCountInOn : l.topCountInOff);
+        await tester.tap(find.byKey(const ValueKey('top-metro')));
+        await tester.tap(find.byKey(const ValueKey('top-count-in')));
+        await tester.tap(find.byKey(const ValueKey('top-loop')));
+        await tester.pumpAndSettle();
+        expect(tip('top-metro'), l.topMetroOn);
+        expect(tip('top-count-in'), countIn ? l.topCountInOff : l.topCountInOn);
+        expect(tip('top-loop'), '${l.topLoopOn} · Ctrl+L');
+        LoopPrefs.instance.metro.value = false;
+      });
+    }
 
     editorTest('BPM: type a value (40–220 kept), stepper, undo; key sheet', (tester) async {
       await open(tester, const Size(1280, 720));
@@ -618,6 +698,7 @@ void main() {
         home: DesktopCommands(
           enabled: true,
           play: () => fired.add(DesktopShortcutId.play),
+          playAll: () => fired.add(DesktopShortcutId.playAll),
           record: () => fired.add(DesktopShortcutId.record),
           save: () => fired.add(DesktopShortcutId.save),
           undo: () => fired.add(DesktopShortcutId.undo),

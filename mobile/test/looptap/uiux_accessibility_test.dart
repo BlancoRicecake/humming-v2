@@ -153,13 +153,11 @@ void main() {
           child: DesktopSectionBand(
             sections: [Section(id: 'keyboard-section', name: 'Verse')],
             activeIdx: 0,
-            songMode: false,
             onSwitch: (_) {},
             onAdd: () {},
             onRename: (_, _) {},
             onRepeats: (_, _) {},
             onMenu: (_) => menus++,
-            onPlaySong: () {},
           ),
         ),
         'en',
