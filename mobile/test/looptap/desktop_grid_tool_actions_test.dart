@@ -5,6 +5,8 @@
 //   F.2 A right click on a note deletes that note, with any tool.
 //   F.3 The grid's shortcuts work with every tool once notes are picked.
 //   F.4 A note just placed (a chord: all of it) is the picked one.
+//   F.5 A note that is not picked resizes from its end too; the cursor says
+//       so.
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -377,6 +379,70 @@ void main() {
       await click(tester, at(tester, 20.5, 60));
       expect(k('grid-picked-count'), findsNothing);
       expect(notes(tester), ['60@0+2', '64@8+2']);
+    });
+  });
+
+  group('F.5 the end of a note that is not picked', () {
+    MouseCursor laneCursor(WidgetTester tester) =>
+        tester.widget<MouseRegion>(k('pitch-grid-lane-cursor')).cursor;
+
+    for (final tool in const ['note-draw', 'note-select']) {
+      editorTest('$tool: dragging the last 8 px changes the length at once; the rest of the note moves it', (tester) async {
+        await open(tester, melody: [_n(60, 0, dur: 4), _n(64, 8, dur: 4)]);
+        await showRow(tester, 62);
+        await tap(tester, tool);
+        expect(k('grid-picked-count'), findsNothing, reason: 'nothing picked');
+        final edge = at(tester, 4, 60) - const Offset(3, 0);
+        await drag(tester, edge, edge + Offset(2 * pxPerStep(tester), 0));
+        expect(notes(tester), ['60@0+6', '64@8+4'], reason: 'longer, not moved');
+        expect(find.descendant(of: k('desktop-tool-row'), matching: find.text('1 selected')), findsOneWidget);
+        await undo(tester);
+        // shorter
+        final edge2 = at(tester, 12, 64) - const Offset(3, 0);
+        await drag(tester, edge2, edge2 - Offset(2 * pxPerStep(tester), 0));
+        expect(notes(tester), ['60@0+4', '64@8+2']);
+        await undo(tester);
+        // the middle still moves
+        await drag(tester, at(tester, 1.5, 60), at(tester, 3.5, 60));
+        expect(notes(tester), ['60@2+4', '64@8+4']);
+      });
+    }
+
+    editorTest('the cursor: left-right arrows over the handle only', (tester) async {
+      await open(tester, melody: [_n(60, 0, dur: 4), _n(65, 8, dur: 4, locked: true)]);
+      await showRow(tester, 62);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: at(tester, 20.5, 62));
+      addTearDown(mouse.removePointer);
+      await tester.pump();
+      expect(laneCursor(tester), MouseCursor.defer, reason: 'empty space');
+      await mouse.moveTo(at(tester, 4, 60) - const Offset(3, 0));
+      await tester.pump();
+      expect(laneCursor(tester), SystemMouseCursors.resizeLeftRight);
+      await mouse.moveTo(at(tester, 1.5, 60));
+      await tester.pump();
+      expect(laneCursor(tester), MouseCursor.defer, reason: 'the middle of the note');
+      await mouse.moveTo(at(tester, 12, 65) - const Offset(3, 0));
+      await tester.pump();
+      expect(laneCursor(tester), MouseCursor.defer, reason: 'a locked note does not resize');
+      // Select: the same; Erase: never
+      await tap(tester, 'note-select');
+      await mouse.moveTo(at(tester, 4, 60) - const Offset(4, 0));
+      await tester.pump();
+      expect(laneCursor(tester), SystemMouseCursors.resizeLeftRight);
+      await tap(tester, 'note-erase');
+      await mouse.moveTo(at(tester, 4, 60) - const Offset(2, 0));
+      await tester.pump();
+      expect(laneCursor(tester), MouseCursor.defer);
+    });
+
+    editorTest('a note shorter than 12 px on screen only moves (8 bars)', (tester) async {
+      await open(tester, bars: 8, melody: [_n(60, 4, dur: 1)]);
+      await showRow(tester, 60);
+      expect(pxPerStep(tester), lessThan(12));
+      final from = at(tester, 5, 60) - const Offset(2, 0);
+      await drag(tester, from, from + Offset(3 * pxPerStep(tester), 0));
+      expect(notes(tester), ['60@7+1'], reason: 'moved, same length');
     });
   });
 }

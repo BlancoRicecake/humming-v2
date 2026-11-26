@@ -272,6 +272,7 @@ class PitchGridSurface extends StatefulWidget {
     this.onGestureCancel,
     this.claimGesture,
     this.onSecondaryDown,
+    this.cursorAt,
     this.onLongPressGesture,
     this.panEmpty = false,
     this.onEmptyTap,
@@ -323,6 +324,10 @@ class PitchGridSurface extends StatefulWidget {
   /// ui-009 F.2 (desktop): a right-button press on the lane, with where it
   /// landed. Null: right clicks do nothing (as before).
   final ValueChanged<GridPointer>? onSecondaryDown;
+
+  /// ui-009 F.5 (desktop): the mouse cursor for a point of the lane (the
+  /// left-right arrows over a note's length handle). Null: the usual cursor.
+  final MouseCursor Function(GridPointer)? cursorAt;
   final ValueChanged<GridPointer>? onLongPressGesture;
 
   /// Phone (2026-11-02): an unclaimed press on empty space MOVES the roll
@@ -567,6 +572,14 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
       row: axis.rowAt(local.dy.clamp(0, size.height - 0.01)),
       step: axis.cellAt(local.dx.clamp(0, size.width - 0.01)),
     );
+  }
+
+  MouseCursor _cursor = MouseCursor.defer;
+  void _hover(PointerEvent e) {
+    final point = _pointer == null ? _point(e.position) : null;
+    if (point == null) return; // a press keeps the cursor it started with
+    final next = widget.cursorAt?.call(point) ?? MouseCursor.defer;
+    if (next != _cursor) setState(() => _cursor = next);
   }
 
   void _down(PointerDownEvent e) {
@@ -1045,8 +1058,13 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
         ),
         const SizedBox(width: PitchGridAxis.gap),
         Expanded(
-          child: Listener(
+          // ui-009 F.5: the cursor over a note's length handle (desktop)
+          child: MouseRegion(
+            key: const ValueKey('pitch-grid-lane-cursor'),
+            cursor: _cursor,
+            child: Listener(
             key: const ValueKey('pitch-grid-lane'),
+            onPointerHover: widget.cursorAt == null ? null : _hover,
             onPointerDown: _down,
             onPointerMove: _move,
             onPointerUp: _up,
@@ -1090,6 +1108,7 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
                     ),
                   ),
             ),
+          ),
           ),
         ),
       ],

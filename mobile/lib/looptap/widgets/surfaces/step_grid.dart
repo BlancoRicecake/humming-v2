@@ -456,12 +456,29 @@ class _StepGridState extends State<StepGrid> {
       if (!already && !additive) _selected.clear();
       _selected.add(note);
       _anchor = note;
-      final unit = p.unitFor(widget.steps);
-      _resizing =
-          already &&
-          note.soundingSteps * unit > 12 &&
-          (p.position - note.endSteps).abs() * unit <= 8;
+      // ui-009 F.5: on desktop a note that was not picked resizes from its
+      // end too (the phone / legacy rows: only a picked one)
+      _resizing = (already || widget.chrome != null) && _onEnd(note, p);
     });
+  }
+
+  /// [p] is on [note]'s length handle: within 8 px of its end, and the note
+  /// is longer than 12 px on screen (a shorter one only moves).
+  bool _onEnd(PitchNote note, GridPointer p) {
+    final unit = p.unitFor(widget.steps);
+    return note.soundingSteps * unit > 12 &&
+        (p.position - note.endSteps).abs() * unit <= 8;
+  }
+
+  /// ui-009 F.5 (desktop): left-right arrows over a note's length handle.
+  MouseCursor _cursorAt(GridPointer p) {
+    if (!widget.enabled || widget.onEdit == null || !_gestures) {
+      return MouseCursor.defer;
+    }
+    final note = _at(p, beyondEnd: !_addEdits);
+    return note != null && !note.locked && _onEnd(note, p)
+        ? SystemMouseCursors.resizeLeftRight
+        : MouseCursor.defer;
   }
 
   /// phoneSimple: a tap on empty space adds a note — or, with notes
@@ -3035,6 +3052,7 @@ class _StepGridState extends State<StepGrid> {
                 ? (p) => _at(p, beyondEnd: false) != null
                 : null,
         onSecondaryDown: widget.chrome != null ? _deleteAt : null,
+        cursorAt: widget.chrome != null ? _cursorAt : null,
         panEmpty: widget.phoneSimple && widget.onEdit != null,
         onEmptyTap: widget.phoneSimple && widget.onEdit != null ? _emptyTap : null,
         onLongPressGesture:
