@@ -345,25 +345,34 @@ class _SongSectionBandState extends State<SongSectionBand> {
               ),
             )
           else ...[
-            Flexible(
-              child: Text(
-                s.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: LTType.inter(size: 12, weight: FontWeight.w800, color: fg, height: 1),
+            // name and length on the left; the grip at the chip's right end
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      s.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: LTType.inter(size: 12, weight: FontWeight.w800, color: fg, height: 1),
+                    ),
+                  ),
+                  if (chipWidth > 96) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      detail,
+                      key: ValueKey('section-repeats-${s.id}'),
+                      maxLines: 1,
+                      style: LTType.inter(size: 11, color: sub, height: 1),
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (chipWidth > 96) ...[
-              const SizedBox(width: 6),
-              Text(
-                detail,
-                key: ValueKey('section-repeats-${s.id}'),
-                maxLines: 1,
-                style: LTType.inter(size: 11, color: sub, height: 1),
-              ),
+            if (on && chipWidth > 72) ...[
+              Ms(Icons.drag_indicator, size: 14, color: fg),
+              const SizedBox(width: 4),
             ],
-            const Spacer(),
-            if (on && chipWidth > 72) Ms(Icons.drag_indicator, size: 14, color: fg),
           ],
         ],
       ),
