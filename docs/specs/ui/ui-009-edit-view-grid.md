@@ -223,6 +223,7 @@
 - `flutter test` 1,331개 통과(21개 건너뜀), `mobile`의 `lib`·`test` analyze 오류·경고 0(info 3개는 이 작업 전부터 있던 `guitar_board.dart`의 것).
 - 새 테스트: `desktop_edit_track_list_test.dart`(A, B), `desktop_edit_surface_test.dart`(C), `desktop_grid_tools_test.dart`(D, E, I), `desktop_grid_tool_actions_test.dart`(F.1~F.5, G), `desktop_piano_keys_test.dart`(H).
 - 1280×720(테스트): 트랙 6개의 목록 208px, 그리드 보이는 높이 308px = 20px 줄 15.4줄. 목록을 접으면 그리드가 208px 더 커진다.
+  - (2026-11-27, ui-011 작업 중 고침) 트랙 줄 간격을 지시서대로 26으로 바로잡았다(줄 23 + 사이 3. 처음에는 줄 26 + 사이 3 = 29로 잘못 읽었다). 지금은 목록 190px, 그리드 326px = 16.3줄이다. 커밋 `3622856e`.
 - 실제 글꼴 캡처: `mobile/test/ui009_edit_grid_verify_app.dart`의 디버그 빌드를 격리 폴더(`artifacts/ui-009/verify/`)에서 실행했다. 창 크기(1264×681)에서 한국어, 960×600 상자에서 한국어·영어. 캡처 36장과 `native-verification.json`(확인 148개 통과, Flutter 오류 0)이 `artifacts/ui-009/verify/captures/`에 있다. 조작은 위젯 콜백과 코드에서 만든 포인터 이벤트이고 실제 마우스·키보드 입력이 아니다.
   - 이 창(1264×681, 바깥 창 1280×720에서 제목 줄을 뺀 크기)에서는 그리드가 269px = 13.4줄이다. "15줄"은 화면 안쪽이 1280×720일 때의 값이다.
   - 캡처를 보고 고친 것: 섹션 칸 "A · 2마디"가 줄 전체 폭으로 늘어나 있었다(글자 폭의 칸으로 고침).
