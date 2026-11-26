@@ -6,7 +6,7 @@
 // songs / prefs / AppData are never read or written), opens the current
 // EditScreen on a sandbox song and, through the widgets' own callbacks and
 // pointer events made in code (not OS mouse / keyboard input), captures the
-// inspector with the real fonts at the window size and in a 1280x720 box, into
+// inspector with the real fonts at the window size (ko, en), into
 // UI011_ROOT/captures with native-verification.json. UI011_WAIT=1 keeps the
 // window open after.
 //
@@ -421,9 +421,11 @@ Future<void> main() async {
       c['notesTab'] = rectOf(const ValueKey('grid-notes-tab')) != null && footer?.height == 48;
       for (final key in const ['notes-line-position', 'notes-line-octave', 'notes-line-length', 'notes-line-note-velocity', 'note-quantize', 'note-chord-stamp', 'note-arpeggiate']) {
         final r = rectOf(ValueKey(key));
-        // the three action rows need a 1280x720 screen (the box); the window
-        // here is 681 tall
-        c['inView:$key'] = r != null && footer != null && (r.bottom <= footer.top + .5 || (box == null && key.startsWith('note-')));
+        // The four lines must be in view. The three action rows need a
+        // screen 720 tall (widget tests check that); this window is 681 tall
+        // inside (and a box cannot be larger than the window), so for them
+        // only the distance to the footer is recorded (negative = cut off).
+        c['inView:$key'] = r != null && footer != null && (r.bottom <= footer.top + .5 || key.startsWith('note-'));
         m['bottomToFooter:$key'] = footer == null || r == null ? null : footer.top - r.bottom;
       }
       c['actionRows'] =
@@ -511,8 +513,7 @@ Future<void> main() async {
     }
 
     await pass('ko', null);
-    await pass('ko', const Size(1280, 720));
-    await pass('en', const Size(1280, 720));
+    await pass('en', null);
     await LocaleService.instance.setLocale(const Locale('ko'));
     navigator!.push(MaterialPageRoute<void>(builder: (_) => EditScreen(song: _song())));
     await settle(1500);
