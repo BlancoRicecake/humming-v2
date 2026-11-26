@@ -325,6 +325,22 @@ class _StepGridState extends State<StepGrid> {
     if (mounted) setState(() {});
   }
 
+  // Out of the tree (another track / mode took its place): the tool row and
+  // the Notes tab drawn outside may still build later in this same frame,
+  // and must not build from a grid that is no longer there (ui-011: seen as
+  // "deactivated widget's ancestor" in the Notes tab on a track switch).
+  @override
+  void deactivate() {
+    widget.chrome?.detach(_chromeContent);
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    widget.chrome?.attach(_chromeContent);
+  }
+
   @override
   void dispose() {
     _holdTimer?.cancel();

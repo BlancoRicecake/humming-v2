@@ -6420,12 +6420,6 @@ abstract class L10n {
   /// **'스케일에 맞추기 (곡에 스케일이 있을 때)'**
   String get shortcutEditFitScale;
 
-  /// No description provided for @shortcutEditChance.
-  ///
-  /// In ko, this message translates to:
-  /// **'확률 올리기/내리기 (확률 막대가 열려 있을 때)'**
-  String get shortcutEditChance;
-
   /// No description provided for @shortcutEditChordStampMode.
   ///
   /// In ko, this message translates to:
@@ -6732,12 +6726,6 @@ abstract class L10n {
   /// **'음소거'**
   String get inspectorMute;
 
-  /// No description provided for @inspectorHum.
-  ///
-  /// In ko, this message translates to:
-  /// **'허밍으로 노트 넣기'**
-  String get inspectorHum;
-
   /// No description provided for @inspectorMidiImport.
   ///
   /// In ko, this message translates to:
@@ -6779,12 +6767,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'길이'**
   String get inspectorLength;
-
-  /// No description provided for @inspectorMore.
-  ///
-  /// In ko, this message translates to:
-  /// **'더 보기'**
-  String get inspectorMore;
 
   /// No description provided for @inspectorGuitar.
   ///
@@ -6936,29 +6918,11 @@ abstract class L10n {
   /// **'16마디가 가장 길어요'**
   String get sectionGrowMax;
 
-  /// No description provided for @inspectorSemitone.
-  ///
-  /// In ko, this message translates to:
-  /// **'반음'**
-  String get inspectorSemitone;
-
-  /// No description provided for @inspectorSelect.
-  ///
-  /// In ko, this message translates to:
-  /// **'선택'**
-  String get inspectorSelect;
-
   /// No description provided for @inspectorVelocity.
   ///
   /// In ko, this message translates to:
   /// **'강약'**
   String get inspectorVelocity;
-
-  /// No description provided for @inspectorChance.
-  ///
-  /// In ko, this message translates to:
-  /// **'확률'**
-  String get inspectorChance;
 
   /// No description provided for @inspectorVariation.
   ///

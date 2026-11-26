@@ -3521,9 +3521,6 @@ class L10nKo extends L10n {
   String get shortcutEditFitScale => '스케일에 맞추기 (곡에 스케일이 있을 때)';
 
   @override
-  String get shortcutEditChance => '확률 올리기/내리기 (확률 막대가 열려 있을 때)';
-
-  @override
   String get shortcutEditChordStampMode => '코드 찍기 모드 켜기/끄기 (모든 도구)';
 
   @override
@@ -3690,9 +3687,6 @@ class L10nKo extends L10n {
   String get inspectorMute => '음소거';
 
   @override
-  String get inspectorHum => '허밍으로 노트 넣기';
-
-  @override
   String get inspectorMidiImport => 'MIDI 파일에서 가져오기';
 
   @override
@@ -3714,9 +3708,6 @@ class L10nKo extends L10n {
 
   @override
   String get inspectorLength => '길이';
-
-  @override
-  String get inspectorMore => '더 보기';
 
   @override
   String get inspectorGuitar => '기타 스트로크·줄';
@@ -3803,16 +3794,7 @@ class L10nKo extends L10n {
   String get sectionGrowMax => '16마디가 가장 길어요';
 
   @override
-  String get inspectorSemitone => '반음';
-
-  @override
-  String get inspectorSelect => '선택';
-
-  @override
   String get inspectorVelocity => '강약';
-
-  @override
-  String get inspectorChance => '확률';
 
   @override
   String get inspectorVariation => '강약 변화';

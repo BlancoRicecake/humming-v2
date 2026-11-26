@@ -17,6 +17,7 @@ import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
+import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
@@ -278,6 +279,29 @@ void main() {
         expect(errors, isEmpty);
       });
     }
+  });
+
+  editorTest('another track selected with the Notes tab open: the tab lets go of the old grid in the same frame', (tester) async {
+    await open(tester);
+    await clickNote(tester, .5, 60);
+    expect(k('grid-notes-tab'), findsOneWidget);
+    await tap(tester, 'note-more');
+    final lanes = tester.widget<Arrangement>(find.byType(Arrangement));
+    // to the drums (pads: no grid at all), then to the bass (another grid)
+    lanes.onSelect(lanes.tracks.firstWhere((m) => m.kind == TrackKind.drums).id);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(k('grid-notes-tab'), findsNothing);
+    lanes.onSelect(lanes.tracks.firstWhere((m) => m.kind == TrackKind.pitched).id);
+    await tester.pumpAndSettle();
+    await clickNote(tester, 8.5, 64);
+    expect(k('grid-notes-tab'), findsOneWidget);
+    lanes.onSelect(lanes.tracks.firstWhere((m) => m.kind == TrackKind.bass).id);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(k('grid-notes-tab'), findsNothing, reason: 'nothing picked on the bass');
   });
 
   group('drum grid (C)', () {

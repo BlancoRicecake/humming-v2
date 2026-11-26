@@ -3646,9 +3646,6 @@ class L10nEn extends L10n {
   String get shortcutEditFitScale => 'Fit to scale (when the song has a scale)';
 
   @override
-  String get shortcutEditChance => 'Chance up/down (with the chance lane open)';
-
-  @override
   String get shortcutEditChordStampMode => 'Chord stamp mode on/off (any tool)';
 
   @override
@@ -3817,9 +3814,6 @@ class L10nEn extends L10n {
   String get inspectorMute => 'Mute';
 
   @override
-  String get inspectorHum => 'Add notes by humming';
-
-  @override
   String get inspectorMidiImport => 'Import from a MIDI file';
 
   @override
@@ -3848,9 +3842,6 @@ class L10nEn extends L10n {
 
   @override
   String get inspectorLength => 'Length';
-
-  @override
-  String get inspectorMore => 'More';
 
   @override
   String get inspectorGuitar => 'Guitar stroke · strings';
@@ -3943,16 +3934,7 @@ class L10nEn extends L10n {
   String get sectionGrowMax => '16 bars is the longest';
 
   @override
-  String get inspectorSemitone => 'Semitone';
-
-  @override
-  String get inspectorSelect => 'Select';
-
-  @override
   String get inspectorVelocity => 'Velocity';
-
-  @override
-  String get inspectorChance => 'Chance';
 
   @override
   String get inspectorVariation => 'Variation';
