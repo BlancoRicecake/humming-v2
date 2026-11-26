@@ -1028,6 +1028,7 @@ class Song {
     Map<String, bool>? mutes,
     Map<String, int>? instruments,
     Map<String, Map<String, dynamic>>? guitarBoards,
+    Map<String, String>? trackNames,
     List<Section>? sections,
     this.updatedAt,
     List<double>? wave,
@@ -1041,6 +1042,7 @@ class Song {
     Map<String, GrooveAssign>? trackGrooves,
     this.grooveAmount = 1.0,
   }) : guitarBoards = guitarBoards ?? {},
+       trackNames = trackNames ?? {},
        grooves = grooves ?? [],
        trackGrooves = trackGrooves ?? {},
        vol =
@@ -1078,6 +1080,11 @@ class Song {
   /// Per-track GM program (melody/bass). Drives live playback + MIDI export.
   final Map<String, int> instruments;
   final Map<String, Map<String, dynamic>> guitarBoards;
+
+  /// ui-008 F: track id -> the name the user gave it (song-wide). A track
+  /// without an entry reads as its kind (music/track_names.dart). Optional
+  /// in the file: older builds ignore it.
+  final Map<String, String> trackNames;
   final List<Section> sections;
   DateTime? updatedAt;
 
@@ -1131,6 +1138,7 @@ class Song {
     'mutes': mutes,
     'instruments': instruments,
     if (guitarBoards.isNotEmpty) 'guitarBoards': guitarBoards,
+    if (trackNames.isNotEmpty) 'trackNames': trackNames,
     'sections': sections.map((s) => s.toJson()).toList(),
     'updatedAt': updatedAt?.millisecondsSinceEpoch,
     'wave': wave,
@@ -1168,6 +1176,12 @@ class Song {
     instruments: (j['instruments'] as Map?)?.map(
       (k, v) => MapEntry(k as String, (v as num).toInt()),
     ),
+    trackNames: {
+      if (j['trackNames'] case final Map names)
+        for (final entry in names.entries)
+          if (entry.key is String && entry.value is String)
+            entry.key as String: entry.value as String,
+    },
     guitarBoards: {
       if (j['guitarBoards'] case final Map boards)
         for (final entry in boards.entries)

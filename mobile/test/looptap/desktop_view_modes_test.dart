@@ -644,7 +644,7 @@ void main() {
       expect(tester.getSize(timeline).height, closeTo(h0, .5));
     });
 
-    testWidgets('arrange view: 64 px rows, add track, 40 px hint, no surface; edit view: 44 px minimap', (tester) async {
+    testWidgets('arrange view: 64 px rows, add track, no hint line (ui-008), no surface; edit view: 44 px minimap', (tester) async {
       await open(tester);
       expect(tester.getSize(find.byKey(const ValueKey('timeline-minimap'))).height, 44);
       for (final key in const ['grid-focus', 'timeline-expand', 'timeline-collapse']) {
@@ -654,10 +654,9 @@ void main() {
       await showArrange(tester);
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byKey(const ValueKey('track-label-melody'))).height, 64);
-      final hint = tester.getRect(find.byKey(const ValueKey('arrange-hint')));
-      expect(hint.height, 40);
-      expect(hint.bottom, closeTo(720, .01));
-      expect(find.text('Double-click a track or press Enter to edit it'), findsOneWidget);
+      // ui-008 F.6: the hint line is the track rows' tooltip now
+      expect(find.byKey(const ValueKey('arrange-hint')), findsNothing);
+      expect(find.text('Double-click a track or press Enter to edit it'), findsNothing);
       final arr = tester.widget<Arrangement>(find.byType(Arrangement));
       expect(arr.onAddTrack, isNotNull);
       // kept: reorder, Solo / mute, vocal clip moves, MIDI drop, seek

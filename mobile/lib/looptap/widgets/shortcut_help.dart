@@ -24,6 +24,7 @@ enum DesktopShortcutId {
   help,
   viewToggle,
   openEditor,
+  renameTrack,
   inspector,
   hum,
 }
@@ -55,6 +56,7 @@ class DesktopShortcut {
     if (k == LogicalKeyboardKey.space) return 'Space';
     if (k == LogicalKeyboardKey.slash) return '/';
     if (k == LogicalKeyboardKey.f1) return 'F1';
+    if (k == LogicalKeyboardKey.f2) return 'F2';
     if (k == LogicalKeyboardKey.tab) return 'Tab';
     if (k == LogicalKeyboardKey.enter) return 'Enter';
     return k.keyLabel.toUpperCase();
@@ -95,6 +97,9 @@ const List<DesktopShortcut> kDesktopShortcuts = [
   // Tab / Shift+Tab belong to focus traversal. Views use the visible segment.
   // Enter (arrange view, nothing else focused) edits the selected track.
   DesktopShortcut(DesktopShortcutId.openEditor, LogicalKeyboardKey.enter),
+  // ui-008 F: rename the selected track on its row (a focused section chip
+  // keeps F2 for its own name)
+  DesktopShortcut(DesktopShortcutId.renameTrack, LogicalKeyboardKey.f2),
   // ui-001 stage 4 (Ctrl/Cmd+Shift+I stays the guitar grid's ring)
   DesktopShortcut(DesktopShortcutId.inspector, LogicalKeyboardKey.keyI, command: true),
   // ui-001 stage 5. A focused piano roll / drum grid with notes to edit keeps
@@ -212,6 +217,7 @@ String desktopShortcutLabel(L10n l, DesktopShortcutId id) => switch (id) {
   DesktopShortcutId.help => l.shortcutHelp,
   DesktopShortcutId.viewToggle => l.shortcutViewToggle,
   DesktopShortcutId.openEditor => l.shortcutOpenEditor,
+  DesktopShortcutId.renameTrack => l.shortcutRenameTrack,
   DesktopShortcutId.inspector => l.shortcutInspector,
   DesktopShortcutId.hum => l.shortcutHum,
 };

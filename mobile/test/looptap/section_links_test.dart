@@ -302,14 +302,8 @@ void main() {
       // add a track: one shared TrackData, existing content kept
       tester.widget<Arrangement>(find.byType(Arrangement)).onAddTrack!();
       await tester.pumpAndSettle();
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(Dialog),
-              matching: find.byType(GestureDetector),
-            )
-            .first,
-      );
+      // ui-008 F.7: the desktop add-track cards (the first one: Melody)
+      await tester.tap(find.byKey(const ValueKey('add-track-melody')));
       await tester.pumpAndSettle();
       final a2 = bar().sections[0], b2 = bar().sections[1];
       final added = a2.extras.last.id;

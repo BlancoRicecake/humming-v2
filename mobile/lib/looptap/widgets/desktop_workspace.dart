@@ -25,6 +25,7 @@ class DesktopCommands extends StatelessWidget {
     this.help,
     this.viewToggle,
     this.openEditor,
+    this.renameTrack,
     this.inspector,
     this.hum,
     this.focusNode,
@@ -42,6 +43,9 @@ class DesktopCommands extends StatelessWidget {
   /// only when nothing more specific (a button, a field, the piano roll)
   /// holds the keyboard focus.
   final VoidCallback? viewToggle, openEditor;
+
+  /// ui-008 F: F2 renames the selected track on its row.
+  final VoidCallback? renameTrack;
 
   /// The commands' own focus node (the editor moves the focus back here when
   /// a view switch removes the focused surface).
@@ -77,6 +81,7 @@ class DesktopCommands extends StatelessWidget {
     DesktopShortcutId.help => help,
     DesktopShortcutId.viewToggle => viewToggle,
     DesktopShortcutId.openEditor => openEditor,
+    DesktopShortcutId.renameTrack => renameTrack,
     DesktopShortcutId.inspector => inspector,
     DesktopShortcutId.hum => hum,
   };

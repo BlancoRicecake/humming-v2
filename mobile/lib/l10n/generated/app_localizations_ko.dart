@@ -3323,6 +3323,77 @@ class L10nKo extends L10n {
   String get timelineZoomFit => '두 번 누르면 전체 보기';
 
   @override
+  String get trackKindMelody => '멜로디';
+
+  @override
+  String get trackKindBass => '베이스';
+
+  @override
+  String get trackKindDrums => '드럼';
+
+  @override
+  String get trackKindSamplePad => '샘플 패드';
+
+  @override
+  String get trackKindVocal => '보컬';
+
+  @override
+  String get trackKindInstrument => '악기 녹음';
+
+  @override
+  String get trackMenuTip => '트랙 메뉴';
+
+  @override
+  String get trackMenuRename => '이름 바꾸기';
+
+  @override
+  String get trackMenuInstrument => '악기 바꾸기';
+
+  @override
+  String get trackMenuDuplicate => '트랙 복제';
+
+  @override
+  String get trackMenuClear => '노트 모두 지우기';
+
+  @override
+  String get trackMenuDelete => '트랙 삭제';
+
+  @override
+  String trackDeleteConfirm(String name) {
+    return '$name 트랙을 지울까요? 모든 섹션의 음이 함께 지워져요.';
+  }
+
+  @override
+  String get trackRowHint => '두 번 누르거나 Enter를 누르면 음을 넣는 화면이 열려요';
+
+  @override
+  String get trackLimitReached => '이 종류의 트랙은 더 추가할 수 없어요.';
+
+  @override
+  String get shortcutRenameTrack => '고른 트랙 이름 바꾸기';
+
+  @override
+  String get addTrackTitleDesktop => '어떤 트랙을 추가할까요?';
+
+  @override
+  String get addTrackDescMelody => '피아노 · 기타 · 신스 등';
+
+  @override
+  String get addTrackDescBass => '낮은 음을 받쳐 줘요';
+
+  @override
+  String get addTrackDescDrums => '킥 · 스네어 · 하이햇';
+
+  @override
+  String get addTrackDescSamplePad => '꾸밈 소리와 내가 녹음한 소리';
+
+  @override
+  String get addTrackDescVocal => '목소리를 녹음해요';
+
+  @override
+  String get addTrackDescInstrument => '기타를 연결해 녹음해요';
+
+  @override
   String get shortcutRecord => '녹음';
 
   @override
@@ -3544,9 +3615,6 @@ class L10nKo extends L10n {
 
   @override
   String get minimapOverviewTooltip => '곡 전체 · 클릭: 재생 위치 이동 · 사각형 끌기: 피아노롤 이동';
-
-  @override
-  String get arrangeHint => '트랙 줄을 두 번 누르거나 Enter를 누르면 편집 보기로 넘어가요';
 
   @override
   String get shortcutInspector => '인스펙터 접기 / 펼치기';

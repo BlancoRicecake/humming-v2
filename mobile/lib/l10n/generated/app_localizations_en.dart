@@ -3445,6 +3445,78 @@ class L10nEn extends L10n {
   String get timelineZoomFit => 'Double-click to fit the whole song';
 
   @override
+  String get trackKindMelody => 'Melody';
+
+  @override
+  String get trackKindBass => 'Bass';
+
+  @override
+  String get trackKindDrums => 'Drums';
+
+  @override
+  String get trackKindSamplePad => 'Sample Pad';
+
+  @override
+  String get trackKindVocal => 'Vocal';
+
+  @override
+  String get trackKindInstrument => 'Instrument';
+
+  @override
+  String get trackMenuTip => 'Track menu';
+
+  @override
+  String get trackMenuRename => 'Rename';
+
+  @override
+  String get trackMenuInstrument => 'Change instrument';
+
+  @override
+  String get trackMenuDuplicate => 'Duplicate track';
+
+  @override
+  String get trackMenuClear => 'Clear all notes';
+
+  @override
+  String get trackMenuDelete => 'Delete track';
+
+  @override
+  String trackDeleteConfirm(String name) {
+    return 'Delete the $name track? Its notes in every section are deleted too.';
+  }
+
+  @override
+  String get trackRowHint =>
+      'Double-click or press Enter to open the note editor';
+
+  @override
+  String get trackLimitReached => 'No more tracks of this kind can be added.';
+
+  @override
+  String get shortcutRenameTrack => 'Rename the selected track';
+
+  @override
+  String get addTrackTitleDesktop => 'Which track do you want to add?';
+
+  @override
+  String get addTrackDescMelody => 'Piano, guitar, synth and more';
+
+  @override
+  String get addTrackDescBass => 'Holds down the low notes';
+
+  @override
+  String get addTrackDescDrums => 'Kick, snare, hi-hat';
+
+  @override
+  String get addTrackDescSamplePad => 'Extra sounds and your own recordings';
+
+  @override
+  String get addTrackDescVocal => 'Record your voice';
+
+  @override
+  String get addTrackDescInstrument => 'Plug in a guitar and record';
+
+  @override
   String get shortcutRecord => 'Record';
 
   @override
@@ -3670,9 +3742,6 @@ class L10nEn extends L10n {
   @override
   String get minimapOverviewTooltip =>
       'Whole song · click: move the playhead · drag the box: scroll the piano roll';
-
-  @override
-  String get arrangeHint => 'Double-click a track or press Enter to edit it';
 
   @override
   String get shortcutInspector => 'Show / hide the inspector';

@@ -263,7 +263,7 @@ Future<void> main() async {
       await settle();
       c['arrangeViaSegment'] = arr() != null && mini() == null && find<StepGrid>() == null;
       c['row64'] = rectOf(const ValueKey('track-label-melody'))?.height == 64;
-      c['hint40'] = rectOf(const ValueKey('arrange-hint'))?.height == 40;
+      c['noHintLine'] = rectOf(const ValueKey('arrange-hint')) == null; // ui-008 F.6
       c['bandInArrange'] = find<DesktopSectionBand>() != null;
       c['prefsSavedArrange'] = (await savedPrefs())['desktopView'] == 'arrange';
       await capture('$lang-02-arrange-view');

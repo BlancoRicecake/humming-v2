@@ -8,6 +8,8 @@ import '../widgets/surfaces/grid_chrome.dart';
 import '../widgets/desktop_inspector.dart';
 import '../widgets/desktop_mixer_panel.dart';
 import '../widgets/desktop_song_sections.dart';
+import '../widgets/track_kind_cards.dart';
+import '../music/track_names.dart';
 import '../widgets/shortcut_help.dart';
 import '../widgets/desktop_instrument.dart';
 import '../widgets/sheets/sample_workbench.dart';
@@ -1252,6 +1254,7 @@ class _EditScreenState extends State<EditScreen>
     _gridChrome.removeListener(_gridChromeChanged);
     _gridChrome.dispose();
     _sectionRenaming.dispose();
+    _trackRenaming.dispose();
     _rollView.dispose();
     _commandsFocus.dispose();
     _titleCtl.dispose();
@@ -2011,6 +2014,14 @@ class _EditScreenState extends State<EditScreen>
   }
 
   Future<void> _openAddTrack() async {
+    // ui-008 F.7: desktop = the track kind cards (no Melody Fill / Audio)
+    if (_desktop) {
+      final type = await showAddTrackCards(context);
+      if (type == null || !mounted) return;
+      _addTrack(type);
+      if (type == kGuitarInputTrack.id) await _openGuitarBoard();
+      return;
+    }
     final l = L10n.of(context);
     final type = await showDialog<String>(
       context: context,
@@ -2337,6 +2348,8 @@ class _EditScreenState extends State<EditScreen>
           minRowHeight: _desktop && !_arrangeView ? _kEditRowMin : null,
           onOpenTrack:
               _arrangeView ? _openTrackEditor : null,
+          // ui-008 F (desktop): track names, the row menu, the muted look
+          tools: _desktop && !_guided ? _trackRowTools() : null,
         ),
       ),
     );
@@ -2515,12 +2528,8 @@ class _EditScreenState extends State<EditScreen>
   Widget _desktopWorkspace(bool pitched) {
     final body =
         _arrangeView
-            ? Column(
-              children: [
-                Expanded(child: _timelinePanel()),
-                _arrangeHint(),
-              ],
-            )
+            // ui-008 F.6: the hint line is the track rows' tooltip now
+            ? _timelinePanel()
             : Column(
               children: [
                 _desktopToolRow(pitched),
@@ -2708,7 +2717,7 @@ class _EditScreenState extends State<EditScreen>
     return InspectorTrackPanel(
       key: ValueKey('inspector-track-$id'),
       meta: meta,
-      name: data.label ?? meta.label,
+      name: _trackDisplayNames[id] ?? data.label ?? meta.label,
       summary: l.inspectorSummary(count, _bars),
       instrument:
           hasInstrument
@@ -2900,18 +2909,154 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
-  Widget _arrangeHint() => SizedBox(
-    key: const ValueKey('arrange-hint'),
-    height: 40,
-    child: Center(
-      child: Text(
-        L10n.of(context).arrangeHint,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: LTType.inter(size: 11, weight: FontWeight.w600, color: LT.t3),
-      ),
-    ),
+  // ── ui-008 F: track names and the track row menu (desktop) ────────
+  /// Track id -> the name the user typed (song-wide; saved as
+  /// `Song.trackNames`). A track without one reads as its kind.
+  late final Map<String, String> _trackNames = Map.of(widget.song.trackNames);
+
+  /// The track being renamed in place on its row.
+  final ValueNotifier<String?> _trackRenaming = ValueNotifier<String?>(null);
+
+  /// Track id -> the shown name, numbered in track-list order.
+  Map<String, String> get _trackDisplayNames {
+    final l = L10n.of(context);
+    return trackDisplayNames(
+      _orderedMetas(_sec),
+      _trackNames,
+      (kind) => trackKindLabel(l, kind),
+    );
+  }
+
+  bool _isGuitarTrack(String id) =>
+      id.startsWith('${kGuitarInputTrack.id}_x');
+
+  TrackRowTools _trackRowTools() => TrackRowTools(
+    names: _trackDisplayNames,
+    renaming: _trackRenaming,
+    hint: L10n.of(context).trackRowHint,
+    locked: _songSection != null || _viewLocked,
+    onRename: _renameTrack,
+    hasInstrument:
+        (id) =>
+            trackById(_typeOf(id)).kind != TrackKind.vocal ||
+            (Platform.isWindows && _isGuitarTrack(id)),
+    onInstrument: (id) {
+      setState(() => _activeId = id);
+      if (_isGuitarTrack(id)) {
+        _openGuitarBoard();
+      } else {
+        _openInstrument();
+      }
+    },
+    onDuplicate: _duplicateTrack,
+    onClear: (id) {
+      setState(() => _activeId = id);
+      _clearTrack();
+    },
+    onDelete: _deleteTrackAsk,
   );
+
+  /// A blank [name] removes the custom name (the kind's name shows again).
+  void _renameTrack(String id, String name) {
+    final next = name.trim();
+    if ((_trackNames[id] ?? '') == next) return;
+    _pushUndo();
+    setState(() {
+      if (next.isEmpty) {
+        _trackNames.remove(id);
+      } else {
+        _trackNames[id] = next;
+      }
+    });
+  }
+
+  /// F2: rename the selected track on its row.
+  void _renameActiveTrack() {
+    if (_guided || _viewLocked || _songSection != null) return;
+    if (_orderedMetas(_sec).any((m) => m.id == _activeId)) {
+      _trackRenaming.value = _activeId;
+    }
+  }
+
+  bool _trackHasContent(String id) => _sections.any((s) {
+    final t = s.tracks[id];
+    return t != null &&
+        (t.pitchNotes.isNotEmpty ||
+            t.drumNotes.isNotEmpty ||
+            t.effectiveClips.isNotEmpty);
+  });
+
+  /// ui-008 F.4: a track with notes or clips is deleted only after a
+  /// confirmation; an empty one at once. Undo brings either back.
+  Future<void> _deleteTrackAsk(String id) async {
+    if (_trackHasContent(id)) {
+      final ok = await _confirmDelete(
+        L10n.of(context).trackDeleteConfirm(_trackDisplayNames[id] ?? id),
+      );
+      if (!ok || !mounted) return;
+    }
+    _deleteTrack(id);
+  }
+
+  /// A new track of [type] would exceed the instrument channels.
+  bool _extraLimitReached(String type) =>
+      trackById(type).kind != TrackKind.vocal &&
+      _sec.extras
+              .where((e) => trackById(e.type).kind != TrackKind.vocal)
+              .length >=
+          kExtraPitchChannels.length;
+
+  /// ui-008 F.4: a copy of track [id] right under it: every section's notes
+  /// and clips (clips keep pointing at the same sound files), instrument,
+  /// volume and pan. One undo step.
+  void _duplicateTrack(String id) {
+    if (_songSection != null || _viewLocked) return;
+    final rows = _orderedMetas(_sec).map((m) => m.id).toList();
+    final at = rows.indexOf(id);
+    if (at < 0) return;
+    final guitar = _isGuitarTrack(id);
+    final type = guitar ? kGuitarInputTrack.id : _typeOf(id);
+    if (_extraLimitReached(guitar ? kAudioTrack.id : type)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.of(context).trackLimitReached)),
+      );
+      return;
+    }
+    _pushUndo();
+    final copy = '${type}_x${DateTime.now().microsecondsSinceEpoch}';
+    final custom = _trackNames[id];
+    rows.insert(at + 1, copy);
+    setState(() {
+      // linked sections share one track map: copy into it once
+      final done = Set<Map<String, TrackData>>.identity();
+      for (final s in _sections) {
+        s.extras.add(TrackRef(copy, guitar ? kAudioTrack.id : type));
+        if (done.add(s.tracks)) {
+          s.tracks[copy] = s.tracks[id]?.deepCopy() ?? TrackData();
+        }
+        s.order
+          ..clear()
+          ..addAll(rows);
+      }
+      if (_instruments[id] case final program?) _instruments[copy] = program;
+      if (_vol[id] case final v?) _vol[copy] = v;
+      if (_pan[id] case final p?) _pan[copy] = p;
+      if (_trackGrooves[id] case final g?) _trackGrooves[copy] = g;
+      if (_guitarPedals[id] case final pedals?) {
+        _guitarPedals[copy] = GuitarPedalSettings.fromJson(pedals.toJson());
+      }
+      // a renamed track's copy says so; a default name is numbered by itself
+      if (custom != null && custom.trim().isNotEmpty) {
+        _trackNames[copy] = '${custom.trim()} 2';
+      }
+      _inputModes[copy] = _inputModes[id] ?? 'pads';
+      _activeId = copy;
+    });
+    _invalidateVocalMix();
+    _syncChannelRoles();
+    _applyDrumKits();
+    _applyPans();
+  }
 
   String _nextSectionName() => String.fromCharCode(65 + _sections.length % 26);
 
@@ -4746,10 +4891,8 @@ class _EditScreenState extends State<EditScreen>
     final metas = _orderedMetas(sec);
     return DesktopMixerPanel(
       tracks: metas,
-      names: {
-        for (final m in metas)
-          if (sec.tracks[m.id]?.label case final label?) m.id: label,
-      },
+      // the same names as the track rows (ui-008 F)
+      names: _trackDisplayNames,
       vol: _vol,
       mutes: _mutes,
       solos: _solos,
@@ -5780,6 +5923,11 @@ class _EditScreenState extends State<EditScreen>
       mutes: Map.of(_mutes),
       instruments: Map.of(_instruments),
       generationLocks: Map.of(_generationLocks),
+      trackNames: {
+        // only tracks the song still has
+        for (final e in _trackNames.entries)
+          if (_sections.any((s) => s.tracks.containsKey(e.key))) e.key: e.value,
+      },
       guitarBoards: {
         for (final e in _guitarPedals.entries)
           if (_sections.any((s) => s.extras.any((t) => t.id == e.key)))
@@ -6012,6 +6160,7 @@ class _EditScreenState extends State<EditScreen>
       focusNode: _commandsFocus,
       viewToggle: _guided ? null : _toggleDesktopView,
       openEditor: _arrangeView && !_guided ? () => _openTrackEditor(_activeId) : null,
+      renameTrack: _guided ? null : _renameActiveTrack,
       inspector: _guided ? null : () => _toggleInspector(),
       // ui-001 stage 5: never while recording / counting in, nor for a
       // vocal track (no hum to MIDI there)
@@ -7033,6 +7182,7 @@ class _EditScreenState extends State<EditScreen>
     guidedTakePath: _guidedTakePath,
     guidedKeyBase: _guidedKeyBase,
     lastTakeOnsets: _lastTakeOnsets,
+    trackNames: Map.of(_trackNames),
   );
 
   /// Snapshot current state before a mutation. [coalesce] merges rapid bursts
@@ -7107,6 +7257,9 @@ class _EditScreenState extends State<EditScreen>
       _guidedTakePath = s.guidedTakePath;
       _guidedKeyBase = s.guidedKeyBase;
       _lastTakeOnsets = s.lastTakeOnsets;
+      _trackNames
+        ..clear()
+        ..addAll(s.trackNames);
       if (!keepPlaying) _playStep.value = 0;
     });
     // Play-song preview reads from the flattened display section — rebuild it
@@ -7293,6 +7446,7 @@ class _EditSnapshot {
     this.guidedTakePath,
     this.guidedKeyBase,
     this.lastTakeOnsets,
+    this.trackNames = const {},
   });
   final List<Section> sections;
   final int activeIdx;
@@ -7316,6 +7470,7 @@ class _EditSnapshot {
   final String? guidedTakePath;
   final ({List<PitchNote> notes, String root, String scale})? guidedKeyBase;
   final List<({double steps, int velocity})>? lastTakeOnsets;
+  final Map<String, String> trackNames;
 }
 
 /// Thrown inside _humConvert when the section/lane/tempo/key the hum was

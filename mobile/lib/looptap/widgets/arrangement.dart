@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show kDoubleTapSlop, kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import '../../l10n/generated/app_localizations.dart';
 import '../models/loop_models.dart';
@@ -63,6 +64,41 @@ class SongSpan {
   }
 }
 
+/// ui-008 F (desktop): the track rows' names and their menu. With this set a
+/// row reads "track name / instrument", has the ⋮ menu (also on a right-click
+/// of its name) and fades while muted. Null = the phone rows, as before.
+class TrackRowTools {
+  const TrackRowTools({
+    required this.names,
+    required this.renaming,
+    required this.onRename,
+    required this.hasInstrument,
+    required this.onInstrument,
+    required this.onDuplicate,
+    required this.onClear,
+    required this.onDelete,
+    required this.hint,
+    this.locked = false,
+  });
+
+  /// Track id -> the name to show.
+  final Map<String, String> names;
+
+  /// The track being renamed in place (null = none).
+  final ValueNotifier<String?> renaming;
+
+  /// A blank [name] goes back to the kind's default name.
+  final void Function(String id, String name) onRename;
+  final bool Function(String id) hasInstrument;
+  final ValueChanged<String> onInstrument, onDuplicate, onClear, onDelete;
+
+  /// The row tooltip's last line (how to open the note editor).
+  final String hint;
+
+  /// Song preview / recording: the menu's changes are off.
+  final bool locked;
+}
+
 /// One span of a lane: [data] drawn [start] steps into the timeline, [steps]
 /// long. [dim] = not the edited section. [live] (vocal lanes) = the span the
 /// clip-drag layer draws itself, so the painter leaves it out.
@@ -117,7 +153,11 @@ class Arrangement extends StatelessWidget {
     this.playOffset = 0,
     this.onLanePress,
     this.bandLeading,
+    this.tools,
   });
+
+  /// ui-008 F (desktop): track names, the row menu, the muted look.
+  final TrackRowTools? tools;
 
   /// ui-008 B: fixed at the right end of the label column, level with the
   /// section band (the add-section button: it never scrolls with the band).
@@ -283,6 +323,7 @@ class Arrangement extends StatelessWidget {
           onMoveClip == null ? null : (ci, st) => onMoveClip!(m.id, ci, st),
       onOpen: onOpenTrack == null ? null : () => onOpenTrack!(m.id),
       liveSpan: _liveSpan,
+      tools: tools,
     );
   }
 
@@ -593,7 +634,32 @@ class _Row extends StatelessWidget {
     this.compact = false,
     this.spans,
     this.liveSpan,
+    this.tools,
   });
+
+  final TrackRowTools? tools;
+
+  /// ui-008 F: the row menu (the ⋮ button and a right-click on the name).
+  List<Widget> _menu(BuildContext context, TrackRowTools t) {
+    final l = L10n.of(context);
+    final id = meta.id;
+    MenuItemButton item(String key, IconData icon, String label, VoidCallback? onTap, {Color? color, String? keys}) => MenuItemButton(
+      key: ValueKey('track-menu-$key-$id'),
+      leadingIcon: Ms(icon, size: 18, color: onTap == null ? LT.t3 : color ?? LT.t2),
+      trailingIcon: keys == null ? null : Text(keys, style: LTType.mono(size: 11, color: LT.t3)),
+      onPressed: onTap,
+      child: Text(label, style: color == null || onTap == null ? null : TextStyle(color: color)),
+    );
+    VoidCallback? unlessLocked(VoidCallback f) => t.locked ? null : f;
+    return [
+      item('rename', Icons.edit_outlined, l.trackMenuRename, unlessLocked(() => t.renaming.value = id), keys: 'F2'),
+      if (t.hasInstrument(id)) item('instrument', Icons.piano, l.trackMenuInstrument, unlessLocked(() => t.onInstrument(id))),
+      item('duplicate', Icons.copy_outlined, l.trackMenuDuplicate, unlessLocked(() => t.onDuplicate(id))),
+      const Divider(height: 9),
+      item('clear', Icons.backspace_outlined, l.trackMenuClear, unlessLocked(() => t.onClear(id))),
+      item('delete', Icons.delete_outline, l.trackMenuDelete, unlessLocked(() => t.onDelete(id)), color: LT.danger),
+    ];
+  }
 
   /// ui-008 A (whole-song mode): the lane's spans, and the edited section's
   /// first instance (where clips can be dragged). Null = [data] alone.
@@ -631,11 +697,23 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = data.label ?? instrument ?? meta.label;
+    final t = tools;
+    // ui-008 F (desktop): the track's name large, its instrument small (a
+    // vocal lane has none). Phones keep "instrument / track kind".
+    final name =
+        t != null
+            ? t.names[meta.id] ?? meta.label
+            : data.label ?? instrument ?? meta.label;
     final detail =
-        instrument != null && instrument != name ? instrument! : meta.label;
+        t != null
+            ? (meta.kind == TrackKind.vocal ? '' : instrument ?? '')
+            : instrument != null && instrument != name
+            ? instrument!
+            : meta.label;
+    Widget chipWith(MenuController? menu) {
     Widget chip = Tooltip(
-      message: '$name\n$detail',
+      message: t == null ? '$name\n$detail' : '${detail.isEmpty ? name : '$name · $detail'}\n${t.hint}',
+      waitDuration: t == null ? Duration.zero : const Duration(milliseconds: 700),
       child: Container(
         key: ValueKey('track-label-${meta.id}'),
         width: labelWidth,
@@ -662,6 +740,34 @@ class _Row extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (t != null)
+                    ValueListenableBuilder<String?>(
+                      valueListenable: t.renaming,
+                      builder:
+                          (context, renaming, _) =>
+                              renaming == meta.id
+                                  ? _TrackRenameField(
+                                    initial: name,
+                                    onDone: (typed) {
+                                      t.renaming.value = null;
+                                      if (typed != null && typed.trim() != name) {
+                                        t.onRename(meta.id, typed.trim());
+                                      }
+                                    },
+                                  )
+                                  : Text(
+                                    name,
+                                    key: ValueKey('track-name-${meta.id}'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: LTType.inter(
+                                      size: 13,
+                                      weight: FontWeight.w800,
+                                      color: selected ? LT.t1 : LT.t2,
+                                    ),
+                                  ),
+                    )
+                  else
                   Text(
                     name,
                     key: ValueKey('track-name-${meta.id}'),
@@ -673,7 +779,7 @@ class _Row extends StatelessWidget {
                       color: selected ? LT.t1 : LT.t2,
                     ),
                   ),
-                  if (detail != name && !compact)
+                  if (detail != name && detail.isNotEmpty && !compact)
                     Text(
                       detail,
                       maxLines: 1,
@@ -706,6 +812,7 @@ class _Row extends StatelessWidget {
                   ),
                 ),
               ),
+            if (t == null)
             GestureDetector(
               key: ValueKey('mute-${meta.id}'),
               onTap: onToggleMute,
@@ -715,7 +822,42 @@ class _Row extends StatelessWidget {
                 size: 11,
                 color: muted ? LT.t3 : LT.t2,
               ),
-            ),
+            )
+            else ...[
+              Tooltip(
+                message: L10n.of(context).inspectorMute,
+                child: GestureDetector(
+                  key: ValueKey('mute-${meta.id}'),
+                  onTap: onToggleMute,
+                  behavior: HitTestBehavior.opaque,
+                  child: SizedBox(
+                    width: 22,
+                    height: 32,
+                    child: Center(
+                      child: Ms(
+                        muted ? LtIcons.volumeOff : LtIcons.volumeUp,
+                        size: 13,
+                        color: muted ? LT.danger : LT.t2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (menu != null)
+                Tooltip(
+                  message: L10n.of(context).trackMenuTip,
+                  child: GestureDetector(
+                    key: ValueKey('track-menu-${meta.id}'),
+                    onTap: () => menu.isOpen ? menu.close() : menu.open(),
+                    behavior: HitTestBehavior.opaque,
+                    child: const SizedBox(
+                      width: 22,
+                      height: 32,
+                      child: Center(child: Ms(Icons.more_vert, size: 15, color: LT.t2)),
+                    ),
+                  ),
+                ),
+            ],
           ],
         ),
       ),
@@ -727,7 +869,29 @@ class _Row extends StatelessWidget {
         child: chip,
       );
     }
-    if (onDelete != null) {
+    return chip;
+    }
+
+    Widget chip;
+    if (t != null) {
+      // ui-008 F: the ⋮ button and a right-click on the name open one menu
+      chip = MenuAnchor(
+        style: const MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(LT.surface),
+          side: WidgetStatePropertyAll(BorderSide(color: LT.border)),
+        ),
+        menuChildren: _menu(context, t),
+        builder:
+            (_, controller, _) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onSecondaryTapDown: (details) => controller.open(position: details.localPosition),
+              child: chipWith(controller),
+            ),
+      );
+    } else {
+      chip = chipWith(null);
+    }
+    if (t == null && onDelete != null) {
       chip = MenuAnchor(
         menuChildren: [
           MenuItemButton(key: ValueKey('delete-track-${meta.id}'),
@@ -799,8 +963,10 @@ class _Row extends StatelessWidget {
         ],
       ),
     );
-    if (onConvertClip == null || meta.kind != TrackKind.pitched) return row;
-    return _convertTarget(row);
+    // ui-008 F.5 (desktop): a muted track's whole row is faded
+    final shown = t != null && muted ? Opacity(opacity: .5, child: row) : row;
+    if (onConvertClip == null || meta.kind != TrackKind.pitched) return shown;
+    return _convertTarget(shown);
   }
 
   /// ui-008 A: the whole song in one lane. Every section instance is painted
@@ -867,6 +1033,62 @@ class _Row extends StatelessWidget {
           ),
     );
   }
+}
+
+/// ui-008 F.4: a track's name edited in place. Enter keeps it, Esc drops it,
+/// a click elsewhere keeps it. [onDone] gets the text, or null when dropped.
+class _TrackRenameField extends StatefulWidget {
+  const _TrackRenameField({required this.initial, required this.onDone});
+  final String initial;
+  final ValueChanged<String?> onDone;
+  @override
+  State<_TrackRenameField> createState() => _TrackRenameFieldState();
+}
+
+class _TrackRenameFieldState extends State<_TrackRenameField> {
+  late final _text = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initial.length);
+  final _focus = FocusNode(debugLabel: 'track name');
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _end(_text.text);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  void _end(String? name) {
+    if (_done) return;
+    _done = true;
+    widget.onDone(name);
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => _end(null)},
+    child: TextField(
+      key: const ValueKey('track-rename-field'),
+      controller: _text,
+      focusNode: _focus,
+      maxLines: 1,
+      cursorColor: LT.lime,
+      onSubmitted: _end,
+      style: LTType.inter(size: 13, weight: FontWeight.w800, color: LT.t1),
+      decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 2)),
+    ),
+  );
 }
 
 /// The row's click (select) and double-click (edit). Only clicks the row's

@@ -6042,6 +6042,144 @@ abstract class L10n {
   /// **'두 번 누르면 전체 보기'**
   String get timelineZoomFit;
 
+  /// No description provided for @trackKindMelody.
+  ///
+  /// In ko, this message translates to:
+  /// **'멜로디'**
+  String get trackKindMelody;
+
+  /// No description provided for @trackKindBass.
+  ///
+  /// In ko, this message translates to:
+  /// **'베이스'**
+  String get trackKindBass;
+
+  /// No description provided for @trackKindDrums.
+  ///
+  /// In ko, this message translates to:
+  /// **'드럼'**
+  String get trackKindDrums;
+
+  /// No description provided for @trackKindSamplePad.
+  ///
+  /// In ko, this message translates to:
+  /// **'샘플 패드'**
+  String get trackKindSamplePad;
+
+  /// No description provided for @trackKindVocal.
+  ///
+  /// In ko, this message translates to:
+  /// **'보컬'**
+  String get trackKindVocal;
+
+  /// No description provided for @trackKindInstrument.
+  ///
+  /// In ko, this message translates to:
+  /// **'악기 녹음'**
+  String get trackKindInstrument;
+
+  /// No description provided for @trackMenuTip.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙 메뉴'**
+  String get trackMenuTip;
+
+  /// No description provided for @trackMenuRename.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름 바꾸기'**
+  String get trackMenuRename;
+
+  /// No description provided for @trackMenuInstrument.
+  ///
+  /// In ko, this message translates to:
+  /// **'악기 바꾸기'**
+  String get trackMenuInstrument;
+
+  /// No description provided for @trackMenuDuplicate.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙 복제'**
+  String get trackMenuDuplicate;
+
+  /// No description provided for @trackMenuClear.
+  ///
+  /// In ko, this message translates to:
+  /// **'노트 모두 지우기'**
+  String get trackMenuClear;
+
+  /// No description provided for @trackMenuDelete.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙 삭제'**
+  String get trackMenuDelete;
+
+  /// No description provided for @trackDeleteConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 트랙을 지울까요? 모든 섹션의 음이 함께 지워져요.'**
+  String trackDeleteConfirm(String name);
+
+  /// No description provided for @trackRowHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'두 번 누르거나 Enter를 누르면 음을 넣는 화면이 열려요'**
+  String get trackRowHint;
+
+  /// No description provided for @trackLimitReached.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 종류의 트랙은 더 추가할 수 없어요.'**
+  String get trackLimitReached;
+
+  /// No description provided for @shortcutRenameTrack.
+  ///
+  /// In ko, this message translates to:
+  /// **'고른 트랙 이름 바꾸기'**
+  String get shortcutRenameTrack;
+
+  /// No description provided for @addTrackTitleDesktop.
+  ///
+  /// In ko, this message translates to:
+  /// **'어떤 트랙을 추가할까요?'**
+  String get addTrackTitleDesktop;
+
+  /// No description provided for @addTrackDescMelody.
+  ///
+  /// In ko, this message translates to:
+  /// **'피아노 · 기타 · 신스 등'**
+  String get addTrackDescMelody;
+
+  /// No description provided for @addTrackDescBass.
+  ///
+  /// In ko, this message translates to:
+  /// **'낮은 음을 받쳐 줘요'**
+  String get addTrackDescBass;
+
+  /// No description provided for @addTrackDescDrums.
+  ///
+  /// In ko, this message translates to:
+  /// **'킥 · 스네어 · 하이햇'**
+  String get addTrackDescDrums;
+
+  /// No description provided for @addTrackDescSamplePad.
+  ///
+  /// In ko, this message translates to:
+  /// **'꾸밈 소리와 내가 녹음한 소리'**
+  String get addTrackDescSamplePad;
+
+  /// No description provided for @addTrackDescVocal.
+  ///
+  /// In ko, this message translates to:
+  /// **'목소리를 녹음해요'**
+  String get addTrackDescVocal;
+
+  /// No description provided for @addTrackDescInstrument.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타를 연결해 녹음해요'**
+  String get addTrackDescInstrument;
+
   /// No description provided for @shortcutRecord.
   ///
   /// In ko, this message translates to:
@@ -6467,12 +6605,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'곡 전체 · 클릭: 재생 위치 이동 · 사각형 끌기: 피아노롤 이동'**
   String get minimapOverviewTooltip;
-
-  /// No description provided for @arrangeHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'트랙 줄을 두 번 누르거나 Enter를 누르면 편집 보기로 넘어가요'**
-  String get arrangeHint;
 
   /// No description provided for @shortcutInspector.
   ///

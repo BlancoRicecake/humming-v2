@@ -757,6 +757,7 @@ void main() {
           help: () => fired.add(DesktopShortcutId.help),
           viewToggle: () => fired.add(DesktopShortcutId.viewToggle),
           openEditor: () => fired.add(DesktopShortcutId.openEditor),
+          renameTrack: () => fired.add(DesktopShortcutId.renameTrack),
           inspector: () => fired.add(DesktopShortcutId.inspector),
           hum: () => fired.add(DesktopShortcutId.hum),
           child: const Scaffold(body: SizedBox.expand()),

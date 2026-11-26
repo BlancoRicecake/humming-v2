@@ -193,8 +193,14 @@ void main() {
       await mouse.up();
       await tester.pumpAndSettle();
       expect(find.text('트랙 삭제'), findsOneWidget);
-      await tester.tap(find.byKey(ValueKey('delete-track-$id')));
+      // ui-008 F: the row menu; a track with notes or clips asks first
+      await tester.tap(find.byKey(ValueKey('track-menu-delete-$id')));
       await tester.pumpAndSettle();
+      final ok = find.byKey(const ValueKey('confirm-delete-ok'));
+      if (ok.evaluate().isNotEmpty) {
+        await tester.tap(ok);
+        await tester.pumpAndSettle();
+      }
       expect(name, findsNothing);
       for (final section in state.debugSections) {
         final reloaded = Section.fromJson(jsonDecode(jsonEncode(section.toJson())));
@@ -223,7 +229,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('트랙 추가'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Drums').last);
+    // ui-008 F.7: the desktop add-track cards
+    await tester.tap(find.byKey(const ValueKey('add-track-drums')));
     await tester.pumpAndSettle();
     expect(state.debugSections.every((s) => s.trackMetas.single.id == 'drums'), isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
