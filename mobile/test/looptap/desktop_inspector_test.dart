@@ -31,7 +31,7 @@ import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/music/theory.dart' show TrackRef;
 import 'package:humming/looptap/widgets/desktop_inspector.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
-import 'package:humming/looptap/widgets/sheets/mixer_sheet.dart';
+import 'package:humming/looptap/widgets/desktop_mixer_panel.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
@@ -435,19 +435,22 @@ void main() {
       final label = tester.widget<Text>(find.byKey(const ValueKey('inspector-volume-label'))).data!;
       final v = int.parse(label);
       expect(v, lessThan(85));
-      // the mixer sheet shows the same value
-      await tester.tap(find.byKey(const ValueKey('top-more')));
+      // ui-007 G: the docked mixer panel shows the same value
+      await tester.tap(find.byKey(const ValueKey('top-mixer')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mixer').last);
-      await tester.pumpAndSettle();
-      final mixer = tester.widget<MixerSheet>(find.byType(MixerSheet));
+      final mixer = tester.widget<DesktopMixerPanel>(find.byType(DesktopMixerPanel));
       expect((mixer.vol['melody']! * 100).round(), v);
-      // and the other way: the mixer's handlers → the Track tab
+      expect(tester.widget<Text>(find.byKey(const ValueKey('mixer-vol-label-melody'))).data, '$v');
+      // and the other way: the mixer's handler → the Track tab (the panel
+      // stays open beside it). Pan is the Track tab's own now.
       mixer.onVol('melody', .4);
-      mixer.onPan!('melody', .5);
-      Navigator.of(tester.element(find.byType(MixerSheet))).pop();
+      tester.widget<InspectorTrackPanel>(find.byType(InspectorTrackPanel)).onPan('melody', .5);
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(find.byKey(const ValueKey('inspector-volume-label'))).data, '40');
+      expect(tester.widget<Text>(find.byKey(const ValueKey('mixer-vol-label-melody'))).data, '40');
+      await tester.tap(find.byKey(const ValueKey('top-mixer')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DesktopMixerPanel), findsNothing);
       expect(tester.widget<Text>(find.byKey(const ValueKey('inspector-pan-label'))).data, isNot('C'));
       final pan = tester.getCenter(find.byKey(const ValueKey('inspector-pan')));
       await tester.tapAt(pan);

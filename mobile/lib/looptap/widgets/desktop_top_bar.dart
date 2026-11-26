@@ -3,7 +3,7 @@
 // and the bottom TransportBar on desktop only; every control calls the
 // editor's existing handler (play/stop/record, metronome, count-in, range
 // loop, BPM popover, key sheet, section length, undo/redo,
-// mixer, guided start, clear track, export). Stage 3 adds the view switch
+// mixer, export). Stage 3 adds the view switch
 // (편곡 | 편집) after the title.
 import 'dart:math' as math;
 
@@ -50,9 +50,8 @@ class DesktopTopBar extends StatefulWidget {
     required this.canRedo,
     required this.onUndo,
     required this.onRedo,
+    required this.mixerOpen,
     required this.onMixer,
-    required this.onGuide,
-    required this.onClear,
     required this.onShortcuts,
     required this.onExport,
     required this.pro,
@@ -89,7 +88,10 @@ class DesktopTopBar extends StatefulWidget {
   final int bars;
   final ValueChanged<int> onBars;
   final bool canUndo, canRedo;
-  final VoidCallback onUndo, onRedo, onMixer, onGuide, onClear, onShortcuts, onExport;
+  final VoidCallback onUndo, onRedo, onMixer, onShortcuts, onExport;
+
+  /// ui-007 F: the docked mixer panel is open ([onMixer] opens / closes it).
+  final bool mixerOpen;
   final bool pro;
 
   static const double height = 52;
@@ -100,7 +102,6 @@ class DesktopTopBar extends StatefulWidget {
 
 class _DesktopTopBarState extends State<DesktopTopBar> {
   final _settings = MenuController();
-  final _more = MenuController();
 
   // ui-007 D: the BPM popover under top-bpm. − / + apply at once; the typed
   // number is applied on Enter or by a click outside (both close it), and
@@ -602,7 +603,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
     );
   }
 
-  // ── right: undo · redo · more · shortcuts · export ──
+  // ── right: undo · redo · mixer · shortcuts · export ──
   Widget _right(L10n l, {required bool compact}) {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -627,42 +628,15 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
           ),
         ),
         const SizedBox(width: 6),
-        MenuAnchor(
-          controller: _more,
-          style: const MenuStyle(
-            backgroundColor: WidgetStatePropertyAll(LT.surface),
-            side: WidgetStatePropertyAll(BorderSide(color: LT.border)),
-          ),
-          menuChildren: [
-            MenuItemButton(
-              key: const ValueKey('top-more-mixer'),
-              leadingIcon: const Ms(Symbols.tune, size: 18, color: LT.t2),
-              trailingIcon: Text(
-                desktopShortcutKeys(context, DesktopShortcutId.mixer),
-                style: LTType.mono(size: 11, color: LT.t3),
-              ),
-              onPressed: widget.onMixer,
-              child: Text(l.ltMixerTitle),
-            ),
-            MenuItemButton(
-              key: const ValueKey('top-more-guide'),
-              leadingIcon: const Ms(Symbols.auto_awesome, size: 18, color: LT.t2),
-              onPressed: widget.onGuide,
-              child: Text(l.ltGuidedStart),
-            ),
-            MenuItemButton(
-              key: const ValueKey('top-more-clear'),
-              leadingIcon: const Ms(Symbols.backspace, size: 18, color: LT.t2),
-              onPressed: widget.onClear,
-              child: Text(l.ltTransportClearTrack),
-            ),
-          ],
-          builder: (context, controller, _) => _ToolButton(
-            key: const ValueKey('top-more'),
-            icon: Symbols.more_horiz,
-            tooltip: l.topBarMore,
-            onTap: () => controller.isOpen ? controller.close() : controller.open(),
-          ),
+        // ui-007 F: the mixer panel's own button (lit while the panel is
+        // open). The more menu is gone: Clear track lives in the inspector's
+        // Track tab, and the editor no longer opens the guided start.
+        _ToolButton(
+          key: const ValueKey('top-mixer'),
+          icon: Symbols.tune,
+          tooltip: withShortcut(context, l.topMixer, DesktopShortcutId.mixer),
+          active: widget.mixerOpen,
+          onTap: widget.onMixer,
         ),
         const SizedBox(width: 6),
         _ToolButton(

@@ -16,6 +16,7 @@ import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/desktop_section_band.dart';
+import 'package:humming/looptap/widgets/desktop_inspector.dart';
 import 'package:humming/looptap/widgets/desktop_top_bar.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/desktop_instrument.dart';
@@ -271,8 +272,11 @@ void main() {
       expect(identical(active(), b0), isTrue);
 
       // edit B (clear its drums) → A changes too; Undo restores both, shared
-      // ui-001 stage 1: desktop transport lives in the top bar
-      tester.widget<DesktopTopBar>(find.byType(DesktopTopBar)).onClear();
+      // ui-007 F: Clear track lives in the inspector's Track tab only
+      // (this window is narrower than 1100 px: the inspector opens from its bar)
+      tester.widget<InspectorBar>(find.byType(InspectorBar)).onOpen(InspectorTab.track);
+      await tester.pumpAndSettle();
+      tester.widget<InspectorTrackPanel>(find.byType(InspectorTrackPanel)).onClear!();
       await tester.pumpAndSettle();
       expect(bar().sections[0].tracks['drums']!.drumNotes, isEmpty);
       commands().undo();

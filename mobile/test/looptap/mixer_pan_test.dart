@@ -144,6 +144,10 @@ void main() {
     testWidgets('one pan drag = one undo; reset = one undo; redo re-applies', (
       tester,
     ) async {
+      // ui-007 G: the desktop mixer is a docked panel without Pan (Pan lives
+      // in the inspector there). The sheet under test is the phone / tablet one.
+      EditScreen.debugDesktopOverride = false;
+      addTearDown(() => EditScreen.debugDesktopOverride = null);
       await tester.binding.setSurfaceSize(const Size(1100, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final onError = FlutterError.onError;
@@ -172,10 +176,7 @@ void main() {
       }
 
       expect(await saved(), {'drums': -0.5});
-      // ui-001 stage 1: desktop mixer = top bar more menu
-      await tester.tap(find.byKey(const ValueKey('top-more')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('top-more-mixer')));
+      await tester.tap(find.byTooltip('Mixer'));
       await tester.pumpAndSettle();
       final melody = find.byKey(const ValueKey('mixer-pan-melody'));
       final gesture = await tester.startGesture(tester.getCenter(melody));

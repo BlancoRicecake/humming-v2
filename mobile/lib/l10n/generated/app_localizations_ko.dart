@@ -3257,6 +3257,18 @@ class L10nKo extends L10n {
   String get scaleChromatic => '크로매틱';
 
   @override
+  String get topMixer => '믹서';
+
+  @override
+  String get mixerPanelHint => '재생하면서 볼륨을 맞춰 보세요';
+
+  @override
+  String get mixerSolo => '솔로';
+
+  @override
+  String get mixerMute => '음소거';
+
+  @override
   String get shortcutPlay => '재생 / 일시정지';
 
   @override

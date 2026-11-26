@@ -5922,6 +5922,30 @@ abstract class L10n {
   /// **'크로매틱'**
   String get scaleChromatic;
 
+  /// No description provided for @topMixer.
+  ///
+  /// In ko, this message translates to:
+  /// **'믹서'**
+  String get topMixer;
+
+  /// No description provided for @mixerPanelHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'재생하면서 볼륨을 맞춰 보세요'**
+  String get mixerPanelHint;
+
+  /// No description provided for @mixerSolo.
+  ///
+  /// In ko, this message translates to:
+  /// **'솔로'**
+  String get mixerSolo;
+
+  /// No description provided for @mixerMute.
+  ///
+  /// In ko, this message translates to:
+  /// **'음소거'**
+  String get mixerMute;
+
   /// No description provided for @shortcutPlay.
   ///
   /// In ko, this message translates to:

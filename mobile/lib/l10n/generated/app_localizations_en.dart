@@ -3373,6 +3373,18 @@ class L10nEn extends L10n {
   String get scaleChromatic => 'Chromatic';
 
   @override
+  String get topMixer => 'Mixer';
+
+  @override
+  String get mixerPanelHint => 'Adjust the volumes while it plays';
+
+  @override
+  String get mixerSolo => 'Solo';
+
+  @override
+  String get mixerMute => 'Mute';
+
+  @override
   String get shortcutPlay => 'Play / pause';
 
   @override

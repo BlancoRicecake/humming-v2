@@ -6,6 +6,7 @@ import '../widgets/surfaces/pitch_grid_surface.dart'
     show GridReveal, PitchGridViewLink, PitchKeyHighlight;
 import '../widgets/surfaces/grid_chrome.dart';
 import '../widgets/desktop_inspector.dart';
+import '../widgets/desktop_mixer_panel.dart';
 import '../widgets/shortcut_help.dart';
 import '../widgets/desktop_instrument.dart';
 import '../widgets/sheets/sample_workbench.dart';
@@ -2400,8 +2401,9 @@ class _EditScreenState extends State<EditScreen>
 
   /// Below the top bar and optional edit timeline: the body and inspector.
   /// The body
-  /// always stays the Stack > Row > Expanded child, so docking, collapsing or
-  /// overlaying the inspector never rebuilds the grid (selection, zoom, pan).
+  /// always stays the Stack > Row > Expanded > Column > Expanded child, so
+  /// docking, collapsing or overlaying the inspector, or opening the mixer
+  /// panel, never rebuilds the grid (selection, zoom, pan).
   Widget _desktopWorkspace(bool pitched) {
     final body =
         _arrangeView
@@ -2425,7 +2427,17 @@ class _EditScreenState extends State<EditScreen>
         Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: body),
+            // ui-007 G: the mixer panel docks under the work area, left of
+            // the inspector. [body] keeps its place in the Column, so opening
+            // the panel never rebuilds the grid's state.
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(child: body),
+                  if (_mixerOpen) _mixerPanel(),
+                ],
+              ),
+            ),
             if (docked) _inspectorPanel(overlay: false) else _inspectorBar(),
           ],
         ),
@@ -2442,11 +2454,14 @@ class _EditScreenState extends State<EditScreen>
 
   /// The timeline height range (px) over [base] px of room shared with the
   /// editor: from one short track row down to where the editor keeps a
-  /// quarter of the [window]'s height (and [_kEditGridMinPx]).
+  /// quarter of the [window]'s height (and [_kEditGridMinPx]). [docked] px
+  /// under the editor (ui-007: the open mixer panel) are kept on top of that,
+  /// so the timeline gives way first and the grid keeps its minimum.
   static ({double lo, double hi}) editTimelineLimits(
     double base, {
     required double window,
     TextScaler scaler = TextScaler.noScaling,
+    double docked = 0,
   }) {
     final row = Arrangement.fitRowLimits(
       scaler,
@@ -2456,7 +2471,8 @@ class _EditScreenState extends State<EditScreen>
     final one =
         _kEditTimelineChrome +
         Arrangement.lanesHeightFor(1, row.lo, addTrack: false);
-    final editor = math.max(_kEditGridMinPx, window * _kEditGridMinShare);
+    final editor =
+        math.max(_kEditGridMinPx, window * _kEditGridMinShare) + docked;
     final hi = math.max(0.0, base - editor);
     return (lo: math.min(one, hi), hi: hi);
   }
@@ -2494,6 +2510,7 @@ class _EditScreenState extends State<EditScreen>
         base,
         window: MediaQuery.sizeOf(context).height,
         scaler: scaler,
+        docked: _mixerOpen ? DesktopMixerPanel.height : 0,
       );
       final initial = editTimelineDefault(
         base,
@@ -4426,7 +4443,50 @@ class _EditScreenState extends State<EditScreen>
     }
   }
 
+  /// ui-007 G: the desktop mixer panel is open. Screen state only: every
+  /// song opens with it closed.
+  bool _mixerOpen = false;
+
+  void _closeMixerPanel() {
+    if (!_mixerOpen) return;
+    setState(() => _mixerOpen = false);
+    // the focus may have been inside the panel that just went away
+    _commandsFocus.requestFocus();
+  }
+
+  /// ui-007 G: one strip per track of the track list, with the same values
+  /// and handlers as the inspector's Track tab (volume, Solo, mute).
+  Widget _mixerPanel() {
+    final sec = _songSection ?? _sec;
+    final metas = _orderedMetas(sec);
+    return DesktopMixerPanel(
+      tracks: metas,
+      names: {
+        for (final m in metas)
+          if (sec.tracks[m.id]?.label case final label?) m.id: label,
+      },
+      vol: _vol,
+      mutes: _mutes,
+      solos: _solos,
+      onVol: _setVol,
+      onToggleSolo: _toggleSolo,
+      onToggleMute: _toggleMute,
+      onClose: _closeMixerPanel,
+    );
+  }
+
   void _openMixer() {
+    // ui-007 G: desktop = the docked panel (the button and Ctrl/Cmd+M open
+    // and close it). Phones and tablets keep the sheet below.
+    if (_desktop) {
+      if (_guided) return; // the guided start covers the work area
+      if (_mixerOpen) {
+        _closeMixerPanel();
+      } else {
+        setState(() => _mixerOpen = true);
+      }
+      return;
+    }
     showMixerSheet(
       context,
       tracks: _editMetas,
@@ -5531,23 +5591,10 @@ class _EditScreenState extends State<EditScreen>
     _saveErrorShown = true;
   }
 
-  /// The hum screen was opened from the editor's logo button: back closes it
-  /// (the editor stays); otherwise back leaves the editor as before.
-  bool _guidedFromEditor = false;
-
-  void _guidedBack() {
-    if (_guided && _guidedFromEditor) {
-      _stopAll();
-      _takePlayer?.stop();
-      setState(() {
-        _playingTake = false;
-        _guided = false;
-        _guidedFromEditor = false;
-      });
-      return;
-    }
-    _backWithSave();
-  }
+  // ui-007 F: the editor no longer opens the guided start (the top bar's
+  // more menu is gone), so back always leaves through the save below. The
+  // old "opened from the editor" flag was never set anywhere.
+  void _guidedBack() => _backWithSave();
 
   Future<void> _backWithSave() async {
     if (_leaving) return;
@@ -5791,7 +5838,6 @@ class _EditScreenState extends State<EditScreen>
                         setState(() {
                           _playingTake = false;
                           _guided = false;
-                          _guidedFromEditor = false;
                         });
                       },
                     ),
@@ -5979,16 +6025,8 @@ class _EditScreenState extends State<EditScreen>
       canRedo: _redo.isNotEmpty,
       onUndo: _undoAction,
       onRedo: _redoAction,
+      mixerOpen: _mixerOpen,
       onMixer: _openMixer,
-      onGuide: () {
-        _stopAll();
-        setState(() {
-          _activeId = 'melody';
-          _guided = true;
-          _trackGuidedStart('editor');
-        });
-      },
-      onClear: _clearTrack,
       onShortcuts: () => showShortcutHelp(context),
       onExport: _exportOrPaywall,
       pro: context.select<LoopStore, bool>((s) => s.proActive),

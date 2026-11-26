@@ -54,7 +54,7 @@ const _buttons = [
   'top-song-settings',
   'top-undo',
   'top-redo',
-  'top-more',
+  'top-mixer',
   'top-shortcuts',
   'top-export',
 ];
@@ -158,11 +158,11 @@ void main() {
             expect(r.left >= 0 && r.right <= size.width && r.top >= bar.top && r.bottom <= bar.bottom, isTrue, reason: '$key $r');
             expect(r.width, greaterThan(0), reason: key);
           }
-          for (final key in const ['top-back', 'top-metro', 'top-loop', 'top-undo', 'top-more', 'top-shortcuts']) {
+          for (final key in const ['top-back', 'top-metro', 'top-loop', 'top-undo', 'top-mixer', 'top-shortcuts']) {
             expect(tester.getSize(find.byKey(ValueKey(key))).width, greaterThanOrEqualTo(36), reason: key);
           }
           // every icon button has a tooltip
-          for (final key in const ['top-back', 'top-metro', 'top-count-in', 'top-loop', 'top-stop', 'top-play', 'top-play-all', 'top-record', 'top-undo', 'top-redo', 'top-more', 'top-shortcuts', 'top-export']) {
+          for (final key in const ['top-back', 'top-metro', 'top-count-in', 'top-loop', 'top-stop', 'top-play', 'top-play-all', 'top-record', 'top-undo', 'top-redo', 'top-mixer', 'top-shortcuts', 'top-export']) {
             final f = find.byKey(ValueKey(key));
             final tips = find.descendant(of: f, matching: find.byType(Tooltip)).evaluate().length +
                 find.ancestor(of: f, matching: find.byType(Tooltip)).evaluate().length;
@@ -473,7 +473,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.keyL, ctrl: true, settle: false);
       expect(top(tester).rangeLoop, loop);
       await press(tester, LogicalKeyboardKey.keyM, ctrl: true, settle: false);
-      expect(find.text('Mixer'), findsNothing);
+      expect(find.byKey(const ValueKey('mixer-panel')), findsNothing);
       await press(tester, LogicalKeyboardKey.f1, settle: false);
       expect(find.byKey(const ValueKey('shortcut-help')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('top-stop')));
@@ -481,17 +481,23 @@ void main() {
       expect(top(tester).recording, isFalse);
     });
 
-    editorTest('more menu (mixer, guided, clear), help button, F1 / Ctrl+/ / Ctrl+M / Ctrl+L', (tester) async {
+    // ui-007 F: no more menu; the mixer has its own button
+    editorTest('no more menu; mixer button, help button, F1 / Ctrl+/ / Ctrl+M / Ctrl+L', (tester) async {
       await open(tester, const Size(1280, 720));
-      await tester.tap(find.byKey(const ValueKey('top-more')));
+      for (final key in const ['top-more', 'top-more-mixer', 'top-more-guide', 'top-more-clear']) {
+        expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
+      }
+      expect(find.text('Start with a hum'), findsNothing, reason: 'the editor no longer opens the guided start');
+      final panel = find.byKey(const ValueKey('mixer-panel'));
+      expect(top(tester).mixerOpen, isFalse);
+      await tester.tap(find.byKey(const ValueKey('top-mixer')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('top-more-guide')), findsOneWidget);
-      expect(find.byKey(const ValueKey('top-more-clear')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('top-more-mixer')));
+      expect(panel, findsOneWidget);
+      expect(top(tester).mixerOpen, isTrue, reason: 'the button is lit while the panel is open');
+      await tester.tap(find.byKey(const ValueKey('top-mixer')));
       await tester.pumpAndSettle();
-      expect(find.text('Mixer'), findsWidgets);
-      Navigator.of(tester.element(find.text('Mixer').first)).pop();
-      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
+      expect(top(tester).mixerOpen, isFalse);
 
       await tester.tap(find.byKey(const ValueKey('top-shortcuts')));
       await tester.pumpAndSettle();
@@ -509,9 +515,9 @@ void main() {
       await tester.pumpAndSettle();
 
       await press(tester, LogicalKeyboardKey.keyM, ctrl: true);
-      expect(find.text('Mixer'), findsWidgets);
-      Navigator.of(tester.element(find.text('Mixer').first)).pop();
-      await tester.pumpAndSettle();
+      expect(panel, findsOneWidget);
+      await press(tester, LogicalKeyboardKey.keyM, ctrl: true);
+      expect(panel, findsNothing, reason: 'Ctrl+M closes it again');
 
       expect(top(tester).rangeLoop, isFalse);
       await press(tester, LogicalKeyboardKey.keyL, ctrl: true);
