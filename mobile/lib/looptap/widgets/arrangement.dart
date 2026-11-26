@@ -2,6 +2,7 @@
 // One row per track: a fixed label column + a shared musical-time viewport. The
 // strip fills its space, or scrolls when there are more rows than fit. A white
 // playhead line sweeps across all lanes.
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show kDoubleTapSlop, kDoubleTapTimeout;
 import 'package:flutter/material.dart';
@@ -32,6 +33,7 @@ class PitchRange {
 const double _defaultLabelW = 220;
 const double _gap = 8;
 const double _rowGap = 3;
+const double _addTrackH = 30;
 
 class Arrangement extends StatelessWidget {
   const Arrangement({
@@ -65,8 +67,36 @@ class Arrangement extends StatelessWidget {
     this.onLoopRange,
     this.loopRangeEnabled = true,
     this.rowHeight = _rowH,
+    this.minRowHeight,
     this.onOpenTrack,
+    this.onDeleteTrack,
   });
+
+  /// 2026-11-12 (desktop edit view): non-null = the rows share the lane area's
+  /// height, each between this and [rowHeight], so the tracks stay in view
+  /// while the timeline / editor split moves. Below the two-line height a
+  /// row shows the track name only. Null = fixed [rowHeight] rows.
+  final double? minRowHeight;
+
+  /// The header above the lanes when a section band is shown (desktop).
+  static const double bandHeaderHeight = 48;
+
+  /// Row height limits for [min] .. [max] at this text scale (a row never
+  /// gets shorter than its text).
+  static ({double lo, double hi, double twoLine}) fitRowLimits(
+    TextScaler scaler, {
+    required double min,
+    required double max,
+  }) {
+    final twoLine = (scaler.scale(12) + scaler.scale(10)) * 1.5 + 6;
+    final lo = math.max(min, scaler.scale(12) * 1.5 + 6);
+    return (lo: lo, hi: math.max(math.max(max, twoLine), lo), twoLine: twoLine);
+  }
+
+  /// The lane area's height with [tracks] rows of [rowHeight] (and the add
+  /// track footer).
+  static double lanesHeightFor(int tracks, double rowHeight, {required bool addTrack}) =>
+      tracks * (rowHeight + _rowGap) + (addTrack ? _rowGap + _addTrackH : 0);
 
   /// ui-001 stage 3: track row height (the desktop arrange view uses 64).
   final double rowHeight;
@@ -74,6 +104,7 @@ class Arrangement extends StatelessWidget {
   /// ui-001 stage 3 (desktop arrange view): double-click a track row = edit
   /// that track. A single click still selects at once (no double-tap wait).
   final ValueChanged<String>? onOpenTrack;
+  final ValueChanged<String>? onDeleteTrack;
 
   /// ui-001 stage 2 (desktop): the section band drawn in the top 16 px of a
   /// 36 px header row, above a 16 px ruler that sets the loop range by drag
@@ -133,9 +164,10 @@ class Arrangement extends StatelessWidget {
 
   static const double _rowH = 44.0;
 
-  _Row _rowFor(int i) {
+  _Row _rowFor(int i, {bool compact = false}) {
     final m = tracks[i];
     return _Row(
+      compact: compact,
       meta: m,
       labelWidth: labelWidth,
       view: visible,
@@ -147,6 +179,7 @@ class Arrangement extends StatelessWidget {
       solo: solos.contains(m.id),
       onToggleSolo: onToggleSolo == null ? null : () => onToggleSolo!(m.id),
       onSelect: () => onSelect(m.id),
+      onDelete: onDeleteTrack == null ? null : () => onDeleteTrack!(m.id),
       onToggleMute: () => onToggleMute(m.id),
       steps: steps,
       range: ranges[m.id],
@@ -163,10 +196,15 @@ class Arrangement extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    final rowHeight = ((scaler.scale(12) + scaler.scale(10)) * 1.5 + 6).clamp(this.rowHeight, double.infinity);
+    final fit =
+        minRowHeight == null
+            ? null
+            : fitRowLimits(scaler, min: minRowHeight!, max: rowHeight);
+    final fixedRowHeight = ((scaler.scale(12) + scaler.scale(10)) * 1.5 + 6).clamp(rowHeight, double.infinity);
+    Widget lanesAt(double rowHeight, {bool compact = false}) {
     // Playhead spans only the actual lanes (not the empty space / footer below).
     final lanesHeight = tracks.length * (rowHeight + _rowGap);
-    final lanes = ClipRect(
+    return ClipRect(
       child: Stack(
         children: [
           // Fixed-height rows in a reorderable list — long-press a label chip to
@@ -196,7 +234,7 @@ class Arrangement extends StatelessWidget {
                 (context, i) => Padding(
                   key: ValueKey(tracks[i].id),
                   padding: EdgeInsets.only(bottom: _rowGap),
-                  child: SizedBox(height: rowHeight, child: _rowFor(i)),
+                  child: SizedBox(height: rowHeight, child: _rowFor(i, compact: compact)),
                 ),
           ),
           // playhead spanning the lane area — draggable to scrub when onSeek is set.
@@ -280,6 +318,26 @@ class Arrangement extends StatelessWidget {
         ],
       ),
     );
+    }
+    final lanes =
+        fit == null
+            ? lanesAt(fixedRowHeight)
+            : LayoutBuilder(
+              builder: (context, c) {
+                // whole px rows that share the lane area (less the add
+                // track row under them)
+                final room =
+                    c.maxHeight -
+                    (onAddTrack == null ? 0 : _rowGap + _addTrackH);
+                final row =
+                    tracks.isEmpty
+                        ? fit.hi
+                        : (room / tracks.length - _rowGap)
+                            .floorToDouble()
+                            .clamp(fit.lo, fit.hi);
+                return lanesAt(row, compact: row < fit.twoLine);
+              },
+            );
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     final labelRow = Row(
       children: [
@@ -343,7 +401,7 @@ class Arrangement extends StatelessWidget {
             )
             : SizedBox(
               key: const ValueKey('arrangement-header'),
-              height: 48,
+              height: bandHeaderHeight,
               child: Row(
                 children: [
                   SizedBox(
@@ -405,10 +463,16 @@ class _Row extends StatelessWidget {
     this.onMoveClip,
     this.onConvertClip,
     this.onOpen,
+    this.onDelete,
+    this.compact = false,
   });
+
+  /// A short row: the track name only (no second line).
+  final bool compact;
 
   /// Double-click on the row (null = off).
   final VoidCallback? onOpen;
+  final VoidCallback? onDelete;
   final TrackMeta meta;
   final double labelWidth;
   final TimelineView view;
@@ -476,7 +540,7 @@ class _Row extends StatelessWidget {
                       color: selected ? LT.t1 : LT.t2,
                     ),
                   ),
-                  if (detail != name)
+                  if (detail != name && !compact)
                     Text(
                       detail,
                       maxLines: 1,
@@ -527,6 +591,23 @@ class _Row extends StatelessWidget {
     if (reorderIndex != null) {
       chip = ReorderableDelayedDragStartListener(
         index: reorderIndex!,
+        child: chip,
+      );
+    }
+    if (onDelete != null) {
+      chip = MenuAnchor(
+        menuChildren: [
+          MenuItemButton(key: ValueKey('delete-track-${meta.id}'),
+            leadingIcon: const Icon(Icons.delete_outline, color: LT.danger),
+            onPressed: onDelete,
+            child: Text(Localizations.localeOf(context).languageCode == 'ko'
+                ? '트랙 삭제' : 'Delete track')),
+        ],
+        builder: (_, controller, child) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onSecondaryTapDown: (details) => controller.open(position: details.localPosition),
+          child: child,
+        ),
         child: chip,
       );
     }
@@ -674,7 +755,7 @@ class _AddTrackRow extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: SizedBox(
-          height: 30,
+          height: _addTrackH,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -843,6 +843,7 @@ class Section {
     Map<String, TrackData>? tracks,
     List<TrackRef>? extras,
     List<String>? order,
+    Set<String>? removedBaseTracks,
     List<String>? fillKinds,
     this.autoName = true,
     this.bars = 2,
@@ -851,7 +852,8 @@ class Section {
     this.linkId,
     this.family,
   }) : grooveOverrides = grooveOverrides ?? {},
-       tracks = tracks ?? _emptyTracks(),
+       removedBaseTracks = {...?removedBaseTracks},
+       tracks = tracks ?? (_emptyTracks()..removeWhere((id, _) => removedBaseTracks?.contains(id) ?? false)),
        extras = extras ?? [],
        order = order ?? [],
        fillKinds =
@@ -874,6 +876,21 @@ class Section {
   // User-added track instances beyond the fixed base 6. Their TrackData lives in
   // [tracks] under the ref id; the section meta list = kTracks + these.
   final List<TrackRef> extras;
+  // Missing base entries in legacy songs mean empty lanes. Explicit deletion
+  // must survive loading, section copies and undo without reviving those lanes.
+  final Set<String> removedBaseTracks;
+  List<TrackMeta> get trackMetas => [
+    for (final m in sectionTrackMetas(extras))
+      if (!removedBaseTracks.contains(m.id)) m,
+  ];
+
+  void removeTrack(String id) {
+    if (kTracks.any((m) => m.id == id)) removedBaseTracks.add(id);
+    extras.removeWhere((e) => e.id == id);
+    tracks.remove(id);
+    order.remove(id);
+    grooveOverrides.remove(id);
+  }
   // Explicit display order of track ids (drag-to-reorder). Display-only — channel
   // allocation is independent, so reordering never reassigns a track's channel.
   // Ids not listed here fall back to natural order (kTracks + extras) at the end;
@@ -899,7 +916,8 @@ class Section {
     List<String>? order,
     Map<String, GrooveAssign?>? grooveOverrides,
     String? linkId,
-  }) : tracks = source.tracks,
+  }) : removedBaseTracks = {...source.removedBaseTracks},
+       tracks = source.tracks,
        fillKinds = source.fillKinds,
        bars = source.bars,
        extras =
@@ -923,6 +941,7 @@ class Section {
   Section deepCopy() => Section(
     id: id,
     name: name,
+    removedBaseTracks: removedBaseTracks,
     tracks: tracks.map((k, v) => MapEntry(k, v.deepCopy())),
     extras: [for (final e in extras) TrackRef(e.id, e.type)],
     order: [...order],
@@ -941,6 +960,7 @@ class Section {
     'tracks': tracks.map((k, v) => MapEntry(k, v.toJson())),
     'extras': [for (final e in extras) e.toJson()],
     'order': order,
+    if (removedBaseTracks.isNotEmpty) 'removedBaseTracks': removedBaseTracks.toList(),
     'fillKinds': fillKinds,
     if (!autoName) 'autoName': false,
     'bars': bars,
@@ -960,7 +980,8 @@ class Section {
         TrackRef.fromJson((e as Map).cast<String, dynamic>()),
     ];
     // base tracks + any extra-instance tracks, all read from the saved map.
-    final tracks = _emptyTracks();
+    final removed = (j['removedBaseTracks'] as List? ?? const []).whereType<String>().toSet();
+    final tracks = _emptyTracks()..removeWhere((id, _) => removed.contains(id));
     for (final e in extras) {
       tracks[e.id] = TrackData();
     }
@@ -971,6 +992,7 @@ class Section {
       id: (j['id'] ?? 'sec') as String,
       name: (j['name'] ?? 'A') as String,
       tracks: tracks,
+      removedBaseTracks: removed,
       extras: extras,
       order: [for (final o in (j['order'] as List?) ?? []) o as String],
       fillKinds: (j['fillKinds'] as List?)?.map((e) => e as String).toList(),
@@ -1005,6 +1027,7 @@ class Song {
     Map<String, double>? pan,
     Map<String, bool>? mutes,
     Map<String, int>? instruments,
+    Map<String, Map<String, dynamic>>? guitarBoards,
     List<Section>? sections,
     this.updatedAt,
     List<double>? wave,
@@ -1017,7 +1040,8 @@ class Song {
     List<GrooveTemplate>? grooves,
     Map<String, GrooveAssign>? trackGrooves,
     this.grooveAmount = 1.0,
-  }) : grooves = grooves ?? [],
+  }) : guitarBoards = guitarBoards ?? {},
+       grooves = grooves ?? [],
        trackGrooves = trackGrooves ?? {},
        vol =
            vol ??
@@ -1053,6 +1077,7 @@ class Song {
 
   /// Per-track GM program (melody/bass). Drives live playback + MIDI export.
   final Map<String, int> instruments;
+  final Map<String, Map<String, dynamic>> guitarBoards;
   final List<Section> sections;
   DateTime? updatedAt;
 
@@ -1105,6 +1130,7 @@ class Song {
       },
     'mutes': mutes,
     'instruments': instruments,
+    if (guitarBoards.isNotEmpty) 'guitarBoards': guitarBoards,
     'sections': sections.map((s) => s.toJson()).toList(),
     'updatedAt': updatedAt?.millisecondsSinceEpoch,
     'wave': wave,
@@ -1142,6 +1168,12 @@ class Song {
     instruments: (j['instruments'] as Map?)?.map(
       (k, v) => MapEntry(k as String, (v as num).toInt()),
     ),
+    guitarBoards: {
+      if (j['guitarBoards'] case final Map boards)
+        for (final entry in boards.entries)
+          if (entry.key is String && entry.value is Map)
+            entry.key as String: Map<String, dynamic>.from(entry.value as Map),
+    },
     sections:
         (j['sections'] as List?)
             ?.map((e) => Section.fromJson(e as Map<String, dynamic>))

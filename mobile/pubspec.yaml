@@ -144,6 +144,11 @@ flutter:
 
   assets:
     - assets/icon/
+    - assets/guitar/pedalboard.png
+    - assets/guitar/gate.png
+    - assets/guitar/chorus.png
+    - assets/guitar/reverb.png
+    - assets/guitar/amp.png
     - assets/sounds/GeneralUser-GS.sf2
     - assets/sounds/808.sf2
     - assets/sounds/hiphop_kit.sf2

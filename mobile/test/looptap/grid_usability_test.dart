@@ -654,20 +654,20 @@ void main() {
 
     double laneHeight(WidgetTester tester) => _viewport(tester).height;
 
-    // ui-001 stage 3: on desktop the edit view replaces 편집 확대, the
-    // timeline fold and the split handle (docs/specs/ui/ui-001 "3단계").
-    testWidgets('note lane height: 1266x714 edit view (no 편집 확대 / fold / '
-        'split on desktop), arrange view and back', (tester) async {
+    // 2026-11-10 (Windows edit restore): the edit view opens with the
+    // timeline above the grid (10/23 Windows build, 2:3 split).
+    testWidgets('note lane height: 1266x714 edit view with the timeline '
+        'above the grid, arrange view and back', (tester) async {
       await openGrid(tester, const Size(1266, 714), desktop: true);
       final edit = laneHeight(tester);
       debugPrint('[grid-ux] 1266x714 lane edit-view=$edit');
       expect(edit, greaterThanOrEqualTo(200));
       expect(find.byKey(const ValueKey('timeline-minimap')), findsOneWidget);
-      expect(find.byType(Arrangement), findsNothing);
+      expect(find.byType(Arrangement), findsOneWidget);
       for (final key in const ['grid-focus', 'timeline-expand', 'timeline-collapse']) {
         expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
       }
-      expect(find.byType(DesktopSplitHandle), findsNothing);
+      expect(find.byType(DesktopSplitHandle), findsOneWidget);
       // ruler stays directly above the notes
       expect(
         tester.getRect(find.byKey(const ValueKey('pitch-grid-ruler'))).bottom,

@@ -281,7 +281,14 @@ class PitchGridSurface extends StatefulWidget {
     this.view,
     this.keyHighlight,
     this.reveal,
+    this.scrollRail = true,
   });
+
+  /// Phone / tablet (2026-11-02): the vertical scroll rail takes its own
+  /// [PitchGridAxis.scrollRailWidth] column right of the lane. The desktop
+  /// edit view passes false: the overlay scrollbar it had before (the full
+  /// lane width, wheel scrolling), see artifacts/windows-edit-restore-20261110.
+  final bool scrollRail;
 
   final List<Rung> ladder;
   final List<PitchNote> notes;
@@ -770,7 +777,14 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
             // rows stay >= 24 px (usable touch/click targets)
             final height = math.max(viewport, widget.ladder.length * 24.0);
             // the scroll rail takes its own column (never over the last steps)
-            const railW = PitchGridAxis.scrollRailWidth;
+            final railW =
+                widget.scrollRail ? PitchGridAxis.scrollRailWidth : 0.0;
+            final scroller = SingleChildScrollView(
+              key: const ValueKey('pitch-grid-viewport'),
+              controller: _vertical,
+              physics: const NeverScrollableScrollPhysics(),
+              child: SizedBox(height: height, child: _content(rail)),
+            );
             _scheduleFocus(height);
             _scheduleKeep(height);
             _scheduleReveal(height);
@@ -791,7 +805,7 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
                           onFit: _view.fit,
                         ),
                       ),
-                      SizedBox(width: railW),
+                      if (railW > 0) SizedBox(width: railW),
                     ],
                   ),
                 ),
@@ -801,29 +815,29 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
                     // 2026-11-02: our own rail — Scrollbar refuses thumb drags
                     // under NeverScrollable physics; the thumb follows the
                     // finger 1:1 (the whole range in one stroke)
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: SingleChildScrollView(
-                            key: const ValueKey('pitch-grid-viewport'),
-                            controller: _vertical,
-                            physics: const NeverScrollableScrollPhysics(),
-                            child: SizedBox(
-                              height: height,
-                              child: _content(rail),
+                    child:
+                        widget.scrollRail
+                            ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: scroller),
+                                if (height > viewport)
+                                  _ScrollRail(
+                                    controller: _vertical,
+                                    onDragStart: _stopFling,
+                                  )
+                                else
+                                  SizedBox(width: railW),
+                              ],
+                            )
+                            // desktop: the overlay scrollbar of the 11/01
+                            // build (wheel scrolls; the lane keeps its width)
+                            : Scrollbar(
+                              controller: _vertical,
+                              interactive: true,
+                              thumbVisibility: height > viewport,
+                              child: scroller,
                             ),
-                          ),
-                        ),
-                        if (height > viewport)
-                          _ScrollRail(
-                            controller: _vertical,
-                            onDragStart: _stopFling,
-                          )
-                        else
-                          const SizedBox(width: railW),
-                      ],
-                    ),
                   ),
                 ),
                 if (zoomed)
@@ -833,7 +847,7 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
                       children: [
                         SizedBox(width: gutter),
                         Expanded(child: _HBar(view: _view)),
-                        SizedBox(width: railW),
+                        if (railW > 0) SizedBox(width: railW),
                       ],
                     ),
                   ),

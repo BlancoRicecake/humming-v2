@@ -60,6 +60,22 @@ class DesktopShortcut {
   }
 }
 
+/// The key a shortcut handler compares for [event]. A Latin layout decides
+/// by the typed letter (AZERTY's Ctrl+Z stays on its Z key); a non-Latin
+/// layout or IME (Korean 2-beolsik reports 'ㅋ' for physical Z) gives the
+/// letter at that key's US position, so Ctrl/Cmd+Z, Ctrl/Cmd+C ... still
+/// work. Other keys (arrows, Delete, F1 ...) come back as they are.
+LogicalKeyboardKey shortcutKey(KeyEvent event) {
+  final a = LogicalKeyboardKey.keyA.keyId;
+  final typed = event.logicalKey.keyId - a;
+  if (typed >= 0 && typed < 26) return event.logicalKey;
+  // USB HID usages of the letter keys are contiguous, like a-z.
+  final position =
+      event.physicalKey.usbHidUsage - PhysicalKeyboardKey.keyA.usbHidUsage;
+  if (position < 0 || position >= 26) return event.logicalKey;
+  return LogicalKeyboardKey(a + position);
+}
+
 /// Every desktop shortcut [DesktopCommands] handles, in help-window order.
 const List<DesktopShortcut> kDesktopShortcuts = [
   DesktopShortcut(DesktopShortcutId.play, LogicalKeyboardKey.space),

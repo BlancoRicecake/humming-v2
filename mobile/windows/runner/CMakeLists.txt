@@ -40,3 +40,10 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+# Load the instrument engine only when the user opens the guitar board.
+add_library(humtrack_guitar SHARED guitar_engine.cpp)
+target_compile_features(humtrack_guitar PRIVATE cxx_std_17)
+target_compile_options(humtrack_guitar PRIVATE /EHsc /utf-8)
+target_compile_definitions(humtrack_guitar PRIVATE NOMINMAX)
+add_dependencies(${BINARY_NAME} humtrack_guitar)

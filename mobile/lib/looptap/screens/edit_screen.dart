@@ -9,6 +9,8 @@ import '../widgets/desktop_inspector.dart';
 import '../widgets/shortcut_help.dart';
 import '../widgets/desktop_instrument.dart';
 import '../widgets/sheets/sample_workbench.dart';
+import '../widgets/sheets/guitar_board.dart';
+import '../../audio/guitar_engine.dart';
 
 // LoopTap — Editor (the core screen). README §4.
 // Vertical stack: top bar · SONG section bar · arrangement strip · surface
@@ -152,6 +154,14 @@ class _EditScreenState extends State<EditScreen>
     _tracks[_activeId]?.pitchNotes.addAll(notes);
   });
 
+  final _guitarSettingsRequest = ValueNotifier<int>(0);
+  late final _guitarPedals = {
+    for (final e in widget.song.guitarBoards.entries)
+      e.key: GuitarPedalSettings.fromJson(e.value),
+  };
+  final _editedGuitarTracks = <String>{};
+  bool get _guitarInput => Platform.isWindows && _activeId.startsWith('${kGuitarInputTrack.id}_x');
+
   final LoopAudio _audio = LoopAudio.instance;
   final PitchClipboard _noteClipboard = PitchClipboard();
   bool _desktopClosing = false;
@@ -241,6 +251,37 @@ class _EditScreenState extends State<EditScreen>
   final DesktopTimelineMemory _timelineMemory = DesktopTimelineMemory();
   final FocusNode _commandsFocus = FocusNode(debugLabel: 'editor commands');
   int _minimapRepeat = 0;
+  /// Desktop edit view: the timeline's share of the room below the minimap,
+  /// as the pre-ui-003 Windows editor had it (10/23 build: timeline and grid
+  /// together, 0.4 by default, 0.25..0.70, double-click = 0.4). Kept while
+  /// this editor is open (section / view switches), reset when it reopens.
+  /// 2026-11-12 QA: the timeline and the grid share one boundary that follows
+  /// the drag 1:1 in px between the window's limits ([editTimelineLimits]),
+  /// turns back at once from a limit, and never folds or jumps. A larger
+  /// grid comes from dragging up to the limit or the arrange/edit switch.
+  /// Null = not dragged yet: 0.4, or less when every track already shows at
+  /// its tallest ([editTimelineDefault]).
+  double? _editTimelineShare;
+  static const double _kEditTimelineDefault = .4;
+  /// 2026-11-12: the track rows share the timeline's height (28..64 px
+  /// each), so the split trades row height against the editor: the smallest
+  /// timeline shows one short row.
+  /// 2026-11-13: the boundary goes down until the editor keeps a quarter of
+  /// the window's height ([_kEditGridMinShare]), for songs with many tracks.
+  static const double _kEditRowMin = 28;
+  static const double _kEditRowMax = 64;
+  /// What the timeline panel shows around its lanes: the panel's padding,
+  /// the zoom row, the header (section band + ruler) and the scroll bar.
+  static const double _kEditTimelineChrome =
+      4 +
+      2 +
+      DesktopTimeline.headerHeight +
+      DesktopTimeline.scrollBarHeight +
+      Arrangement.bandHeaderHeight;
+  /// The tool rows + grid viewport keep at least this much,
+  static const double _kEditGridMinPx = 200;
+  /// and at least this share of the window's height.
+  static const double _kEditGridMinShare = .25;
 
   // QA 2026-10-30: the last hum conversion's notes, for that track and
   // section only — the piano roll shows them once if they landed off screen
@@ -261,7 +302,6 @@ class _EditScreenState extends State<EditScreen>
           ? DesktopTimeline(
             steps: _steps,
             labelWidth: _trackLabelWidth,
-            // ui-001 stage 3: no fold on desktop; the edit view replaces it
             memory: _timelineMemory,
             loopRange: _rangeLoop && _songSection == null ? _playRange : null,
             builder: builder,
@@ -731,13 +771,16 @@ class _EditScreenState extends State<EditScreen>
   /// an added track that an undo removed, or a section without it) — never a
   /// `!` crash (C2).
   TrackData _trackIn(Map<String, TrackData> tracks, String id) =>
-      tracks[id] ?? tracks['drums'] ?? (tracks['drums'] = TrackData());
+      tracks[id] ?? tracks['drums'] ?? tracks.values.firstOrNull ?? TrackData();
   TrackData get _activeTrack => _trackIn(_tracks, _activeId);
 
-  /// Re-point the active track at 'drums' when the current section doesn't
-  /// have it (undo removed an added track / switched to a section without it).
+  /// Keep selection on a surviving lane after restoring or switching sections.
   void _ensureActiveIdValid() {
-    if (!_tracks.containsKey(_activeId)) _activeId = 'drums';
+    final lanes = _orderedMetas(_sec);
+    if (lanes.any((m) => m.id == _activeId)) return;
+    _activeId = lanes.any((m) => m.id == 'drums')
+        ? 'drums'
+        : (lanes.firstOrNull?.id ?? '');
   }
 
   /// The Beat-Fill launchpad's 6 pad sounds for the rendered section (preview
@@ -760,7 +803,7 @@ class _EditScreenState extends State<EditScreen>
   // the active editing section. _meta resolves the active track from it so added
   // instances get their own channel/label/instrument like the base tracks.
   List<TrackMeta> _metasFor(Section s) => [
-    for (final m in sectionTrackMetas(s.extras))
+    for (final m in s.trackMetas)
       m.copyWith(
         label: s.tracks[m.id]?.label,
         drumKinds: s.tracks[m.id]?.drumKinds,
@@ -770,7 +813,7 @@ class _EditScreenState extends State<EditScreen>
   bool get _ko => Localizations.localeOf(context).languageCode == 'ko';
   TrackMeta get _meta => _editMetas.firstWhere(
     (t) => t.id == _activeId,
-    orElse: () => _editMetas.first,
+    orElse: () => _editMetas.firstOrNull ?? kTracks.first,
   );
 
   /// Base track type of the active track — an added instance's type, or the id
@@ -1066,6 +1109,7 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.inspectorOpen.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.gridInKeyOnly.addListener(_layoutPrefsChanged);
     _gridChrome.addListener(_gridChromeChanged);
+    _ensureActiveIdValid();
     if (widget.guidedStart) {
       _trackGuidedStart(widget.guidedEntrySource);
     }
@@ -1107,6 +1151,7 @@ class _EditScreenState extends State<EditScreen>
 
   @override
   void dispose() {
+    _guitarSettingsRequest.dispose();
     _desktopClosing = true;
     _takePlayer?.dispose();
     for (final take in _guidedTakeFiles) {
@@ -1841,7 +1886,8 @@ class _EditScreenState extends State<EditScreen>
   /// Append a new instance of [type] (one of the base track ids) to EVERY
   /// section so the track set stays consistent across the song, then select it.
   void _addTrack(String type) {
-    if (trackById(type).kind != TrackKind.vocal &&
+    final restoreBase = _sec.removedBaseTracks.contains(type);
+    if (!restoreBase && trackById(type).kind != TrackKind.vocal &&
         _sec.extras
                 .where((e) => trackById(e.type).kind != TrackKind.vocal)
                 .length >=
@@ -1852,10 +1898,15 @@ class _EditScreenState extends State<EditScreen>
       return;
     }
     _pushUndo();
-    final id = '${type}_x${DateTime.now().microsecondsSinceEpoch}';
+    final id = restoreBase ? type : '${type}_x${DateTime.now().microsecondsSinceEpoch}';
     setState(() {
       for (final s in _sections) {
-        s.extras.add(TrackRef(id, type));
+        // Guitar takes remain ordinary audio clips in backup files and older clients.
+        if (restoreBase) {
+          s.removedBaseTracks.remove(id);
+        } else {
+          s.extras.add(TrackRef(id, type == kGuitarInputTrack.id ? kAudioTrack.id : type));
+        }
         // linked sections share one map: never overwrite a lane already added
         s.tracks.putIfAbsent(id, TrackData.new);
       }
@@ -1885,7 +1936,7 @@ class _EditScreenState extends State<EditScreen>
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 320),
-              child: Column(
+              child: SingleChildScrollView(child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Padding(
@@ -1904,7 +1955,7 @@ class _EditScreenState extends State<EditScreen>
                   ),
                   // base instanceable tracks + the addable "Audio" lane (a
                   // second vocal-kind lane for overlapping/layered takes).
-                  for (final t in kAddableTracks)
+                  for (final t in [...kAddableTracks, if (Platform.isWindows) kGuitarInputTrack])
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => Navigator.of(ctx).pop(t.id),
@@ -1918,7 +1969,8 @@ class _EditScreenState extends State<EditScreen>
                             Ms(t.icon, size: 18, color: t.color),
                             const SizedBox(width: 12),
                             Text(
-                              t.label,
+                              t == kGuitarInputTrack && Localizations.localeOf(ctx).languageCode == 'ko'
+                                  ? '기타 입력 · 페달보드' : t.label,
                               style: LTType.inter(
                                 size: 14,
                                 weight: FontWeight.w700,
@@ -1931,11 +1983,13 @@ class _EditScreenState extends State<EditScreen>
                     ),
                   const SizedBox(height: 8),
                 ],
-              ),
+              )),
             ),
           ),
     );
-    if (type != null) _addTrack(type);
+    if (type == null || !mounted) return;
+    _addTrack(type);
+    if (type == kGuitarInputTrack.id) await _openGuitarBoard();
   }
 
   // ── transport actions ─────────────────────────────────────────────
@@ -2117,6 +2171,10 @@ class _EditScreenState extends State<EditScreen>
           // editing only (song-preview is read-only)
           onAddTrack:
               _songSection == null ? _openAddTrack : null,
+          onDeleteTrack:
+              _desktop && !_guided && _songSection == null && !_viewLocked
+                  ? _deleteTrack
+                  : null,
           onReorder:
               _songSection == null ? _reorderTracks : null,
           onMoveClip:
@@ -2151,7 +2209,15 @@ class _EditScreenState extends State<EditScreen>
               _countDown == 0,
           // ui-001 stage 3 (arrange view): 64 px rows,
           // double-click edits the track
-          rowHeight: _arrangeView ? 64 : 44,
+          // 2026-11-12 (desktop edit view): the rows share the
+          // timeline's height
+          rowHeight:
+              _arrangeView
+                  ? 64
+                  : _desktop
+                  ? _kEditRowMax
+                  : 44,
+          minRowHeight: _desktop && !_arrangeView ? _kEditRowMin : null,
           onOpenTrack:
               _arrangeView ? _openTrackEditor : null,
         ),
@@ -2324,7 +2390,8 @@ class _EditScreenState extends State<EditScreen>
     }
   }
 
-  /// Below the top bar (and minimap): the body and the inspector. The body
+  /// Below the top bar and optional edit timeline: the body and inspector.
+  /// The body
   /// always stays the Stack > Row > Expanded child, so docking, collapsing or
   /// overlaying the inspector never rebuilds the grid (selection, zoom, pan).
   Widget _desktopWorkspace(bool pitched) {
@@ -2365,12 +2432,109 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
+  /// The timeline height range (px) over [base] px of room shared with the
+  /// editor: from one short track row down to where the editor keeps a
+  /// quarter of the [window]'s height (and [_kEditGridMinPx]).
+  static ({double lo, double hi}) editTimelineLimits(
+    double base, {
+    required double window,
+    TextScaler scaler = TextScaler.noScaling,
+  }) {
+    final row = Arrangement.fitRowLimits(
+      scaler,
+      min: _kEditRowMin,
+      max: _kEditRowMax,
+    );
+    final one =
+        _kEditTimelineChrome +
+        Arrangement.lanesHeightFor(1, row.lo, addTrack: false);
+    final editor = math.max(_kEditGridMinPx, window * _kEditGridMinShare);
+    final hi = math.max(0.0, base - editor);
+    return (lo: math.min(one, hi), hi: hi);
+  }
+
+  /// The timeline height before the first drag: 0.4 of [base], but no more
+  /// than every track at its tallest (plus the add-track row).
+  static double editTimelineDefault(
+    double base, {
+    required int tracks,
+    required bool addTrack,
+    TextScaler scaler = TextScaler.noScaling,
+  }) {
+    final row = Arrangement.fitRowLimits(
+      scaler,
+      min: _kEditRowMin,
+      max: _kEditRowMax,
+    );
+    return math.min(
+      _kEditTimelineDefault * base,
+      _kEditTimelineChrome +
+          Arrangement.lanesHeightFor(tracks, row.hi, addTrack: addTrack),
+    );
+  }
+
+  Widget _desktopEditWorkspace(bool pitched) => LayoutBuilder(
+    builder: (context, constraints) {
+      final base = math.max(
+        1.0,
+        constraints.maxHeight -
+            TimelineMinimap.height -
+            DesktopSplitHandle.height,
+      );
+      final scaler = MediaQuery.textScalerOf(context);
+      final limits = editTimelineLimits(
+        base,
+        window: MediaQuery.sizeOf(context).height,
+        scaler: scaler,
+      );
+      final initial = editTimelineDefault(
+        base,
+        tracks: _orderedMetas(_songSection ?? _sec).length,
+        addTrack: _songSection == null,
+        scaler: scaler,
+      );
+      final share = _editTimelineShare;
+      final timelineHeight = (share == null ? initial : share * base).clamp(
+        limits.lo,
+        limits.hi,
+      );
+      return Column(
+        children: [
+          // the timeline (when shown) carries the Solo notice itself
+          _minimap(soloHeader: timelineHeight <= 0),
+          if (timelineHeight > 0)
+            SizedBox(
+              key: const ValueKey('edit-timeline'),
+              height: timelineHeight,
+              child: ClipAtMinHeight(minHeight: 120, child: _timelinePanel()),
+            ),
+          DesktopSplitHandle(
+            // Each move adds to the shown height (so the boundary moves
+            // 1:1 with the pointer and, at a limit, turns back with the
+            // first move the other way); the timeline gains what the grid
+            // loses.
+            onDelta: (dy) => setState(() {
+              // from the live value: several moves can arrive in one frame
+              final from = ((_editTimelineShare ?? initial / base) * base)
+                  .clamp(limits.lo, limits.hi);
+              final next = (from + dy).clamp(limits.lo, limits.hi);
+              _editTimelineShare = next / base;
+            }),
+            onReset: () => setState(() => _editTimelineShare = null),
+          ),
+          Expanded(child: _desktopWorkspace(pitched)),
+        ],
+      );
+    },
+  );
+
   Widget _inspectorPanel({required bool overlay}) => DesktopInspector(
     tab: _inspectorTab,
     onTab: (t) => setState(() => _inspectorTab = t),
     trackTab: _trackTab(),
     chrome: _gridChrome,
-    notesAvailable: _editView,
+    notesAvailable: _editView && !_guitarInput,
+    onInstrument: _guitarInput && _songSection == null ? _openGuitarBoard : null,
     onCollapse: () => _toggleInspector(open: false),
     overlay: overlay,
   );
@@ -2379,7 +2543,8 @@ class _EditScreenState extends State<EditScreen>
     listenable: _gridChrome,
     builder:
         (context, _) => InspectorBar(
-          notesAvailable: _editView,
+          notesAvailable: _editView && !_guitarInput,
+    onInstrument: _guitarInput && _songSection == null ? _openGuitarBoard : null,
           notesCount: _gridChrome.selection.length,
           onOpen: (t) {
             setState(() => _inspectorTab = t);
@@ -2560,7 +2725,7 @@ class _EditScreenState extends State<EditScreen>
     };
   }
 
-  Widget _minimap() {
+  Widget _minimap({bool soloHeader = true}) {
     final l = L10n.of(context);
     final tracks = _orderedMetas(_sec);
     final name = _activeTrack.label ?? _meta.label;
@@ -2597,7 +2762,7 @@ class _EditScreenState extends State<EditScreen>
         onSeek: _songSection != null ? null : _minimapSeek,
         canSwitch: !_viewLocked,
         // ui-001 stage 2's Solo controls stay reachable in the edit view
-        soloHeader: _solos.isNotEmpty ? _soloHeader() : null,
+        soloHeader: soloHeader && _solos.isNotEmpty ? _soloHeader() : null,
       ),
     );
   }
@@ -2635,6 +2800,7 @@ class _EditScreenState extends State<EditScreen>
       // added track too, so switching to it never dangles the active id.
       extras: [for (final e in _sec.extras) TrackRef(e.id, e.type)],
       order: [..._sec.order],
+      removedBaseTracks: _sec.removedBaseTracks,
     );
     for (final e in ns.extras) {
       ns.tracks[e.id] = TrackData();
@@ -3204,6 +3370,7 @@ class _EditScreenState extends State<EditScreen>
       bars: _bars,
       extras: extras,
       order: [..._sec.order],
+      removedBaseTracks: _sec.removedBaseTracks,
       fillKinds: [..._sec.fillKinds],
     );
     _fillSongTracks(disp, flat);
@@ -3541,6 +3708,48 @@ class _EditScreenState extends State<EditScreen>
     return true;
   }
 
+  void _deleteTrack(String id) {
+    if (_songSection != null || _viewLocked) return;
+    final rows = _orderedMetas(_sec);
+    final index = rows.indexWhere((m) => m.id == id);
+    if (index < 0) return;
+    _pushUndo();
+    if (_playing) _stopAll();
+    _silenceTracks();
+    _stopVocal();
+    if (_playingTake && id == _activeId) {
+      _takePlayer?.stop();
+      _playingTake = false;
+    }
+    setState(() {
+      for (final section in _sections) {
+        section.removeTrack(id);
+      }
+      _vol.remove(id);
+      _pan.remove(id);
+      _mutes.remove(id);
+      _instruments.remove(id);
+      _generationLocks.remove(id);
+      _trackGrooves.remove(id);
+      _solos.remove(id);
+      if (id == 'vocal') {
+        _songVocalPath = null;
+        _songVocalPeaks = null;
+        _songVocalBpm = null;
+        _songVocalBars = null;
+      }
+      if (_activeId == id) {
+        _pending.clear();
+        rows.removeAt(index);
+        _activeId = rows.isEmpty ? '' : rows[index.clamp(0, rows.length - 1)].id;
+      }
+    });
+    _invalidateVocalMix();
+    _syncChannelRoles();
+    _applyDrumKits();
+    _applyPans();
+  }
+
   void _clearTrack() {
     _pushUndo();
     setState(() {
@@ -3597,6 +3806,17 @@ class _EditScreenState extends State<EditScreen>
       );
       return false;
     }
+    _appendAudioTake(persisted, wf, aligned: aligned, durationSteps: durationSteps);
+    return true;
+  }
+
+  void _appendAudioTake(
+    String persisted,
+    List<double> wf, {
+    bool aligned = false,
+    int? durationSteps,
+    String? dryTake,
+  }) {
     _pushUndo();
     var laneWasFull = false;
     setState(() {
@@ -3624,6 +3844,7 @@ class _EditScreenState extends State<EditScreen>
       }
       final clip = VocalClip(
         path: persisted,
+        origPath: dryTake,
         startStep: startStep,
         durSteps: durationSteps ?? (aligned ? secSteps : -1),
         peaks: wf,
@@ -3643,7 +3864,6 @@ class _EditScreenState extends State<EditScreen>
     if (laneWasFull) {
       _toast(L10n.of(context).ltEditorLaneFull);
     }
-    return true;
   }
 
   /// Start the recorded vocal for single-section loop play. Plays a per-section
@@ -4206,7 +4426,62 @@ class _EditScreenState extends State<EditScreen>
   }
 
   // ── loop-aligned vocal recording ──────────────────────────────────
+  Future<void> _openGuitarBoard() async {
+    if (!_guitarInput || _songSection != null) return;
+    final track = _activeId;
+    if (_playing || _recording || _countDown > 0) _stopAll();
+    await _takePlayer?.stop();
+    if (!mounted || track != _activeId) return;
+    if (_playingTake) setState(() => _playingTake = false);
+    if (_inspectorOverlay) setState(() => _inspectorOverlay = false);
+    if (_arrangeView) _openTrackEditor(track);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted && track == _activeId) _guitarSettingsRequest.value++;
+  }
+
+  Widget _guitarEditor(Widget? clipEditor) {
+    final section = _sec;
+    final track = _activeId;
+    final bpm = _bpm;
+    final maxFrames = (GuitarEngine.rate * 60 * 4 * _bars / bpm)
+        .round().clamp(1, GuitarEngine.rate * 240);
+    return GuitarBoard(
+        key: ValueKey((track, section.id)),
+        pedals: _guitarPedals.putIfAbsent(track, GuitarPedalSettings.new),
+        onBoardChanged: () {
+          _editedGuitarTracks.add(track);
+          _dirty = true;
+        },
+        settingsRequest: _guitarSettingsRequest,
+        onInstrument: _openGuitarBoard,
+        clipEditor: clipEditor,
+        maxFrames: maxFrames,
+        save: (dry, wet) async {
+          final original = await LoopStorage.saveVocalBytes(
+            encodeWavMono16(dry, GuitarEngine.rate), widget.song.id, section.id,
+            suffix: '_guitar_dry',
+          );
+          if (original == null || !mounted) return false;
+          final processed = await LoopStorage.saveVocalBytes(
+            encodeWavMono16(wet, GuitarEngine.rate), widget.song.id, section.id,
+            suffix: '_guitar_fx',
+          );
+          if (processed == null || !mounted || section != _sec || track != _activeId) {
+            return false;
+          }
+          final steps = wet.length * bpm * kStepsPerBeat / (60 * GuitarEngine.rate);
+          _appendAudioTake(processed, peaksFromPcm(wet), dryTake: original,
+              durationSteps: steps.ceil().clamp(1, stepsForBars(_bars)));
+          return true;
+        },
+    );
+  }
+
   Future<void> _openVocalRecord() async {
+    if (Platform.isWindows && _activeId.startsWith('${kGuitarInputTrack.id}_x')) {
+      await _openGuitarBoard();
+      return;
+    }
     _audio.ensure();
     if (_playing) _stopAll();
     final route = await headsetRoute();
@@ -5099,6 +5374,11 @@ class _EditScreenState extends State<EditScreen>
       mutes: Map.of(_mutes),
       instruments: Map.of(_instruments),
       generationLocks: Map.of(_generationLocks),
+      guitarBoards: {
+        for (final e in _guitarPedals.entries)
+          if (_sections.any((s) => s.extras.any((t) => t.id == e.key)))
+            e.key: e.value.toJson(),
+      },
       sections: _sections.map((s) => s.deepCopy()).toList(),
       updatedAt: DateTime.now(),
       wave: buildWave(flat),
@@ -5163,6 +5443,7 @@ class _EditScreenState extends State<EditScreen>
     if (title.isNotEmpty && !LoopStore.kUntitledTitle.hasMatch(title)) return false;
     if (_songVocalPath != null) return false;
     for (final sec in _sections) {
+      if (sec.extras.any((track) => _editedGuitarTracks.contains(track.id))) return false;
       for (final t in sec.tracks.values) {
         if (t.pitchNotes.isNotEmpty ||
             t.drumNotes.isNotEmpty ||
@@ -5313,6 +5594,23 @@ class _EditScreenState extends State<EditScreen>
   // ── build ─────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
+    if (_editMetas.isEmpty) {
+      final l = L10n.of(context);
+      return DesktopCommands(enabled: _desktop, focusNode: _commandsFocus,
+        play: () {}, record: () {}, save: _saveNow, undo: _undoAction, redo: _redoAction,
+        child: PopScope(canPop: false, onPopInvokedWithResult: (popped, _) {
+          if (!popped) _guidedBack();
+        }, child: Scaffold(appBar: AppBar(
+          leading: BackButton(onPressed: _guidedBack), title: Text(_title),
+          actions: [
+            IconButton(tooltip: l.ltEditorUndo, onPressed: _undo.isEmpty ? null : _undoAction, icon: const Icon(Icons.undo)),
+            IconButton(tooltip: l.ltEditorRedo, onPressed: _redo.isEmpty ? null : _redoAction, icon: const Icon(Icons.redo)),
+            IconButton(tooltip: _ko ? '저장' : 'Save', onPressed: _saveNow, icon: const Icon(Icons.save_outlined)),
+          ],
+        ), body: Center(child: FilledButton.icon(onPressed: _openAddTrack,
+          icon: const Icon(Icons.add), label: Text(l.addTrackTitle))))),
+      );
+    }
     final pitched = _isPitched;
     // System back / edge-swipe goes through the same save + sweep as the back
     // arrow (C4) — the route never pops on its own.
@@ -5460,14 +5758,13 @@ class _EditScreenState extends State<EditScreen>
                       ),
                       // arrangement : surface = 2 : 3 vertical split. lane 영역이
                       // 화면 커질 때 조금 더 자라도록 1:2 → 2:3 으로 조정 (40% / 60%).
-                      // ui-001 stage 3: the desktop edit view shows a minimap
-                      // instead of the timeline; the arrange view gives the
-                      // timeline the whole window. ui-001 stage 4: below the
-                      // minimap the desktop body sits beside the inspector.
-                      if (_desktop) ...[
-                        if (_editView) _minimap(),
-                        Expanded(child: _desktopWorkspace(pitched)),
-                      ] else ...[
+                      if (_desktop)
+                        Expanded(
+                          child: _editView
+                              ? _desktopEditWorkspace(pitched)
+                              : _desktopWorkspace(pitched),
+                        )
+                      else ...[
                       if (_timelineFolded)
                         _foldedTimeline()
                       else ...[
@@ -6254,12 +6551,14 @@ class _EditScreenState extends State<EditScreen>
     if (kind == TrackKind.vocal) {
       // Base 'vocal' OR an added 'Audio' lane — the surface edits the ACTIVE id.
       final vt = _activeTrack;
-      return VocalSurface(
+      final guitar = _guitarInput && _songSection == null;
+      final clips = VocalSurface(
         clip: vt.clip,
         onRecord: _openVocalRecord,
+        recordLabel: guitar ? (_ko ? '기타 녹음' : 'Record guitar') : null,
         // "Rec over song" only when the arrangement spans >1 section instance.
         onRecordSong:
-            _sections.fold<int>(0, (a, s) => a + s.repeats) > 1
+            !guitar && _sections.fold<int>(0, (a, s) => a + s.repeats) > 1
                 ? _openSongVocalRecord
                 : null,
         onClearSong: _songVocalPath != null ? _clearSongVocal : null,
@@ -6291,6 +6590,7 @@ class _EditScreenState extends State<EditScreen>
           _invalidateVocalMix();
         },
       );
+      return guitar ? _guitarEditor(vt.effectiveClips.isEmpty ? null : clips) : clips;
     }
     return _surfacePlaceholder();
   }
@@ -6464,7 +6764,8 @@ class _EditScreenState extends State<EditScreen>
     if (s.sections.length != _sections.length) return false;
     for (var i = 0; i < _sections.length; i++) {
       if (s.sections[i].bars != _sections[i].bars ||
-          s.sections[i].repeats != _sections[i].repeats) {
+          s.sections[i].repeats != _sections[i].repeats ||
+          !setEquals(s.sections[i].tracks.keys.toSet(), _sections[i].tracks.keys.toSet())) {
         return false;
       }
     }

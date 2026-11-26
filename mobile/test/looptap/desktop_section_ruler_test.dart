@@ -325,10 +325,14 @@ void main() {
     // (and restart) for the section actions.
     testWidgets('edit view (replaces the fold): sections from the minimap; band and restart in the arrange view', (tester) async {
       await open(tester, sections: three(), arrange: false);
+      // 2026-11-10: the edit view opens with the timeline (and its band)
+      // above the grid (2026-11-12: it no longer folds); the minimap keeps
+      // the sections reachable too
+      expect(find.byType(DesktopSectionBand), findsOneWidget);
+      await minimizeEditTimeline(tester);
       expect(find.byKey(const ValueKey('timeline-collapse')), findsNothing);
       expect(find.byKey(const ValueKey('timeline-expand')), findsNothing);
-      expect(find.byType(Arrangement), findsNothing);
-      expect(find.byType(DesktopSectionBand), findsNothing);
+      expect(find.byType(Arrangement), findsOneWidget);
       final map = tester.widget<TimelineMinimap>(find.byType(TimelineMinimap)).map;
       final overview = tester.getRect(find.byKey(const ValueKey('minimap-overview')));
       await tester.tapAt(Offset(overview.left + overview.width * (map.instanceStart(2, 0) + 4) / map.total, overview.center.dy));
@@ -361,9 +365,9 @@ void main() {
       expect(tip.message, contains('Velocity 3–3/127'));
       await tester.tap(find.byKey(const ValueKey('solo-status-notice')));
       await tester.pumpAndSettle();
-      // ui-001 stage 3: 강약 보기 opens the edit view on that track's grid,
-      // where the Solo controls sit beside the minimap's track button
-      expect(find.byType(Arrangement), findsNothing);
+      // ui-001 stage 3: 강약 보기 opens the edit view on that track's grid;
+      // the Solo controls sit in its timeline (or beside the minimap's track
+      // button when the timeline is folded)
       expect(find.byType(StepGrid), findsOneWidget);
       expect(find.byType(DesktopSoloHeader), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('audition-clear-solo')));

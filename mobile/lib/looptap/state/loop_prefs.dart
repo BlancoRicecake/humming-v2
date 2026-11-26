@@ -17,6 +17,20 @@ class LoopPrefs {
   @visibleForTesting
   static Directory? rootOverride;
 
+  static const guitarMonitorDefaultDb = -18.0;
+  static const guitarMonitorMuteDb = -60.0, guitarMonitorMaxDb = 12.0;
+  final _guitarMonitorLevels = <String, double>{};
+
+  double guitarMonitorDb(String output) =>
+      _guitarMonitorLevels[output] ?? guitarMonitorDefaultDb;
+
+  Future<void> saveGuitarMonitorDb(String output, double db) async {
+    if (!db.isFinite) return;
+    _guitarMonitorLevels[output] =
+        db.clamp(guitarMonitorMuteDb, guitarMonitorMaxDb).toDouble();
+    await _persist();
+  }
+
   /// Buzz on pad hits / step edits.
   final ValueNotifier<bool> haptics = ValueNotifier<bool>(true);
 
@@ -299,6 +313,17 @@ class LoopPrefs {
       final raw = await f.readAsString();
       if (raw.trim().isEmpty) return;
       final m = (jsonDecode(raw) as Map);
+      final levels = m['guitarMonitorLevels'];
+      _guitarMonitorLevels.clear();
+      if (levels is Map) {
+        for (final entry in levels.entries) {
+          final value = entry.value;
+          if (entry.key is String && value is num && value.isFinite) {
+            _guitarMonitorLevels[entry.key as String] =
+                value.clamp(guitarMonitorMuteDb, guitarMonitorMaxDb).toDouble();
+          }
+        }
+      }
       if (m['keyboardBindings'] is Map) {
         keyboardBindings.value = {
           for (final e in (m['keyboardBindings'] as Map).entries)
@@ -430,6 +455,7 @@ class LoopPrefs {
       await f.writeAsString(
         jsonEncode({
           'keyboardBindings': keyboardBindings.value,
+          'guitarMonitorLevels': _guitarMonitorLevels,
           'haptics': haptics.value,
           'metro': metro.value,
           'analyticsEnabled': analyticsEnabled.value,

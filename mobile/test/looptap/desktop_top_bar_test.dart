@@ -112,7 +112,7 @@ void main() {
     });
   }
 
-  Future<Song> open(WidgetTester tester, Size size, {String locale = 'en', bool desktop = true, List<PitchNote> notes = const []}) async {
+  Future<Song> open(WidgetTester tester, Size size, {String locale = 'en', bool desktop = true, double textScale = 1, List<PitchNote> notes = const []}) async {
     EditScreen.debugDesktopOverride = desktop;
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -125,6 +125,10 @@ void main() {
           locale: Locale(locale),
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: EditScreen(song: song),
         ),
       ),
@@ -188,6 +192,32 @@ void main() {
       await showArrange(tester);
       expect(find.textContaining('Space ▶/Ⅱ'), findsNothing);
       expect(find.byType(DesktopTimeline), findsOneWidget);
+    });
+
+    for (final locale in const ['ko', 'en']) {
+      editorTest('large desktop text keeps the title and controls in bounds ($locale)', (tester) async {
+        await open(tester, const Size(960, 600), locale: locale, textScale: 2);
+        final bar = tester.getRect(find.byKey(const ValueKey('desktop-top-bar')));
+        for (final key in _buttons) {
+          final rect = tester.getRect(find.byKey(ValueKey(key)));
+          expect(rect.left >= bar.left && rect.right <= bar.right, isTrue, reason: key);
+        }
+        expect(tester.getSize(find.byKey(const ValueKey('top-title'))).width, greaterThan(0));
+        expect(topBarErrors, isEmpty);
+      });
+    }
+
+    editorTest('Tab from the title reaches the desktop view switch and Space activates it', (tester) async {
+      await open(tester, const Size(960, 600));
+      await showArrange(tester);
+      await tester.tap(find.byKey(const ValueKey('top-title')));
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.tab);
+      await press(tester, LogicalKeyboardKey.space);
+      expect(top(tester).view, 'edit');
+      expect(top(tester).playing, isFalse);
+      await press(tester, LogicalKeyboardKey.f1);
+      expect(find.byKey(const ValueKey('shortcut-help')), findsOneWidget);
     });
   });
 
@@ -435,6 +465,30 @@ void main() {
       return handled;
     }
 
+    /// [letter]'s key on a non-Latin layout / IME (Korean input on): the
+    /// logical key is not a Latin letter, only the key position says which.
+    /// The platform key simulator only knows Latin logical keys, so the
+    /// letter goes straight into the real dispatch path.
+    Future<bool> sendIme(WidgetTester tester, LogicalKeyboardKey letter, {bool ctrl = false, bool shift = false}) async {
+      final physical = PhysicalKeyboardKey(
+        PhysicalKeyboardKey.keyA.usbHidUsage + letter.keyId - LogicalKeyboardKey.keyA.keyId,
+      );
+      bool raw(KeyEvent e) {
+        HardwareKeyboard.instance.handleKeyEvent(e);
+        // ignore: deprecated_member_use
+        return ServicesBinding.instance.keyEventManager.keyMessageHandler!(KeyMessage([e], null));
+      }
+
+      if (ctrl) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      final handled = raw(KeyDownEvent(physicalKey: physical, logicalKey: LogicalKeyboardKey.process, timeStamp: Duration.zero));
+      raw(KeyUpEvent(physicalKey: physical, logicalKey: LogicalKeyboardKey.process, timeStamp: Duration.zero));
+      if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      if (ctrl) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      return handled;
+    }
+
     PitchNote at(int midi, int step) => PitchNote(midi: midi, freq: 261.63, step: step, dur: 2);
 
     /// A focused piano roll in select/edit mode with every precondition met:
@@ -512,6 +566,26 @@ void main() {
         }
       }
       expect(unlisted, isEmpty);
+    });
+
+    // 2026-11-13: with Korean input on, the grids' letter shortcuts did
+    // nothing (only the workspace commands followed the key position).
+    testWidgets('Korean input on: every listed letter shortcut still works (piano roll, guitar, drums)', (tester) async {
+      bool letter(LogicalKeyboardKey k) => k.keyId >= LogicalKeyboardKey.keyA.keyId && k.keyId <= LogicalKeyboardKey.keyZ.keyId;
+      final missing = <String>[];
+      for (final s in kEditShortcuts) {
+        for (final key in s.keys.where(letter)) {
+          if (s.context == EditShortcutContext.drums) {
+            await drums(tester);
+          } else {
+            await piano(tester, guitar: s.context == EditShortcutContext.guitar);
+          }
+          if (!await sendIme(tester, key, ctrl: s.command, shift: s.shift)) {
+            missing.add('${s.context.name} ${s.keysLabel(mac: false)}');
+          }
+        }
+      }
+      expect(missing, isEmpty);
     });
 
     testWidgets('drum grid: listed = handled', (tester) async {

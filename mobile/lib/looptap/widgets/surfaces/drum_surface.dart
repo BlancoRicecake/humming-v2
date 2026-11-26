@@ -20,6 +20,7 @@ import '../../theme/tokens.dart';
 import '../sheets/note_tool_sheets.dart';
 import 'drum_velocity_lane.dart';
 import 'pad_fx.dart';
+import '../shortcut_help.dart' show shortcutKey;
 import 'grid_chrome.dart';
 
 class DrumSpec {
@@ -725,7 +726,8 @@ class _DrumGridState extends State<DrumGrid> {
         ModalRoute.of(context)?.isCurrent == false) {
       return KeyEventResult.ignored;
     }
-    final key = event.logicalKey;
+    // letters by key position on a non-Latin layout (Korean input)
+    final key = shortcutKey(event);
     // Ctrl/Cmd+B: draw ⇄ select. Plain letters on the home row belong to
     // the desktop drum/piano keys, so the toggle needs a modifier.
     if (command && key == LogicalKeyboardKey.keyB) {

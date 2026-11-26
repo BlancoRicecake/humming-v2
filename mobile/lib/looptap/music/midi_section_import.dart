@@ -108,7 +108,7 @@ List<String> midiTargetIds(ReferenceLane lane, List<Section> sections) {
           : const {TrackKind.pitched, TrackKind.bass};
   return [
     for (final t in kTracks)
-      if (want.contains(t.kind)) t.id,
+      if (want.contains(t.kind) && !sections.any((s) => s.removedBaseTracks.contains(t.id))) t.id,
     for (final e in songExtras(sections))
       if (want.contains(trackById(e.type).kind)) e.id,
   ];
@@ -139,7 +139,7 @@ Map<String, String> defaultMidiMapping(
     if (!l.drums &&
         l.program >= 32 &&
         l.program <= 39 &&
-        !taken.contains('bass')) {
+        !taken.contains('bass') && midiTargetIds(l, sections).contains('bass')) {
       out[l.id] = pick(const ['bass']);
     }
   }
@@ -147,8 +147,8 @@ Map<String, String> defaultMidiMapping(
     if (l.drums || out.containsKey(l.id)) continue;
     final targets = midiTargetIds(l, sections);
     out[l.id] = pick([
-      'melody',
-      'melodyDec',
+      if (targets.contains('melody')) 'melody',
+      if (targets.contains('melodyDec')) 'melodyDec',
       for (final t in targets)
         if (t != 'melody' && t != 'melodyDec') t,
     ]);
@@ -354,6 +354,7 @@ MidiSectionResult sectionFromPassage({
     bars: lengthBars,
     extras: extras,
     order: [...current.order],
+    removedBaseTracks: current.removedBaseTracks,
   );
   for (final e in extras) {
     section.tracks[e.id] = TrackData();

@@ -28,7 +28,12 @@ class VelocityLane extends StatefulWidget {
     this.view,
     this.spreadStacked = false,
     this.simple = false,
+    this.rightInset = PitchGridAxis.scrollRailWidth,
   });
+
+  /// The roll's scroll rail column (same x axis); 0 on the desktop, whose
+  /// roll uses an overlay scrollbar ([PitchGridSurface.scrollRail]).
+  final double rightInset;
   final List<PitchNote> notes;
   final Set<PitchNote> selected;
   final int steps;
@@ -249,7 +254,7 @@ class _VelocityLaneState extends State<VelocityLane> {
               // right: the roll's scroll rail column (same x axis)
               padding: EdgeInsets.only(
                 left: widget.leftInset,
-                right: PitchGridAxis.scrollRailWidth,
+                right: widget.rightInset,
               ),
               child: LayoutBuilder(
                 builder: (context, c) {

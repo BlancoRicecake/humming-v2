@@ -302,16 +302,20 @@ void main() {
   });
 
   group('velocity lane (desktop folded by default)', () {
-    editorTest('folded 24 px row; unfold / fold; 1280x720 folded roll >= 500; no undo step', (tester) async {
+    editorTest('folded 24 px row; unfold / fold; 1280x720 folded roll >= 380 (smallest timeline); no undo step', (tester) async {
       await open(tester);
       await melodyGrid(tester);
+      // stage 5's 500 was with no timeline above the grid; 2026-11-12 the
+      // edit view keeps it there (at least 120 px + the 14 px split handle):
+      // 387 px measured 2026-11-12 (smallest timeline = one 28 px row)
+      await minimizeEditTimeline(tester);
       expect(find.byKey(const ValueKey('velocity-lane')), findsNothing);
       final fold = tester.getRect(find.byKey(const ValueKey('velocity-lane-fold')));
       expect(fold.height, 24);
       expect(find.text('Velocity · chance'), findsOneWidget);
       final vp = tester.getRect(find.byKey(const ValueKey('pitch-grid-viewport')));
       debugPrint('[stage5-measure] 1280x720 folded pitch-grid-viewport height=${vp.height}');
-      expect(vp.height, greaterThanOrEqualTo(500));
+      expect(vp.height, greaterThanOrEqualTo(380));
       final canUndo = tester.widget<DesktopTopBar>(find.byType(DesktopTopBar)).canUndo;
       await tester.tap(find.byKey(const ValueKey('velocity-lane-fold')));
       await tester.pumpAndSettle();

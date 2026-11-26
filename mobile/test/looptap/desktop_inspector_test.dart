@@ -19,6 +19,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
@@ -27,6 +28,7 @@ import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
+import 'package:humming/looptap/music/theory.dart' show TrackRef;
 import 'package:humming/looptap/widgets/desktop_inspector.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/sheets/mixer_sheet.dart';
@@ -40,7 +42,10 @@ import '../support/offline_fonts.dart';
 
 class _Store extends LoopStore {
   @override
-  Future<void> upsert(Song song) async {}
+  Future<void> upsert(Song song) async {
+    saved = Song.fromJson(jsonDecode(jsonEncode(song.toJson())));
+  }
+  Song? saved;
   @override
   bool get loaded => true;
 }
@@ -74,6 +79,10 @@ void main() {
     bool desktop = true,
     List<PitchNote>? melody,
     int? program,
+    bool guitarInput = false,
+    bool twoSections = false,
+    _Store? store,
+    Song? savedSong,
   }) async {
     useOfflineTestFonts();
     EditScreen.debugDesktopOverride = desktop;
@@ -83,20 +92,24 @@ void main() {
     final sec = Section(id: 'A', name: 'A', bars: 2)
       ..tracks['melody'] = TrackData(notes: melody ?? [_n(60, 0), _n(64, 8), _n(67, 16, dur: 4)])
       ..tracks['drums'] = TrackData(drums: [DrumNote(step: 0, kind: 'kick'), DrumNote(step: 8, kind: 'snare')]);
+    if (guitarInput) {
+      sec.extras.add(const TrackRef('guitarInput_x1', 'audio'));
+      sec.tracks['guitarInput_x1'] = TrackData();
+    }
     await tester.pumpWidget(
       ChangeNotifierProvider<LoopStore>.value(
-        value: _Store(),
+        value: store ?? _Store(),
         child: MaterialApp(
           locale: Locale(locale),
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
           home: EditScreen(
-            song: Song(
+            song: savedSong ?? Song(
               id: 'inspector',
               title: 'Inspector',
               bpm: 120,
               bars: 2,
-              sections: [sec],
+              sections: [sec, if (twoSections) sec.deepCopy()..id = 'B'],
               instruments: program == null ? null : {'melody': program},
             ),
           ),
@@ -165,6 +178,84 @@ void main() {
   Future<void> clickNote(WidgetTester tester, double step, int midi) async {
     await tester.tapAt(await noteAt(tester, step, midi));
     await tester.pumpAndSettle();
+  }
+
+  editorTest('right click deletes the named track across sections, survives reload and supports undo', (tester) async {
+    final store = _Store();
+    await open(tester, guitarInput: true, twoSections: true, locale: 'ko', store: store);
+    await showArrange(tester);
+    final state = tester.state(find.byType(EditScreen)) as EditScreenDebug;
+    Future<void> remove(String id) async {
+      final name = find.byKey(ValueKey('track-name-$id'));
+      await tester.ensureVisible(name);
+      final mouse = await tester.startGesture(tester.getCenter(name),
+          kind: PointerDeviceKind.mouse, buttons: kSecondaryMouseButton);
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(find.text('트랙 삭제'), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('delete-track-$id')));
+      await tester.pumpAndSettle();
+      expect(name, findsNothing);
+      for (final section in state.debugSections) {
+        final reloaded = Section.fromJson(jsonDecode(jsonEncode(section.toJson())));
+        expect(reloaded.trackMetas.any((m) => m.id == id), isFalse);
+        expect(reloaded.tracks.containsKey(id), isFalse);
+      }
+    }
+    await remove('melody');
+    commands(tester).undo();
+    await tester.pumpAndSettle();
+    expect(state.debugSections.last.tracks['melody']!.pitchNotes, hasLength(3));
+    commands(tester).redo();
+    await tester.pumpAndSettle();
+    for (final id in ['guitarInput_x1', 'drums', 'beatDec', 'bass', 'melodyDec', 'vocal']) {
+      await remove(id);
+    }
+    expect(find.text('트랙 추가'), findsOneWidget);
+    commands(tester).save();
+    await tester.pumpAndSettle();
+    final emptySong = store.saved!;
+    expect(emptySong.sections.every((s) => s.trackMetas.isEmpty), isTrue);
+    commands(tester).undo();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('track-name-vocal')), findsOneWidget);
+    commands(tester).redo();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('트랙 추가'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Drums').last);
+    await tester.pumpAndSettle();
+    expect(state.debugSections.every((s) => s.trackMetas.single.id == 'drums'), isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await open(tester, savedSong: emptySong, locale: 'ko');
+    expect(find.text('트랙 추가'), findsOneWidget);
+    expect(find.byKey(const ValueKey('track-label-drums')), findsNothing);
+  });
+
+  if (Platform.isWindows) {
+    editorTest('selected guitar track opens Instrument from arrange and returns to live pedals', (tester) async {
+      final store = _Store();
+      await open(tester, guitarInput: true, store: store);
+      final arrangement = await arrangeTimeline(tester);
+      arrangement.onSelect('guitarInput_x1');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('inspector-tab-instrument')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DropdownButtonFormField<int>), findsNWidgets(2));
+      await tester.tap(find.byKey(const ValueKey('return-guitar-board')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pedal-overdrive')).hitTestable(), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('pedal-overdrive')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('inspector-tab-instrument')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('return-guitar-board')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<IconButton>(find.byKey(const ValueKey('pedal-overdrive'))).isSelected, isTrue);
+      commands(tester).save();
+      await tester.pumpAndSettle();
+      expect(store.saved!.guitarBoards['guitarInput_x1']?['enabled'], ['overdrive']);
+    });
   }
 
   group('tabs follow the selection (the set, not the count)', () {

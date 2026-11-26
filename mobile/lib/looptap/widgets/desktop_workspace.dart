@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/tokens.dart';
@@ -88,19 +89,9 @@ class DesktopCommands extends StatelessWidget {
     return null;
   }
 
-  /// Whether [event] is the shortcut [letter] (a-z). A Latin layout decides
-  /// by the typed letter (AZERTY's Ctrl+Z stays on its Z key); a non-Latin
-  /// layout or IME (Korean 2-beolsik reports 'ㅋ' for physical Z) falls back
-  /// to the letter's US key position, so Ctrl/Cmd+Z still undoes.
-  static bool _letter(KeyEvent event, LogicalKeyboardKey letter) {
-    if (event.logicalKey == letter) return true;
-    final a = LogicalKeyboardKey.keyA.keyId;
-    final typed = event.logicalKey.keyId - a;
-    if (typed >= 0 && typed < 26) return false; // another Latin letter
-    // USB HID usages of the letter keys are contiguous, like a-z.
-    return event.physicalKey.usbHidUsage ==
-        PhysicalKeyboardKey.keyA.usbHidUsage + (letter.keyId - a);
-  }
+  /// Whether [event] is the shortcut [letter] (a-z): see [shortcutKey].
+  static bool _letter(KeyEvent event, LogicalKeyboardKey letter) =>
+      shortcutKey(event) == letter;
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +168,10 @@ class DesktopTimeline extends StatefulWidget {
 
   /// Folds the timeline to one row (the editor shows a ▾ to bring it back).
   final VoidCallback? onCollapse;
+
+  /// The zoom row above the content and the scroll bar under it ([builder]).
+  static const double headerHeight = 32;
+  static const double scrollBarHeight = 14;
   @override
   State<DesktopTimeline> createState() => _DesktopTimelineState();
 }
@@ -280,7 +275,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
     return Column(
       children: [
         SizedBox(
-          height: 32,
+          height: DesktopTimeline.headerHeight,
           child: Row(
             children: [
               Text(
@@ -402,7 +397,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
                   // A thin scroll extent drives the projection above; labels never
                   // become part of the horizontally scrolled content.
                   SizedBox(
-                    height: 14,
+                    height: DesktopTimeline.scrollBarHeight,
                     child: Scrollbar(
                       controller: _scroll,
                       thumbVisibility: true,
@@ -485,11 +480,16 @@ class DesktopSplitHandle extends StatelessWidget {
   });
   final ValueChanged<double> onDelta;
   final VoidCallback onReset;
+  static const double height = 14;
+  static const double _keyStep = 24;
+
   @override
   Widget build(BuildContext context) {
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     return Semantics(
       label: ko ? '작업 영역 크기 조절' : 'Resize workspace',
+      onIncrease: () => onDelta(_keyStep),
+      onDecrease: () => onDelta(-_keyStep),
       child: Tooltip(
         message:
             ko
@@ -499,18 +499,36 @@ class DesktopSplitHandle extends StatelessWidget {
           cursor: SystemMouseCursors.resizeUpDown,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            dragStartBehavior: DragStartBehavior.down,
             onVerticalDragUpdate: (details) => onDelta(details.delta.dy),
             onDoubleTap: onReset,
-            child: const SizedBox(
-              height: 14,
-              width: double.infinity,
-              child: Center(
-                child: SizedBox(
-                  width: 48,
-                  child: Divider(
-                    height: 2,
-                    thickness: 2,
-                    color: LT.borderStrong,
+            child: Focus(
+              onKeyEvent: (_, event) {
+                if (event is KeyUpEvent) return KeyEventResult.ignored;
+                if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                  onDelta(-_keyStep);
+                } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+                  onDelta(_keyStep);
+                } else if (event.logicalKey == LogicalKeyboardKey.home) {
+                  onReset();
+                } else {
+                  return KeyEventResult.ignored;
+                }
+                return KeyEventResult.handled;
+              },
+              child: Builder(
+                builder: (context) => SizedBox(
+                  height: height,
+                  width: double.infinity,
+                  child: Center(
+                    child: SizedBox(
+                      width: 48,
+                      child: Divider(
+                        height: 2,
+                        thickness: 2,
+                        color: Focus.of(context).hasFocus ? LT.lime : LT.borderStrong,
+                      ),
+                    ),
                   ),
                 ),
               ),

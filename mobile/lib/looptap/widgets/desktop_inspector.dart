@@ -33,6 +33,7 @@ class DesktopInspector extends StatelessWidget {
     required this.trackTab,
     required this.chrome,
     required this.notesAvailable,
+    this.onInstrument,
     required this.onCollapse,
     this.overlay = false,
   });
@@ -44,6 +45,7 @@ class DesktopInspector extends StatelessWidget {
 
   /// False in the arrange view (Track tab only).
   final bool notesAvailable;
+  final VoidCallback? onInstrument;
   final VoidCallback onCollapse;
 
   /// Opened over the editor (narrow window): a shadow on its left edge.
@@ -96,6 +98,9 @@ class DesktopInspector extends StatelessWidget {
               child: Row(
                 children: [
                   tabButton('inspector-tab-track', l.inspectorTrack, InspectorTab.track),
+                  if (onInstrument != null)
+                    TextButton(key: const ValueKey('inspector-tab-instrument'), onPressed: onInstrument,
+                      child: Text(l.inspectorInstrument)),
                   if (notesAvailable)
                     ListenableBuilder(
                       listenable: chrome,
@@ -154,10 +159,12 @@ class InspectorBar extends StatelessWidget {
     super.key,
     required this.onOpen,
     required this.notesAvailable,
+    this.onInstrument,
     this.notesCount = 0,
   });
   final ValueChanged<InspectorTab> onOpen;
   final bool notesAvailable;
+  final VoidCallback? onInstrument;
   final int notesCount;
 
   @override
@@ -181,6 +188,9 @@ class InspectorBar extends StatelessWidget {
             tooltip: '${l.inspectorTrack} · $expand',
             onTap: () => onOpen(InspectorTab.track),
           ),
+          if (onInstrument != null)
+            IconBtn(key: const ValueKey('inspector-bar-instrument'), icon: Symbols.piano,
+              size: 36, tooltip: l.inspectorInstrument, onTap: onInstrument),
           if (notesAvailable)
             IconBtn(
               key: const ValueKey('inspector-bar-notes'),

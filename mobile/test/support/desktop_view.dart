@@ -2,13 +2,22 @@
 // editing surface). Tests that work on the timeline (Arrangement, section
 // band, ruler) switch views the way a user does: the top bar's view switch,
 // and a track row's double-click callback to edit that track.
+// 2026-11-10 (Windows edit restore): the edit view shows the timeline above
+// the grid again, so the views are told apart by the edit view's minimap.
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/desktop_workspace.dart';
 
-/// The arrange view (no-op when the timeline is already on screen).
+bool _editViewShown() =>
+    find.byKey(const ValueKey('timeline-minimap')).evaluate().isNotEmpty;
+
+/// The arrange view (no-op when it is already shown).
 Future<void> showArrange(WidgetTester tester) async {
-  if (find.byType(Arrangement).evaluate().isNotEmpty) return;
+  if (!_editViewShown() && find.byType(Arrangement).evaluate().isNotEmpty) {
+    return;
+  }
   await tester.tap(find.byKey(const ValueKey('view-arrange')));
   await tester.pump();
   await tester.pump();
@@ -16,7 +25,7 @@ Future<void> showArrange(WidgetTester tester) async {
 
 /// The edit view (no-op when it is already shown).
 Future<void> showEdit(WidgetTester tester) async {
-  if (find.byType(Arrangement).evaluate().isEmpty) return;
+  if (_editViewShown() || find.byType(Arrangement).evaluate().isEmpty) return;
   await tester.tap(find.byKey(const ValueKey('view-edit')));
   await tester.pump();
   await tester.pump();
@@ -34,4 +43,17 @@ Future<void> editTrack(WidgetTester tester, String id) async {
   tester.widget<Arrangement>(find.byType(Arrangement)).onOpenTrack!(id);
   await tester.pump();
   await tester.pump();
+}
+
+/// Edit view: the timeline at its smallest (one mouse stroke up to the
+/// split's limit), the largest grid the edit view gives (2026-11-12: the
+/// timeline no longer folds into the minimap).
+Future<void> minimizeEditTimeline(WidgetTester tester) async {
+  final g = await tester.startGesture(
+    tester.getCenter(find.byType(DesktopSplitHandle)),
+    kind: PointerDeviceKind.mouse,
+  );
+  await g.moveBy(const Offset(0, -2000));
+  await g.up();
+  await tester.pumpAndSettle();
 }

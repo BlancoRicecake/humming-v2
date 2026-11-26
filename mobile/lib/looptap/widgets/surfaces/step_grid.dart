@@ -22,6 +22,7 @@ import '../sheets/arp_sheet.dart';
 import '../sheets/chord_type_sheet.dart';
 import '../sheets/guitar_stroke_panel.dart';
 import '../sheets/note_tool_sheets.dart';
+import '../shortcut_help.dart' show shortcutKey;
 import 'grid_chrome.dart';
 import 'pitch_grid_surface.dart';
 import 'velocity_lane.dart';
@@ -1834,9 +1835,11 @@ class _StepGridState extends State<StepGrid> {
         HardwareKeyboard.instance.isMetaPressed;
     final shift = HardwareKeyboard.instance.isShiftPressed;
     // Ctrl/Cmd+Shift+C toggles chord stamp mode in any tool.
+    // letters by key position on a non-Latin layout (Korean input)
+    final key = shortcutKey(event);
     if (command &&
         shift &&
-        event.logicalKey == LogicalKeyboardKey.keyC &&
+        key == LogicalKeyboardKey.keyC &&
         widget.enabled &&
         !HardwareKeyboard.instance.isAltPressed &&
         event is KeyDownEvent &&
@@ -1845,14 +1848,12 @@ class _StepGridState extends State<StepGrid> {
       return KeyEventResult.handled;
     }
     if (HardwareKeyboard.instance.isAltPressed ||
-        (!_editing &&
-            !(command && event.logicalKey == LogicalKeyboardKey.keyV)) ||
+        (!_editing && !(command && key == LogicalKeyboardKey.keyV)) ||
         !widget.enabled ||
         event is KeyUpEvent ||
         ModalRoute.of(context)?.isCurrent == false) {
       return KeyEventResult.ignored;
     }
-    final key = event.logicalKey;
     if (key == LogicalKeyboardKey.escape) {
       setState(() {
         _resetGesture();
@@ -2899,6 +2900,8 @@ class _StepGridState extends State<StepGrid> {
         onLongPressGesture:
             widget.phoneSimple && widget.onEdit != null ? _startMarquee : null,
         longPressDelay: const Duration(milliseconds: 1000),
+        // desktop edit view (chrome): the overlay scrollbar, full lane width
+        scrollRail: widget.chrome == null,
         selected: selected,
         marquee: _marquee,
         strokeMarks: widget.guitar,
@@ -3014,6 +3017,10 @@ class _StepGridState extends State<StepGrid> {
                                 leftInset: PitchGridAxis.gutterWidth(
                                   rail: widget.onWindowChanged != null,
                                 ),
+                                rightInset:
+                                    widget.chrome == null
+                                        ? PitchGridAxis.scrollRailWidth
+                                        : 0,
                                 view: _view.view,
                                 enabled: widget.enabled,
                                 chanceMode: _chanceLane,

@@ -119,9 +119,12 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final largeText = scaler.scale(14) > 19;
+    final titleHeight =
+        DesktopTopBar.height + (largeText ? scaler.scale(32) - 32 : 0);
     return Container(
       key: const ValueKey('desktop-top-bar'),
-      height: DesktopTopBar.height,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
         color: LT.bg,
@@ -130,18 +133,41 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
       // [1fr] [auto] [1fr]: the transport is centred on the window while the
       // right group fits beside it; on a narrow window (960 minimum) the
       // centre slides left and the title takes what remains (ellipsis).
-      child: LayoutBuilder(
-        builder: (context, c) => CustomMultiChildLayout(
-          delegate: _TopBarLayout(),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        // Give the editable title and save status a full row when enlarged
+        // labels would otherwise consume the available space.
+        final stacked = largeText && width < 1280;
+        final transport = SizedBox(
+          // The container's bottom border takes the remaining pixel.
+          height: (stacked ? DesktopTopBar.height : titleHeight) - 1,
+          child: CustomMultiChildLayout(
+            delegate: _TopBarLayout(),
+            children: [
+              if (!stacked) LayoutId(id: _Slot.left, child: _left(l)),
+              LayoutId(
+                id: _Slot.center,
+                child: _center(l, compact: largeText || width < 1200),
+              ),
+              LayoutId(
+                id: _Slot.right,
+                child: _right(l, compact: largeText || width < 1068),
+              ),
+            ],
+          ),
+        );
+        if (!stacked) return transport;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            LayoutId(id: _Slot.left, child: _left(l)),
-            // the song info gets compact texts below 1200 px (room for the
-            // view switch on the left)
-            LayoutId(id: _Slot.center, child: _center(l, compact: c.maxWidth < 1200)),
-            LayoutId(id: _Slot.right, child: _right(l, compact: c.maxWidth < 1068)),
+            SizedBox(
+              height: titleHeight,
+              child: Align(alignment: Alignment.centerLeft, child: _left(l)),
+            ),
+            transport,
           ],
-        ),
-      ),
+        );
+      }),
     );
   }
 
@@ -152,7 +178,9 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
     builder:
         (context, c) => _leftRow(
           l,
-          viewStyle: c.maxWidth >= 280 ? _ViewStyle.labels : _ViewStyle.icons,
+          viewStyle: c.maxWidth >= 280 && MediaQuery.textScalerOf(context).scale(12) <= 24
+              ? _ViewStyle.labels
+              : _ViewStyle.icons,
         ),
   );
 
@@ -229,27 +257,34 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
     Widget item(String id, String label, IconData icon) {
       final on = widget.view == id;
       final color = on ? LT.bg : (locked ? LT.t3 : LT.t2);
-      Widget cell = GestureDetector(
-        key: ValueKey('view-$id'),
-        behavior: HitTestBehavior.opaque,
-        onTap: locked || on ? null : () => widget.onView!(id),
-        child: Container(
-          height: 30,
-          constraints: BoxConstraints(minWidth: compact ? 36 : 0),
-          padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 12),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? LT.lime : null,
-            borderRadius: BorderRadius.circular(LTRadius.pill),
+      Widget cell = Semantics(
+        selected: on,
+        child: TextButton(
+          key: ValueKey('view-$id'),
+          onPressed: locked || on ? null : () => widget.onView!(id),
+          style: TextButton.styleFrom(
+            minimumSize: Size(compact ? 36 : 0, 30),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 12),
+            backgroundColor: on ? LT.lime : Colors.transparent,
+            disabledBackgroundColor: on ? LT.lime : Colors.transparent,
+            foregroundColor: color,
+            overlayColor: LT.lime,
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            shape: const StadiumBorder(),
+          ).copyWith(
+            side: WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.focused)
+                    ? const BorderSide(color: LT.lime)
+                    : null),
           ),
-          child:
-              compact
-                  ? Ms(icon, size: 16, color: color)
-                  : Text(
-                    label,
-                    maxLines: 1,
-                    style: LTType.inter(size: 12, weight: FontWeight.w700, color: color),
-                  ),
+          child: compact
+              ? Ms(icon, size: 16, color: color)
+              : Text(
+                label,
+                maxLines: 1,
+                style: LTType.inter(size: 12, weight: FontWeight.w700, color: color),
+              ),
         ),
       );
       if (compact) cell = Tooltip(message: label, child: cell);
@@ -258,6 +293,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
 
     return Tooltip(
       message: locked ? l.viewLocked : withShortcut(context, l.shortcutViewToggle, DesktopShortcutId.viewToggle),
+      excludeFromSemantics: !locked,
       child: Container(
         key: const ValueKey('top-view-switch'),
         height: 36,
@@ -622,9 +658,11 @@ class _TopBarLayout extends MultiChildLayoutDelegate {
     final r = layoutChild(_Slot.right, loose);
     final c = layoutChild(_Slot.center, loose);
     final cx = math.max(0.0, math.min((size.width - c.width) / 2, size.width - r.width - _gap - c.width));
-    final l = layoutChild(_Slot.left, BoxConstraints(maxWidth: math.max(0.0, cx - _gap), maxHeight: size.height));
     double y(Size s) => (size.height - s.height) / 2;
-    positionChild(_Slot.left, Offset(0, y(l)));
+    if (hasChild(_Slot.left)) {
+      final l = layoutChild(_Slot.left, BoxConstraints(maxWidth: math.max(0.0, cx - _gap), maxHeight: size.height));
+      positionChild(_Slot.left, Offset(0, y(l)));
+    }
     positionChild(_Slot.center, Offset(cx, y(c)));
     positionChild(_Slot.right, Offset(size.width - r.width, y(r)));
   }

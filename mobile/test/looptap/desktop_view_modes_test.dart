@@ -8,15 +8,15 @@
 // - Keyboard focus: Tab from a focused piano roll, never while typing or with
 //   a dialog open; Enter only when nothing more specific holds the focus.
 // - The arrange view (64 px rows, add track, 40 px hint, kept zoom / scroll)
-//   and the edit view (44 px minimap, no split / 편집 확대 / fold).
+//   and the edit view (44 px minimap and an optional resizable timeline).
 // - The minimap: song (global) steps vs the active section's local roll view,
 //   seek into other sections and repeats, rectangle drag = roll pan (clamped
 //   to the section), thin rows for many tracks.
 // - PitchGridViewLink: the StepGrid owns the view; track / section / view
 //   switches never leave a stale (disposed) view behind.
 // - Acceptance heights, measured like grid_usability_test (real window size,
-//   pitch-grid-viewport): 1280x720 >= 480, 960x600 >= 330, 1920x1080 >= 840,
-//   and the phone layout unchanged.
+//   pitch-grid-viewport, edit timeline at its 120 px smallest): 1280x720 >= 346,
+//   960x600 >= 196, 1920x1080 >= 706, and the phone layout unchanged.
 import 'dart:convert';
 import 'dart:io';
 
@@ -126,7 +126,11 @@ void main() {
     await tester.sendEventToBinding(p.up(timeStamp: Duration(milliseconds: ms + 40)));
   }
 
-  bool arrangeShown() => find.byType(Arrangement).evaluate().isNotEmpty;
+  // the arrange view: the timeline without the edit view's minimap (the edit
+  // view shows the timeline above the grid again, 2026-11-10)
+  bool arrangeShown() =>
+      find.byType(Arrangement).evaluate().isNotEmpty &&
+      find.byKey(const ValueKey('timeline-minimap')).evaluate().isEmpty;
   String view() => LoopPrefs.instance.desktopView.value;
   TimelineMinimap minimap(WidgetTester tester) => tester.widget<TimelineMinimap>(find.byType(TimelineMinimap));
   PitchGridViewLink link(WidgetTester tester) => tester.widget<StepGrid>(find.byType(StepGrid)).viewLink!;
@@ -363,13 +367,290 @@ void main() {
   });
 
   group('layouts', () {
+    // Windows edit restore (2026-11-10): the edit view shows the timeline
+    // above the grid like the 10/23 Windows build (0.4 of the room below the
+    // minimap by default, double-click = 0.4, kept while the editor is open).
+    // 2026-11-12 QA: the timeline and the grid share one boundary that moves
+    // 1:1 with the pointer, in px, between the window's limits (timeline
+    // >= one 28 px track row = 131 px, tools + grid >= 200 px and, since
+    // 2026-11-13, >= a quarter of the window's height); at a limit the first
+    // move the other way moves it again; no fold and no jump.
+    // one mouse stroke of exactly [dy] (tester.drag spends its first 20 px
+    // on the touch slop)
+    Future<void> dragHandle(WidgetTester tester, double dy) async {
+      final g = await tester.startGesture(tester.getCenter(find.byType(DesktopSplitHandle)), kind: PointerDeviceKind.mouse);
+      await g.moveBy(Offset(0, dy));
+      await g.up();
+      await tester.pumpAndSettle();
+    }
+
+    // the real panels on both sides of the boundary
+    ({double timeline, double arrangement, double grid, double gridTop, double topBar}) panes(WidgetTester tester) => (
+      timeline: tester.getSize(find.byKey(const ValueKey('edit-timeline'))).height,
+      arrangement: tester.getSize(find.byType(Arrangement)).height,
+      grid: tester.getSize(find.byKey(const ValueKey('pitch-grid-viewport'))).height,
+      gridTop: tester.getTopLeft(find.byKey(const ValueKey('pitch-grid-viewport'))).dy,
+      topBar: tester.getTopLeft(find.byType(DesktopTopBar)).dy,
+    );
+
+    testWidgets('edit view split: timeline and grid move 1:1 and opposite, limits, double-click', (tester) async {
+      await open(tester, size: const Size(960, 600));
+      await editTrack(tester, 'melody');
+      await toGrid(tester);
+      final handle = find.byType(DesktopSplitHandle);
+      // shown together by default
+      expect(find.byType(Arrangement), findsOneWidget);
+      expect(find.byType(StepGrid), findsOneWidget);
+      expect(find.byKey(const ValueKey('timeline-minimap')), findsOneWidget);
+      final p0 = panes(tester);
+      final base = p0.timeline / .4;
+      final hi = base - 200;
+      debugPrint('[split-1to1] 960x600 base=${base.toStringAsFixed(1)} timeline=${p0.timeline.toStringAsFixed(1)} '
+          'arrangement=${p0.arrangement.toStringAsFixed(1)} grid=${p0.grid.toStringAsFixed(1)} hi=${hi.toStringAsFixed(1)}');
+      final originalGrid = tester.state(find.byType(StepGrid));
+      void expectAt(double dTimeline, String why) {
+        final p = panes(tester);
+        expect(p.timeline - p0.timeline, closeTo(dTimeline, .01), reason: '$why: timeline');
+        expect(p.arrangement - p0.arrangement, closeTo(dTimeline, .01), reason: '$why: the track timeline itself');
+        expect(p.grid - p0.grid, closeTo(-dTimeline, .01), reason: '$why: the grid viewport, opposite');
+        expect(p.gridTop - p0.gridTop, closeTo(dTimeline, .01), reason: '$why: the boundary moves, not the tools');
+        expect(p.topBar, p0.topBar, reason: '$why: the top bar stays');
+      }
+
+      // small steps, one stroke, both directions: every move shows at once
+      final g = await tester.startGesture(tester.getCenter(handle), kind: PointerDeviceKind.mouse);
+      for (var i = 1; i <= 10; i++) {
+        await g.moveBy(const Offset(0, 3));
+        await tester.pump();
+        expectAt(3.0 * i, 'down step $i');
+      }
+      for (var i = 1; i <= 20; i++) {
+        await g.moveBy(const Offset(0, -3));
+        await tester.pump();
+        expectAt(30 - 3.0 * i, 'up step $i');
+      }
+      await g.up();
+      await tester.pumpAndSettle();
+      expectAt(-30, 'released');
+      expect(tester.state(find.byType(StepGrid)), same(originalGrid));
+
+      // the top limit (timeline 120 px), then straight back in the same stroke
+      final up = await tester.startGesture(tester.getCenter(handle), kind: PointerDeviceKind.mouse);
+      await up.moveBy(const Offset(0, -2000));
+      await tester.pump();
+      expect(panes(tester).timeline, closeTo(131, .01), reason: 'one short track row');
+      expect(find.byType(Arrangement), findsOneWidget, reason: 'never folds');
+      await up.moveBy(const Offset(0, 4));
+      await tester.pump();
+      expect(panes(tester).timeline, closeTo(135, .01), reason: 'turns back with the first move');
+      expect(panes(tester).grid, closeTo(p0.grid + p0.timeline - 135, .01));
+      await up.up();
+      await tester.pumpAndSettle();
+
+      // the bottom limit (tools + grid 200 px), then straight back
+      final down = await tester.startGesture(tester.getCenter(handle), kind: PointerDeviceKind.mouse);
+      await down.moveBy(const Offset(0, 2000));
+      await tester.pump();
+      expect(panes(tester).timeline, closeTo(hi, .01));
+      expectAt(hi - p0.timeline, 'bottom limit');
+      await down.moveBy(const Offset(0, -4));
+      await tester.pump();
+      expectAt(hi - 4 - p0.timeline, 'back from the bottom limit');
+      await down.up();
+      await tester.pumpAndSettle();
+
+      // double-click: back to 0.4
+      await tester.tap(handle, kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tap(handle, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expectAt(0, 'double-click');
+
+      // keyboard: arrows move it 24 px, Home resets
+      Focus.of(tester.element(find.descendant(of: handle, matching: find.byType(Divider)))).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expectAt(24, 'arrow down');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expectAt(-24, 'arrow up twice');
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.pumpAndSettle();
+      expectAt(0, 'Home');
+    });
+
+    // several pointer moves inside one frame still all count; on a short
+    // window the two panes still trade exactly what the boundary moves
+    testWidgets('edit view split: moves within one frame all count; short window limits', (tester) async {
+      await open(tester, size: const Size(960, 480));
+      await editTrack(tester, 'melody');
+      await toGrid(tester);
+      final handle = find.byType(DesktopSplitHandle);
+      final p0 = panes(tester);
+      final sum = p0.timeline + p0.grid;
+      void shared(String why) =>
+          expect(panes(tester).timeline + panes(tester).grid, closeTo(sum, .01), reason: '$why: one shared boundary');
+      final g = await tester.startGesture(tester.getCenter(handle), kind: PointerDeviceKind.mouse);
+      for (var i = 0; i < 5; i++) {
+        await g.moveBy(const Offset(0, -2)); // no frame between them
+      }
+      await tester.pump();
+      expect(panes(tester).timeline, closeTo(p0.timeline - 10, .01));
+      shared('five moves, one frame');
+      // up past the limit and back by 1 px
+      await g.moveBy(const Offset(0, -1000));
+      await tester.pump();
+      final lo = panes(tester).timeline;
+      shared('top limit');
+      await g.moveBy(const Offset(0, 1));
+      await tester.pump();
+      expect(panes(tester).timeline, closeTo(lo + 1, .01), reason: 'back from the top at once');
+      shared('back from the top');
+      // down past the limit and back by 1 px
+      await g.moveBy(const Offset(0, 1000));
+      await tester.pump();
+      final hi = panes(tester).timeline;
+      shared('bottom limit');
+      await g.moveBy(const Offset(0, -1));
+      await tester.pump();
+      expect(panes(tester).timeline, closeTo(hi - 1, .01), reason: 'back from the bottom at once');
+      shared('back from the bottom');
+      await g.up();
+      await tester.pumpAndSettle();
+      debugPrint('[split-1to1] 960x480 timeline=${p0.timeline.toStringAsFixed(1)} grid=${p0.grid.toStringAsFixed(1)} '
+          'range=${lo.toStringAsFixed(1)}..${hi.toStringAsFixed(1)}');
+      expect(lo, closeTo(131, .01));
+      expect(tester.takeException(), isNull);
+    });
+
+    // 2026-11-12: the track rows share the timeline's height, so the split
+    // trades row height against the editor: 64 px rows at most, short
+    // name-only rows at least.
+    // 2026-11-13: the boundary goes down until the editor keeps a quarter of
+    // the window's height (room for many tracks), wherever the tracks end.
+    testWidgets('edit view timeline: track rows share its height (28..64); down to 1/4 of the window', (tester) async {
+      await open(tester, size: const Size(1280, 1400));
+      await editTrack(tester, 'melody');
+      final timeline = find.byKey(const ValueKey('edit-timeline'));
+      final label = find.byKey(const ValueKey('track-label-melody'));
+      final n = tester.widget<Arrangement>(find.byType(Arrangement)).tracks.length;
+      double row() => tester.getSize(label).height;
+      int texts() => find.descendant(of: label, matching: find.byType(Text)).evaluate().length;
+      final all = 100.0 + n * 67 + 33; // every track at 64 px and the add-track row
+      // far down: the editor keeps the bottom quarter of the window
+      await dragHandle(tester, 3000);
+      expect(row(), 64);
+      expect(tester.getRect(find.byType(DesktopSplitHandle)).bottom, closeTo(1400 * .75, .01));
+      expect(tester.getSize(timeline).height, greaterThan(all), reason: 'past the last track');
+      // back up to where the tracks end
+      await dragHandle(tester, all - tester.getSize(timeline).height);
+      expect(tester.getSize(timeline).height, closeTo(all, .01));
+      expect(row(), 64);
+      final panel = tester.getRect(timeline);
+      for (final t in tester.widget<Arrangement>(find.byType(Arrangement)).tracks) {
+        final r = tester.getRect(find.byKey(ValueKey('track-label-${t.id}')));
+        expect(r.top >= panel.top && r.bottom <= panel.bottom, isTrue, reason: '${t.id} in view');
+      }
+      final twoLines = texts();
+      // up by 10 px per track: each row 10 px shorter, all still in view
+      await dragHandle(tester, -n * 10.0);
+      expect(tester.getSize(timeline).height, closeTo(all - n * 10, .01));
+      expect(row(), 54);
+      // 1 px steps never move a row by more than 1 px
+      final g = await tester.startGesture(tester.getCenter(find.byType(DesktopSplitHandle)), kind: PointerDeviceKind.mouse);
+      var last = row();
+      for (var i = 0; i < 2 * n; i++) {
+        await g.moveBy(const Offset(0, -1));
+        await tester.pump();
+        expect(last - row(), inInclusiveRange(0, 1));
+        last = row();
+      }
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(row(), 52);
+      // far up: one short row's worth of timeline, name-only rows
+      await dragHandle(tester, -3000);
+      expect(row(), 28);
+      expect(tester.getSize(timeline).height, closeTo(131, .01));
+      expect(texts(), twoLines - 1, reason: 'the short row drops its second line');
+      expect(tester.takeException(), isNull);
+    });
+
+    // before the first drag (and after a double-click): 0.4 of the room, but
+    // no empty space under the last track
+    testWidgets('edit view timeline: opens no taller than every track; a drag can still pass it', (tester) async {
+      await open(tester, size: const Size(1280, 2400));
+      await editTrack(tester, 'melody');
+      final timeline = find.byKey(const ValueKey('edit-timeline'));
+      final n = tester.widget<Arrangement>(find.byType(Arrangement)).tracks.length;
+      final all = 100.0 + n * 67 + 33;
+      expect(tester.getSize(timeline).height, closeTo(all, .01));
+      await dragHandle(tester, 50);
+      expect(tester.getSize(timeline).height, closeTo(all + 50, .01));
+      await tester.tap(find.byType(DesktopSplitHandle), kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tap(find.byType(DesktopSplitHandle), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(timeline).height, closeTo(all, .01));
+      expect(tester.takeException(), isNull);
+    });
+
+    // Windows edit restore (2026-11-10): the phone's 14 px scroll rail column
+    // narrowed the desktop roll; the desktop keeps the 11/01 overlay
+    // scrollbar and the full lane width (velocity bars on the same x axis).
+    testWidgets('desktop roll: overlay scrollbar, no rail column', (tester) async {
+      await open(tester);
+      await editTrack(tester, 'melody');
+      await toGrid(tester);
+      expect(find.byKey(const ValueKey('pitch-grid-scroll-rail')), findsNothing);
+      final viewport = tester.getRect(find.byKey(const ValueKey('pitch-grid-viewport')));
+      expect(find.ancestor(of: find.byKey(const ValueKey('pitch-grid-viewport')), matching: find.byType(Scrollbar)), findsOneWidget);
+      final ruler = tester.getRect(find.byKey(const ValueKey('pitch-grid-ruler')));
+      expect(ruler.right, closeTo(viewport.right, .01));
+      await tester.tap(find.byKey(const ValueKey('velocity-lane-fold')));
+      await tester.pumpAndSettle();
+      final lane = tester.getRect(find.byKey(const ValueKey('velocity-lane')));
+      expect(lane.right, closeTo(viewport.right, .01));
+    });
+
+
+    testWidgets('edit view timeline height: kept across sections and views, reset on reopen', (tester) async {
+      await open(tester, sections: _abc());
+      await editTrack(tester, 'melody');
+      final timeline = find.byKey(const ValueKey('edit-timeline'));
+      final h0 = tester.getSize(timeline).height;
+      await dragHandle(tester, 80);
+      final grown = tester.getSize(timeline).height;
+      expect(grown, closeTo(h0 + 80, 1));
+      // another section: its block in the timeline's section band
+      await tester.tap(find.byKey(const ValueKey('B')));
+      await tester.pump(const Duration(milliseconds: 400)); // past the double-tap window
+      await tester.pumpAndSettle();
+      expect(minimap(tester).activeIdx, 1);
+      expect(tester.getSize(timeline).height, closeTo(grown, .5));
+      // the arrange view and back
+      await showArrange(tester);
+      await tester.pumpAndSettle();
+      expect(timeline, findsNothing);
+      await showEdit(tester);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(timeline).height, closeTo(grown, .5));
+      // a reopened editor starts at 0.4 again (the 10/23 build did the same)
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, sections: _abc());
+      await tester.pumpAndSettle();
+      expect(tester.getSize(timeline).height, closeTo(h0, .5));
+    });
+
     testWidgets('arrange view: 64 px rows, add track, 40 px hint, no surface; edit view: 44 px minimap', (tester) async {
       await open(tester);
       expect(tester.getSize(find.byKey(const ValueKey('timeline-minimap'))).height, 44);
       for (final key in const ['grid-focus', 'timeline-expand', 'timeline-collapse']) {
         expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
       }
-      expect(find.byType(DesktopSplitHandle), findsNothing);
+      expect(find.byType(DesktopSplitHandle), findsOneWidget);
       await showArrange(tester);
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byKey(const ValueKey('track-label-melody'))).height, 64);
@@ -596,9 +877,16 @@ void main() {
       return tester.getRect(find.byKey(const ValueKey('pitch-grid-viewport')));
     }
 
-    for (final (size, min) in const [(Size(1280, 720), 480.0), (Size(960, 600), 330.0), (Size(1920, 1080), 840.0)]) {
+    // stage 3: 480 / 330 / 840, less the smallest timeline + handle (measured 349 / 229 / 709)
+    for (final (size, min) in const [(Size(1280, 720), 346.0), (Size(960, 600), 196.0), (Size(1920, 1080), 706.0)]) {
       testWidgets('${size.width.toInt()}x${size.height.toInt()} edit view >= $min', (tester) async {
         await measure(tester, size, desktop: true);
+        // 2026-11-10: the edit view opens with the timeline above the grid
+        // (10/23 Windows). Stage 3's numbers were with no timeline; since
+        // 2026-11-12 it stays (no fold), so they are less its smallest
+        // height (131 px: one 28 px track row) and the 14 px split handle.
+        await minimizeEditTimeline(tester);
+        expect(tester.getSize(find.byKey(const ValueKey('edit-timeline'))).height, closeTo(131, .01));
         // ui-001 stage 5: the desktop lane starts folded; stage 3's numbers
         // are with the lane open (its 24 px row unfolds it)
         await tester.tap(find.byKey(const ValueKey('velocity-lane-fold')));

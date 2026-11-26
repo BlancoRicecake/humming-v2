@@ -205,7 +205,7 @@ class ArticulationPlan {
     final order = <TrackMeta>[];
     final seen = <String>{};
     for (final s in sections) {
-      for (final m in sectionTrackMetas(s.extras)) {
+      for (final m in s.trackMetas) {
         if (m.kind == TrackKind.vocal) continue;
         used.add(m.channel);
         if (seen.add(m.id)) order.add(m);

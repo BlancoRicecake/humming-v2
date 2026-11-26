@@ -107,18 +107,18 @@ Section withBeginnerBacking(
       drums.add(DrumNote(kind: 'hihat', step: start + offset));
     }
   }
-  if (!(lockedTracks['bass'] ?? false)) {
+  if (!out.removedBaseTracks.contains('bass') && !(lockedTracks['bass'] ?? false)) {
     out.tracks['bass'] = TrackData(notes: bass);
   }
-  if (!(lockedTracks['harmony'] ?? false)) {
+  if (!out.removedBaseTracks.contains('melodyDec') && !(lockedTracks['harmony'] ?? false)) {
     out.tracks['melodyDec'] = TrackData(notes: chords);
   }
-  if (!(lockedTracks['drums'] ?? false)) {
+  if (!out.removedBaseTracks.contains('drums') && !(lockedTracks['drums'] ?? false)) {
     out.tracks['drums'] = TrackData(drums: drums);
   }
   // Defensive invariant: even a future backing implementation must not mutate
   // or replace the user's melody when it is locked.
-  if (melodyLocked) {
+  if (melodyLocked && source.tracks['melody'] != null) {
     out.tracks['melody'] = source.tracks['melody']!.deepCopy();
   }
   return out;

@@ -602,6 +602,11 @@ const TrackMeta kAudioTrack = TrackMeta(
   group: 'vocal',
 );
 
+const kGuitarInputTrack = TrackMeta(
+  'guitarInput', 'Guitar IN', LtIcons.audiotrack, LT.lime,
+  TrackKind.vocal, group: 'vocal',
+);
+
 /// The track TYPES the add-track picker offers: every base track (Vocal too —
 /// it can now be instanced for layered/overlapping takes) plus the Audio lane.
 List<TrackMeta> get kAddableTracks => [...kTracks, kAudioTrack];
@@ -644,7 +649,11 @@ List<TrackMeta> get kPitchedTracks =>
         .toList();
 
 TrackMeta trackById(String id) =>
-    id == kAudioTrack.id ? kAudioTrack : kTracks.firstWhere((t) => t.id == id);
+    switch (id) {
+      'audio' => kAudioTrack,
+      'guitarInput' => kGuitarInputTrack,
+      _ => kTracks.firstWhere((t) => t.id == id),
+    };
 
 /// MIDI channels free after the base tracks claim 0,1,2 (melody, bass,
 /// melody-fill), 9 (drums) and 15 (metronome click). Added track instances —
@@ -664,8 +673,9 @@ List<TrackMeta> sectionTrackMetas(List<TrackRef> extras) {
   final perType = <String, int>{for (final t in kTracks) t.id: 1};
   var pi = 0;
   for (final e in extras) {
-    final base = trackById(e.type);
-    final n = perType[e.type] = (perType[e.type] ?? 1) + 1;
+    final base = e.type == kAudioTrack.id && e.id.startsWith('${kGuitarInputTrack.id}_x')
+        ? kGuitarInputTrack : trackById(e.type);
+    final n = perType[base.id] = (perType[base.id] ?? (base == kGuitarInputTrack ? 0 : 1)) + 1;
     // Vocal stays nominal ch0 (audio-only, no synth voice); every other added
     // instance — pitched or drums — gets its own channel so its kit/instrument
     // is independent of the base tracks and of other instances.

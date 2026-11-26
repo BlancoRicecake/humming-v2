@@ -14,6 +14,7 @@ class VocalSurface extends StatelessWidget {
     super.key,
     required this.clip,
     required this.onRecord,
+    this.recordLabel,
     required this.onClear,
     this.onAutotune,
     this.onRevert,
@@ -28,6 +29,7 @@ class VocalSurface extends StatelessWidget {
 
   /// Opens the loop-aligned record modal.
   final VoidCallback onRecord;
+  final String? recordLabel;
   final VoidCallback onClear;
 
   /// Opens the autotune presets (shown when a clip exists).
@@ -84,7 +86,7 @@ class VocalSurface extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                clip != null ? l.ltVocalRecorded : l.ltVocalTapToRecord,
+                recordLabel ?? (clip != null ? l.ltVocalRecorded : l.ltVocalTapToRecord),
                 style: LTType.mono(
                   size: 13,
                   weight: FontWeight.w700,

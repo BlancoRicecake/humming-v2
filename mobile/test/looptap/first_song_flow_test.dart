@@ -544,8 +544,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('solo-status-notice')));
       await tester.pumpAndSettle();
       // ui-001 stage 3: 강약 보기 from the arrange view opens the edit view
-      // (the velocity lane lives there) on that track's grid
-      expect(find.byType(Arrangement), findsNothing);
+      // (the velocity lane lives there) on that track's grid; since
+      // 2026-11-10 the edit view keeps the timeline above that grid
+      expect(find.byType(StepGrid), findsOneWidget);
       expect(find.byKey(const ValueKey('timeline-minimap')), findsOneWidget);
       StepGrid grid() => tester.widget<StepGrid>(find.byType(StepGrid));
       expect(grid().notes.single.velocity, 3);
