@@ -3237,6 +3237,26 @@ class L10nKo extends L10n {
   String get bpmPopoverHint => '숫자를 직접 넣거나 − / + 로 바꿔요 · 40~220';
 
   @override
+  String get keyMoveNotes => '넣어 둔 음도 새 키로 옮기기';
+
+  @override
+  String get keyMoveNotesHint => '끄면 음은 그대로 두고 기준만 바꿔요. 음 일부가 키 밖으로 나갈 수 있어요.';
+
+  @override
+  String keyApply(String from, String to, String scale) {
+    String _temp0 = intl.Intl.selectLogic(scale, {
+      'pentatonic': '$from → $to으로 바꾸기',
+      'dorian': '$from → $to으로 바꾸기',
+      'chromatic': '$from → $to으로 바꾸기',
+      'other': '$from → $to로 바꾸기',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get scaleChromatic => '크로매틱';
+
+  @override
   String get shortcutPlay => '재생 / 일시정지';
 
   @override

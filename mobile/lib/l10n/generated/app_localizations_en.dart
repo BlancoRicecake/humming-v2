@@ -3355,6 +3355,24 @@ class L10nEn extends L10n {
   String get bpmPopoverHint => 'Type a number or use − / + · 40–220';
 
   @override
+  String get keyMoveNotes => 'Move my notes to the new key';
+
+  @override
+  String get keyMoveNotesHint =>
+      'When off, the notes stay and only the key changes. Some notes may fall outside the key.';
+
+  @override
+  String keyApply(String from, String to, String scale) {
+    String _temp0 = intl.Intl.selectLogic(scale, {
+      'other': 'Change $from → $to',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get scaleChromatic => 'Chromatic';
+
+  @override
   String get shortcutPlay => 'Play / pause';
 
   @override

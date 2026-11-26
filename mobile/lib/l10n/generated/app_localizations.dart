@@ -5898,6 +5898,30 @@ abstract class L10n {
   /// **'숫자를 직접 넣거나 − / + 로 바꿔요 · 40~220'**
   String get bpmPopoverHint;
 
+  /// No description provided for @keyMoveNotes.
+  ///
+  /// In ko, this message translates to:
+  /// **'넣어 둔 음도 새 키로 옮기기'**
+  String get keyMoveNotes;
+
+  /// No description provided for @keyMoveNotesHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'끄면 음은 그대로 두고 기준만 바꿔요. 음 일부가 키 밖으로 나갈 수 있어요.'**
+  String get keyMoveNotesHint;
+
+  /// No description provided for @keyApply.
+  ///
+  /// In ko, this message translates to:
+  /// **'{scale, select, pentatonic{{from} → {to}으로 바꾸기} dorian{{from} → {to}으로 바꾸기} chromatic{{from} → {to}으로 바꾸기} other{{from} → {to}로 바꾸기}}'**
+  String keyApply(String from, String to, String scale);
+
+  /// No description provided for @scaleChromatic.
+  ///
+  /// In ko, this message translates to:
+  /// **'크로매틱'**
+  String get scaleChromatic;
+
   /// No description provided for @shortcutPlay.
   ///
   /// In ko, this message translates to:

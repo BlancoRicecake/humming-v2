@@ -4248,7 +4248,62 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
+  /// ui-007 E.5: every pitched and bass track's notes, in every section,
+  /// moved from the current key to [root] / [scale]. Drums, vocal, audio and
+  /// guitar input lanes stay. Linked sections share one `tracks` map: it is
+  /// moved once. Called inside setState, before the key itself changes.
+  void _moveAllToKey(String root, String scale) {
+    final done = Set<List<PitchNote>>.identity();
+    for (final sec in _sections) {
+      for (final meta in sec.trackMetas) {
+        if (meta.kind != TrackKind.pitched && meta.kind != TrackKind.bass) {
+          continue;
+        }
+        final notes = sec.tracks[meta.id]?.pitchNotes;
+        if (notes == null || notes.isEmpty || !done.add(notes)) continue;
+        final moved = [
+          for (final n in notes)
+            () {
+              final m = moveToKey(n.midi, _keyRoot, _scale, root, scale);
+              return m == n.midi ? n : n.copyWith(midi: m, freq: midiToFreq(m));
+            }(),
+        ];
+        notes
+          ..clear()
+          ..addAll(moved);
+      }
+    }
+  }
+
+  /// ui-007 E: the desktop key window's main button. The key and (when
+  /// [moveNotes]) the notes change as ONE undo step.
+  void _applyKey(String root, String scale, bool moveNotes) {
+    if (root == _keyRoot && scale == _scale) return;
+    _pushUndo();
+    setState(() {
+      if (moveNotes) _moveAllToKey(root, scale);
+      _keyRoot = root;
+      _scale = scale;
+    });
+    if (!moveNotes) return;
+    // cut what is still sounding in the old key; the new notes play on
+    if (_playing) _silenceTracks();
+    if (_songSection != null) _reflattenSong();
+  }
+
   void _openKey() {
+    // ui-007 E: the desktop editor picks first and applies with a button. The
+    // guided start and phones / tablets keep the instant pick below.
+    if (_desktop && !_guided) {
+      showKeySheet(
+        context,
+        root: _keyRoot,
+        scale: _scale,
+        onPick: (_, _) {},
+        onApply: _applyKey,
+      );
+      return;
+    }
     showKeySheet(
       context,
       root: _keyRoot,
@@ -5916,7 +5971,7 @@ class _EditScreenState extends State<EditScreen>
       onRec: _armRecord,
       bpm: _bpm,
       onBpm: _setBpm,
-      keyLabel: '$_keyRoot ${ltScaleLabel(l, _scale)}',
+      keyLabel: '$_keyRoot ${ltScaleLabelDesktop(l, _scale)}',
       onKey: _openKey,
       bars: _bars,
       onBars: _setBars,
