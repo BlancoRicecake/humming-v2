@@ -5790,12 +5790,6 @@ abstract class L10n {
   /// **'키 바꾸기'**
   String get topBarKeyTap;
 
-  /// No description provided for @topBarSectionLength.
-  ///
-  /// In ko, this message translates to:
-  /// **'섹션 길이 (마디)'**
-  String get topBarSectionLength;
-
   /// No description provided for @topBarMore.
   ///
   /// In ko, this message translates to:

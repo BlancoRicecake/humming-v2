@@ -3301,9 +3301,6 @@ class L10nEn extends L10n {
   String get topBarKeyTap => 'Change key';
 
   @override
-  String get topBarSectionLength => 'Section length (bars)';
-
-  @override
   String get topBarMore => 'More';
 
   @override

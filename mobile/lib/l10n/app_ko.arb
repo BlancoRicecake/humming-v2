@@ -1308,7 +1308,6 @@
   "@topBarAutoSaved": {"placeholders": {"time": {"type": "String"}}},
   "topBarBpmTap": "눌러서 BPM 입력",
   "topBarKeyTap": "키 바꾸기",
-  "topBarSectionLength": "섹션 길이 (마디)",
   "topBarMore": "더 보기",
   "topBarShortcuts": "단축키 보기",
   "topBarProBadge": "PRO",

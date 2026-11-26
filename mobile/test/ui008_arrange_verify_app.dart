@@ -336,6 +336,68 @@ Future<void> main() async {
       top().onStop();
       await settle(400);
 
+      // 5b. the track rows: names, the row menu, rename in place, a muted row
+      final rows = find<Arrangement>()!;
+      c['trackNames'] = rows.tools?.names['melody'] == (lang == 'ko' ? '멜로디' : 'Melody') && rows.tools?.names['melodyDec'] == (lang == 'ko' ? '멜로디 2' : 'Melody 2');
+      c['noHintLine'] = rectOf(const ValueKey('arrange-hint')) == null;
+      await tap('track-menu-melody', 700);
+      c['trackMenuOpen'] = rectOf(const ValueKey('track-menu-rename-melody')) != null;
+      await capture('$tag-08-track-menu');
+      await tap('track-menu-melody', 400);
+      rows.tools!.renaming.value = 'melody';
+      await settle(700);
+      c['trackRenameInPlace'] = rectOf(const ValueKey('track-rename-field')) != null;
+      await capture('$tag-09-track-rename');
+      rows.tools!.renaming.value = null;
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(400);
+      rows.onToggleMute('bass');
+      await settle(500);
+      await capture('$tag-10-muted-row');
+      rows.onToggleMute('bass');
+      await settle(300);
+
+      // 5c. the add-track cards
+      rows.onAddTrack!();
+      await settle(800);
+      final cards = rectOf(const ValueKey('add-track-cards'));
+      c['addTrackCards'] = cards != null && rectOf(const ValueKey('add-track-beatDec')) != null && rectOf(const ValueKey('add-track-audio')) == null;
+      c['addTrackCardsInWindow'] = cards != null && cards.left >= 0 && cards.right <= window.width && cards.bottom <= window.height;
+      await capture('$tag-11-add-track-cards');
+      navigator!.pop();
+      await settle(500);
+
+      // 5d. the inspector: no groove, Advanced folded then open (docked windows)
+      c['noGrooveRow'] = rectOf(const ValueKey('inspector-groove')) == null;
+      if (rectOf(const ValueKey('inspector-advanced')) != null) {
+        c['advancedFolded'] = rectOf(const ValueKey('inspector-pan')) == null;
+        await capture('$tag-12-inspector-folded');
+        LoopPrefs.instance.inspectorAdvancedOpen.value = true;
+        await settle(500);
+        c['advancedOpen'] = rectOf(const ValueKey('inspector-pan')) != null;
+        await capture('$tag-13-inspector-advanced');
+        LoopPrefs.instance.inspectorAdvancedOpen.value = false;
+        await settle(300);
+      }
+
+      // 5e. zoomed in around section B; the scroll bar under the rows
+      band().onSwitch(1);
+      await settle(400);
+      await tap('timeline-zoom-in', 400);
+      await tap('timeline-zoom-in', 600);
+      final bar = rectOf(const ValueKey('timeline-scroll'));
+      final view = find<Arrangement>()!.visible;
+      // section B's first instance is steps 32..64
+      c['zoomKeepsSectionInView'] = view.start <= 32.5 && view.end >= 63.5;
+      // (in the 960x600 box the rows fill the room, so the bar is at its bottom)
+      c['scrollBarUnderRows'] = bar != null && (box != null || bar.bottom < size.height - 30);
+      m['zoomedView'] = '${view.start.toStringAsFixed(1)}..${view.end.toStringAsFixed(1)}';
+      await capture('$tag-14-zoomed');
+      tapOf(const ValueKey('timeline-zoom-out'))?.call();
+      await settle(300);
+      tapOf(const ValueKey('timeline-zoom-out'))?.call();
+      await settle(400);
+
       // 6. the delete question (section A has notes)
       band().onSwitch(0);
       await settle(400);

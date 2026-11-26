@@ -3183,9 +3183,6 @@ class L10nKo extends L10n {
   String get topBarKeyTap => '키 바꾸기';
 
   @override
-  String get topBarSectionLength => '섹션 길이 (마디)';
-
-  @override
   String get topBarMore => '더 보기';
 
   @override
