@@ -2,10 +2,12 @@
 // tools do.
 //   F.1 Add also edits what is there (click = hear and pick, drag = move,
 //       the right end = length); empty space still draws.
+//   F.2 A right click on a note deletes that note, with any tool.
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
@@ -14,6 +16,7 @@ import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
+import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
@@ -198,6 +201,47 @@ void main() {
       expect(notes(tester), ['64@8+2'], reason: 'Select never draws');
       await drag(tester, at(tester, 8.5, 64), at(tester, 12.5, 64));
       expect(notes(tester), ['64@12+2']);
+    });
+  });
+
+  group('F.2 right click deletes', () {
+    for (final tool in const ['note-draw', 'note-select', 'note-erase']) {
+      editorTest('$tool: a right click on a note deletes that note; empty space does nothing; one undo', (tester) async {
+        await open(tester, melody: [_n(60, 0, dur: 4), _n(64, 8)]);
+        await showRow(tester, 62);
+        await tap(tester, tool);
+        await click(tester, at(tester, 20.5, 62), buttons: kSecondaryButton);
+        expect(notes(tester), ['60@0+4', '64@8+2'], reason: 'empty space');
+        await click(tester, at(tester, 2.5, 60), buttons: kSecondaryButton);
+        expect(notes(tester), ['64@8+2'], reason: 'the whole note, not a cell');
+        await undo(tester);
+        expect(notes(tester), ['60@0+4', '64@8+2']);
+      });
+    }
+
+    editorTest('a locked note stays; of several picked notes only the clicked one goes', (tester) async {
+      await open(tester, melody: [_n(60, 0), _n(62, 4), _n(64, 8), _n(65, 12, locked: true)]);
+      await showRow(tester, 62);
+      await click(tester, at(tester, 12.5, 65), buttons: kSecondaryButton);
+      expect(notes(tester), hasLength(4), reason: 'locked');
+      await tap(tester, 'note-select');
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: k('desktop-tool-row'), matching: find.text('4 selected')), findsOneWidget);
+      await click(tester, at(tester, 4.5, 62), buttons: kSecondaryButton);
+      expect(notes(tester), ['60@0+2', '64@8+2', '65@12+2']);
+      expect(find.descendant(of: k('desktop-tool-row'), matching: find.text('3 selected')), findsOneWidget, reason: 'the rest stay picked');
+    });
+
+    editorTest('phone: the roll takes no right clicks', (tester) async {
+      await open(tester, desktop: false, size: const Size(390, 844));
+      tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('melody');
+      await tester.pumpAndSettle();
+      tester.widget<GestureDetector>(find.ancestor(of: find.text('Grid'), matching: find.byType(GestureDetector)).first).onTap!();
+      await tester.pumpAndSettle();
+      expect(tester.widget<PitchGridSurface>(find.byType(PitchGridSurface)).onSecondaryDown, isNull);
     });
   });
 }

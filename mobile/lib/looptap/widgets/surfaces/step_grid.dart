@@ -1787,6 +1787,19 @@ class _StepGridState extends State<StepGrid> {
     selection: {},
   );
 
+  /// ui-009 F.2 (desktop): a right click on a note deletes that one note,
+  /// with any tool. Empty space: nothing. A locked note stays (the delete
+  /// rule); the other picked notes stay picked. One undo step.
+  void _deleteAt(GridPointer p) {
+    if (!widget.enabled || widget.onEdit == null || _origin != null) return;
+    final note = _at(p);
+    if (note == null) return;
+    final before = List.of(widget.notes);
+    final after = deletePitchNotes(before, {note});
+    if (identical(after, before)) return;
+    _commit(before, after, selection: {..._selected}..remove(note));
+  }
+
   /// Mute unless every editable selected note is already muted (then unmute).
   bool get _allMuted => _editable.isNotEmpty && _editable.every((n) => n.muted);
   void _toggleMute() => _commit(
@@ -2975,6 +2988,7 @@ class _StepGridState extends State<StepGrid> {
             (widget.phoneSimple && widget.onEdit != null) || _addEdits
                 ? (p) => _at(p) != null
                 : null,
+        onSecondaryDown: widget.chrome != null ? _deleteAt : null,
         panEmpty: widget.phoneSimple && widget.onEdit != null,
         onEmptyTap: widget.phoneSimple && widget.onEdit != null ? _emptyTap : null,
         onLongPressGesture:

@@ -15,7 +15,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HapticFeedback, HardwareKeyboard;
 import 'package:flutter/gestures.dart'
-    show PointerScrollEvent, PointerSignalEvent, VelocityTracker, kPrimaryButton;
+    show
+        PointerScrollEvent,
+        PointerSignalEvent,
+        VelocityTracker,
+        kPrimaryButton,
+        kSecondaryButton;
 
 import '../../models/loop_models.dart';
 import '../../music/guitar_articulation.dart' show articulationMark;
@@ -266,6 +271,7 @@ class PitchGridSurface extends StatefulWidget {
     this.onGestureEnd,
     this.onGestureCancel,
     this.claimGesture,
+    this.onSecondaryDown,
     this.onLongPressGesture,
     this.panEmpty = false,
     this.onEmptyTap,
@@ -313,6 +319,10 @@ class PitchGridSurface extends StatefulWidget {
   /// 400 ms is handed over instead through [onLongPressGesture] (then its
   /// moves / release go to [onGestureMove] / [onGestureEnd]).
   final bool Function(GridPointer)? claimGesture;
+
+  /// ui-009 F.2 (desktop): a right-button press on the lane, with where it
+  /// landed. Null: right clicks do nothing (as before).
+  final ValueChanged<GridPointer>? onSecondaryDown;
   final ValueChanged<GridPointer>? onLongPressGesture;
 
   /// Phone (2026-11-02): an unclaimed press on empty space MOVES the roll
@@ -560,6 +570,13 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
   }
 
   void _down(PointerDownEvent e) {
+    if (e.buttons == kSecondaryButton &&
+        _pointer == null &&
+        widget.onSecondaryDown != null) {
+      final point = _point(e.position);
+      if (point != null) widget.onSecondaryDown!(point);
+      return;
+    }
     if (e.buttons != kPrimaryButton) return;
     if (_pointer != null) return;
     _stopFling(); // a touch catches a gliding roll
