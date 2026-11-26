@@ -750,7 +750,6 @@ void main() {
           save: () => fired.add(DesktopShortcutId.save),
           undo: () => fired.add(DesktopShortcutId.undo),
           redo: () => fired.add(DesktopShortcutId.redo),
-          groove: () => fired.add(DesktopShortcutId.groove),
           duplicateLinked: () => fired.add(DesktopShortcutId.duplicateLinked),
           rangeLoop: () => fired.add(DesktopShortcutId.rangeLoop),
           mixer: () => fired.add(DesktopShortcutId.mixer),
@@ -776,7 +775,6 @@ void main() {
         (LogicalKeyboardKey.keyR, true, true, DesktopShortcutId.record),
         (LogicalKeyboardKey.keyZ, true, false, DesktopShortcutId.undo),
         (LogicalKeyboardKey.keyZ, true, true, DesktopShortcutId.redo),
-        (LogicalKeyboardKey.keyG, true, false, DesktopShortcutId.groove),
         (LogicalKeyboardKey.keyD, true, true, DesktopShortcutId.duplicateLinked),
       ];
       for (final (key, ctrl, shift, id) in legacy) {
@@ -790,6 +788,8 @@ void main() {
         (LogicalKeyboardKey.keyL, false, false),
         (LogicalKeyboardKey.keyM, false, false),
         (LogicalKeyboardKey.slash, false, false),
+        // ui-008 G: the desktop groove shortcut is gone
+        (LogicalKeyboardKey.keyG, true, false),
       ]) {
         fired.clear();
         await press(tester, key, ctrl: ctrl, shift: shift);

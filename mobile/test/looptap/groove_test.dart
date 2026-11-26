@@ -385,6 +385,11 @@ void main() {
     testWidgets('assign → Undo clears trackGrooves, Redo restores', (
       tester,
     ) async {
+      // ui-008 G: the desktop editor has no way to the groove sheet any more
+      // (inspector row, Ctrl/Cmd+G). Phones and tablets keep it in the mixer
+      // sheet, which is the path under test.
+      EditScreen.debugDesktopOverride = false;
+      addTearDown(() => EditScreen.debugDesktopOverride = null);
       await tester.binding.setSurfaceSize(const Size(1100, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       // The transport's BPM readout overflows by a few pixels with the Ahem
@@ -408,12 +413,20 @@ void main() {
       await tester.pumpAndSettle();
       DesktopCommands commands() =>
           tester.widget<DesktopCommands>(find.byType(DesktopCommands));
-      commands().groove!(); // Ctrl/Cmd+G
+      await tester.tap(find.byTooltip('Mixer'));
+      await tester.pumpAndSettle();
+      final chip = find.byKey(const ValueKey('mixer-groove-melody'));
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('groove-builtin:swing8')));
       await tester.pumpAndSettle();
       Navigator.of(tester.element(find.byKey(const ValueKey('groove-none'))))
           .pop();
+      await tester.pumpAndSettle();
+      // ... and the mixer sheet under it
+      Navigator.of(tester.element(chip)).pop();
       await tester.pumpAndSettle();
       Future<Map<String, GrooveAssign>> saved() async {
         await tester.runAsync(() async => commands().save());

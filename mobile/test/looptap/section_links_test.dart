@@ -147,7 +147,7 @@ void main() {
       'desktop piano to the editor commands', (tester) async {
     useOfflineTestFonts();
     LoopPrefs.instance.keyboardBindings.value = {};
-    var groove = 0, linked = 0;
+    var linked = 0;
     final played = <int>[];
     final key = GlobalKey<GridHarnessState>();
     final note = pn(60, 1);
@@ -161,7 +161,6 @@ void main() {
             save: () {},
             undo: () {},
             redo: () {},
-            groove: () => groove++,
             duplicateLinked: () => linked++,
             child: SizedBox(
               width: 720,
@@ -194,9 +193,10 @@ void main() {
       await tester.pump();
     }
 
+    // ui-008 G: Ctrl/Cmd+G (groove) is no longer a desktop shortcut
     await chord(LogicalKeyboardKey.keyG);
     await chord(LogicalKeyboardKey.keyD, shift: true);
-    expect((groove, linked), (1, 1));
+    expect(linked, 1);
     // the grid did not duplicate its selected note on Ctrl+Shift+D
     expect(key.currentState!.commits, 0);
     expect(played, isEmpty);

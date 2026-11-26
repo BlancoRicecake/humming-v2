@@ -3373,6 +3373,34 @@ class L10nKo extends L10n {
   String get shortcutRenameTrack => '고른 트랙 이름 바꾸기';
 
   @override
+  String get inspectorAdvanced => '고급';
+
+  @override
+  String get inspectorBalance => '좌우';
+
+  @override
+  String get balanceCenter => '가운데';
+
+  @override
+  String balanceLeft(int n) {
+    return '왼쪽 $n';
+  }
+
+  @override
+  String balanceRight(int n) {
+    return '오른쪽 $n';
+  }
+
+  @override
+  String get balanceLeftEnd => '왼쪽';
+
+  @override
+  String get balanceRightEnd => '오른쪽';
+
+  @override
+  String get inspectorBalanceHint => '두 번 누르거나 Alt+클릭하면 가운데로';
+
+  @override
   String get addTrackTitleDesktop => '어떤 트랙을 추가할까요?';
 
   @override
@@ -3404,9 +3432,6 @@ class L10nKo extends L10n {
 
   @override
   String get shortcutRedo => '다시 실행';
-
-  @override
-  String get shortcutGroove => '그루브';
 
   @override
   String get shortcutDuplicateLinked => '섹션 연결 복제';
@@ -3648,19 +3673,7 @@ class L10nKo extends L10n {
   String get inspectorVolume => '볼륨';
 
   @override
-  String get inspectorPan => 'Pan';
-
-  @override
-  String get inspectorPanHint => '두 번 클릭 또는 Alt+클릭: 가운데로';
-
-  @override
   String get inspectorMute => '음소거';
-
-  @override
-  String get inspectorGroove => '그루브';
-
-  @override
-  String get inspectorGrooveNone => '없음';
 
   @override
   String get inspectorHum => '허밍으로 노트 넣기';

@@ -158,7 +158,8 @@ void main() {
       expect(find.descendant(of: panel, matching: find.textContaining('Pan')), findsNothing);
       expect(find.descendant(of: panel, matching: find.textContaining('Groove')), findsNothing);
       expect(find.byKey(const ValueKey('mixer-pan-melody')), findsNothing);
-      expect(find.byKey(const ValueKey('inspector-pan')), findsOneWidget);
+      // (ui-008 G: in the inspector Pan is "Left–right" under Advanced)
+      expect(find.byKey(const ValueKey('inspector-advanced'), skipOffstage: false), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('top-play')));
       await tester.pump(const Duration(milliseconds: 200));

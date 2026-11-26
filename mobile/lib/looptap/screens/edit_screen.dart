@@ -2713,7 +2713,6 @@ class _EditScreenState extends State<EditScreen>
         meta.kind == TrackKind.bass ||
         meta.kind == TrackKind.drums;
     final editing = _songSection == null;
-    final groove = _trackGrooves[id];
     return InspectorTrackPanel(
       key: ValueKey('inspector-track-$id'),
       meta: meta,
@@ -2737,12 +2736,6 @@ class _EditScreenState extends State<EditScreen>
       muted: _mutes[id] ?? false,
       onSolo: () => _toggleSolo(id),
       onMute: () => _toggleMute(id),
-      groove:
-          groove == null ? null : findGroove(groove.grooveId, _grooves)?.name,
-      onGroove:
-          editing && meta.kind != TrackKind.vocal
-              ? () => _openGrooveSheet()
-              : null,
       onHum: meta.kind != TrackKind.vocal ? _openHum : null,
       onMidiImport: editing ? () => _importMidiSection(_activeIdx) : null,
       onClear: _clearTrack,
@@ -6177,7 +6170,6 @@ class _EditScreenState extends State<EditScreen>
       save: _saveNow,
       undo: _undoAction,
       redo: _redoAction,
-      groove: () => _openGrooveSheet(),
       // ui-001 stage 1. Not while recording / counting in (the audition bar's
       // range controls are locked then too), nor during a song preview.
       rangeLoop: () {

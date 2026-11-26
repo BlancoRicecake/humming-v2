@@ -26,7 +26,6 @@ import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
-import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/section_bar.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
 
@@ -139,7 +138,7 @@ Future<void> main() async {
     await sheet('01-arpeggiate', find<TextButton>(const ValueKey('note-arpeggiate-settings'))!.onPressed!);
     await sheet('02-chord-type', find<TextButton>(const ValueKey('grid-chord-stamp'))!.onLongPress!);
     await sheet('03-quantize', find<TextButton>(const ValueKey('note-quantize-settings'))!.onPressed!);
-    await sheet('04-groove', find<DesktopCommands>()!.groove!);
+    // (ui-008 G: the desktop editor no longer opens the groove sheet)
     await sheet('05-guitar-stroke', find<TextButton>(const ValueKey('note-guitar-tools'))!.onPressed!);
     await sheet('06-split', find<TextButton>(const ValueKey('note-split'))!.onPressed!);
     // MIDI import window: section menu → "MIDI 구간을 새 섹션으로" → injected file → dialog

@@ -124,6 +124,14 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-008 G: the Track tab's "Advanced" fold (left–right balance) is open.
+  final ValueNotifier<bool> inspectorAdvancedOpen = ValueNotifier<bool>(false);
+
+  Future<void> setInspectorAdvancedOpen(bool open) async {
+    inspectorAdvancedOpen.value = open;
+    await _persist();
+  }
+
   Future<void> setDesktopView(String view) async {
     if (view != kDesktopViewEdit && view != kDesktopViewArrange) return;
     desktopView.value = view;
@@ -265,6 +273,7 @@ class LoopPrefs {
     timelineCollapsed.value = false;
     desktopView.value = kDesktopViewEdit;
     inspectorOpen.value = true;
+    inspectorAdvancedOpen.value = false;
   }
 
   Future<void> setQuantize({String? grid, double? strength, bool? ends}) async {
@@ -357,6 +366,9 @@ class LoopPrefs {
       }
       if (m['inspectorOpen'] is bool) {
         inspectorOpen.value = m['inspectorOpen'] as bool;
+      }
+      if (m['inspectorAdvancedOpen'] is bool) {
+        inspectorAdvancedOpen.value = m['inspectorAdvancedOpen'] as bool;
       }
       final view = m['desktopView'];
       if (view == kDesktopViewEdit || view == kDesktopViewArrange) {
@@ -473,6 +485,7 @@ class LoopPrefs {
           'timelineCollapsed': timelineCollapsed.value,
           'desktopView': desktopView.value,
           'inspectorOpen': inspectorOpen.value,
+          'inspectorAdvancedOpen': inspectorAdvancedOpen.value,
           'quantizeGrid': quantizeGrid.value,
           'quantizeStrength': quantizeStrength.value,
           'quantizeEnds': quantizeEnds.value,

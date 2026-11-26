@@ -458,13 +458,24 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('top-mixer')));
       await tester.pumpAndSettle();
       expect(find.byType(DesktopMixerPanel), findsNothing);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('inspector-pan-label'))).data, isNot('C'));
+      // ui-008 G: Pan is "Left–right" inside the folded Advanced row
+      expect(find.byKey(const ValueKey('inspector-pan')), findsNothing);
+      expect(find.byKey(const ValueKey('inspector-groove')), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('inspector-advanced')));
+      await tester.tap(find.byKey(const ValueKey('inspector-advanced')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('inspector-pan')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(find.byKey(const ValueKey('inspector-pan-label'))).data, 'Right 50');
       final pan = tester.getCenter(find.byKey(const ValueKey('inspector-pan')));
       await tester.tapAt(pan);
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tapAt(pan);
       await tester.pumpAndSettle();
-      expect(tester.widget<Text>(find.byKey(const ValueKey('inspector-pan-label'))).data, 'C');
+      expect(tester.widget<Text>(find.byKey(const ValueKey('inspector-pan-label'))).data, 'Center');
+      // (not the setter: it writes prefs.json, which never completes under
+      // the test's fake clock)
+      LoopPrefs.instance.inspectorAdvancedOpen.value = false;
       // Solo / mute buttons drive the same sets as the mixer and the rows
       await tester.tap(find.byKey(const ValueKey('inspector-mute')));
       await tester.pumpAndSettle();
@@ -498,6 +509,65 @@ void main() {
       await LoopPrefs.instance.bootstrap();
       expect(LoopPrefs.instance.inspectorOpen.value, isFalse);
     });
+
+    // ui-008 G.4
+    test('inspectorAdvancedOpen: default folded, saved, back after a restart', () async {
+      expect(LoopPrefs.instance.inspectorAdvancedOpen.value, isFalse);
+      await LoopPrefs.instance.setInspectorAdvancedOpen(true);
+      final saved = jsonDecode(await File('${prefsRoot.path}/looptap/prefs.json').readAsString()) as Map;
+      expect(saved['inspectorAdvancedOpen'], isTrue);
+      LoopPrefs.instance.resetGridLayout();
+      expect(LoopPrefs.instance.inspectorAdvancedOpen.value, isFalse);
+      LoopPrefs.instance.debugAllowReload();
+      await LoopPrefs.instance.bootstrap();
+      expect(LoopPrefs.instance.inspectorAdvancedOpen.value, isTrue);
+    });
+  });
+
+  // ui-008 G: no groove on the desktop Track tab; Pan is "Left–right" in the
+  // folded Advanced row at the bottom.
+  group('Track tab: Advanced (ui-008)', () {
+    tearDown(() => LoopPrefs.instance.inspectorAdvancedOpen.value = false);
+
+    for (final (locale, advanced, balance, centre, left, right) in const [
+      ('ko', '고급', '좌우', '가운데', '왼쪽 30', '오른쪽 50'),
+      ('en', 'Advanced', 'Left–right', 'Center', 'Left 30', 'Right 50'),
+    ]) {
+      editorTest('$locale: folded it names what is inside; open it holds the balance slider; no groove, no Pan row', (tester) async {
+        await open(tester, locale: locale);
+        await showArrange(tester);
+        await tester.pumpAndSettle();
+        final box = find.byKey(const ValueKey('inspector-advanced-box'), skipOffstage: false);
+        expect(box, findsOneWidget);
+        expect(find.byKey(const ValueKey('inspector-groove'), skipOffstage: false), findsNothing);
+        expect(find.descendant(of: find.byKey(const ValueKey('inspector-track-tab')), matching: find.text('Pan', skipOffstage: false), skipOffstage: false), findsNothing);
+        expect(find.byKey(const ValueKey('inspector-pan'), skipOffstage: false), findsNothing, reason: 'folded');
+        expect(find.descendant(of: box, matching: find.text(advanced, skipOffstage: false), skipOffstage: false), findsOneWidget);
+        expect(find.descendant(of: box, matching: find.text(balance, skipOffstage: false), skipOffstage: false), findsOneWidget, reason: 'what is inside');
+        // the last row of the tab: under Clear track
+        expect(tester.getRect(box).top, greaterThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('inspector-clear'), skipOffstage: false)).bottom));
+
+        await tester.ensureVisible(find.byKey(const ValueKey('inspector-advanced'), skipOffstage: false));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('inspector-advanced')));
+        await tester.pumpAndSettle();
+        expect(LoopPrefs.instance.inspectorAdvancedOpen.value, isTrue);
+        expect(find.byKey(const ValueKey('inspector-pan'), skipOffstage: false), findsOneWidget);
+        String label() => tester.widget<Text>(find.byKey(const ValueKey('inspector-pan-label'), skipOffstage: false)).data!;
+        expect(label(), centre);
+        final panel = tester.widget<InspectorTrackPanel>(find.byType(InspectorTrackPanel));
+        panel.onPan(panel.meta.id, .5);
+        await tester.pumpAndSettle();
+        expect(label(), right);
+        panel.onPan(panel.meta.id, -.3);
+        await tester.pumpAndSettle();
+        expect(label(), left);
+        panel.onPanReset(panel.meta.id);
+        await tester.pumpAndSettle();
+        expect(label(), centre);
+        expect(stage4Errors, isEmpty);
+      });
+    }
   });
 
   group('windows and keys', () {

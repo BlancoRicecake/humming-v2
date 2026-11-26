@@ -6138,6 +6138,54 @@ abstract class L10n {
   /// **'고른 트랙 이름 바꾸기'**
   String get shortcutRenameTrack;
 
+  /// No description provided for @inspectorAdvanced.
+  ///
+  /// In ko, this message translates to:
+  /// **'고급'**
+  String get inspectorAdvanced;
+
+  /// No description provided for @inspectorBalance.
+  ///
+  /// In ko, this message translates to:
+  /// **'좌우'**
+  String get inspectorBalance;
+
+  /// No description provided for @balanceCenter.
+  ///
+  /// In ko, this message translates to:
+  /// **'가운데'**
+  String get balanceCenter;
+
+  /// No description provided for @balanceLeft.
+  ///
+  /// In ko, this message translates to:
+  /// **'왼쪽 {n}'**
+  String balanceLeft(int n);
+
+  /// No description provided for @balanceRight.
+  ///
+  /// In ko, this message translates to:
+  /// **'오른쪽 {n}'**
+  String balanceRight(int n);
+
+  /// No description provided for @balanceLeftEnd.
+  ///
+  /// In ko, this message translates to:
+  /// **'왼쪽'**
+  String get balanceLeftEnd;
+
+  /// No description provided for @balanceRightEnd.
+  ///
+  /// In ko, this message translates to:
+  /// **'오른쪽'**
+  String get balanceRightEnd;
+
+  /// No description provided for @inspectorBalanceHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'두 번 누르거나 Alt+클릭하면 가운데로'**
+  String get inspectorBalanceHint;
+
   /// No description provided for @addTrackTitleDesktop.
   ///
   /// In ko, this message translates to:
@@ -6203,12 +6251,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'다시 실행'**
   String get shortcutRedo;
-
-  /// No description provided for @shortcutGroove.
-  ///
-  /// In ko, this message translates to:
-  /// **'그루브'**
-  String get shortcutGroove;
 
   /// No description provided for @shortcutDuplicateLinked.
   ///
@@ -6660,35 +6702,11 @@ abstract class L10n {
   /// **'볼륨'**
   String get inspectorVolume;
 
-  /// No description provided for @inspectorPan.
-  ///
-  /// In ko, this message translates to:
-  /// **'Pan'**
-  String get inspectorPan;
-
-  /// No description provided for @inspectorPanHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'두 번 클릭 또는 Alt+클릭: 가운데로'**
-  String get inspectorPanHint;
-
   /// No description provided for @inspectorMute.
   ///
   /// In ko, this message translates to:
   /// **'음소거'**
   String get inspectorMute;
-
-  /// No description provided for @inspectorGroove.
-  ///
-  /// In ko, this message translates to:
-  /// **'그루브'**
-  String get inspectorGroove;
-
-  /// No description provided for @inspectorGrooveNone.
-  ///
-  /// In ko, this message translates to:
-  /// **'없음'**
-  String get inspectorGrooveNone;
 
   /// No description provided for @inspectorHum.
   ///

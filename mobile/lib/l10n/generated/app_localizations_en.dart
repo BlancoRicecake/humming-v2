@@ -3496,6 +3496,34 @@ class L10nEn extends L10n {
   String get shortcutRenameTrack => 'Rename the selected track';
 
   @override
+  String get inspectorAdvanced => 'Advanced';
+
+  @override
+  String get inspectorBalance => 'Left–right';
+
+  @override
+  String get balanceCenter => 'Center';
+
+  @override
+  String balanceLeft(int n) {
+    return 'Left $n';
+  }
+
+  @override
+  String balanceRight(int n) {
+    return 'Right $n';
+  }
+
+  @override
+  String get balanceLeftEnd => 'Left';
+
+  @override
+  String get balanceRightEnd => 'Right';
+
+  @override
+  String get inspectorBalanceHint => 'Double-click or Alt+click to centre';
+
+  @override
   String get addTrackTitleDesktop => 'Which track do you want to add?';
 
   @override
@@ -3527,9 +3555,6 @@ class L10nEn extends L10n {
 
   @override
   String get shortcutRedo => 'Redo';
-
-  @override
-  String get shortcutGroove => 'Groove';
 
   @override
   String get shortcutDuplicateLinked => 'Linked section duplicate';
@@ -3775,19 +3800,7 @@ class L10nEn extends L10n {
   String get inspectorVolume => 'Volume';
 
   @override
-  String get inspectorPan => 'Pan';
-
-  @override
-  String get inspectorPanHint => 'Double-click or Alt+click: centre';
-
-  @override
   String get inspectorMute => 'Mute';
-
-  @override
-  String get inspectorGroove => 'Groove';
-
-  @override
-  String get inspectorGrooveNone => 'None';
 
   @override
   String get inspectorHum => 'Add notes by humming';

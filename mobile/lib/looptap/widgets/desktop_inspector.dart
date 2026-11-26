@@ -17,7 +17,8 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../music/theory.dart' show TrackMeta;
-import '../music/pan.dart' show clampPan, panLabel;
+import '../music/pan.dart' show clampPan;
+import '../state/loop_prefs.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
 import 'shortcut_help.dart';
@@ -225,8 +226,6 @@ class InspectorTrackPanel extends StatefulWidget {
     this.instrument,
     this.onInstrument,
     this.octave,
-    this.groove,
-    this.onGroove,
     this.onHum,
     this.onMidiImport,
     this.onClear,
@@ -239,8 +238,8 @@ class InspectorTrackPanel extends StatefulWidget {
   final ValueChanged<String> onPanReset;
   final bool solo, muted;
   final VoidCallback? onSolo, onMute;
-  final String? instrument, groove;
-  final VoidCallback? onInstrument, onGroove, onHum, onMidiImport, onClear;
+  final String? instrument;
+  final VoidCallback? onInstrument, onHum, onMidiImport, onClear;
 
   /// The editor's octave stepper (pitched tracks).
   final Widget? octave;
@@ -331,6 +330,114 @@ class _InspectorTrackPanelState extends State<InspectorTrackPanel> {
     ),
   );
 
+  /// ui-008 G: "Left 12" / "Center" / "Right 30" for a pan in [-1, 1].
+  static String balanceLabel(L10n l, double pan) {
+    final n = (clampPan(pan).abs() * 100).round();
+    if (n == 0) return l.balanceCenter;
+    return pan < 0 ? l.balanceLeft(n) : l.balanceRight(n);
+  }
+
+  /// ui-008 G: the folded "Advanced" row at the bottom of the tab. Folded it
+  /// names what is inside ("Left–right"); open it holds the balance slider
+  /// (the old Pan row). The fold is remembered in LoopPrefs.
+  Widget _advanced(L10n l, String id, double p) => ValueListenableBuilder<bool>(
+    valueListenable: LoopPrefs.instance.inspectorAdvancedOpen,
+    builder:
+        (context, open, _) => Container(
+          key: const ValueKey('inspector-advanced-box'),
+          margin: const EdgeInsets.only(top: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(LTRadius.chip),
+            border: Border.all(color: LT.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                button: true,
+                expanded: open,
+                child: GestureDetector(
+                  key: const ValueKey('inspector-advanced'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => LoopPrefs.instance.setInspectorAdvancedOpen(!open),
+                  child: SizedBox(
+                    height: 34,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        children: [
+                          Ms(open ? Symbols.expand_more : Symbols.chevron_right, size: 16, color: LT.t2),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l.inspectorAdvanced,
+                              style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.t1),
+                            ),
+                          ),
+                          if (!open) Text(l.inspectorBalance, style: LTType.inter(size: 11, color: LT.t3)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (open)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Text(l.inspectorBalance, style: LTType.inter(size: 11, weight: FontWeight.w700, color: LT.t2)),
+                          const Spacer(),
+                          Text(
+                            balanceLabel(l, p),
+                            key: const ValueKey('inspector-pan-label'),
+                            style: LTType.inter(size: 11, color: LT.t2),
+                          ),
+                        ],
+                      ),
+                      Tooltip(
+                        message: l.inspectorBalanceHint,
+                        waitDuration: const Duration(milliseconds: 700),
+                        child: GestureDetector(
+                          key: const ValueKey('inspector-pan'),
+                          onDoubleTap: () => widget.onPanReset(id),
+                          child: Slider(
+                            min: -100,
+                            max: 100,
+                            value: p * 100,
+                            activeColor: widget.meta.color,
+                            onChangeStart: (_) {
+                              if (HardwareKeyboard.instance.isAltPressed) {
+                                _altReset = true;
+                                widget.onPanReset(id);
+                              }
+                            },
+                            onChanged: (v) {
+                              if (_altReset) return;
+                              widget.onPan(id, v.round() / 100);
+                            },
+                            onChangeEnd: (_) => _altReset = false,
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Text(l.balanceLeftEnd, style: LTType.inter(size: 10, color: LT.t3)),
+                          const Spacer(),
+                          Text(l.balanceRightEnd, style: LTType.inter(size: 10, color: LT.t3)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
@@ -394,32 +501,6 @@ class _InspectorTrackPanelState extends State<InspectorTrackPanel> {
             // the mixer's rule: no volume drag while muted
             onChanged: w.muted ? null : (v) => w.onVolume(id, v / 100),
           ),
-          _label(l.inspectorPan, panLabel(p), const ValueKey('inspector-pan-label')),
-          Tooltip(
-            message: l.inspectorPanHint,
-            waitDuration: const Duration(milliseconds: 700),
-            child: GestureDetector(
-              key: const ValueKey('inspector-pan'),
-              onDoubleTap: () => w.onPanReset(id),
-              child: Slider(
-                min: -100,
-                max: 100,
-                value: p * 100,
-                activeColor: w.meta.color,
-                onChangeStart: (_) {
-                  if (HardwareKeyboard.instance.isAltPressed) {
-                    _altReset = true;
-                    w.onPanReset(id);
-                  }
-                },
-                onChanged: (v) {
-                  if (_altReset) return;
-                  w.onPan(id, v.round() / 100);
-                },
-                onChangeEnd: (_) => _altReset = false,
-              ),
-            ),
-          ),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -429,12 +510,11 @@ class _InspectorTrackPanelState extends State<InspectorTrackPanel> {
             ],
           ),
           const SizedBox(height: 6),
-          if (w.onGroove != null || w.groove != null)
-            _menuRow('inspector-groove', Symbols.graphic_eq, l.inspectorGroove, w.onGroove, value: w.groove ?? l.inspectorGrooveNone),
           if (w.onHum != null) _menuRow('inspector-hum', Symbols.mic, l.inspectorHum, w.onHum),
           if (w.onMidiImport != null)
             _menuRow('inspector-midi-import', Symbols.library_music, l.inspectorMidiImport, w.onMidiImport),
           if (w.onClear != null) _menuRow('inspector-clear', Symbols.delete, l.inspectorClear, w.onClear, color: LT.danger),
+          _advanced(l, id, p),
         ],
       ),
     );
