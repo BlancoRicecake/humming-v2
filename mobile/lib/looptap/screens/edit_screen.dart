@@ -7282,7 +7282,9 @@ class _EditScreenState extends State<EditScreen>
                 child: DrumGrid(
                 key: ValueKey('drum-grid-$_activeId-$_activeIdx'),
                 chrome: _desktop ? _gridChrome : null,
-                showChance: _desktop,
+                // ui-011 D: no play-chance tools on any screen (the stored
+                // chance still plays)
+                showChance: false,
                 showModeButtons: _desktop,
                 notes: src.drumNotes,
                 onToggle: _toggleDrumCell,
@@ -7370,6 +7372,7 @@ class _EditScreenState extends State<EditScreen>
                 inKeyDraw: _inKeyOnly,
                 // ui-009 G: past the section's end = a longer section
                 growSteps: _desktop ? stepsForBars(kSectionBarChoices.last) : null,
+                showChance: false, // ui-011 D
                 onEditGrow: _desktop ? _gridEditNotesGrow : null,
                 velocityLaneFold: _desktop,
                 // a hum result off screen is shown once (this track only)

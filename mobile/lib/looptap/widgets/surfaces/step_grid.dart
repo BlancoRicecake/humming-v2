@@ -65,6 +65,7 @@ class StepGrid extends StatefulWidget {
     this.inKeyDraw = false,
     this.growSteps,
     this.onEditGrow,
+    this.showChance = true,
     this.velocityLaneFold = false,
     this.phoneSimple = false,
     this.reveal,
@@ -86,6 +87,9 @@ class StepGrid extends StatefulWidget {
   /// section's end, up to [growSteps] (the longest section). The edit then
   /// goes to [onEditGrow] with the steps it needs; the editor makes the
   /// section longer in the same undo step. Null: edits stop at the end.
+  /// Play chance tools (the velocity lane's switch, the slider). ui-011 D:
+  /// the editor turns them off everywhere; the stored chance still plays.
+  final bool showChance;
   final int? growSteps;
   final bool Function(List<PitchNote> before, List<PitchNote> after, int needSteps)?
   onEditGrow;
@@ -2495,12 +2499,12 @@ class _StepGridState extends State<StepGrid> {
         _canScope ? _legato : null,
       ),
       // the phone has no play chance (2026-11-02): desktop only
-      if (!widget.phoneSimple)
+      if (!widget.phoneSimple && widget.showChance)
         Text(
           '${_ko ? '확률' : 'Chance'} ${(chance * 100).round()}%',
           style: const TextStyle(fontSize: 11, color: LT.t2),
         ),
-      if (!widget.phoneSimple)
+      if (!widget.phoneSimple && widget.showChance)
         SizedBox(
           width: 110,
           child: Slider(
@@ -3022,7 +3026,7 @@ class _StepGridState extends State<StepGrid> {
     );
   }
 
-  /// ui-001 stage 5: the 24 px "강약 · 확률" row above the velocity lane (the
+  /// ui-001 stage 5: the 24 px "강약" row above the velocity lane (the
   /// desktop's fold / unfold; the same LoopPrefs value as the phone toggle).
   Widget _velocityFoldRow() {
     final l = L10n.of(context);
@@ -3318,10 +3322,12 @@ class _StepGridState extends State<StepGrid> {
                                 enabled: widget.enabled,
                                 chanceMode: _chanceLane,
                                 onModeChanged:
-                                    (chance) => setState(() {
-                                      _chanceLane = chance;
-                                      _resetGesture();
-                                    }),
+                                    !widget.showChance
+                                        ? null
+                                        : (chance) => setState(() {
+                                          _chanceLane = chance;
+                                          _resetGesture();
+                                        }),
                                 onStart: _startVelocity,
                                 onDelta: _moveVelocity,
                                 onEnd: _finish,

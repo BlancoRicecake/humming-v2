@@ -1198,6 +1198,11 @@ class _DrumGridState extends State<DrumGrid> {
                   rowLabel: drumLabel(L10n.of(context), laneKind),
                   enabled: widget.enabled,
                   chanceMode: _chanceLane,
+                  // ui-011 E: the desktop says "강약" (the phone: "세기")
+                  heading:
+                      widget.chrome != null
+                          ? L10n.of(context).inspectorVelocity
+                          : null,
                   onModeChanged:
                       !widget.showChance
                           ? null

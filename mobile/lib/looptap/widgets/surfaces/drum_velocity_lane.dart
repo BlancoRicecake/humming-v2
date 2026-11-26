@@ -25,6 +25,7 @@ class DrumVelocityLane extends StatefulWidget {
     this.height = 76,
     this.chanceMode = false,
     this.onModeChanged,
+    this.heading,
   });
 
   /// The focused row's hits.
@@ -40,6 +41,10 @@ class DrumVelocityLane extends StatefulWidget {
   final VoidCallback onEnd, onCancel;
   final bool chanceMode;
   final ValueChanged<bool>? onModeChanged;
+
+  /// What the bars are when there is no switch ([onModeChanged] null). Null:
+  /// the phone's "세기"; the desktop says "강약" like the piano roll (ui-011).
+  final String? heading;
   @override
   State<DrumVelocityLane> createState() => _DrumVelocityLaneState();
 }
@@ -137,7 +142,8 @@ class _DrumVelocityLaneState extends State<DrumVelocityLane> {
                 if (widget.onModeChanged == null)
                   // no chance switch (the phone): just what the bars are
                   Text(
-                    ko ? '세기' : 'Velocity',
+                    widget.heading ?? (ko ? '세기' : 'Velocity'),
+                    key: const ValueKey('drum-lane-heading'),
                     style: TextStyle(fontSize: 10, color: widget.accent, fontWeight: FontWeight.w700),
                   )
                 else ...[

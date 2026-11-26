@@ -1269,7 +1269,7 @@
   "inspectorGuitar": "Guitar stroke · strings",
   "inspectorSettings": "Settings",
   "inspectorDrumSelectHint": "Pick hits in Select mode",
-  "velocityLaneRow": "Velocity · chance",
+  "velocityLaneRow": "Velocity",
   "velocityLaneFold": "Fold the velocity lane",
   "velocityLaneUnfold": "Show the velocity lane",
   "gridOutOfKeyCount": "{count, plural, =1{1 note out of key} other{{count} notes out of key}}",

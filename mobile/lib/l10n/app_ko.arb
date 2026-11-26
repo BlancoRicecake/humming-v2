@@ -1492,7 +1492,7 @@
   "inspectorGuitar": "기타 스트로크·줄",
   "inspectorSettings": "설정",
   "inspectorDrumSelectHint": "선택 모드에서 노트를 고르세요",
-  "velocityLaneRow": "강약 · 확률",
+  "velocityLaneRow": "강약",
   "velocityLaneFold": "강약 막대 접기",
   "velocityLaneUnfold": "강약 막대 펼치기",
   "gridOutOfKeyCount": "키 밖 음 {count}개",

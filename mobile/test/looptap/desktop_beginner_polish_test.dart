@@ -322,7 +322,7 @@ void main() {
       expect(find.byKey(const ValueKey('velocity-lane')), findsNothing);
       final fold = tester.getRect(find.byKey(const ValueKey('velocity-lane-fold')));
       expect(fold.height, 24);
-      expect(find.text('Velocity · chance'), findsOneWidget);
+      expect(find.text('Velocity'), findsWidgets); // ui-011 D: no "· chance"
       final vp = tester.getRect(find.byKey(const ValueKey('pitch-grid-viewport')));
       debugPrint('[stage5-measure] 1280x720 folded pitch-grid-viewport height=${vp.height}');
       expect(vp.height, greaterThanOrEqualTo(380));

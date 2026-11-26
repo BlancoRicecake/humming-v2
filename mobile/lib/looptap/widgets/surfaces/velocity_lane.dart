@@ -225,6 +225,18 @@ class _VelocityLaneState extends State<VelocityLane> {
                     ),
                   ),
                   const SizedBox(width: 8),
+                ] else if (widget.onModeChanged == null) ...[
+                  // ui-011 D (desktop): no chance switch, the bars are velocity
+                  Text(
+                    ko ? '강약' : 'Velocity',
+                    key: const ValueKey('velocity-lane-velocity'),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: widget.accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                 ] else ...[
                 mode('velocity-lane-velocity', ko ? '강약' : 'Velocity', false),
                 const Text(

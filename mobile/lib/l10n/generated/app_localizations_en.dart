@@ -3862,7 +3862,7 @@ class L10nEn extends L10n {
   String get inspectorDrumSelectHint => 'Pick hits in Select mode';
 
   @override
-  String get velocityLaneRow => 'Velocity · chance';
+  String get velocityLaneRow => 'Velocity';
 
   @override
   String get velocityLaneFold => 'Fold the velocity lane';

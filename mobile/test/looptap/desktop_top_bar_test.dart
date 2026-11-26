@@ -619,7 +619,9 @@ void main() {
     PitchNote at(int midi, int step) => PitchNote(midi: midi, freq: 261.63, step: step, dur: 2);
 
     /// A focused piano roll in select/edit mode with every precondition met:
-    /// notes, a scale, a selection, a clipboard and the chance lane.
+    /// notes, a scale, a selection and a clipboard. (ui-011 D: the editor
+    /// never shows the chance lane, so Ctrl/Cmd+Up/Down for chance is neither
+    /// listed nor reachable; the lane stays on velocity here too.)
     Future<void> piano(WidgetTester tester, {required bool guitar}) async {
       // a fresh tree: re-pumping an equal MaterialApp would keep a sheet the
       // previous key opened
@@ -629,11 +631,6 @@ void main() {
       await tester.pump();
       await send(tester, LogicalKeyboardKey.keyA, ctrl: true);
       await send(tester, LogicalKeyboardKey.keyC, ctrl: true);
-      final chance = find.byKey(const ValueKey('velocity-lane-chance'));
-      if (chance.evaluate().isNotEmpty) {
-        await tester.tap(chance);
-        await tester.pump();
-      }
     }
 
     Future<void> drums(WidgetTester tester) async {
@@ -645,11 +642,6 @@ void main() {
       await tester.tapAt(drumPoint(tester, 14.5, 2));
       await tester.pump();
       await send(tester, LogicalKeyboardKey.keyA, ctrl: true);
-      final chance = find.byKey(const ValueKey('drum-lane-chance'));
-      if (chance.evaluate().isNotEmpty) {
-        await tester.tap(chance);
-        await tester.pump();
-      }
     }
 
     bool listed(Set<EditShortcutContext> ctx, LogicalKeyboardKey key, bool ctrl, bool shift) => kEditShortcuts.any(

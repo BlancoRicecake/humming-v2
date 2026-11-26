@@ -6807,7 +6807,7 @@ abstract class L10n {
   /// No description provided for @velocityLaneRow.
   ///
   /// In ko, this message translates to:
-  /// **'강약 · 확률'**
+  /// **'강약'**
   String get velocityLaneRow;
 
   /// No description provided for @velocityLaneFold.

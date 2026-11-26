@@ -3728,7 +3728,7 @@ class L10nKo extends L10n {
   String get inspectorDrumSelectHint => '선택 모드에서 노트를 고르세요';
 
   @override
-  String get velocityLaneRow => '강약 · 확률';
+  String get velocityLaneRow => '강약';
 
   @override
   String get velocityLaneFold => '강약 막대 접기';
