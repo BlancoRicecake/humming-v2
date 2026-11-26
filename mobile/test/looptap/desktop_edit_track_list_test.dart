@@ -122,6 +122,10 @@ void main() {
     expect((instrument.center.dy - name.center.dy).abs(), lessThan(3));
     // the section in one chip, not a button
     expect(find.descendant(of: find.byKey(const ValueKey('edit-section-chip')), matching: find.text('A · 2 bars')), findsOneWidget);
+    // a chip as wide as its words, at the left of the lanes (not a band over them)
+    final chip = tester.getRect(find.byKey(const ValueKey('edit-section-chip')));
+    expect(chip.width, lessThan(160));
+    expect(chip.left, closeTo(tester.getRect(find.byKey(const ValueKey('track-label-melody'))).right, 12));
     // gone from the edit view
     for (final key in const ['timeline-zoom-in', 'timeline-zoom-out', 'timeline-fit-all', 'timeline-fit-loop', 'timeline-scroll', 'timeline-ruler', 'section-add', 'song-section-band', 'desktop-section-band']) {
       expect(find.byKey(ValueKey(key)), findsNothing, reason: key);

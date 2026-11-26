@@ -2457,12 +2457,18 @@ class _EditScreenState extends State<EditScreen>
                 ),
               ),
               const SizedBox(width: 12),
-              Switch(
-                value: on,
-                onChanged: onChanged,
-                activeThumbColor: LT.bg,
-                activeTrackColor: LT.lime,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              // a small switch (24 px tall) beside two lines of 11 / 12 px text
+              SizedBox(
+                height: 24,
+                child: FittedBox(
+                  child: Switch(
+                    value: on,
+                    onChanged: onChanged,
+                    activeThumbColor: LT.bg,
+                    activeTrackColor: LT.lime,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
               ),
             ],
           ),
@@ -3825,15 +3831,19 @@ class _EditScreenState extends State<EditScreen>
         color: LT.lime,
         borderRadius: BorderRadius.circular(6),
       ),
-      alignment: Alignment.center,
-      child: Text(
-        l.editSectionChip(
-          _sec.name,
-          _sec.repeats > 1 ? '$bars ×${_sec.repeats}' : bars,
+      // as wide as its text (an `alignment` here would stretch the chip over
+      // the whole lane width)
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          l.editSectionChip(
+            _sec.name,
+            _sec.repeats > 1 ? '$bars ×${_sec.repeats}' : bars,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: LTType.inter(size: 11, weight: FontWeight.w800, color: LT.bg, height: 1),
         ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: LTType.inter(size: 11, weight: FontWeight.w800, color: LT.bg, height: 1),
       ),
     );
   }

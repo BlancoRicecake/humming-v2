@@ -3871,13 +3871,6 @@ class L10nEn extends L10n {
   String get velocityLaneUnfold => 'Show the velocity lane';
 
   @override
-  String get gridInKeyOnly => 'In-key notes only';
-
-  @override
-  String get gridInKeyOnlyTip =>
-      'Hides empty rows outside the key; new notes land in the key';
-
-  @override
   String gridOutOfKeyCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

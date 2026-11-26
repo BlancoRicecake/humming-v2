@@ -309,7 +309,7 @@ Future<void> main() async {
       // 2. grid: the grid's tools in the tool row, 30 px tall
       tapOfText(lang == 'ko' ? '그리드' : 'Grid')?.call();
       await settle(800);
-      c['gridToolsInRow'] = ['note-draw', 'note-select', 'note-area', 'note-erase', 'note-copy', 'note-paste']
+      c['gridToolsInRow'] = ['note-draw', 'note-select', 'note-erase'] // ui-009: no area tool; copy / paste only when usable
           .every((k) => rectOf(ValueKey(k)) != null);
       c['toolButton30'] = rectOf(const ValueKey('note-draw'))?.height == 30;
       measure['$lang-noteDrawHeight'] = rectOf(const ValueKey('note-draw'))?.height;

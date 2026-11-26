@@ -1495,8 +1495,6 @@
   "velocityLaneRow": "강약 · 확률",
   "velocityLaneFold": "강약 막대 접기",
   "velocityLaneUnfold": "강약 막대 펼치기",
-  "gridInKeyOnly": "키 안의 음만",
-  "gridInKeyOnlyTip": "키 밖의 빈 줄을 숨기고, 새 음은 키 안에 넣어요",
   "gridOutOfKeyCount": "키 밖 음 {count}개",
   "@gridOutOfKeyCount": {"placeholders": {"count": {"type": "int"}}},
   "humPrimary": "허밍으로 넣기",

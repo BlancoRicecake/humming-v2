@@ -6822,18 +6822,6 @@ abstract class L10n {
   /// **'강약 막대 펼치기'**
   String get velocityLaneUnfold;
 
-  /// No description provided for @gridInKeyOnly.
-  ///
-  /// In ko, this message translates to:
-  /// **'키 안의 음만'**
-  String get gridInKeyOnly;
-
-  /// No description provided for @gridInKeyOnlyTip.
-  ///
-  /// In ko, this message translates to:
-  /// **'키 밖의 빈 줄을 숨기고, 새 음은 키 안에 넣어요'**
-  String get gridInKeyOnlyTip;
-
   /// No description provided for @gridOutOfKeyCount.
   ///
   /// In ko, this message translates to:

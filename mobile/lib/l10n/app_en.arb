@@ -1272,8 +1272,6 @@
   "velocityLaneRow": "Velocity · chance",
   "velocityLaneFold": "Fold the velocity lane",
   "velocityLaneUnfold": "Show the velocity lane",
-  "gridInKeyOnly": "In-key notes only",
-  "gridInKeyOnlyTip": "Hides empty rows outside the key; new notes land in the key",
   "gridOutOfKeyCount": "{count, plural, =1{1 note out of key} other{{count} notes out of key}}",
   "@gridOutOfKeyCount": {"placeholders": {"count": {"type": "int"}}},
   "humPrimary": "Add by humming",

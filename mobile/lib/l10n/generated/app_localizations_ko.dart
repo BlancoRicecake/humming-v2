@@ -3737,12 +3737,6 @@ class L10nKo extends L10n {
   String get velocityLaneUnfold => '강약 막대 펼치기';
 
   @override
-  String get gridInKeyOnly => '키 안의 음만';
-
-  @override
-  String get gridInKeyOnlyTip => '키 밖의 빈 줄을 숨기고, 새 음은 키 안에 넣어요';
-
-  @override
   String gridOutOfKeyCount(int count) {
     return '키 밖 음 $count개';
   }

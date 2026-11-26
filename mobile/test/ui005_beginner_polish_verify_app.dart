@@ -388,10 +388,14 @@ Future<void> main() async {
       c['undoDraw'] = jsonEncode([for (final n in grid().notes) n.toJson()]) == before;
 
       // 3. the toggle (saved): every row, then back
+      await tap('grid-key');
       await tap('grid-in-key-only');
+      await tap('grid-key');
       c['toggleOffAllRows'] = grid().ladder.length == 128 && (await savedPrefs())['gridInKeyOnly'] == false;
       await capture('$lang-03-all-rows');
+      await tap('grid-key');
       await tap('grid-in-key-only');
+      await tap('grid-key');
       c['toggleOnSaved'] = (await savedPrefs())['gridInKeyOnly'] == true;
 
       // 4. the velocity lane: unfold (saved), fold
@@ -449,7 +453,7 @@ Future<void> main() async {
       await settle(800);
       final hum = rectOf(const ValueKey('desktop-hum'));
       c['narrowHumInside'] = hum != null && hum.right <= 960;
-      c['narrowToggleInside'] = (rectOf(const ValueKey('grid-in-key-only'))?.right ?? 9999) <= 960;
+      c['narrowToggleInside'] = (rectOf(const ValueKey('grid-key'))?.right ?? 9999) <= 960;
       await capture('$lang-07-960-tool-row');
       navigator!.pop();
       await settle(800);
