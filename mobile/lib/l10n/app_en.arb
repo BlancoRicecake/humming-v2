@@ -1296,5 +1296,10 @@
   "gridHum": "Hum",
   "sectionGrew": "The section is {bars} bars now",
   "@sectionGrew": {"placeholders": {"bars": {"type": "int"}}},
-  "sectionGrowMax": "16 bars is the longest"
+  "sectionGrowMax": "16 bars is the longest",
+  "inspectorSemitone": "Semitone",
+  "inspectorSelect": "Select",
+  "inspectorVelocity": "Velocity",
+  "inspectorChance": "Chance",
+  "inspectorVariation": "Variation"
 }

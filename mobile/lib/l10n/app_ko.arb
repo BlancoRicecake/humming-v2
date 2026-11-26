@@ -1484,7 +1484,7 @@
   "inspectorClear": "트랙 비우기",
   "inspectorNoNotes": "그리드에서 노트를 고르면 여기서 편집해요",
   "inspectorArrangeOnly": "편곡 보기에서는 트랙 탭만 보여요",
-  "inspectorSelectedNotes": "선택한 노트 {count}개",
+  "inspectorSelectedNotes": "고른 노트 {count}개",
   "@inspectorSelectedNotes": {"placeholders": {"count": {"type": "int"}}},
   "inspectorPosition": "위치",
   "inspectorLength": "길이",
@@ -1519,5 +1519,10 @@
   "gridHum": "허밍",
   "sectionGrew": "섹션을 {bars}마디로 늘렸어요",
   "@sectionGrew": {"placeholders": {"bars": {"type": "int"}}},
-  "sectionGrowMax": "16마디가 가장 길어요"
+  "sectionGrowMax": "16마디가 가장 길어요",
+  "inspectorSemitone": "반음",
+  "inspectorSelect": "선택",
+  "inspectorVelocity": "강약",
+  "inspectorChance": "확률",
+  "inspectorVariation": "세기 변화"
 }

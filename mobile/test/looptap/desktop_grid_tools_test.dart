@@ -3,6 +3,8 @@
 // chord" beside Add, the picked count and copy only with notes picked, paste
 // only while something is copied, and at the right end the "Key" button (a
 // popover with the two key switches) and the primary "Hum".
+// ui-009 I: the Notes tab is one 40 px line per item (its name in the left
+// 52 px, the buttons right of it).
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -336,6 +338,85 @@ void main() {
       expect(errors, isEmpty);
     });
   }
+
+  group('the Notes tab (I)', () {
+    for (final locale in const ['ko', 'en']) {
+      editorTest('1280x720 $locale: position, octave, length, velocity in 40 px lines, in view without scrolling', (tester) async {
+        await open(tester, locale: locale);
+        await tester.tapAt(await at(tester, .5, 60)); // Add: a click picks the note
+        await tester.pumpAndSettle();
+        expect(k('grid-notes-tab'), findsOneWidget);
+        expect(find.descendant(of: k('grid-notes-tab'), matching: find.text(locale == 'ko' ? '고른 노트 1개' : '1 note selected')), findsOneWidget);
+        expect(find.descendant(of: k('grid-notes-tab'), matching: find.text('C4')), findsOneWidget);
+        final names = locale == 'ko' ? ['위치', '옥타브', '길이', '강약'] : ['Position', 'Octave', 'Length', 'Velocity'];
+        const lines = ['notes-line-position', 'notes-line-octave', 'notes-line-length', 'notes-line-note-velocity'];
+        final footer = tester.getRect(k('grid-notes-footer'));
+        final scroll = tester.widget<SingleChildScrollView>(find.descendant(of: k('grid-notes-tab'), matching: find.byType(SingleChildScrollView)).first);
+        expect(scroll.controller?.offset ?? 0, 0);
+        double? last;
+        for (var i = 0; i < lines.length; i++) {
+          final r = tester.getRect(k(lines[i]));
+          expect(r.height, 40, reason: lines[i]);
+          expect(r.bottom, lessThanOrEqualTo(footer.top), reason: '${lines[i]} is in view');
+          if (last != null) expect(r.top, last, reason: 'the lines follow each other');
+          last = r.bottom;
+          // the name: in the left 52 px of the line
+          final name = tester.getRect(find.descendant(of: k(lines[i]), matching: find.text(names[i])));
+          expect(name.left, greaterThanOrEqualTo(r.left + 12));
+          expect(name.right, lessThanOrEqualTo(r.left + 12 + 52 + .01));
+        }
+        // what each line holds, left to right
+        Rect rect(String key) => tester.getRect(k(key));
+        bool inLine(String key, String line) => rect(line).contains(rect(key).center);
+        expect(inLine('note-time-left', lines[0]) && inLine('note-time-right', lines[0]) && inLine('note-snap', lines[0]), isTrue);
+        expect(rect('note-time-left').right, lessThanOrEqualTo(rect('note-time-right').left));
+        expect(rect('note-snap').left, greaterThan(rect('note-time-right').right), reason: 'grid snap at the right end');
+        expect(rect('note-snap').right, closeTo(rect(lines[0]).right - 12, 1));
+        expect(inLine('note-octave-down', lines[1]) && inLine('note-octave-up', lines[1]), isTrue);
+        expect(find.descendant(of: k('note-octave-down'), matching: find.text('−')), findsOneWidget, reason: 'short labels: the line names it');
+        expect(inLine('note-length-down', lines[2]) && inLine('note-length-value', lines[2]) && inLine('note-length-up', lines[2]), isTrue);
+        expect(tester.widget<Text>(k('note-length-value')).data, '2');
+        expect(inLine('note-velocity', lines[3]) && inLine('note-velocity-value', lines[3]), isTrue);
+        expect(tester.widget<Text>(k('note-velocity-value')).data, '100');
+        // the row buttons are 30 px
+        for (final key in const ['note-time-left', 'note-octave-up', 'note-length-down']) {
+          expect(rect(key).height, 30, reason: key);
+        }
+        // the fixed footer is as it was
+        for (final key in const ['note-duplicate', 'note-mute', 'note-lock', 'note-delete']) {
+          expect(footer.contains(rect(key).center), isTrue, reason: key);
+        }
+        expect(errors, isEmpty);
+      });
+    }
+
+    editorTest('the other items follow in the same form; the buttons still do their work', (tester) async {
+      await open(tester);
+      await tester.tapAt(await at(tester, .5, 60));
+      await tester.pumpAndSettle();
+      for (final line in const ['notes-line-semitone', 'notes-line-note-chance', 'notes-line-note-velocity-deviation']) {
+        expect(tester.getSize(k(line)).height, 40, reason: line);
+      }
+      expect(k('notes-line-select'), findsNothing, reason: 'multi / select all: with the Select tool, as before');
+      // octave +, length +, position ->
+      await tap(tester, 'note-octave-up');
+      expect(grid(tester).notes.any((n) => n.midi == 72 && n.startSteps == 0), isTrue);
+      await tap(tester, 'note-length-up');
+      expect(tester.widget<Text>(k('note-length-value')).data, '3');
+      await tap(tester, 'note-time-right');
+      expect(grid(tester).notes.any((n) => n.midi == 72 && n.startSteps == 1), isTrue);
+      // grid snap toggles in every tool
+      expect(find.descendant(of: k('note-snap'), matching: find.text('Grid snap')), findsOneWidget);
+      await tap(tester, 'note-snap');
+      expect(find.descendant(of: k('note-snap'), matching: find.text('Free move')), findsOneWidget);
+      // Select: its own line
+      await tap(tester, 'note-select');
+      await tester.tapAt(await at(tester, 8.5, 64));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(k('notes-line-select')).height, 40);
+      expect(find.descendant(of: k('notes-line-select'), matching: k('note-select-all')), findsOneWidget);
+    });
+  });
 }
 
 // ignore: constant_identifier_names

@@ -3948,4 +3948,19 @@ class L10nEn extends L10n {
 
   @override
   String get sectionGrowMax => '16 bars is the longest';
+
+  @override
+  String get inspectorSemitone => 'Semitone';
+
+  @override
+  String get inspectorSelect => 'Select';
+
+  @override
+  String get inspectorVelocity => 'Velocity';
+
+  @override
+  String get inspectorChance => 'Chance';
+
+  @override
+  String get inspectorVariation => 'Variation';
 }

@@ -360,14 +360,16 @@ void main() {
       await g.moveTo(Offset(r.left + r.width * .9, r.center.dy));
       await tester.pump();
       // the panel shows the draft, the stored notes are unchanged
-      expect(find.textContaining('Velocity 40'), findsNothing);
+      // ui-009 I: the value sits at the right end of the "Velocity" line
+      Text value() => tester.widget<Text>(find.byKey(const ValueKey('note-velocity-value')));
+      expect(value().data, isNot('40'));
       expect(grid(tester).notes.firstWhere((n) => n.midi == 60).velocity, 40);
       await g.up();
       await tester.pumpAndSettle();
       final v = grid(tester).notes.firstWhere((n) => n.midi == 60).velocity!;
       expect(v, greaterThan(100));
       expect(grid(tester).notes.firstWhere((n) => n.midi == 64).velocity, 40, reason: 'other notes kept');
-      expect(find.text('Velocity $v'), findsOneWidget);
+      expect(value().data, '$v');
       commands(tester).undo();
       await tester.pumpAndSettle();
       expect([for (final n in grid(tester).notes) n.toJson()], before, reason: 'one undo step');

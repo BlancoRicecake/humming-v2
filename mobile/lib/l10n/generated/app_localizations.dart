@@ -6765,7 +6765,7 @@ abstract class L10n {
   /// No description provided for @inspectorSelectedNotes.
   ///
   /// In ko, this message translates to:
-  /// **'선택한 노트 {count}개'**
+  /// **'고른 노트 {count}개'**
   String inspectorSelectedNotes(int count);
 
   /// No description provided for @inspectorPosition.
@@ -6947,6 +6947,36 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'16마디가 가장 길어요'**
   String get sectionGrowMax;
+
+  /// No description provided for @inspectorSemitone.
+  ///
+  /// In ko, this message translates to:
+  /// **'반음'**
+  String get inspectorSemitone;
+
+  /// No description provided for @inspectorSelect.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택'**
+  String get inspectorSelect;
+
+  /// No description provided for @inspectorVelocity.
+  ///
+  /// In ko, this message translates to:
+  /// **'강약'**
+  String get inspectorVelocity;
+
+  /// No description provided for @inspectorChance.
+  ///
+  /// In ko, this message translates to:
+  /// **'확률'**
+  String get inspectorChance;
+
+  /// No description provided for @inspectorVariation.
+  ///
+  /// In ko, this message translates to:
+  /// **'세기 변화'**
+  String get inspectorVariation;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

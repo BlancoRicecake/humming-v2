@@ -2125,6 +2125,7 @@ class _StepGridState extends State<StepGrid> {
     bool active = false,
     VoidCallback? onLongPress,
     Color? color,
+    bool outlined = false,
   }) {
     // ui-001 stage 4: the desktop tool row / inspector use 30 px buttons,
     // 12 px text and lime for "on" (the phone keeps its rows as they were)
@@ -2142,7 +2143,18 @@ class _StepGridState extends State<StepGrid> {
         visualDensity: desktop ? VisualDensity.standard : null,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         foregroundColor: active ? LT.bg : (color ?? LT.t2),
-        backgroundColor: active ? (desktop ? LT.lime : widget.accent) : null,
+        backgroundColor:
+            active
+                ? (desktop ? LT.lime : widget.accent)
+                : (outlined ? LT.surface2 : null),
+        // ui-009 I: the Notes tab's row buttons
+        side: outlined && !active ? const BorderSide(color: LT.border) : null,
+        shape:
+            outlined
+                ? RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(LTRadius.chip),
+                )
+                : null,
         // the app font (styleFrom replaces, not merges, the label style)
         textStyle: TextStyle(
           fontSize: desktop ? 12 : 11,
@@ -2230,12 +2242,7 @@ class _StepGridState extends State<StepGrid> {
     ),
 
     if (_editing) ...[
-      _button(
-        'note-snap',
-        _snap ? (_ko ? '격자 맞춤' : 'Grid snap') : (_ko ? '자유 이동' : 'Free move'),
-        () => setState(() => _snap = !_snap),
-        active: _snap,
-      ),
+      _snapButton(),
       _button(
         'note-multiple',
         _ko ? '여러 개' : 'Multi',
@@ -2301,6 +2308,13 @@ class _StepGridState extends State<StepGrid> {
       ),
     _divider(),
   ];
+  /// "격자 맞춤": a dragged / nudged note moves by whole steps (off: freely).
+  Widget _snapButton() => _button(
+    'note-snap',
+    _snap ? (_ko ? '격자 맞춤' : 'Grid snap') : (_ko ? '자유 이동' : 'Free move'),
+    () => setState(() => _snap = !_snap),
+    active: _snap,
+  );
   Widget _divider() => Container(
     width: 1,
     height: 20,
@@ -2714,36 +2728,72 @@ class _StepGridState extends State<StepGrid> {
     // the value label the phone row shows just before a slider
     Widget labelOf(String key) =>
         items[items.indexWhere((w) => has(w, key)) - 1];
-    Widget section(String title, List<Widget> children) => Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    // ui-009 I: one 40 px line per item, its name in the left 52 px
+    Widget line(String key, String name, List<Widget> children) => Container(
+      key: ValueKey(key),
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: LT.border)),
+      ),
+      child: Row(
         children: [
-          Text(
-            title,
-            style: LTType.inter(
-              size: 11,
-              weight: FontWeight.w700,
-              color: LT.t3,
+          SizedBox(
+            width: 52,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                name,
+                maxLines: 1,
+                style: LTType.inter(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: LT.t1,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 2),
-          Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: children,
-          ),
+          const SizedBox(width: 6),
+          ...children,
         ],
       ),
     );
-    Widget slider(String key) => Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [labelOf(key), k(key)],
-      ),
-    );
+    // the grid's own button (key, callbacks), outlined, with a short label:
+    // the line already says what it changes
+    Widget small(String key, String label) {
+      final own = k(key) as TextButton;
+      return Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: _button(
+          key,
+          label,
+          own.onPressed,
+          onLongPress: own.onLongPress,
+          outlined: true,
+        ),
+      );
+    }
+
+    // a slider line: the grid's own Slider, its value at the right end
+    Widget sliderLine(String key, String name) {
+      final text = (labelOf(key) as Text).data ?? '';
+      return line('notes-line-$key', name, [
+        Expanded(child: (k(key) as SizedBox).child!),
+        SizedBox(
+          width: 34,
+          child: Text(
+            text.substring(text.lastIndexOf(' ') + 1),
+            key: ValueKey('$key-value'),
+            maxLines: 1,
+            textAlign: TextAlign.right,
+            style: LTType.mono(size: 11, color: LT.t2),
+          ),
+        ),
+      ]);
+    }
+
+    Widget tool(String key) => tools.firstWhere((w) => w.key == ValueKey(key));
     final picked =
         _selected.toList()
           ..sort((a, b) => a.startSteps.compareTo(b.startSteps));
@@ -2764,41 +2814,70 @@ class _StepGridState extends State<StepGrid> {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  l.inspectorSelectedNotes(_selected.length),
-                  key: const ValueKey('grid-notes-title'),
-                  style: LTType.inter(
-                    size: 13,
-                    weight: FontWeight.w800,
-                    color: LT.t1,
+                // "고른 노트 n개" and the note names on one line
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  decoration: const BoxDecoration(
+                    border: Border(bottom: BorderSide(color: LT.border)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        l.inspectorSelectedNotes(_selected.length),
+                        key: const ValueKey('grid-notes-title'),
+                        style: LTType.inter(
+                          size: 13,
+                          weight: FontWeight.w800,
+                          color: LT.t1,
+                        ),
+                      ),
+                      if (names.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            names.join(' ') +
+                                (picked.length > names.length ? ' …' : ''),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: LTType.mono(
+                              size: 11,
+                              weight: FontWeight.w700,
+                              color: LT.lime,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                if (names.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    names.join(' ') +
-                        (picked.length > names.length ? ' …' : ''),
-                    style: LTType.mono(size: 11, color: LT.t2),
+                line('notes-line-position', l.inspectorPosition, [
+                  small('note-time-left', '←'),
+                  small('note-time-right', '→'),
+                  // "격자 맞춤": the drag / nudge step, at the right end
+                  // (every tool drags notes now: not only with Select)
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _snapButton(),
+                      ),
+                    ),
                   ),
-                ],
-                section(l.inspectorPosition, [
-                  k('note-time-left'),
-                  k('note-time-right'),
-                  k('note-pitch-down'),
-                  k('note-pitch-up'),
                 ]),
-                section(l.inspectorOctave, [
-                  k('note-octave-down'),
-                  k('note-octave-up'),
+                line('notes-line-octave', l.inspectorOctave, [
+                  small('note-octave-down', '−'),
+                  small('note-octave-up', '+'),
                 ]),
-                section(l.inspectorLength, [
-                  k('note-length-down'),
+                line('notes-line-length', l.inspectorLength, [
+                  small('note-length-down', '−'),
                   SizedBox(
-                    width: 44,
+                    width: 36,
                     child: Text(
                       lengthValue,
                       key: const ValueKey('note-length-value'),
@@ -2806,29 +2885,30 @@ class _StepGridState extends State<StepGrid> {
                       style: LTType.mono(size: 11, color: LT.t2),
                     ),
                   ),
-                  k('note-length-up'),
+                  const SizedBox(width: 4),
+                  small('note-length-up', '+'),
                 ]),
-                slider('note-velocity'),
-                slider('note-chance'),
-                slider('note-velocity-deviation'),
-                // grid snap / multi / select all: the phone's own buttons,
-                // shown (as there) in select / edit mode
+                sliderLine('note-velocity', l.inspectorVelocity),
+                // the rest of what was here, in the same one-line form
+                line('notes-line-semitone', l.inspectorSemitone, [
+                  small('note-pitch-down', '♭'),
+                  small('note-pitch-up', '♯'),
+                ]),
+                sliderLine('note-chance', l.inspectorChance),
+                sliderLine('note-velocity-deviation', l.inspectorVariation),
+                // multi / select all: the Select tool's own (as before)
                 if (_editing)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Wrap(
-                      spacing: 4,
-                      runSpacing: 4,
-                      children: [
-                        for (final key in const [
-                          'note-snap',
-                          'note-multiple',
-                          'note-select-all',
-                        ])
-                          tools.firstWhere((w) => w.key == ValueKey(key)),
-                      ],
+                  line('notes-line-select', l.inspectorSelect, [
+                    tool('note-multiple'),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: tool('note-select-all'),
+                      ),
                     ),
-                  ),
+                  ]),
                 const SizedBox(height: 8),
                 _sheetRow(
                   k('note-quantize'),
@@ -2977,7 +3057,8 @@ class _StepGridState extends State<StepGrid> {
     List<Widget> below = const [],
     bool open = false,
   }) => Padding(
-    padding: const EdgeInsets.only(top: 6),
+    // (ui-009 I: the lines above run edge to edge; these keep their inset)
+    padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

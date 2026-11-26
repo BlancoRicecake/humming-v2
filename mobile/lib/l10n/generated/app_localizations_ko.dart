@@ -3706,7 +3706,7 @@ class L10nKo extends L10n {
 
   @override
   String inspectorSelectedNotes(int count) {
-    return '선택한 노트 $count개';
+    return '고른 노트 $count개';
   }
 
   @override
@@ -3807,4 +3807,19 @@ class L10nKo extends L10n {
 
   @override
   String get sectionGrowMax => '16마디가 가장 길어요';
+
+  @override
+  String get inspectorSemitone => '반음';
+
+  @override
+  String get inspectorSelect => '선택';
+
+  @override
+  String get inspectorVelocity => '강약';
+
+  @override
+  String get inspectorChance => '확률';
+
+  @override
+  String get inspectorVariation => '세기 변화';
 }
