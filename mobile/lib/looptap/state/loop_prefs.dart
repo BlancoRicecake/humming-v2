@@ -124,6 +124,15 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-009 B: the desktop edit view's track list is folded away (only the
+  /// minimap row is left).
+  final ValueNotifier<bool> editTracksFolded = ValueNotifier<bool>(false);
+
+  Future<void> setEditTracksFolded(bool folded) async {
+    editTracksFolded.value = folded;
+    await _persist();
+  }
+
   /// ui-008 G: the Track tab's "Advanced" fold (left–right balance) is open.
   final ValueNotifier<bool> inspectorAdvancedOpen = ValueNotifier<bool>(false);
 
@@ -274,6 +283,7 @@ class LoopPrefs {
     desktopView.value = kDesktopViewEdit;
     inspectorOpen.value = true;
     inspectorAdvancedOpen.value = false;
+    editTracksFolded.value = false;
   }
 
   Future<void> setQuantize({String? grid, double? strength, bool? ends}) async {
@@ -366,6 +376,9 @@ class LoopPrefs {
       }
       if (m['inspectorOpen'] is bool) {
         inspectorOpen.value = m['inspectorOpen'] as bool;
+      }
+      if (m['editTracksFolded'] is bool) {
+        editTracksFolded.value = m['editTracksFolded'] as bool;
       }
       if (m['inspectorAdvancedOpen'] is bool) {
         inspectorAdvancedOpen.value = m['inspectorAdvancedOpen'] as bool;
@@ -486,6 +499,7 @@ class LoopPrefs {
           'desktopView': desktopView.value,
           'inspectorOpen': inspectorOpen.value,
           'inspectorAdvancedOpen': inspectorAdvancedOpen.value,
+          'editTracksFolded': editTracksFolded.value,
           'quantizeGrid': quantizeGrid.value,
           'quantizeStrength': quantizeStrength.value,
           'quantizeEnds': quantizeEnds.value,

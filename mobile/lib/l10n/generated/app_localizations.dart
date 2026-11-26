@@ -6180,6 +6180,36 @@ abstract class L10n {
   /// **'두 번 누르거나 Alt+클릭하면 가운데로'**
   String get inspectorBalanceHint;
 
+  /// No description provided for @editTracksLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙'**
+  String get editTracksLabel;
+
+  /// No description provided for @editTracksFold.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙 목록 접기'**
+  String get editTracksFold;
+
+  /// No description provided for @editTracksUnfold.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙 목록 펼치기'**
+  String get editTracksUnfold;
+
+  /// No description provided for @editTrackPick.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집할 트랙 고르기'**
+  String get editTrackPick;
+
+  /// No description provided for @editSectionChip.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} · {bars}'**
+  String editSectionChip(String name, String bars);
+
   /// No description provided for @addTrackTitleDesktop.
   ///
   /// In ko, this message translates to:

@@ -154,7 +154,22 @@ class Arrangement extends StatelessWidget {
     this.onLanePress,
     this.bandLeading,
     this.tools,
+    this.thinHeader,
+    this.thinLabel,
   });
+
+  /// ui-009 A (desktop edit view): the thin track list. Non-null = a one-line
+  /// 28 px header ([thinLabel] over the names, [thinHeader] over the lanes)
+  /// with no section band and no ruler, and one-line 26 px rows.
+  final Widget? thinHeader, thinLabel;
+  bool get _thin => thinHeader != null;
+
+  /// The thin header's height.
+  static const double thinHeaderHeight = 28;
+
+  /// A thin row's height: 26 px, or more when the text is larger.
+  static double thinRowHeightFor(TextScaler scaler) =>
+      math.max(26.0, scaler.scale(13) * 1.4 + 6);
 
   /// ui-008 F (desktop): track names, the row menu, the muted look.
   final TrackRowTools? tools;
@@ -328,6 +343,7 @@ class Arrangement extends StatelessWidget {
       onOpen: onOpenTrack == null ? null : () => onOpenTrack!(m.id),
       liveSpan: _liveSpan,
       tools: tools,
+      oneLine: _thin,
     );
   }
 
@@ -338,7 +354,7 @@ class Arrangement extends StatelessWidget {
         minRowHeight == null
             ? null
             : fitRowLimits(scaler, min: minRowHeight!, max: rowHeight);
-    final fixedRowHeight = fixedRowHeightFor(scaler, rowHeight);
+    final fixedRowHeight = _thin ? thinRowHeightFor(scaler) : fixedRowHeightFor(scaler, rowHeight);
     Widget lanesAt(double rowHeight, {bool compact = false}) {
     // Playhead spans only the actual lanes (not the empty space / footer below).
     final lanesHeight = tracks.length * (rowHeight + _rowGap);
@@ -552,7 +568,19 @@ class Arrangement extends StatelessWidget {
       rangeEnabled: loopRangeEnabled,
     );
     final header =
-        sectionBand == null
+        _thin
+            ? SizedBox(
+              key: const ValueKey('arrangement-thin-header'),
+              height: thinHeaderHeight,
+              child: Row(
+                children: [
+                  SizedBox(width: labelWidth, child: thinLabel),
+                  const SizedBox(width: _gap),
+                  Expanded(child: Align(alignment: Alignment.centerLeft, child: thinHeader)),
+                ],
+              ),
+            )
+            : sectionBand == null
             ? SizedBox(
               height: 28,
               child: Row(
@@ -639,9 +667,13 @@ class _Row extends StatelessWidget {
     this.spans,
     this.liveSpan,
     this.tools,
+    this.oneLine = false,
   });
 
   final TrackRowTools? tools;
+
+  /// ui-009 A: a thin row: the track's name and its instrument on one line.
+  final bool oneLine;
 
   /// ui-008 F: the row menu (the ⋮ button and a right-click on the name).
   List<Widget> _menu(BuildContext context, TrackRowTools t) {
@@ -739,6 +771,53 @@ class _Row extends StatelessWidget {
             ],
             Ms(meta.icon, size: 11, color: selected ? meta.color : LT.t2),
             const SizedBox(width: 5),
+            if (oneLine && t != null)
+              Expanded(
+                child: ValueListenableBuilder<String?>(
+                  valueListenable: t.renaming,
+                  builder:
+                      (context, renaming, _) =>
+                          renaming == meta.id
+                              ? _TrackRenameField(
+                                initial: name,
+                                onDone: (typed) {
+                                  t.renaming.value = null;
+                                  if (typed != null && typed.trim() != name) {
+                                    t.onRename(meta.id, typed.trim());
+                                  }
+                                },
+                              )
+                              : Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      name,
+                                      key: ValueKey('track-name-${meta.id}'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: LTType.inter(
+                                        size: 12,
+                                        weight: FontWeight.w800,
+                                        color: selected ? LT.t1 : LT.t2,
+                                      ),
+                                    ),
+                                  ),
+                                  if (detail.isNotEmpty) ...[
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        detail,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: LTType.inter(size: 10, color: LT.t3),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                ),
+              )
+            else
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,

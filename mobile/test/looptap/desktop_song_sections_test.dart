@@ -17,7 +17,6 @@ import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
-import 'package:humming/looptap/widgets/desktop_section_band.dart';
 import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:provider/provider.dart';
@@ -123,7 +122,6 @@ void main() {
   group('band', () {
     editorTest('chips are as wide as their sections and sit over them; the arrange view has no old band', (tester) async {
       await open(tester, three());
-      expect(find.byType(DesktopSectionBand), findsNothing);
       final lanes = tester.getRect(find.byKey(const ValueKey('song-spans')));
       final a = chip(tester, 'A'), b = chip(tester, 'B'), c = chip(tester, 'C');
       // 8 bars in all: Verse 2, Chorus 2x2, Outro 2
@@ -364,14 +362,13 @@ void main() {
       });
     }
 
-    editorTest('the edit view keeps the plain timeline header and the old band', (tester) async {
+    editorTest('the edit view has neither: its thin list names the section in one chip (ui-009 A)', (tester) async {
       await open(tester, three());
       await editTrack(tester, 'melody');
       await tester.pumpAndSettle();
       expect(find.byType(DesktopSectionTools), findsNothing);
       expect(find.byType(SongSectionBand), findsNothing);
-      expect(find.byType(DesktopSectionBand), findsOneWidget);
-      expect(find.byKey(const ValueKey('timeline-fit-all')), findsOneWidget);
+      expect(find.byKey(const ValueKey('edit-section-chip')), findsOneWidget);
       expect(tester.widget<Arrangement>(find.byType(Arrangement)).song, isNull);
     });
   });

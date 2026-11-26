@@ -3521,6 +3521,23 @@ class L10nEn extends L10n {
   String get inspectorBalanceHint => 'Double-click or Alt+click to centre';
 
   @override
+  String get editTracksLabel => 'Tracks';
+
+  @override
+  String get editTracksFold => 'Hide the track list';
+
+  @override
+  String get editTracksUnfold => 'Show the track list';
+
+  @override
+  String get editTrackPick => 'Choose the track to edit';
+
+  @override
+  String editSectionChip(String name, String bars) {
+    return '$name · $bars';
+  }
+
+  @override
   String get addTrackTitleDesktop => 'Which track do you want to add?';
 
   @override

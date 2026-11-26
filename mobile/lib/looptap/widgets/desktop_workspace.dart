@@ -620,16 +620,25 @@ class DesktopSplitHandle extends StatelessWidget {
     super.key,
     required this.onDelta,
     required this.onReset,
+    this.folded = false,
+    this.onFold,
+    this.foldTooltip,
   });
   final ValueChanged<double> onDelta;
   final VoidCallback onReset;
-  static const double height = 14;
+
+  /// ui-009 B: a 30 x 16 button beside the grip folds the list above the
+  /// handle away / brings it back. Null [onFold] = no button.
+  final bool folded;
+  final VoidCallback? onFold;
+  final String? foldTooltip;
+  static const double height = 16;
   static const double _keyStep = 24;
 
   @override
   Widget build(BuildContext context) {
     final ko = Localizations.localeOf(context).languageCode == 'ko';
-    return Semantics(
+    final handle = Semantics(
       label: ko ? '작업 영역 크기 조절' : 'Resize workspace',
       onIncrease: () => onDelta(_keyStep),
       onDecrease: () => onDelta(-_keyStep),
@@ -679,6 +688,45 @@ class DesktopSplitHandle extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final fold = onFold;
+    if (fold == null) return handle;
+    // The button sits over the handle, not inside it: inside, its click would
+    // wait out the handle's double-click time before it counted.
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        handle,
+        Transform.translate(
+          // right of the 48 px grip: half the grip + 8 + half the button
+          offset: const Offset(24 + 8 + 15, 0),
+          child: Tooltip(
+            message: foldTooltip ?? '',
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                key: const ValueKey('edit-tracks-fold'),
+                behavior: HitTestBehavior.opaque,
+                onTap: fold,
+                child: Container(
+                  width: 30,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: LT.surface2,
+                    borderRadius: BorderRadius.circular(LTRadius.chip),
+                    border: Border.all(color: LT.border),
+                  ),
+                  child: Icon(
+                    folded ? Icons.expand_more : Icons.expand_less,
+                    size: 14,
+                    color: LT.t2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

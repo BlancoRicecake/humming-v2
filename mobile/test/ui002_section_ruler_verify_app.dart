@@ -38,6 +38,7 @@ import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/audition_bar.dart';
 import 'package:humming/looptap/widgets/desktop_section_band.dart';
+import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/section_bar.dart';
 import 'package:humming/looptap/widgets/timeline_ruler.dart';
 import 'package:humming/main.dart' as app;
@@ -214,7 +215,7 @@ Future<void> main() async {
     }
 
     Arrangement arr() => find<Arrangement>()!;
-    DesktopSectionBand band() => find<DesktopSectionBand>()!;
+    SongSectionBand band() => find<SongSectionBand>()!;
 
     Future<void> pass(String lang) async {
       await LocaleService.instance.setLocale(Locale(lang));
@@ -228,7 +229,7 @@ Future<void> main() async {
       await settle();
 
       // 1. header: band + ruler, standalone rows gone
-      c['bandPresent'] = find<DesktopSectionBand>() != null;
+      c['bandPresent'] = find<SongSectionBand>() != null;
       c['sectionBarAbsent'] = find<SectionBar>() == null;
       c['auditionBarAbsent'] = find<AuditionBar>() == null;
       c['soloHeaderAbsentWithoutSolo'] = find<DesktopSoloHeader>() == null;
@@ -283,7 +284,7 @@ Future<void> main() async {
       // 6. folded timeline keeps the band + restart
       LoopPrefs.instance.timelineCollapsed.value = true;
       await settle();
-      c['foldedBandShown'] = find<DesktopSectionBand>() != null && find<Arrangement>() == null;
+      c['foldedBandShown'] = find<SongSectionBand>() != null && find<Arrangement>() == null;
       c['foldedRestartShown'] = find<Widget>(const ValueKey('audition-restart')) != null;
       await capture('$lang-05-folded');
       LoopPrefs.instance.timelineCollapsed.value = false;

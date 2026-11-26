@@ -15,7 +15,7 @@ import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_store.dart';
-import 'package:humming/looptap/widgets/desktop_section_band.dart';
+import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/desktop_inspector.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/desktop_instrument.dart';
@@ -251,13 +251,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       // ui-001 stage 3: the section band and track rows are the arrange view
-      // ui-008: the ui-001 section band under test is the edit view's
-      await showEdit(tester);
+      // ui-009 A: the section band is the arrange view's
+      await showArrange(tester);
       DesktopCommands commands() =>
           tester.widget<DesktopCommands>(find.byType(DesktopCommands));
       // ui-001 stage 2: desktop sections live in the track header band
-      DesktopSectionBand bar() =>
-          tester.widget<DesktopSectionBand>(find.byType(DesktopSectionBand));
+      SongSectionBand bar() =>
+          tester.widget<SongSectionBand>(find.byType(SongSectionBand));
       Section active() =>
           tester.widget<Arrangement>(find.byType(Arrangement)).section;
 

@@ -37,6 +37,7 @@ import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/desktop_section_band.dart';
+import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/desktop_top_bar.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
@@ -264,7 +265,7 @@ Future<void> main() async {
       c['arrangeViaSegment'] = arr() != null && mini() == null && find<StepGrid>() == null;
       c['row64'] = rectOf(const ValueKey('track-label-melody'))?.height == 64;
       c['noHintLine'] = rectOf(const ValueKey('arrange-hint')) == null; // ui-008 F.6
-      c['bandInArrange'] = find<DesktopSectionBand>() != null;
+      c['bandInArrange'] = find<SongSectionBand>() != null;
       c['prefsSavedArrange'] = (await savedPrefs())['desktopView'] == 'arrange';
       await capture('$lang-02-arrange-view');
 

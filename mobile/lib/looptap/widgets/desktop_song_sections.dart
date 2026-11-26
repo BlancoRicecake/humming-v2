@@ -503,7 +503,12 @@ class DesktopSectionTools extends StatelessWidget {
     required this.onDelete,
     required this.zoom,
     this.locked = false,
+    this.linkedNotice,
   });
+
+  /// "Edits apply to n linked sections" while the selected section is
+  /// linked (null = not linked).
+  final String? linkedNotice;
 
   /// The selected section.
   final String name;
@@ -648,6 +653,15 @@ class DesktopSectionTools extends StatelessWidget {
           color: LT.danger,
           tooltip: canDelete ? l.sectionToolDeleteTip : l.sectionToolDeleteOnly,
         ),
+        if (linkedNotice != null) ...[
+          const SizedBox(width: 12),
+          Text(
+            linkedNotice!,
+            key: const ValueKey('section-link-notice'),
+            maxLines: 1,
+            style: LTType.inter(size: 11, color: LT.t3),
+          ),
+        ],
       ],
     );
     return SizedBox(

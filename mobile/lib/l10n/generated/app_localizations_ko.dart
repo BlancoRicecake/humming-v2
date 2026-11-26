@@ -3398,6 +3398,23 @@ class L10nKo extends L10n {
   String get inspectorBalanceHint => '두 번 누르거나 Alt+클릭하면 가운데로';
 
   @override
+  String get editTracksLabel => '트랙';
+
+  @override
+  String get editTracksFold => '트랙 목록 접기';
+
+  @override
+  String get editTracksUnfold => '트랙 목록 펼치기';
+
+  @override
+  String get editTrackPick => '편집할 트랙 고르기';
+
+  @override
+  String editSectionChip(String name, String bars) {
+    return '$name · $bars';
+  }
+
+  @override
   String get addTrackTitleDesktop => '어떤 트랙을 추가할까요?';
 
   @override

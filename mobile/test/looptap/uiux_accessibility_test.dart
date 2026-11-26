@@ -16,7 +16,9 @@ import 'package:humming/looptap/widgets/sheets/instrument_sheet.dart';
 import 'package:humming/looptap/widgets/sheets/settings_sheet.dart';
 import 'package:humming/looptap/widgets/transport_bar.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
-import 'package:humming/looptap/widgets/desktop_section_band.dart';
+import 'package:humming/looptap/music/timeline_view.dart';
+import 'package:humming/looptap/widgets/arrangement.dart' show SongSpan;
+import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:provider/provider.dart';
 
 import '../support/offline_fonts.dart';
@@ -146,18 +148,30 @@ void main() {
     'desktop section band supports keyboard menu, rename and 28px targets',
     (tester) async {
       var menus = 0;
+      final verse = Section(id: 'keyboard-section', name: 'Verse');
+      final renaming = ValueNotifier<int?>(null);
+      addTearDown(renaming.dispose);
       await host(
         tester,
         Align(
           alignment: Alignment.topCenter,
-          child: DesktopSectionBand(
-            sections: [Section(id: 'keyboard-section', name: 'Verse')],
-            activeIdx: 0,
-            onSwitch: (_) {},
-            onAdd: () {},
-            onRename: (_, _) {},
-            onRepeats: (_, _) {},
-            onMenu: (_) => menus++,
+          // ui-008 / ui-009: the desktop section band is the arrange
+          // view's SongSectionBand (chips over the whole-song timeline)
+          child: SizedBox(
+            width: 640,
+            child: SongSectionBand(
+              sections: [verse],
+              spans: [SongSpan(section: verse, index: 0, repeat: 0, start: 0, steps: 32, active: true)],
+              view: const TimelineView(0, 32),
+              activeIdx: 0,
+              renaming: renaming,
+              onSwitch: (_) {},
+              onRename: (_, _) {},
+              onRepeats: (_, _) {},
+              onMove: (_, _) {},
+              onBars: (_) {},
+              onMenu: (_) => menus++,
+            ),
           ),
         ),
         'en',
@@ -166,7 +180,7 @@ void main() {
       );
       expect(
         tester
-            .getSize(find.byKey(const ValueKey('desktop-section-band')))
+            .getSize(find.byKey(const ValueKey('song-section-band')))
             .height,
         28,
       );

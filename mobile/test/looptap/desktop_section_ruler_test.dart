@@ -100,15 +100,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // ui-008: the arrange view has its own whole-song band and tools
-    // (desktop_song_sections_test). The ui-001 band and ruler under test here
-    // are the edit view's track list now, which is where the editor opens.
-    if (desktop && nav == null && arrange) await showEdit(tester);
+    // ui-009 A: the edit view's track list has no band and no ruler any more,
+    // so the band and the ruler under test are the arrange view's (ui-008:
+    // SongSectionBand over the whole-song timeline).
+    if (desktop && nav == null && arrange) await showArrange(tester);
     return song;
   }
 
   Arrangement arrangement(WidgetTester tester) => tester.widget<Arrangement>(find.byType(Arrangement));
-  DesktopSectionBand band(WidgetTester tester) => tester.widget<DesktopSectionBand>(find.byType(DesktopSectionBand).first);
+  SongSectionBand band(WidgetTester tester) => tester.widget<SongSectionBand>(find.byType(SongSectionBand).first);
   DesktopTopBar top(WidgetTester tester) => tester.widget<DesktopTopBar>(find.byType(DesktopTopBar));
 
   /// Global x of song step [step] on the ruler, through the timeline view.
@@ -135,8 +135,8 @@ void main() {
     testWidgets('drag bars 2→3 and 3→2 = bars 2–3; header 36 px with the band on top', (tester) async {
       await open(tester);
       expect(tester.getSize(find.byKey(const ValueKey('arrangement-header'))).height, 48);
-      expect(tester.getSize(find.byKey(const ValueKey('desktop-section-band'))).height, 28);
-      expect(tester.getRect(find.byKey(const ValueKey('desktop-section-band'))).bottom,
+      expect(tester.getSize(find.byKey(const ValueKey('song-section-band'))).height, 28);
+      expect(tester.getRect(find.byKey(const ValueKey('song-section-band'))).bottom,
           lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('timeline-ruler'))).top));
       await drag(tester, 16 + 2, 32 + 8);
       expect(arrangement(tester).loopRange, isNotNull);
@@ -251,9 +251,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(find.byKey(const ValueKey('B')));
       await tester.pumpAndSettle();
+      // ui-008 B.2: renamed in place on the chip
       expect(find.byKey(const ValueKey('section-rename-field')), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('section-rename-field')), 'Hook');
-      await tester.tap(find.byKey(const ValueKey('section-rename-apply')));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(band(tester).sections[1].name, 'Hook');
       // the long name opens untouched and stays the same on apply
@@ -262,7 +263,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('A')));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(find.byKey(const ValueKey('section-rename-field'))).controller!.text, long);
-      await tester.tap(find.byKey(const ValueKey('section-rename-apply')));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(band(tester).sections[0].name, long);
 
@@ -271,13 +272,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('section-dup-linked')), findsOneWidget);
       expect(find.byKey(const ValueKey('section-midi-import')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('section-menu-repeats-plus')));
-      await tester.pumpAndSettle();
-      expect(tester.widget<Text>(find.byKey(const ValueKey('section-menu-repeats'))).data, '×2');
-      expect(band(tester).sections[1].repeats, 2);
-      await tester.tap(find.byKey(const ValueKey('section-menu-repeats-minus')));
-      await tester.pumpAndSettle();
-      expect(band(tester).sections[1].repeats, 1);
+      // ui-008 E: repeats are on the tools row, not in the menu
+      expect(find.byKey(const ValueKey('section-menu-repeats-plus')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('section-dup-linked')));
       await tester.pumpAndSettle();
       expect(band(tester).sections, hasLength(3));
@@ -308,9 +304,8 @@ void main() {
       final editor = MaterialPageRoute<void>(builder: (_) => EditScreen(song: song));
       nav.currentState!.push(editor);
       await tester.pumpAndSettle();
-      // the rename dialog belongs to the edit view's band (ui-008: the
-      // arrange view renames in place)
-      await showEdit(tester);
+      // ui-008 B.2: the name is edited in place on the arrange view's chip
+      await showArrange(tester);
       band(tester);
       await tester.tap(find.byKey(const ValueKey('A')));
       await tester.pump(const Duration(milliseconds: 50));
@@ -319,8 +314,7 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('section-rename-field')), 'Late');
       nav.currentState!.removeRoute(editor);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('section-rename-apply')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('section-rename-field')), findsNothing);
       expect(tester.takeException(), isNull);
       expect(find.text('songs'), findsOneWidget);
     });
@@ -333,7 +327,9 @@ void main() {
       // 2026-11-10: the edit view opens with the timeline (and its band)
       // above the grid (2026-11-12: it no longer folds); the minimap keeps
       // the sections reachable too
-      expect(find.byType(DesktopSectionBand), findsOneWidget);
+      // ui-009 A: the edit view's thin list names the section in one chip
+      expect(find.byKey(const ValueKey('edit-section-chip')), findsOneWidget);
+      expect(find.byType(SongSectionBand), findsNothing);
       await minimizeEditTimeline(tester);
       expect(find.byKey(const ValueKey('timeline-collapse')), findsNothing);
       expect(find.byKey(const ValueKey('timeline-expand')), findsNothing);
@@ -346,7 +342,7 @@ void main() {
       await showArrange(tester);
       // ui-008: the arrange view's own band, over the whole song
       expect(tester.widget<SongSectionBand>(find.byType(SongSectionBand)).activeIdx, 2);
-      expect(find.byType(DesktopSectionBand), findsNothing);
+      expect(find.byKey(const ValueKey('desktop-section-band')), findsNothing);
       expect(find.byKey(const ValueKey('audition-restart')), findsOneWidget);
     });
   });
@@ -417,7 +413,7 @@ void main() {
         expect(find.text('Range loop on'), findsOneWidget, reason: 'the sheet follows the editor');
         Navigator.of(tester.element(find.byKey(const ValueKey('audition-sheet')))).pop();
         await tester.pumpAndSettle();
-        expect(find.byType(DesktopSectionBand), findsNothing);
+        expect(find.byKey(const ValueKey('desktop-section-band')), findsNothing);
         expect(find.byKey(const ValueKey('arrangement-header')), findsNothing);
       });
     }
@@ -457,7 +453,7 @@ void main() {
           expect(find.byKey(const ValueKey('solo-status-notice')), findsOneWidget);
           await drag(tester, 1, 20);
           expect(layoutErrors, isEmpty);
-          for (final key in const ['desktop-section-band', 'timeline-ruler', 'audition-compare', 'audition-clear-solo', 'audition-restart', 'section-add']) {
+          for (final key in const ['song-section-band', 'timeline-ruler', 'audition-compare', 'audition-clear-solo', 'audition-restart', 'section-add']) {
             final r = tester.getRect(find.byKey(ValueKey(key)));
             expect(r.left >= 0 && r.right <= size.width, isTrue, reason: '$key $r');
           }

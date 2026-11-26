@@ -263,25 +263,9 @@ class _EditScreenState extends State<EditScreen>
   /// the drag 1:1 in px between the window's limits ([editTimelineLimits]),
   /// turns back at once from a limit, and never folds or jumps. A larger
   /// grid comes from dragging up to the limit or the arrange/edit switch.
-  /// Null = not dragged yet: 0.4, or less when every track already shows at
-  /// its tallest ([editTimelineDefault]).
+  /// Null = not dragged yet: every track in view ([editTimelineDefault]).
+  /// ui-009 A: the rows are a fixed 26 px now.
   double? _editTimelineShare;
-  static const double _kEditTimelineDefault = .4;
-  /// 2026-11-12: the track rows share the timeline's height (28..64 px
-  /// each), so the split trades row height against the editor: the smallest
-  /// timeline shows one short row.
-  /// 2026-11-13: the boundary goes down until the editor keeps a quarter of
-  /// the window's height ([_kEditGridMinShare]), for songs with many tracks.
-  static const double _kEditRowMin = 28;
-  static const double _kEditRowMax = 64;
-  /// What the timeline panel shows around its lanes: the panel's padding,
-  /// the zoom row, the header (section band + ruler) and the scroll bar.
-  static const double _kEditTimelineChrome =
-      4 +
-      2 +
-      DesktopTimeline.headerHeight +
-      DesktopTimeline.scrollBarHeight +
-      Arrangement.bandHeaderHeight;
   /// The tool rows + grid viewport keep at least this much,
   static const double _kEditGridMinPx = 200;
   /// and at least this share of the window's height.
@@ -302,7 +286,9 @@ class _EditScreenState extends State<EditScreen>
   bool _inspectorOverlay = false;
   Set<Object> _lastSelection = const {};
   Widget _timelineViewport(Widget Function(TimelineView view) builder) =>
-      _desktop
+      // ui-009 A: the edit view's thin track list has no timeline header, zoom
+      // or scroll bar: the selected section over the whole width
+      _desktop && !_editView
           ? DesktopTimeline(
             // one section in the edit view, the whole song in the arrange view
             key: ValueKey(_wholeSong ? 'timeline-song' : 'timeline-section'),
@@ -1215,6 +1201,7 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.desktopView.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.inspectorOpen.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.gridInKeyOnly.addListener(_layoutPrefsChanged);
+    LoopPrefs.instance.editTracksFolded.addListener(_layoutPrefsChanged);
     _gridChrome.addListener(_gridChromeChanged);
     _ensureActiveIdValid();
     if (widget.guidedStart) {
@@ -1271,6 +1258,7 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.desktopView.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.inspectorOpen.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.gridInKeyOnly.removeListener(_layoutPrefsChanged);
+    LoopPrefs.instance.editTracksFolded.removeListener(_layoutPrefsChanged);
     _gridChrome.removeListener(_gridChromeChanged);
     _gridChrome.dispose();
     _sectionRenaming.dispose();
@@ -2304,8 +2292,9 @@ class _EditScreenState extends State<EditScreen>
           },
           onToggleMute: _toggleMute,
           // editing only (song-preview is read-only)
+          // (ui-009 A: the edit view's add button is in the list's header)
           onAddTrack:
-              _songSection == null ? _openAddTrack : null,
+              _songSection == null && !_editView ? _openAddTrack : null,
           onDeleteTrack:
               _desktop && !_guided && _songSection == null && !_viewLocked
                   ? _deleteTrack
@@ -2331,25 +2320,18 @@ class _EditScreenState extends State<EditScreen>
                   : _seekTo,
           // ui-001 stage 2 (desktop): section band, Solo
           // controls and the ruler's loop-range drag.
-          sectionBand:
-              !_desktop
-                  ? null
-                  : _wholeSong
-                  ? _songSectionBand(view)
-                  : _sectionBand(),
+          sectionBand: _wholeSong ? _songSectionBand(view) : null,
           bandLeading: _wholeSong ? _sectionAddButton() : null,
+          // ui-009 A: the edit view's thin list
+          thinHeader: _editView ? _editSectionChip() : null,
+          thinLabel: _editView ? _editTracksLabel() : null,
           soloHeader:
               _desktop && _solos.isNotEmpty
                   ? _soloHeader()
                   : null,
           headerActions:
               _desktop ? [_restartButton()] : const [],
-          onLoopRange:
-              !_desktop
-                  ? null
-                  : _wholeSong
-                  ? _loopRangeFromSong
-                  : (r) => _changeLoop(range: r),
+          onLoopRange: _wholeSong ? _loopRangeFromSong : null,
           // AuditionBar's enabled rule
           loopRangeEnabled:
               _songSection == null &&
@@ -2359,13 +2341,7 @@ class _EditScreenState extends State<EditScreen>
           // double-click edits the track
           // 2026-11-12 (desktop edit view): the rows share the
           // timeline's height
-          rowHeight:
-              _arrangeView
-                  ? 64
-                  : _desktop
-                  ? _kEditRowMax
-                  : 44,
-          minRowHeight: _desktop && !_arrangeView ? _kEditRowMin : null,
+          rowHeight: _arrangeView ? 64 : 44,
           onOpenTrack:
               _arrangeView ? _openTrackEditor : null,
           // ui-008 F (desktop): track names, the row menu, the muted look
@@ -2589,50 +2565,32 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
-  /// The timeline height range (px) over [base] px of room shared with the
-  /// editor: from one short track row down to where the editor keeps a
-  /// quarter of the [window]'s height (and [_kEditGridMinPx]). [docked] px
-  /// under the editor (ui-007: the open mixer panel) are kept on top of that,
-  /// so the timeline gives way first and the grid keeps its minimum.
+  /// The track list's height range (px) over [base] px of room shared with
+  /// the editor: from one track row up to every track in view (ui-009 A: the
+  /// rows are 26 px, so more room would only be empty), but never into the
+  /// editor's share: a quarter of the [window]'s height (and
+  /// [_kEditGridMinPx]). [docked] px under the editor (ui-007: the open mixer
+  /// panel) are kept on top of that, so the list gives way first.
   static ({double lo, double hi}) editTimelineLimits(
     double base, {
     required double window,
+    required int tracks,
     TextScaler scaler = TextScaler.noScaling,
     double docked = 0,
   }) {
-    final row = Arrangement.fitRowLimits(
-      scaler,
-      min: _kEditRowMin,
-      max: _kEditRowMax,
-    );
-    final one =
-        _kEditTimelineChrome +
-        Arrangement.lanesHeightFor(1, row.lo, addTrack: false);
     final editor =
         math.max(_kEditGridMinPx, window * _kEditGridMinShare) + docked;
-    final hi = math.max(0.0, base - editor);
-    return (lo: math.min(one, hi), hi: hi);
+    final room = math.max(0.0, base - editor);
+    final hi = math.min(room, editTrackListHeight(math.max(1, tracks), scaler));
+    return (lo: math.min(editTrackListHeight(1, scaler), hi), hi: hi);
   }
 
-  /// The timeline height before the first drag: 0.4 of [base], but no more
-  /// than every track at its tallest (plus the add-track row).
+  /// The track list's height before the first drag: every track in view.
   static double editTimelineDefault(
     double base, {
     required int tracks,
-    required bool addTrack,
     TextScaler scaler = TextScaler.noScaling,
-  }) {
-    final row = Arrangement.fitRowLimits(
-      scaler,
-      min: _kEditRowMin,
-      max: _kEditRowMax,
-    );
-    return math.min(
-      _kEditTimelineDefault * base,
-      _kEditTimelineChrome +
-          Arrangement.lanesHeightFor(tracks, row.hi, addTrack: addTrack),
-    );
-  }
+  }) => editTrackListHeight(math.max(1, tracks), scaler);
 
   Widget _desktopEditWorkspace(bool pitched) => LayoutBuilder(
     builder: (context, constraints) {
@@ -2646,36 +2604,60 @@ class _EditScreenState extends State<EditScreen>
       final limits = editTimelineLimits(
         base,
         window: MediaQuery.sizeOf(context).height,
+        tracks: _orderedMetas(_songSection ?? _sec).length,
         scaler: scaler,
         docked: _mixerOpen ? DesktopMixerPanel.height : 0,
       );
       final initial = editTimelineDefault(
         base,
         tracks: _orderedMetas(_songSection ?? _sec).length,
-        addTrack: _songSection == null,
         scaler: scaler,
       );
       final share = _editTimelineShare;
-      final timelineHeight = (share == null ? initial : share * base).clamp(
-        limits.lo,
-        limits.hi,
-      );
+      // ui-009 B: folded = only the minimap row and the handle
+      final folded = LoopPrefs.instance.editTracksFolded.value;
+      final timelineHeight =
+          folded
+              ? 0.0
+              : (share == null ? initial : share * base).clamp(
+                limits.lo,
+                limits.hi,
+              );
+      final l = L10n.of(context);
       return Column(
         children: [
-          // the timeline (when shown) carries the Solo notice itself
-          _minimap(soloHeader: timelineHeight <= 0),
+          // ui-009 A: the thin list's header has no room for the Solo
+          // controls, so the minimap row carries them
+          _minimap(soloHeader: true),
           if (timelineHeight > 0)
             SizedBox(
               key: const ValueKey('edit-timeline'),
               height: timelineHeight,
-              child: ClipAtMinHeight(minHeight: 120, child: _timelinePanel()),
+              child: ClipAtMinHeight(
+                minHeight: editTrackListHeight(1, scaler),
+                child: _timelinePanel(),
+              ),
             ),
           DesktopSplitHandle(
+            folded: folded,
+            foldTooltip: folded ? l.editTracksUnfold : l.editTracksFold,
+            onFold:
+                _viewLocked
+                    ? null
+                    : () => LoopPrefs.instance.setEditTracksFolded(!folded),
             // Each move adds to the shown height (so the boundary moves
             // 1:1 with the pointer and, at a limit, turns back with the
             // first move the other way); the timeline gains what the grid
             // loses.
             onDelta: (dy) => setState(() {
+              if (folded) {
+                // dragging the handle down opens the list again
+                if (dy > 0) {
+                  _editTimelineShare = limits.lo / base;
+                  LoopPrefs.instance.setEditTracksFolded(false);
+                }
+                return;
+              }
               // from the live value: several moves can arrive in one frame
               final from = ((_editTimelineShare ?? initial / base) * base)
                   .clamp(limits.lo, limits.hi);
@@ -2880,11 +2862,75 @@ class _EditScreenState extends State<EditScreen>
     };
   }
 
+  final GlobalKey _minimapKey = GlobalKey(debugLabel: 'minimap');
+
+  /// ui-009 B.4: with the track list folded away, the "editing ..." chip
+  /// opens the tracks to choose from, under the chip.
+  Future<void> _pickTrack() async {
+    final box = _minimapKey.currentContext?.findRenderObject() as RenderBox?;
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (box == null || overlay == null) return;
+    final at = box.localToGlobal(Offset(16, box.size.height), ancestor: overlay);
+    final names = _trackDisplayNames;
+    final metas = _orderedMetas(_sec);
+    final id = await showMenu<String>(
+      context: context,
+      color: LT.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(LTRadius.control),
+        side: const BorderSide(color: LT.border),
+      ),
+      position: RelativeRect.fromLTRB(at.dx, at.dy, overlay.size.width - at.dx, 0),
+      constraints: const BoxConstraints(minWidth: 232, maxWidth: 300),
+      items: [
+        for (final m in metas)
+          PopupMenuItem<String>(
+            key: ValueKey('edit-track-pick-${m.id}'),
+            value: m.id,
+            height: 36,
+            child: Row(
+              children: [
+                Ms(m.icon, size: 16, color: m.color),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    names[m.id] ?? m.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: LTType.inter(
+                      size: 13,
+                      weight: m.id == _activeId ? FontWeight.w800 : FontWeight.w600,
+                      color: m.id == _activeId ? LT.lime : LT.t1,
+                    ),
+                  ),
+                ),
+                if (m.kind != TrackKind.vocal)
+                  Text(
+                    instrumentLabel(
+                      m.kind == TrackKind.drums ? 'drums' : 'melody',
+                      _instruments[m.id] ?? m.defaultProgram,
+                    ),
+                    maxLines: 1,
+                    style: LTType.inter(size: 11, color: LT.t3),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+    if (id == null || !mounted || id == _activeId) return;
+    setState(() => _activeId = id);
+  }
+
   Widget _minimap({bool soloHeader = true}) {
     final l = L10n.of(context);
     final tracks = _orderedMetas(_sec);
-    final name = _activeTrack.label ?? _meta.label;
+    // ui-008 F: the same name as the track's row
+    final name = _trackDisplayNames[_activeId] ?? _activeTrack.label ?? _meta.label;
+    // ui-009 B.4: folded = the chip chooses the track instead of leaving
+    final folded = _editView && LoopPrefs.instance.editTracksFolded.value;
     return Padding(
+      key: _minimapKey,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: TimelineMinimap(
         sections: [
@@ -2906,6 +2952,8 @@ class _EditScreenState extends State<EditScreen>
         tooltip:
             _viewLocked
                 ? l.viewLocked
+                : folded
+                ? l.editTrackPick
                 : withShortcut(context, l.minimapToArrange, DesktopShortcutId.viewToggle),
         overviewTooltip: l.minimapOverviewTooltip,
         icon: _meta.icon,
@@ -2913,6 +2961,8 @@ class _EditScreenState extends State<EditScreen>
         onArrange:
             _viewLocked
                 ? null
+                : folded
+                ? _pickTrack
                 : () => _setDesktopView(LoopPrefs.kDesktopViewArrange),
         onSeek: _songSection != null ? null : _minimapSeek,
         canSwitch: !_viewLocked,
@@ -3499,6 +3549,12 @@ class _EditScreenState extends State<EditScreen>
     repeats: _sec.repeats,
     canDelete: _sections.length > 1,
     locked: _viewLocked,
+    linkedNotice: () {
+      final link = _sec.linkId;
+      if (link == null) return null;
+      final n = _sections.where((s) => s.linkId == link).length;
+      return n > 1 ? L10n.of(context).bandLinkedNotice(n) : null;
+    }(),
     zoom: zoom,
     onRename: () => _sectionRenaming.value = _activeIdx,
     onBars: (b) {
@@ -3584,16 +3640,83 @@ class _EditScreenState extends State<EditScreen>
     if (at >= 0) _deleteSection(at);
   }
 
-  /// ui-001 stage 2: the desktop section band (track header, top 16 px).
-  Widget _sectionBand() => DesktopSectionBand(
-    sections: _sections,
-    activeIdx: _activeIdx,
-    onSwitch: _switchSection,
-    onAdd: () => _addSection(afterActive: true),
-    onRename: _renameSection,
-    onRepeats: _setRepeats,
-    onMenu: _openSectionMenu,
-  );
+  // ── ui-009 A: the edit view's thin track list ─────────────────────
+  /// Over the names: "Tracks", restart, and the add-track button.
+  Widget _editTracksLabel() {
+    final l = L10n.of(context);
+    final canAdd = _songSection == null && !_viewLocked;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            l.editTracksLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: LTType.inter(size: 11, color: LT.t2),
+          ),
+        ),
+        _restartButton(),
+        Tooltip(
+          message: l.addTrackTitle,
+          child: InkWell(
+            key: const ValueKey('edit-add-track'),
+            onTap: canAdd ? _openAddTrack : null,
+            borderRadius: BorderRadius.circular(LTRadius.chip),
+            child: Container(
+              width: 36,
+              height: 24,
+              decoration: BoxDecoration(
+                color: LT.surface2,
+                borderRadius: BorderRadius.circular(LTRadius.chip),
+                border: Border.all(color: LT.border),
+              ),
+              child: Center(
+                child: Ms(LtIcons.add, size: 14, color: canAdd ? LT.t1 : LT.t3),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Over the lanes: the section being edited, "A · 2 bars" (and its
+  /// repeats). Not a button: sections are chosen on the minimap or in the
+  /// arrange view.
+  Widget _editSectionChip() {
+    final l = L10n.of(context);
+    final bars = l.sectionChipBars(_bars);
+    return Container(
+      key: const ValueKey('edit-section-chip'),
+      height: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: LT.lime,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        l.editSectionChip(
+          _sec.name,
+          _sec.repeats > 1 ? '$bars ×${_sec.repeats}' : bars,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: LTType.inter(size: 11, weight: FontWeight.w800, color: LT.bg, height: 1),
+      ),
+    );
+  }
+
+  /// The thin list's height with every track in view: the header and one
+  /// row per track (plus the panel's own padding).
+  static double editTrackListHeight(int tracks, TextScaler scaler) =>
+      6 +
+      Arrangement.thinHeaderHeight +
+      Arrangement.lanesHeightFor(
+        tracks,
+        Arrangement.thinRowHeightFor(scaler),
+        addTrack: false,
+      );
 
   /// ui-001 stage 2: AuditionBar's Solo part + SoloStatusNotice on desktop.
   Widget _soloHeader() => DesktopSoloHeader(
