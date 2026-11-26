@@ -1,5 +1,5 @@
 // ui-009 A, B (docs/specs/ui/ui-009-edit-view-grid.md): the desktop edit
-// view's track list is thin (a 28 px header and 26 px one-line rows, no
+// view's track list is thin (a 28 px header and 23 px one-line rows, 26 with the gap, no
 // timeline header / zoom / band / ruler / add-track row), opens with every
 // track in view, and folds away with the button beside the split handle (the
 // minimap chip then chooses the track). The arrange view is untouched.
@@ -103,7 +103,7 @@ void main() {
     }
   }
 
-  editorTest('1280x720: a 28 px header and 26 px one-line rows, every track in view, no old chrome', (tester) async {
+  editorTest('1280x720: a 28 px header and 23 px one-line rows (26 with the gap), every track in view, no old chrome', (tester) async {
     await open(tester);
     await toGrid(tester);
     final tracks = lanes(tester).tracks;
@@ -111,10 +111,10 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('arrangement-thin-header'))).height, 28);
     for (final m in tracks) {
       final row = tester.getRect(find.byKey(ValueKey('track-label-${m.id}')));
-      expect(row.height, 26, reason: m.id);
+      expect(row.height, 23, reason: m.id);
       expect(row.bottom, lessThanOrEqualTo(tester.getRect(list).bottom), reason: '${m.id} is in view');
     }
-    expect(listHeight(tester), 6 + 28 + 6 * 29);
+    expect(listHeight(tester), 6 + 28 + 6 * 26);
     // one line: the name, then the instrument on the same line
     final name = tester.getRect(find.byKey(const ValueKey('track-name-melody')));
     final instrument = tester.getRect(find.descendant(of: find.byKey(const ValueKey('track-label-melody')), matching: find.text(lanes(tester).instrumentNames['melody']!)));
@@ -153,14 +153,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('add-track-bass')));
     await tester.pumpAndSettle();
     expect(lanes(tester).tracks, hasLength(7));
-    expect(listHeight(tester), 6 + 28 + 7 * 29, reason: 'the list grows with the new track');
+    expect(listHeight(tester), 6 + 28 + 7 * 26, reason: 'the list grows with the new track');
     expect(errors, isEmpty);
   });
 
   editorTest('the handle: 1:1 between one row and every track; double-click = every track; kept across views', (tester) async {
     await open(tester);
     await toGrid(tester);
-    const full = 6 + 28 + 6 * 29.0, one = 6 + 28 + 29.0;
+    const full = 6 + 28 + 6 * 26.0, one = 6 + 28 + 26.0;
     final handle = find.byType(DesktopSplitHandle);
     expect(tester.getSize(handle).height, DesktopSplitHandle.height);
     final g = await tester.startGesture(tester.getRect(handle).centerLeft + const Offset(40, 0), kind: PointerDeviceKind.mouse);
@@ -196,7 +196,7 @@ void main() {
     await toGrid(tester);
     final handle = tester.getRect(find.byType(DesktopSplitHandle));
     expect(600 - handle.bottom, greaterThanOrEqualTo(200), reason: 'tool row + grid keep 200 px');
-    expect(listHeight(tester), lessThanOrEqualTo(6 + 28 + 6 * 29));
+    expect(listHeight(tester), lessThanOrEqualTo(6 + 28 + 6 * 26));
     expect(errors, isEmpty);
   });
 
@@ -214,7 +214,7 @@ void main() {
         expect(LoopPrefs.instance.editTracksFolded.value, isTrue);
         expect(find.byKey(const ValueKey('timeline-minimap')), findsOneWidget, reason: 'the minimap row stays');
         expect(tester.widget<Tooltip>(find.ancestor(of: fold, matching: find.byType(Tooltip)).first).message, show);
-        expect(tester.getSize(find.byKey(const ValueKey('pitch-grid-viewport'))).height, closeTo(before + 6 + 28 + 6 * 29, 1));
+        expect(tester.getSize(find.byKey(const ValueKey('pitch-grid-viewport'))).height, closeTo(before + 6 + 28 + 6 * 26, 1));
         await tester.tap(fold);
         await tester.pumpAndSettle();
         expect(list, findsOneWidget);

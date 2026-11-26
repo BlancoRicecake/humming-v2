@@ -623,10 +623,10 @@ void main() {
         await measure(tester, size, desktop: true);
         // ui-009 A: the edit view's track list is thin (28 px header + 26 px
         // rows). Stage 3's numbers were with no timeline: they hold with the
-        // list at its smallest (63 px: the header and one row) and the 16 px
+        // list at its smallest (60 px: the header and one 26 px row) and the 16 px
         // split handle.
         await minimizeEditTimeline(tester);
-        expect(tester.getSize(find.byKey(const ValueKey('edit-timeline'))).height, closeTo(63, .01));
+        expect(tester.getSize(find.byKey(const ValueKey('edit-timeline'))).height, closeTo(60, .01));
         // ui-001 stage 5: the desktop lane starts folded; stage 3's numbers
         // are with the lane open (its 24 px row unfolds it)
         await tester.tap(find.byKey(const ValueKey('velocity-lane-fold')));

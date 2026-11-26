@@ -167,9 +167,10 @@ class Arrangement extends StatelessWidget {
   /// The thin header's height.
   static const double thinHeaderHeight = 28;
 
-  /// A thin row's height: 26 px, or more when the text is larger.
+  /// A thin row's height: 23 px (26 with the gap under it: WO-04 "트랙 줄
+  /// 높이 26, 안쪽 줄 22"), or more when the text is larger.
   static double thinRowHeightFor(TextScaler scaler) =>
-      math.max(26.0, scaler.scale(13) * 1.4 + 6);
+      math.max(23.0, scaler.scale(13) * 1.4 + 4);
 
   /// ui-008 F (desktop): track names, the row menu, the muted look.
   final TrackRowTools? tools;

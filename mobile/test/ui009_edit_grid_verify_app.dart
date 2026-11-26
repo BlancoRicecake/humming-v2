@@ -337,7 +337,7 @@ Future<void> main() async {
       m['tracks'] = tracks.length;
       m['trackList'] = list?.height;
       final rows = [for (final t in tracks) rectOf(ValueKey('track-label-${t.id}'))];
-      c['rows26'] = rows.every((r) => r != null && r.height == 26);
+      c['rows23'] = rows.every((r) => r != null && r.height == 23);
       // at the window size every track is in view (the 960x600 box scrolls the list)
       c['everyTrackInView'] = box != null || (list != null && rows.every((r) => r != null && r.bottom <= list.bottom + .5));
       for (final gone in const ['timeline-zoom-in', 'timeline-zoom-out', 'timeline-ruler', 'section-add', 'song-section-band']) {
