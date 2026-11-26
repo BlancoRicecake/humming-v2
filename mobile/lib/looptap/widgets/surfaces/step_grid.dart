@@ -3092,6 +3092,8 @@ class _StepGridState extends State<StepGrid> {
         longPressDelay: const Duration(milliseconds: 1000),
         // desktop edit view (chrome): the overlay scrollbar, full lane width
         scrollRail: widget.chrome == null,
+        // ui-009 H: piano-style keys (and 20 px rows) on desktop
+        pianoKeys: widget.chrome != null,
         selected: selected,
         marquee: _marquee,
         strokeMarks: widget.guitar,
@@ -3206,6 +3208,7 @@ class _StepGridState extends State<StepGrid> {
                                 accent: widget.accent,
                                 leftInset: PitchGridAxis.gutterWidth(
                                   rail: widget.onWindowChanged != null,
+                                  piano: widget.chrome != null,
                                 ),
                                 rightInset:
                                     widget.chrome == null

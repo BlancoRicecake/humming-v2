@@ -48,8 +48,12 @@ class PitchGridAxis {
 
   /// Rail (▲/▼ pitch-window affordance) + piano keys + gap before the lane.
   static const double railWidth = 13, keysWidth = 40, gap = 4;
-  static double gutterWidth({required bool rail}) =>
-      (rail ? railWidth : 0) + keysWidth + gap;
+
+  /// ui-009 H (desktop): the piano-style keys are wider, and the rows are
+  /// 20 px (the phone: 24) so 1280x720 shows 15 rows under six tracks.
+  static const double pianoKeysWidth = 54, pianoRowHeight = 20, rowHeightMin = 24;
+  static double gutterWidth({required bool rail, bool piano = false}) =>
+      (rail ? railWidth : 0) + (piano ? pianoKeysWidth : keysWidth) + gap;
 
   /// Sticky time ruler height above the lane.
   static const double rulerHeight = 22;
@@ -289,6 +293,7 @@ class PitchGridSurface extends StatefulWidget {
     this.keyHighlight,
     this.reveal,
     this.scrollRail = true,
+    this.pianoKeys = false,
   });
 
   /// Phone / tablet (2026-11-02): the vertical scroll rail takes its own
@@ -296,6 +301,11 @@ class PitchGridSurface extends StatefulWidget {
   /// edit view passes false: the overlay scrollbar it had before (the full
   /// lane width, wheel scrolling), see artifacts/windows-edit-restore-20261110.
   final bool scrollRail;
+
+  /// ui-009 H (desktop): keys drawn like a piano's (dark white keys that
+  /// reach into the rows of the black keys beside them, short neon black
+  /// keys, a name on both), 54 px wide, 20 px rows.
+  final bool pianoKeys;
 
   final List<Rung> ladder;
   final List<PitchNote> notes;
@@ -792,7 +802,10 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
     return LayoutBuilder(
       builder: (context, constraints) {
         final rail = widget.onWindowChanged != null;
-        final gutter = PitchGridAxis.gutterWidth(rail: rail);
+        final gutter = PitchGridAxis.gutterWidth(
+          rail: rail,
+          piano: widget.pianoKeys,
+        );
         final laneWidth = math.max(1.0, constraints.maxWidth - gutter);
         return AnimatedBuilder(
           animation: _view,
@@ -804,8 +817,15 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
                   PitchGridAxis.rulerHeight -
                   (zoomed ? _kHBarHeight : 0),
             );
-            // rows stay >= 24 px (usable touch/click targets)
-            final height = math.max(viewport, widget.ladder.length * 24.0);
+            // rows stay >= 24 px (usable touch targets); the desktop's
+            // piano keys: 20 px (a mouse, and 15 rows at 1280x720)
+            final height = math.max(
+              viewport,
+              widget.ladder.length *
+                  (widget.pianoKeys
+                      ? PitchGridAxis.pianoRowHeight
+                      : PitchGridAxis.rowHeightMin),
+            );
             // the scroll rail takes its own column (never over the last steps)
             final railW =
                 widget.scrollRail ? PitchGridAxis.scrollRailWidth : 0.0;
@@ -1042,15 +1062,25 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
                 ),
               SizedBox(
                 key: const ValueKey('pitch-grid-keys'),
-                width: PitchGridAxis.keysWidth,
+                width:
+                    widget.pianoKeys
+                        ? PitchGridAxis.pianoKeysWidth
+                        : PitchGridAxis.keysWidth,
                 child: CustomPaint(
                   key: _keysKey,
                   size: Size.infinite,
-                  painter: _KeysPainter(
-                    rows: rows,
-                    accent: widget.accent,
-                    fontFamily: _fontFamily,
-                  ),
+                  painter:
+                      widget.pianoKeys
+                          ? PianoKeysPainter(
+                            rows: rows,
+                            picked: {for (final n in widget.selected) n.midi},
+                            fontFamily: _fontFamily,
+                          )
+                          : _KeysPainter(
+                            rows: rows,
+                            accent: widget.accent,
+                            fontFamily: _fontFamily,
+                          ),
                 ),
               ),
             ],
@@ -1457,6 +1487,152 @@ class _KeysPainter extends CustomPainter {
   bool shouldRepaint(_KeysPainter old) =>
       !listEquals(old.rows, rows) ||
       old.accent != accent ||
+      old.fontFamily != fontFamily;
+}
+
+/// One key of the desktop key gutter (ui-009 H). [rect] is in the gutter's
+/// coordinates: a white key may reach half a row into the black-key rows
+/// beside it; a black key is short and sits in the middle of its own row.
+class PianoKey {
+  const PianoKey(this.row, this.midi, this.black, this.rect);
+  final int row, midi;
+  final bool black;
+  final Rect rect;
+}
+
+/// The keys for [midis] (top row first), [rowHeight] px rows, in a gutter
+/// [width] wide.
+///
+/// A white key grows half a row into the row above / below only when that
+/// row is the black key right next to it AND the black key's other
+/// neighbour is shown as well, the way the keys interlock on a piano. With
+/// rows hidden ("only notes in the key") nothing interlocks: every key keeps
+/// its own row and a black-key pitch in the key is a neon key on its row.
+List<PianoKey> pianoKeys(List<int> midis, double rowHeight, double width) {
+  bool black(int m) => const {1, 3, 6, 8, 10}.contains(m % 12);
+  // rows of black keys that sit between both of their white neighbours
+  bool between(int r) =>
+      r > 0 &&
+      r < midis.length - 1 &&
+      black(midis[r]) &&
+      midis[r - 1] == midis[r] + 1 &&
+      midis[r + 1] == midis[r] - 1;
+  return [
+    for (var r = 0; r < midis.length; r++)
+      if (black(midis[r]))
+        PianoKey(
+          r,
+          midis[r],
+          true,
+          Rect.fromLTWH(
+            0,
+            r * rowHeight + rowHeight * .15,
+            PianoKeysPainter.blackWidth,
+            rowHeight * .7,
+          ),
+        )
+      else
+        PianoKey(
+          r,
+          midis[r],
+          false,
+          Rect.fromLTRB(
+            0,
+            r * rowHeight - (r > 0 && between(r - 1) ? rowHeight / 2 : 0),
+            width,
+            (r + 1) * rowHeight +
+                (r < midis.length - 1 && between(r + 1) ? rowHeight / 2 : 0),
+          ),
+        ),
+  ];
+}
+
+/// The desktop key gutter (ui-009 H): dark white keys with 2 px between
+/// them, short neon keys for the black ones, every key named.
+class PianoKeysPainter extends CustomPainter {
+  PianoKeysPainter({required this.rows, required this.picked, this.fontFamily});
+  final List<Rung> rows;
+
+  /// Pitches that hold a picked note: their keys are lit.
+  final Set<int> picked;
+  final String? fontFamily;
+
+  static const double blackWidth = 36;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (rows.isEmpty) return;
+    final rowH = size.height / rows.length;
+    canvas.drawRect(Offset.zero & size, Paint()..color = LT.bg);
+    final keys = pianoKeys([for (final r in rows) r.midi], rowH, size.width);
+    final white = Paint()..color = LT.surface3;
+    final whitePicked = Paint()
+      ..color = Color.alphaBlend(LT.lime.withValues(alpha: .16), LT.surface3);
+    final neon = Paint()..color = LT.lime;
+    const corner = Radius.circular(2);
+    for (final key in keys.where((k) => !k.black)) {
+      // 2 px of background between two keys: 1 px off each
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTRB(0, key.rect.top + 1, size.width, key.rect.bottom - 1),
+          topRight: corner,
+          bottomRight: corner,
+        ),
+        picked.contains(key.midi) ? whitePicked : white,
+      );
+    }
+    for (final key in keys.where((k) => k.black)) {
+      // the gap between the two white keys runs behind the neon key
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          key.rect,
+          topRight: corner,
+          bottomRight: corner,
+        ),
+        neon,
+      );
+    }
+    final fontSize = rowH >= 16 ? 9.0 : math.max(6.0, rowH * .55);
+    for (final key in keys) {
+      final rung = rows[key.row];
+      final isC = rung.midi % 12 == 0;
+      final lit = picked.contains(rung.midi);
+      final tp = TextPainter(
+        text: TextSpan(
+          text: rung.name,
+          style: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: fontSize,
+            fontWeight:
+                key.black || isC || lit ? FontWeight.w800 : FontWeight.w500,
+            color:
+                key.black
+                    ? LT.bg
+                    : lit
+                    ? LT.lime
+                    : isC
+                    ? LT.t1
+                    : LT.t2,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      // the name sits on the key's own row (not on the part that reaches
+      // into the next row): right for a white key, centred on a neon one
+      final y = key.row * rowH + (rowH - tp.height) / 2;
+      final x =
+          key.black
+              ? math.max(1.0, (blackWidth - tp.width) / 2)
+              : size.width - 5 - tp.width;
+      tp.paint(canvas, Offset(x, y));
+    }
+  }
+
+  @override
+  bool shouldRepaint(PianoKeysPainter old) =>
+      !listEquals(old.rows, rows) ||
+      !setEquals(old.picked, picked) ||
       old.fontFamily != fontFamily;
 }
 
