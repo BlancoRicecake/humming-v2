@@ -184,10 +184,7 @@ Future<void> main() async {
 
     tapOf(const ValueKey('top-song-settings'))!();
     await capture('02-song-settings');
-    find<Slider>(const ValueKey('song-settings-swing'))!.onChanged!(30);
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    checks['swingSetTo30'] = (top().swing * 100).round() == 30;
-    await capture('02b-song-settings-swing30');
+    checks['noSwingControl'] = find<Slider>(const ValueKey('song-settings-swing')) == null;
     tapOf(const ValueKey('top-song-settings'))!();
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
@@ -202,8 +199,8 @@ Future<void> main() async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
 
     tapOf(const ValueKey('top-bpm'))!();
-    await capture('05-bpm-entry');
-    navigator!.pop();
+    await capture('05-bpm-popover');
+    tapOf(const ValueKey('top-bpm'))!(); // ui-007: a popover, closed by its own button
     await Future<void>.delayed(const Duration(milliseconds: 400));
 
     top().onPlay();
@@ -214,10 +211,6 @@ Future<void> main() async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
     checks['stoppedAfterStop'] = !top().playing;
 
-    // undo the swing change so the manual session starts from the sandbox song
-    find<DesktopCommands>()!.undo();
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    checks['swingUndone'] = top().swing == 0;
     report['flutterErrors'] = errors;
     report['passed'] = errors.isEmpty && checks.values.every((v) => v == true);
   } catch (e, stack) {

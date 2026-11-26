@@ -3352,6 +3352,9 @@ class L10nEn extends L10n {
   String get topLoopOff => 'Range loop off · click to turn on';
 
   @override
+  String get bpmPopoverHint => 'Type a number or use − / + · 40–220';
+
+  @override
   String get shortcutPlay => 'Play / pause';
 
   @override

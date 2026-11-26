@@ -3234,6 +3234,9 @@ class L10nKo extends L10n {
   String get topLoopOff => '구간 반복 꺼짐 · 눌러서 켜기';
 
   @override
+  String get bpmPopoverHint => '숫자를 직접 넣거나 − / + 로 바꿔요 · 40~220';
+
+  @override
   String get shortcutPlay => '재생 / 일시정지';
 
   @override

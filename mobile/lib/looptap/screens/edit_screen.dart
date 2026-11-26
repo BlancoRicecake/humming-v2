@@ -5918,11 +5918,6 @@ class _EditScreenState extends State<EditScreen>
       onBpm: _setBpm,
       keyLabel: '$_keyRoot ${ltScaleLabel(l, _scale)}',
       onKey: _openKey,
-      swing: _swing,
-      onSwing: (v) {
-        _pushUndo(coalesce: true);
-        setState(() => _swing = v);
-      },
       bars: _bars,
       onBars: _setBars,
       canUndo: _undo.isNotEmpty,

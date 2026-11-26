@@ -5892,6 +5892,12 @@ abstract class L10n {
   /// **'구간 반복 꺼짐 · 눌러서 켜기'**
   String get topLoopOff;
 
+  /// No description provided for @bpmPopoverHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'숫자를 직접 넣거나 − / + 로 바꿔요 · 40~220'**
+  String get bpmPopoverHint;
+
   /// No description provided for @shortcutPlay.
   ///
   /// In ko, this message translates to:

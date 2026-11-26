@@ -2,19 +2,20 @@
 // the desktop editor's single 52 px top bar. It replaces the phone top bar
 // and the bottom TransportBar on desktop only; every control calls the
 // editor's existing handler (play/stop/record, metronome, count-in, range
-// loop, BPM entry and stepper, key sheet, swing, section length, undo/redo,
+// loop, BPM popover, key sheet, section length, undo/redo,
 // mixer, guided start, clear track, export). Stage 3 adds the view switch
 // (편곡 | 편집) after the title.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
 import 'shortcut_help.dart';
-import 'transport_bar.dart' show BarsToggle, BpmStepper, promptBpm;
+import 'transport_bar.dart' show BarsToggle, BpmPopover;
 
 class DesktopTopBar extends StatefulWidget {
   const DesktopTopBar({
@@ -43,8 +44,6 @@ class DesktopTopBar extends StatefulWidget {
     required this.onBpm,
     required this.keyLabel,
     required this.onKey,
-    required this.swing,
-    required this.onSwing,
     required this.bars,
     required this.onBars,
     required this.canUndo,
@@ -87,8 +86,6 @@ class DesktopTopBar extends StatefulWidget {
   final ValueChanged<int> onBpm;
   final String keyLabel;
   final VoidCallback onKey;
-  final double swing; // 0..0.6
-  final ValueChanged<double> onSwing;
   final int bars;
   final ValueChanged<int> onBars;
   final bool canUndo, canRedo;
@@ -105,10 +102,48 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
   final _settings = MenuController();
   final _more = MenuController();
 
-  Future<void> _typeBpm() async {
-    final v = await promptBpm(context, widget.bpm);
-    // the editor may have closed (back / Esc) while the dialog was up
+  // ui-007 D: the BPM popover under top-bpm. − / + apply at once; the typed
+  // number is applied on Enter or by a click outside (both close it), and
+  // dropped by Esc.
+  final _bpmMenu = MenuController();
+  final _bpmField = TextEditingController();
+  String? _bpmError;
+  bool _bpmDiscard = false;
+
+  @override
+  void dispose() {
+    _bpmField.dispose();
+    super.dispose();
+  }
+
+  void _toggleBpm() {
+    if (_bpmMenu.isOpen) {
+      _bpmMenu.close();
+      return;
+    }
+    final text = '${widget.bpm}';
+    _bpmField.value = TextEditingValue(
+      text: text,
+      selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+    );
+    _bpmDiscard = false;
+    setState(() => _bpmError = null);
+    _bpmMenu.open();
+  }
+
+  void _submitBpm() {
+    if (BpmPopover.parse(_bpmField.text) == null) {
+      // out of range: stay open and say the range
+      setState(() => _bpmError = BpmPopover.range);
+      return;
+    }
+    _bpmMenu.close(); // _bpmClosed applies it
+  }
+
+  void _bpmClosed() {
+    // the editor may be going away under the popover
     if (!mounted) return;
+    final v = _bpmDiscard ? null : BpmPopover.parse(_bpmField.text);
     if (v != null && v != widget.bpm) widget.onBpm(v);
   }
 
@@ -448,20 +483,24 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
     color: LT.borderStrong,
   );
 
-  Widget _songInfo(L10n l, {bool compact = false}) {
-    return MenuAnchor(
-      controller: _settings,
-      alignmentOffset: const Offset(0, 6),
-      style: const MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(LT.surface),
-        side: WidgetStatePropertyAll(BorderSide(color: LT.border)),
-        padding: WidgetStatePropertyAll(EdgeInsets.all(14)),
+  static const _popoverStyle = MenuStyle(
+    backgroundColor: WidgetStatePropertyAll(LT.surface),
+    side: WidgetStatePropertyAll(BorderSide(color: LT.border)),
+    padding: WidgetStatePropertyAll(EdgeInsets.all(14)),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(LTRadius.card)),
       ),
-      menuChildren: [_SongSettings(top: widget)],
-      builder: (context, controller, _) => GestureDetector(
-        key: const ValueKey('top-song-info'),
-        onSecondaryTap: () => controller.isOpen ? controller.close() : controller.open(),
-        child: Container(
+    ),
+  );
+
+  // The two popovers are siblings (each MenuAnchor wraps only its own
+  // button): a MenuAnchor inside another one's anchor would be its submenu.
+  Widget _songInfo(L10n l, {bool compact = false}) {
+    return GestureDetector(
+      key: const ValueKey('top-song-info'),
+      onSecondaryTap: () => _settings.isOpen ? _settings.close() : _settings.open(),
+      child: Container(
           height: 36,
           padding: const EdgeInsets.only(left: 12, right: 4),
           decoration: BoxDecoration(
@@ -472,24 +511,47 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Tooltip(
-                // compact: the "BPM" suffix moves into the tooltip
-                message: compact ? '${widget.bpm} BPM · ${l.topBarBpmTap}' : l.topBarBpmTap,
-                child: GestureDetector(
-                  key: const ValueKey('top-bpm'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _typeBpm,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text('${widget.bpm}', style: LTType.mono(size: 13, weight: FontWeight.w700, color: LT.t1)),
-                      if (!compact) ...[
-                        const SizedBox(width: 3),
-                        Text('BPM', style: LTType.inter(size: 9, color: LT.t3)),
+              MenuAnchor(
+                controller: _bpmMenu,
+                alignmentOffset: const Offset(-110, 14),
+                style: _popoverStyle,
+                onClose: _bpmClosed,
+                menuChildren: [
+                  CallbackShortcuts(
+                    bindings: {
+                      const SingleActivator(LogicalKeyboardKey.escape): () {
+                        _bpmDiscard = true;
+                        _bpmMenu.close();
+                      },
+                    },
+                    child: BpmPopover(
+                      bpm: widget.bpm,
+                      onBpm: widget.onBpm,
+                      field: _bpmField,
+                      onSubmit: _submitBpm,
+                      error: _bpmError,
+                    ),
+                  ),
+                ],
+                child: Tooltip(
+                  // compact: the "BPM" suffix moves into the tooltip
+                  message: compact ? '${widget.bpm} BPM · ${l.topBarBpmTap}' : l.topBarBpmTap,
+                  child: GestureDetector(
+                    key: const ValueKey('top-bpm'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _toggleBpm,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text('${widget.bpm}', style: LTType.mono(size: 13, weight: FontWeight.w700, color: LT.t1)),
+                        if (!compact) ...[
+                          const SizedBox(width: 3),
+                          Text('BPM', style: LTType.inter(size: 9, color: LT.t3)),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -513,22 +575,29 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
                 ),
               ),
               const SizedBox(width: 2),
-              Tooltip(
-                message: l.topBarSongSettings,
-                child: InkResponse(
-                  key: const ValueKey('top-song-settings'),
-                  radius: 16,
-                  onTap: () => controller.isOpen ? controller.close() : controller.open(),
-                  child: const SizedBox(
-                    width: 28,
-                    height: 32,
-                    child: Center(child: Ms(Symbols.expand_more, size: 18, color: LT.t2)),
+              // ui-007 A.4: only the section length is left here; it goes
+              // away when the section band gets its own length control (WO-03).
+              MenuAnchor(
+                controller: _settings,
+                alignmentOffset: const Offset(0, 8),
+                style: _popoverStyle,
+                menuChildren: [_SongSettings(top: widget)],
+                child: Tooltip(
+                  message: l.topBarSectionLength,
+                  child: InkResponse(
+                    key: const ValueKey('top-song-settings'),
+                    radius: 16,
+                    onTap: () => _settings.isOpen ? _settings.close() : _settings.open(),
+                    child: const SizedBox(
+                      width: 28,
+                      height: 32,
+                      child: Center(child: Ms(Symbols.expand_more, size: 18, color: LT.t2)),
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-        ),
       ),
     );
   }
@@ -681,7 +750,8 @@ class _TopBarLayout extends MultiChildLayoutDelegate {
   bool shouldRelayout(_TopBarLayout oldDelegate) => false;
 }
 
-/// The song-settings popover: BPM stepper, swing 0–60 %, section length.
+/// The song-settings popover: the section length only (ui-007: BPM has its
+/// own popover and swing is gone from the desktop UI).
 class _SongSettings extends StatelessWidget {
   const _SongSettings({required this.top});
   final DesktopTopBar top;
@@ -689,14 +759,9 @@ class _SongSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    Widget label(String text, [Widget? trailing]) => Padding(
+    Widget label(String text) => Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          Text(text, style: LTType.inter(size: 11, weight: FontWeight.w700, color: LT.t2)),
-          if (trailing != null) ...[const Spacer(), trailing],
-        ],
-      ),
+      child: Text(text, style: LTType.inter(size: 11, weight: FontWeight.w700, color: LT.t2)),
     );
     return SizedBox(
       key: const ValueKey('song-settings-popover'),
@@ -705,24 +770,6 @@ class _SongSettings extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          label(l.topBarTempo),
-          BpmStepper(key: const ValueKey('song-settings-bpm'), bpm: top.bpm, onBpm: top.onBpm),
-          const SizedBox(height: 14),
-          Tooltip(
-            message: l.topBarSwingHint,
-            child: label(
-              l.ltTransportSwing,
-              Text('${(top.swing * 100).round()}%', style: LTType.mono(size: 11, color: LT.t3)),
-            ),
-          ),
-          Slider(
-            key: const ValueKey('song-settings-swing'),
-            min: 0,
-            max: 60,
-            value: (top.swing * 100).clamp(0, 60),
-            onChanged: (v) => top.onSwing(v / 100),
-          ),
-          const SizedBox(height: 6),
           label(l.topBarSectionLength),
           BarsToggle(key: const ValueKey('song-settings-bars'), bars: top.bars, onBars: top.onBars),
         ],

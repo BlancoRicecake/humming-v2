@@ -114,12 +114,12 @@ void main() {
     });
   }
 
-  Future<Song> open(WidgetTester tester, Size size, {String locale = 'en', bool desktop = true, double textScale = 1, List<PitchNote> notes = const []}) async {
+  Future<Song> open(WidgetTester tester, Size size, {String locale = 'en', bool desktop = true, double textScale = 1, List<PitchNote> notes = const [], double swing = 0}) async {
     EditScreen.debugDesktopOverride = desktop;
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final sec = Section(id: 'A', name: 'A', bars: 2)..tracks['melody'] = TrackData(notes: List.of(notes));
-    final song = Song(id: 'top-bar', title: 'Top bar', bpm: 120, bars: 2, sections: [sec]);
+    final song = Song(id: 'top-bar', title: 'Top bar', bpm: 120, bars: 2, swing: swing, sections: [sec]);
     await tester.pumpWidget(
       ChangeNotifierProvider<LoopStore>.value(
         value: store,
@@ -327,39 +327,78 @@ void main() {
       });
     }
 
-    editorTest('BPM: type a value (40–220 kept), stepper, undo; key sheet', (tester) async {
+    // ui-007 D: a popover under the button, not a modal
+    editorTest('BPM popover: Enter applies (40–220 kept), undo, − / +, Esc drops, a click outside applies; key sheet', (tester) async {
       await open(tester, const Size(1280, 720));
-      await tester.tap(find.byKey(const ValueKey('top-bpm')));
+      final popover = find.byKey(const ValueKey('bpm-popover'));
+      final field = find.byKey(const ValueKey('bpm-popover-field'));
+      Future<void> openBpm() async {
+        await tester.tap(find.byKey(const ValueKey('top-bpm')));
+        await tester.pumpAndSettle();
+        expect(popover, findsOneWidget);
+      }
+
+      await openBpm();
+      expect(find.text('Set BPM'), findsNothing, reason: 'no modal BPM window');
+      expect(tester.getRect(popover).top, greaterThan(tester.getRect(find.byKey(const ValueKey('top-bpm'))).bottom));
+      expect(tester.widget<TextField>(field).controller!.text, '120');
+      // out of range: refused, stays open and says the range
+      await tester.enterText(field, '300');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, '300');
-      await tester.tap(find.text('Apply'));
-      await tester.pumpAndSettle();
-      expect(find.text('40–220'), findsWidgets, reason: 'out of range stays in the dialog');
-      await tester.enterText(find.byType(TextField).last, '140');
-      await tester.tap(find.text('Apply'));
+      expect(top(tester).bpm, 120);
+      expect(popover, findsOneWidget);
+      expect(find.text('40–220'), findsOneWidget);
+      // in range + Enter: applied and closed
+      await tester.enterText(field, '140');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(top(tester).bpm, 140);
-      expect(find.byKey(const ValueKey('top-bpm')), findsOneWidget);
+      expect(popover, findsNothing);
       expect(find.descendant(of: find.byKey(const ValueKey('top-bpm')), matching: find.text('140')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('top-undo')));
       await tester.pumpAndSettle();
       expect(top(tester).bpm, 120);
-      // stepper in the song settings popover
-      await tester.tap(find.byKey(const ValueKey('top-song-settings')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('song-settings-popover')), findsOneWidget);
-      await tester.tap(find.descendant(of: find.byKey(const ValueKey('song-settings-bpm')), matching: find.text('+')));
+
+      // − / + apply at once and the field follows
+      await openBpm();
+      await tester.tap(find.byKey(const ValueKey('bpm-popover-plus')));
       await tester.pumpAndSettle();
       expect(top(tester).bpm, 121);
-      await tester.tapAt(const Offset(5, 700)); // dismiss
+      expect(tester.widget<TextField>(field).controller!.text, '121');
+      await tester.tap(find.byKey(const ValueKey('bpm-popover-minus')));
+      await tester.tap(find.byKey(const ValueKey('bpm-popover-minus')));
       await tester.pumpAndSettle();
+      expect(top(tester).bpm, 119);
+      // Esc drops the typed number (the − / + result stays)
+      await tester.enterText(field, '90');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(popover, findsNothing);
+      expect(top(tester).bpm, 119);
+
+      // a click outside applies a number in range and closes
+      await openBpm();
+      await tester.enterText(field, '95');
+      await tester.tapAt(const Offset(5, 700));
+      await tester.pumpAndSettle();
+      expect(popover, findsNothing);
+      expect(top(tester).bpm, 95);
+      // ... and drops one out of range
+      await openBpm();
+      await tester.enterText(field, '9');
+      await tester.tapAt(const Offset(5, 700));
+      await tester.pumpAndSettle();
+      expect(popover, findsNothing);
+      expect(top(tester).bpm, 95);
+
       // key sheet
       await tester.tap(find.byKey(const ValueKey('top-key')));
       await tester.pumpAndSettle();
       expect(find.text('Key & scale'), findsOneWidget);
     });
 
-    testWidgets('BPM dialog answered after the editor closed underneath it: no error, no stale write', (tester) async {
+    testWidgets('BPM popover open while the editor closes underneath it: no error, no stale write', (tester) async {
       EditScreen.debugDesktopOverride = true;
       await tester.binding.setSurfaceSize(const Size(1280, 720));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -387,31 +426,35 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('top-bpm')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, '150');
-      nav.currentState!.removeRoute(editor); // the editor goes away under the dialog
+      await tester.enterText(find.byKey(const ValueKey('bpm-popover-field')), '150');
+      nav.currentState!.removeRoute(editor); // the editor goes away under the popover
       await tester.pumpAndSettle();
       expect(find.byType(DesktopTopBar), findsNothing);
-      await tester.tap(find.text('Apply'));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('bpm-popover')), findsNothing);
       expect(tester.takeException(), isNull);
       expect(find.text('songs'), findsOneWidget);
+      expect(song.bpm, 120);
+      expect(store.lastSaved?.bpm, isNot(150));
     });
 
-    editorTest('song settings popover: swing 0–60 %, section length 1|2|4, right-click opens it', (tester) async {
-      final song = await open(tester, const Size(1280, 720));
+    // ui-007 A.4 / D.7: the popover keeps the section length until WO-03 moves
+    // it to the section band; the swing control is gone, the saved value stays.
+    editorTest('song settings popover: section length 1|2|4 only, right-click opens it; no swing control, a saved swing is kept', (tester) async {
+      final song = await open(tester, const Size(1280, 720), swing: 0.3);
       await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('top-song-info'))), buttons: kSecondaryButton);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('song-settings-popover')), findsOneWidget);
-      final slider = find.byKey(const ValueKey('song-settings-swing'));
-      await tester.drag(slider, const Offset(400, 0));
-      await tester.pumpAndSettle();
-      expect(top(tester).swing, closeTo(0.6, 1e-9), reason: 'clamped at 60 %');
+      final popover = find.byKey(const ValueKey('song-settings-popover'));
+      expect(popover, findsOneWidget);
+      expect(find.byKey(const ValueKey('song-settings-swing')), findsNothing);
+      expect(find.byKey(const ValueKey('song-settings-bpm')), findsNothing);
+      expect(find.descendant(of: popover, matching: find.byType(Slider)), findsNothing);
+      expect(find.textContaining('Swing'), findsNothing, reason: 'no swing control anywhere on the desktop editor');
       await tester.tap(find.descendant(of: find.byKey(const ValueKey('song-settings-bars')), matching: find.text('4')));
       await tester.pumpAndSettle();
       expect(top(tester).bars, 4);
       tester.widget<DesktopCommands>(find.byType(DesktopCommands)).save();
       await tester.pumpAndSettle();
-      expect(store.lastSaved!.swing, closeTo(0.6, 1e-9));
+      expect(store.lastSaved!.swing, closeTo(0.3, 1e-9), reason: 'the saved swing is untouched');
       expect(store.lastSaved!.sections.first.bars, 4);
       expect(song.id, store.lastSaved!.id);
     });

@@ -1325,6 +1325,7 @@
   "topCountInOff": "카운트인 꺼짐 · 눌러서 켜기",
   "topLoopOn": "구간 반복 켜짐 · 눌러서 끄기",
   "topLoopOff": "구간 반복 꺼짐 · 눌러서 켜기",
+  "bpmPopoverHint": "숫자를 직접 넣거나 − / + 로 바꿔요 · 40~220",
   "shortcutPlay": "재생 / 일시정지",
   "shortcutRecord": "녹음",
   "shortcutSave": "저장",

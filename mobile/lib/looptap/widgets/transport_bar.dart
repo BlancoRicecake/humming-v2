@@ -5,6 +5,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import '../../l10n/generated/app_localizations.dart';
 import '../theme/atoms.dart';
@@ -634,10 +635,9 @@ class _BarsToggle extends StatelessWidget {
   }
 }
 
-// ui-001 stage 1: the desktop top bar's song-settings popover reuses the same
-// BPM stepper (40–220, hold to accelerate, tap the number to type), the same
-// direct BPM entry and the same 1|2|4 bars toggle as this bar. Thin public
-// wrappers keep these widgets single-sourced; the phone bar is unchanged.
+// The desktop top bar reuses this bar's 1|2|4 bars toggle and its ± buttons
+// (40–220, hold to accelerate). Thin public widgets keep them single-sourced;
+// the phone bar is unchanged.
 
 /// [_BpmStepper] for other bars.
 class BpmStepper extends StatelessWidget {
@@ -648,6 +648,137 @@ class BpmStepper extends StatelessWidget {
   Widget build(BuildContext context) => _BpmStepper(bpm: bpm, onBpm: onBpm);
 }
 
+/// ui-007 D: the body of the desktop top bar's BPM popover: − / number field
+/// / +, and one hint line. − and + apply at once (hold repeats). The typed
+/// number is the owner's to apply: [onSubmit] on Enter, and when the popover
+/// is dismissed by a click outside. [field] and [error] belong to the owner.
+class BpmPopover extends StatefulWidget {
+  const BpmPopover({
+    super.key,
+    required this.bpm,
+    required this.onBpm,
+    required this.field,
+    required this.onSubmit,
+    this.error,
+  });
+  final int bpm;
+  final ValueChanged<int> onBpm;
+  final TextEditingController field;
+  final VoidCallback onSubmit;
+  final String? error;
+
+  /// "40–220": shown when the typed number is refused.
+  static const String range = '$_kBpmMin–$_kBpmMax';
+
+  /// The BPM typed in [text], or null when it is not a number in 40–220.
+  static int? parse(String text) {
+    final v = int.tryParse(text.trim());
+    return v == null || v < _kBpmMin || v > _kBpmMax ? null : v;
+  }
+
+  @override
+  State<BpmPopover> createState() => _BpmPopoverState();
+}
+
+class _BpmPopoverState extends State<BpmPopover> {
+  // Local mirror, like [_BpmStepper]: a hold-repeat steps off the freshest
+  // value instead of the next-frame widget.bpm.
+  late int _bpm = widget.bpm;
+
+  @override
+  void didUpdateWidget(BpmPopover old) {
+    super.didUpdateWidget(old);
+    if (widget.bpm != old.bpm && widget.bpm != _bpm) _bpm = widget.bpm;
+  }
+
+  void _step(int delta) {
+    final next = (_bpm + delta).clamp(_kBpmMin, _kBpmMax);
+    if (next == _bpm) return;
+    setState(() => _bpm = next);
+    final text = '$next';
+    widget.field.value = TextEditingValue(
+      text: text,
+      selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+    );
+    widget.onBpm(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(LTRadius.control),
+      borderSide: BorderSide(color: color),
+    );
+    return SizedBox(
+      key: const ValueKey('bpm-popover'),
+      width: 264,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              KeyedSubtree(
+                key: const ValueKey('bpm-popover-minus'),
+                child: _StepBtn('−', (m) => _step(-m)),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('bpm-popover-field'),
+                  controller: widget.field,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  textAlign: TextAlign.center,
+                  maxLength: 3,
+                  cursorColor: LT.lime,
+                  onSubmitted: (_) => widget.onSubmit(),
+                  style: LTType.mono(
+                    size: 20,
+                    weight: FontWeight.w700,
+                    color: LT.t1,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    counterText: '',
+                    errorText: widget.error,
+                    suffixText: 'BPM',
+                    suffixStyle: LTType.inter(size: 10, color: LT.t3),
+                    filled: true,
+                    fillColor: LT.surface2,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    border: border(LT.border),
+                    enabledBorder: border(LT.border),
+                    focusedBorder: border(LT.lime),
+                    errorBorder: border(LT.danger),
+                    focusedErrorBorder: border(LT.danger),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              KeyedSubtree(
+                key: const ValueKey('bpm-popover-plus'),
+                child: _StepBtn('+', (m) => _step(m)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            l.bpmPopoverHint,
+            textAlign: TextAlign.center,
+            style: LTType.inter(size: 11, color: LT.t3),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// [_BarsToggle] for other bars.
 class BarsToggle extends StatelessWidget {
   const BarsToggle({super.key, required this.bars, required this.onBars});
@@ -656,7 +787,3 @@ class BarsToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _BarsToggle(bars: bars, onBars: onBars);
 }
-
-/// The direct BPM entry modal (null on cancel), clamped to 40–220.
-Future<int?> promptBpm(BuildContext context, int current) =>
-    _promptBpm(context, current);

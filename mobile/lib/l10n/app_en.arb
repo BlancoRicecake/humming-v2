@@ -1113,6 +1113,7 @@
   "topCountInOff": "Count-in off · click to turn on",
   "topLoopOn": "Range loop on · click to turn off",
   "topLoopOff": "Range loop off · click to turn on",
+  "bpmPopoverHint": "Type a number or use − / + · 40–220",
   "shortcutPlay": "Play / pause",
   "shortcutRecord": "Record",
   "shortcutSave": "Save",
