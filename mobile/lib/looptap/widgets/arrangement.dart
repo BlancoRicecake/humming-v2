@@ -30,6 +30,49 @@ class PitchRange {
   final int max;
 }
 
+/// ui-008 A: one section instance on the whole-song timeline (a section
+/// repeated n times is n spans). [start] and [steps] are song steps.
+class SongSpan {
+  const SongSpan({
+    required this.section,
+    required this.index,
+    required this.repeat,
+    required this.start,
+    required this.steps,
+    required this.active,
+  });
+  final Section section;
+
+  /// The section's position in the song.
+  final int index;
+
+  /// 0 for the first time the section plays, 1 for its first repeat ...
+  final int repeat;
+  final int start, steps;
+
+  /// The section being edited.
+  final bool active;
+  int get end => start + steps;
+
+  /// The section instance under song step [step] (the last one past the end).
+  static SongSpan? at(List<SongSpan> spans, double step) {
+    for (final s in spans) {
+      if (step < s.end) return s;
+    }
+    return spans.isEmpty ? null : spans.last;
+  }
+}
+
+/// One span of a lane: [data] drawn [start] steps into the timeline, [steps]
+/// long. [dim] = not the edited section. [live] (vocal lanes) = the span the
+/// clip-drag layer draws itself, so the painter leaves it out.
+class _LaneSpan {
+  const _LaneSpan(this.data, this.start, this.steps, {this.dim = false, this.live = false});
+  final TrackData data;
+  final int start, steps;
+  final bool dim, live;
+}
+
 const double _defaultLabelW = 220;
 const double _gap = 8;
 const double _rowGap = 3;
@@ -70,7 +113,22 @@ class Arrangement extends StatelessWidget {
     this.minRowHeight,
     this.onOpenTrack,
     this.onDeleteTrack,
+    this.song,
+    this.playOffset = 0,
+    this.onLanePress,
   });
+
+  /// ui-008 A (desktop arrange view): non-null = the lanes show the whole
+  /// song, one span per section instance in song order, and [section] is the
+  /// edited one. [steps], [view], [loopRange] and seeks are then in song
+  /// steps; [playStep] + [playOffset] is the playhead's song step. Null = one
+  /// section, as before.
+  final List<SongSpan>? song;
+  final double playOffset;
+
+  /// A press on the lane area: the timeline step under it (null = on the
+  /// label column). Reported before the row's own click / double-click.
+  final ValueChanged<double?>? onLanePress;
 
   /// 2026-11-12 (desktop edit view): non-null = the rows share the lane area's
   /// height, each between this and [rowHeight], so the tracks stay in view
@@ -164,6 +222,34 @@ class Arrangement extends StatelessWidget {
 
   static const double _rowH = 44.0;
 
+  static final TrackData _noData = TrackData();
+
+  /// Whole-song mode: track [m]'s data in every section instance. The edited
+  /// section's first instance of a vocal lane is left to the clip-drag layer.
+  List<_LaneSpan>? _spansFor(TrackMeta m) {
+    final all = song;
+    if (all == null) return null;
+    final drag = m.kind == TrackKind.vocal && onMoveClip != null;
+    return [
+      for (final s in all)
+        _LaneSpan(
+          s.section.tracks[m.id] ?? _noData,
+          s.start,
+          s.steps,
+          dim: !s.active,
+          live: drag && s.active && s.repeat == 0,
+        ),
+    ];
+  }
+
+  /// The edited section's first instance (whole-song mode).
+  SongSpan? get _liveSpan {
+    for (final s in song ?? const <SongSpan>[]) {
+      if (s.active && s.repeat == 0) return s;
+    }
+    return null;
+  }
+
   _Row _rowFor(int i, {bool compact = false}) {
     final m = tracks[i];
     return _Row(
@@ -173,6 +259,7 @@ class Arrangement extends StatelessWidget {
       view: visible,
       instrument: instrumentNames[m.id],
       data: section.tracks[m.id] ?? TrackData(),
+      spans: _spansFor(m),
       selected: m.id == activeId,
       muted: mutes[m.id] ?? false,
       audible: trackIsAudible(m.id, mutes, solos, bypassSolo: bypassSolo),
@@ -190,6 +277,7 @@ class Arrangement extends StatelessWidget {
       onMoveClip:
           onMoveClip == null ? null : (ci, st) => onMoveClip!(m.id, ci, st),
       onOpen: onOpenTrack == null ? null : () => onOpenTrack!(m.id),
+      liveSpan: _liveSpan,
     );
   }
 
@@ -205,7 +293,15 @@ class Arrangement extends StatelessWidget {
     // Playhead spans only the actual lanes (not the empty space / footer below).
     final lanesHeight = tracks.length * (rowHeight + _rowGap);
     return ClipRect(
-      child: Stack(
+      child: LayoutBuilder(builder: (context, box) => Listener(
+        // ui-008 A: which section a click on a lane is in (the row's own
+        // click / double-click follows)
+        onPointerDown: onLanePress == null ? null : (e) {
+          final x = e.localPosition.dx - labelWidth - _gap;
+          final width = box.maxWidth - labelWidth - _gap;
+          onLanePress!(x < 0 || width <= 0 || e.localPosition.dy > lanesHeight ? null : visible.stepAt(x / width));
+        },
+        child: Stack(
         children: [
           // Fixed-height rows in a reorderable list — long-press a label chip to
           // drag it up/down; the others animate out of the way. The "+ Track"
@@ -237,6 +333,20 @@ class Arrangement extends StatelessWidget {
                   child: SizedBox(height: rowHeight, child: _rowFor(i, compact: compact)),
                 ),
           ),
+          // ui-008 A: the edited section's tint and the section boundaries
+          if (song != null)
+            Positioned(
+              left: labelWidth + _gap,
+              right: 0,
+              top: 0,
+              height: lanesHeight,
+              child: IgnorePointer(
+                child: CustomPaint(
+                  key: const ValueKey('song-spans'),
+                  painter: _SongSpansPainter(view: visible, spans: song!),
+                ),
+              ),
+            ),
           // playhead spanning the lane area — draggable to scrub when onSeek is set.
           Positioned(
             left: labelWidth + _gap,
@@ -252,7 +362,9 @@ class Arrangement extends StatelessWidget {
                 final line = ValueListenableBuilder<double>(
                   valueListenable: playStep,
                   builder:
-                      (context, ps, _) => Stack(
+                      (context, local, _) {
+                        final ps = local + playOffset;
+                        return Stack(
                         children: [
                           if (loopRange != null)
                             Positioned(
@@ -301,7 +413,8 @@ class Arrangement extends StatelessWidget {
                               ),
                             ),
                         ],
-                      ),
+                      );
+                      },
                 );
                 if (onSeek == null) return IgnorePointer(child: line);
                 // Horizontal drag scrubs; taps still fall through to lane rows
@@ -317,6 +430,7 @@ class Arrangement extends StatelessWidget {
           ),
         ],
       ),
+      )),
     );
     }
     final lanes =
@@ -465,7 +579,14 @@ class _Row extends StatelessWidget {
     this.onOpen,
     this.onDelete,
     this.compact = false,
+    this.spans,
+    this.liveSpan,
   });
+
+  /// ui-008 A (whole-song mode): the lane's spans, and the edited section's
+  /// first instance (where clips can be dragged). Null = [data] alone.
+  final List<_LaneSpan>? spans;
+  final SongSpan? liveSpan;
 
   /// A short row: the track name only (no second line).
   final bool compact;
@@ -640,7 +761,9 @@ class _Row extends StatelessWidget {
               ),
               clipBehavior: Clip.antiAlias,
               child:
-                  (meta.kind == TrackKind.vocal && onMoveClip != null)
+                  spans != null
+                      ? _songLane()
+                      : (meta.kind == TrackKind.vocal && onMoveClip != null)
                       ? _VocalLane(
                         meta: meta,
                         view: view,
@@ -665,6 +788,58 @@ class _Row extends StatelessWidget {
       ),
     );
     if (onConvertClip == null || meta.kind != TrackKind.pitched) return row;
+    return _convertTarget(row);
+  }
+
+  /// ui-008 A: the whole song in one lane. Every section instance is painted
+  /// in place; on a vocal lane the edited section's first instance is the
+  /// usual clip-drag layer, laid over its own part of the lane.
+  Widget _songLane() {
+    final painted = CustomPaint(
+      painter: _LanePainter(
+        meta: meta,
+        view: view,
+        data: data,
+        steps: steps,
+        range: range,
+        spans: spans,
+      ),
+      child: const SizedBox.expand(),
+    );
+    final live = liveSpan;
+    if (meta.kind != TrackKind.vocal || onMoveClip == null || live == null) {
+      return painted;
+    }
+    final from = math.max(view.start, live.start.toDouble());
+    final to = math.min(view.end, live.end.toDouble());
+    if (to <= from) return painted;
+    return LayoutBuilder(
+      builder: (context, c) => Stack(
+        children: [
+          Positioned.fill(child: painted),
+          Positioned(
+            left: view.fraction(from) * c.maxWidth,
+            width: (to - from) / view.length * c.maxWidth,
+            top: 0,
+            bottom: 0,
+            child: _VocalLane(
+              meta: meta,
+              // the same projection, in the section's own steps
+              view: TimelineView(from - live.start, to - live.start),
+              data: data,
+              steps: live.steps,
+              playStep: playStep,
+              onMove: onMoveClip!,
+              canConvert: onConvertClip != null,
+              grid: false,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _convertTarget(Widget row) {
     return DragTarget<VocalClipDrag>(
       onWillAcceptWithDetails: (_) => true,
       onAcceptWithDetails: (details) => onConvertClip!(details.data, meta.id),
@@ -806,6 +981,7 @@ class _VocalLane extends StatefulWidget {
     required this.playStep,
     required this.onMove,
     this.canConvert = false,
+    this.grid = true,
   });
 
   final TrackMeta meta;
@@ -815,6 +991,9 @@ class _VocalLane extends StatefulWidget {
   final ValueListenable<double> playStep;
   final void Function(int clipIndex, int newStartStep) onMove;
   final bool canConvert;
+
+  /// False when laid over a lane that already drew the beat lines.
+  final bool grid;
 
   @override
   State<_VocalLane> createState() => _VocalLaneState();
@@ -896,6 +1075,7 @@ class _VocalLaneState extends State<_VocalLane> {
                     steps: widget.steps,
                     range: null,
                     grabbedClip: _grabIdx,
+                    grid: widget.grid,
                   ),
                   child: const SizedBox.expand(),
                 ),
@@ -962,12 +1142,20 @@ class _LanePainter extends CustomPainter {
     required this.steps,
     required this.range,
     this.grabbedClip,
-  }) : _sig = _sigOf(data);
+    this.spans,
+    this.grid = true,
+  }) : _sig = spans == null ? _sigOf(data) : _sigOfSpans(spans);
   final TrackMeta meta;
   final TimelineView view;
   final TrackData data;
   final int steps;
   final PitchRange? range;
+
+  /// ui-008 A: non-null = the whole song, one span per section instance.
+  final List<_LaneSpan>? spans;
+
+  /// Draw the beat / bar lines.
+  final bool grid;
 
   /// Index of the chunk currently being hold-dragged (highlighted), or null.
   final int? grabbedClip;
@@ -977,6 +1165,22 @@ class _LanePainter extends CustomPainter {
   // live read in shouldRepaint always sees identical state — capturing the
   // signature when the painter is built lets us detect the change and redraw.
   final int _sig;
+
+  /// A repeated (or linked) section's data is the same object in each of its
+  /// spans: its signature is worked out once.
+  static int _sigOfSpans(List<_LaneSpan> spans) {
+    final seen = Map<TrackData, int>.identity();
+    return Object.hashAll([
+      for (final s in spans) ...[
+        seen[s.data] ??= _sigOf(s.data),
+        s.start,
+        s.steps,
+        s.dim,
+        s.live,
+      ],
+    ]);
+  }
+
   static int _sigOf(TrackData d) {
     var h = 17;
     h = h * 31 + d.drumNotes.length;
@@ -1011,9 +1215,10 @@ class _LanePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
     final beatWidth = size.width * 4 / view.length;
-    for (var step = (view.start / 4).ceil() * 4; step < view.end; step += 4) {
+    for (var step = (view.start / 4).ceil() * 4; grid && step < view.end; step += 4) {
       final bar = step % 16 == 0;
-      if (!bar && beatWidth < 16) continue;
+      // a far zoomed-out song: bar lines only where they stay apart
+      if (bar ? beatWidth * 4 < 6 : beatWidth < 16) continue;
       final x = view.fraction(step) * size.width;
       canvas.drawLine(
         Offset(x, 0),
@@ -1022,7 +1227,32 @@ class _LanePainter extends CustomPainter {
           ..color = bar ? LT.borderStrong : LT.border.withValues(alpha: .4),
       );
     }
-    final p = Paint()..color = meta.color;
+    final all = spans;
+    if (all == null) {
+      _paintData(canvas, size, data, 0, steps, 1);
+      return;
+    }
+    for (final s in all) {
+      // only what the viewport shows
+      if (s.live || s.start >= view.end || s.start + s.steps <= view.start) continue;
+      final left = view.fraction(s.start) * size.width;
+      final right = view.fraction(s.start + s.steps) * size.width;
+      canvas.save();
+      // a note never draws past its own section instance
+      canvas.clipRect(Rect.fromLTRB(left, 0, right, size.height));
+      _paintData(canvas, size, s.data, s.start, s.steps, s.dim ? _dimAlpha : 1);
+      canvas.restore();
+    }
+  }
+
+  /// Notes and clips of sections other than the edited one.
+  static const double _dimAlpha = .55;
+
+  /// [data] drawn [offset] steps into the timeline ([steps] = its section's
+  /// length), at [alpha].
+  void _paintData(Canvas canvas, Size size, TrackData data, int offset, int steps, double alpha) {
+    final color = alpha == 1 ? meta.color : meta.color.withValues(alpha: alpha);
+    final p = Paint()..color = color;
     final w = size.width, h = size.height;
 
     if (meta.kind == TrackKind.drums) {
@@ -1040,11 +1270,12 @@ class _LanePainter extends CustomPainter {
       for (var ri = 0; ri < rows.length; ri++) {
         final y = h * (ri + 0.5) / rows.length;
         for (final n in data.drumNotes.where((n) => n.kind == rows[ri])) {
-          final x = view.fraction(n.step + n.offsetSteps) * w;
+          if (n.step < 0 || n.step >= steps) continue; // past the section's end
+          final x = view.fraction(offset + n.step + n.offsetSteps) * w;
           canvas.drawCircle(
             Offset(x + 2, y),
             2,
-            n.muted ? (Paint()..color = meta.color.withValues(alpha: .3)) : p,
+            n.muted ? (Paint()..color = meta.color.withValues(alpha: .3 * alpha)) : p,
           );
         }
       }
@@ -1062,14 +1293,14 @@ class _LanePainter extends CustomPainter {
         final grabbed = ci == grabbedClip;
         final fill =
             Paint()
-              ..color = meta.color.withValues(alpha: grabbed ? 0.30 : 0.16);
+              ..color = meta.color.withValues(alpha: (grabbed ? 0.30 : 0.16) * alpha);
         final stroke =
             Paint()
-              ..color = meta.color.withValues(alpha: grabbed ? 0.95 : 0.55)
+              ..color = meta.color.withValues(alpha: (grabbed ? 0.95 : 0.55) * alpha)
               ..style = PaintingStyle.stroke
               ..strokeWidth = grabbed ? 2 : 1;
-        final vp = Paint()..color = meta.color.withValues(alpha: 0.85);
-        final x0 = view.fraction(c.startStep) * w;
+        final vp = Paint()..color = meta.color.withValues(alpha: 0.85 * alpha);
+        final x0 = view.fraction(offset + c.startStep) * w;
         final wSteps = c.durSteps > 0 ? c.durSteps : (steps - c.startStep);
         final cw = ((wSteps / view.length) * w).clamp(4.0, double.infinity);
         final rect = RRect.fromRectAndRadius(
@@ -1103,11 +1334,12 @@ class _LanePainter extends CustomPainter {
     // pitched / bass
     final r = range ?? const PitchRange(48, 72);
     final span = (r.max - r.min).clamp(1, 127);
-    final mutedPaint = Paint()..color = meta.color.withValues(alpha: .3);
+    final mutedPaint = Paint()..color = meta.color.withValues(alpha: .3 * alpha);
     for (final n in data.pitchNotes) {
+      if (n.startSteps >= steps) continue; // past the section's end
       final yNorm = 1 - (n.midi - r.min) / span;
       final y = (yNorm.clamp(0, 1)) * h;
-      final x = view.fraction(n.startSteps) * w;
+      final x = view.fraction(offset + n.startSteps) * w;
       final nw = ((n.soundingSteps / view.length) * w).clamp(
         2.5,
         double.infinity,
@@ -1130,5 +1362,48 @@ class _LanePainter extends CustomPainter {
       old.view.start != view.start ||
       old.view.end != view.end ||
       old.range != range ||
+      old.grid != grid ||
       old.grabbedClip != grabbedClip;
+}
+
+/// ui-008 A: over the lanes of the whole-song timeline: a faint lime tint and
+/// edge lines on the edited section (all its repeats), and a line where each
+/// section starts.
+class _SongSpansPainter extends CustomPainter {
+  _SongSpansPainter({required this.view, required this.spans});
+  final TimelineView view;
+  final List<SongSpan> spans;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
+    double x(num step) => view.fraction(step) * size.width;
+    final line = Paint()..color = LT.borderStrong;
+    double? from, to;
+    for (final s in spans) {
+      if (s.active) {
+        from ??= s.start.toDouble();
+        to = s.end.toDouble();
+      }
+      if (s.repeat == 0 && s.start > 0 && s.start > view.start && s.start < view.end) {
+        canvas.drawLine(Offset(x(s.start), 0), Offset(x(s.start), size.height), line);
+      }
+    }
+    if (from == null || to == null || to <= view.start || from >= view.end) return;
+    final rect = Rect.fromLTRB(x(from), 0, x(to), size.height);
+    canvas.drawRect(rect, Paint()..color = LT.lime.withValues(alpha: .06));
+    final edge = Paint()..color = LT.lime.withValues(alpha: .5);
+    canvas.drawLine(rect.topLeft, rect.bottomLeft, edge);
+    canvas.drawLine(rect.topRight, rect.bottomRight, edge);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SongSpansPainter old) {
+    if (old.view.start != view.start || old.view.end != view.end || old.spans.length != spans.length) return true;
+    for (var i = 0; i < spans.length; i++) {
+      final a = old.spans[i], b = spans[i];
+      if (a.start != b.start || a.steps != b.steps || a.active != b.active || a.repeat != b.repeat) return true;
+    }
+    return false;
+  }
 }

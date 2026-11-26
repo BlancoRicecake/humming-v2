@@ -1,0 +1,252 @@
+// ui-008 A (docs/specs/ui/ui-008-arrange-view.md "A. 곡 전체 타임라인"): the
+// desktop arrange view shows every section in song order (a repeated section
+// once per repeat) with the edited one lit; a click on another section's part
+// of a lane selects it; the edit view's track list and phones keep one section.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/l10n/generated/app_localizations.dart';
+import 'package:humming/looptap/models/loop_models.dart';
+import 'package:humming/looptap/music/audition.dart';
+import 'package:humming/looptap/music/theory.dart';
+import 'package:humming/looptap/screens/edit_screen.dart';
+import 'package:humming/looptap/state/loop_prefs.dart';
+import 'package:humming/looptap/state/loop_storage.dart';
+import 'package:humming/looptap/state/loop_store.dart';
+import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/desktop_top_bar.dart';
+import 'package:provider/provider.dart';
+
+import '../support/desktop_view.dart';
+import '../support/offline_fonts.dart';
+
+class _Store extends LoopStore {
+  @override
+  Future<void> upsert(Song song) async {}
+  @override
+  bool get loaded => true;
+}
+
+void main() {
+  late Directory root;
+  final laneErrors = <String>[];
+
+  setUp(() async {
+    useOfflineTestFonts();
+    root = await Directory.systemTemp.createTemp('humtrack_arrange_song_');
+    LoopStorage.rootOverride = root;
+    await LoopStorage.ensureDirs();
+    LoopPrefs.instance.metro.value = false;
+  });
+  tearDown(() async {
+    EditScreen.debugDesktopOverride = null;
+    LoopStorage.rootOverride = null;
+    await LoopPrefs.instance.setDesktopView(LoopPrefs.kDesktopViewEdit);
+    await root.delete(recursive: true);
+  });
+
+  void editorTest(String description, WidgetTesterCallback body) {
+    testWidgets(description, (tester) async {
+      laneErrors.clear();
+      final onError = FlutterError.onError;
+      FlutterError.onError = (d) {
+        final text = d.toString();
+        if (text.contains('arrangement.dart')) laneErrors.add(text);
+        if (!d.exceptionAsString().contains('overflowed')) onError?.call(d);
+      };
+      try {
+        await body(tester);
+      } finally {
+        FlutterError.onError = onError;
+      }
+    });
+  }
+
+  PitchNote note(int midi, int step) => PitchNote(midi: midi, freq: midiToFreq(midi), step: step, dur: 2);
+
+  /// Verse (2 bars), Chorus (2 bars x2), Outro (2 bars): 8 bars = 128 steps.
+  List<Section> three() => [
+    Section(id: 'A', name: 'Verse', bars: 2)
+      ..tracks['melody'] = TrackData(notes: [note(60, 0), note(64, 8)])
+      ..tracks['bass'] = TrackData(notes: [note(40, 0)]),
+    Section(id: 'B', name: 'Chorus', bars: 2, repeats: 2)
+      ..tracks['melody'] = TrackData(notes: [note(67, 0), note(69, 16)])
+      ..tracks['drums'] = TrackData(drums: [DrumNote(kind: 'kick', step: 0, velocity: 90)]),
+    Section(id: 'C', name: 'Outro', bars: 2)..tracks['bass'] = TrackData(notes: [note(43, 4)]),
+  ];
+
+  Future<void> open(WidgetTester tester, List<Section> sections, {bool desktop = true, Size size = const Size(1280, 720)}) async {
+    EditScreen.debugDesktopOverride = desktop;
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<LoopStore>.value(
+        value: _Store(),
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          home: EditScreen(song: Song(id: 'arrange-song', title: 'Arrange', bpm: 120, bars: 2, sections: sections)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Arrangement lanes(WidgetTester tester) => tester.widget<Arrangement>(find.byType(Arrangement));
+  DesktopTopBar top(WidgetTester tester) => tester.widget<DesktopTopBar>(find.byType(DesktopTopBar));
+  int activeIndex(WidgetTester tester) => lanes(tester).song!.firstWhere((s) => s.active).index;
+
+  /// A point on [track]'s lane at song step [step].
+  Offset laneAt(WidgetTester tester, String track, double step) {
+    final area = tester.getRect(find.byKey(const ValueKey('song-spans')));
+    final row = tester.getRect(find.byKey(ValueKey('track-row-$track')));
+    return Offset(area.left + area.width * lanes(tester).visible.fraction(step), row.center.dy);
+  }
+
+  editorTest('arrange view: every section instance in song order, the edited one marked; the edit view keeps one section', (tester) async {
+    await open(tester, three());
+    await showArrange(tester);
+    await tester.pumpAndSettle();
+    final a = lanes(tester);
+    expect([for (final s in a.song!) '${s.section.id}${s.repeat}@${s.start}+${s.steps}'], ['A0@0+32', 'B0@32+32', 'B1@64+32', 'C0@96+32']);
+    expect(a.steps, 128);
+    expect(a.visible.start, 0);
+    expect(a.visible.end, 128, reason: 'the whole song fits');
+    expect([for (final s in a.song!) s.active], [true, false, false, false]);
+    expect(a.section.id, 'A');
+    expect(find.byKey(const ValueKey('song-spans')), findsOneWidget);
+    expect(SongSpan.at(a.song!, 70)!.repeat, 1);
+    expect(SongSpan.at(a.song!, 500)!.section.id, 'C');
+
+    await editTrack(tester, 'melody');
+    await tester.pumpAndSettle();
+    final edit = lanes(tester);
+    expect(edit.song, isNull, reason: 'the track list above the grid is one section');
+    expect(edit.steps, 32);
+    expect(find.byKey(const ValueKey('song-spans')), findsNothing);
+    expect(laneErrors, isEmpty);
+  });
+
+  editorTest('a click on the part of a lane in another section selects that section and the track; the view does not scroll', (tester) async {
+    await open(tester, three());
+    await showArrange(tester);
+    await tester.pumpAndSettle();
+    await tester.tapAt(laneAt(tester, 'bass', 40)); // Chorus, first time
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(activeIndex(tester), 1);
+    expect(lanes(tester).activeId, 'bass');
+    expect(lanes(tester).section.id, 'B');
+    expect([for (final s in lanes(tester).song!) s.active], [false, true, true, false], reason: 'both repeats are the edited section');
+    expect(lanes(tester).visible.start, 0);
+    expect(lanes(tester).visible.end, 128);
+
+    await tester.tapAt(laneAt(tester, 'melody', 110)); // Outro
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(activeIndex(tester), 2);
+    expect(lanes(tester).activeId, 'melody');
+
+    // a click on the track's name selects the track only
+    await tester.tap(find.byKey(const ValueKey('track-label-drums')));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(activeIndex(tester), 2);
+    expect(lanes(tester).activeId, 'drums');
+    expect(laneErrors, isEmpty);
+  });
+
+  editorTest('a double-click on the part of a lane in another section edits that section and track', (tester) async {
+    await open(tester, three());
+    await showArrange(tester);
+    await tester.pumpAndSettle();
+    final at = laneAt(tester, 'bass', 100); // Outro
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
+    expect(top(tester).view, 'edit');
+    expect(lanes(tester).section.id, 'C');
+    expect(lanes(tester).activeId, 'bass');
+  });
+
+  editorTest('▶ moves the playhead inside the edited section, A across the song; the loop range sits on that section', (tester) async {
+    await open(tester, three());
+    await showArrange(tester);
+    await tester.pumpAndSettle();
+    await tester.tapAt(laneAt(tester, 'melody', 40));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(lanes(tester).playOffset, 32, reason: 'the Chorus starts at step 32');
+    final area = tester.getRect(find.byKey(const ValueKey('song-spans')));
+    double stepOfHead() =>
+        (tester.getRect(find.byKey(const ValueKey('timeline-playhead'))).left - area.left) / area.width * 128;
+
+    expect(stepOfHead(), closeTo(32, .5), reason: 'stopped: at the start of the edited section');
+    await tester.tap(find.byKey(const ValueKey('top-play')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(stepOfHead(), inInclusiveRange(32, 64));
+    await tester.tap(find.byKey(const ValueKey('top-stop')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('top-loop')));
+    await tester.pumpAndSettle();
+    final loop = lanes(tester).loopRange!;
+    expect((loop.start, loop.end), (32, 64));
+    lanes(tester).onLoopRange!(const PlaybackRange(48, 80)); // dragged past the section's end
+    await tester.pumpAndSettle();
+    expect((lanes(tester).loopRange!.start, lanes(tester).loopRange!.end), (48, 64), reason: 'kept inside the edited section');
+    lanes(tester).onLoopRange!(const PlaybackRange(0, 16)); // in another section: nothing
+    await tester.pumpAndSettle();
+    expect((lanes(tester).loopRange!.start, lanes(tester).loopRange!.end), (48, 64));
+    await tester.tap(find.byKey(const ValueKey('top-loop')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('top-play-all')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(top(tester).songPlaying, isTrue);
+    expect(lanes(tester).song, hasLength(4), reason: 'the same timeline while the song plays');
+    expect(lanes(tester).playOffset, 0);
+    expect(stepOfHead(), inInclusiveRange(0, 31), reason: 'from the start of the song');
+    await tester.tap(find.byKey(const ValueKey('top-stop')));
+    await tester.pumpAndSettle();
+    expect(laneErrors, isEmpty);
+  });
+
+  editorTest('phone keeps one section per timeline', (tester) async {
+    await open(tester, three(), desktop: false, size: const Size(844, 390));
+    expect(lanes(tester).song, isNull);
+    expect(lanes(tester).steps, 32);
+  });
+
+  // The largest song the model allows per section, 16 of them: 2,048 bars.
+  editorTest('a 2,048-bar song (16 sections x 16 bars x 8 repeats) draws; time printed', (tester) async {
+    final sections = [
+      for (var i = 0; i < 16; i++)
+        Section(id: 'S$i', name: 'S$i', bars: 16, repeats: 8)
+          ..tracks['melody'] = TrackData(notes: [for (var s = 0; s < 256; s += 2) note(60 + s % 12, s)])
+          ..tracks['bass'] = TrackData(notes: [for (var s = 0; s < 256; s += 4) note(40 + s % 5, s)])
+          ..tracks['drums'] = TrackData(drums: [for (var s = 0; s < 256; s += 2) DrumNote(kind: s % 4 == 0 ? 'kick' : 'hihat', step: s, velocity: 90)]),
+    ];
+    await open(tester, sections);
+    await showArrange(tester);
+    await tester.pumpAndSettle();
+    expect(lanes(tester).song, hasLength(128));
+    expect(lanes(tester).steps, 2048 * 16);
+    final watch = Stopwatch();
+    const frames = 5;
+    for (var i = 0; i < frames; i++) {
+      // another section each time: every lane repaints. Three sections apart:
+      // test pointer events carry no time, so two clicks closer than the
+      // double-click distance would count as one double-click.
+      final section = 2 + i * 3;
+      await tester.tapAt(laneAt(tester, 'melody', section * 2048.0 + 5));
+      watch.start();
+      await tester.pump();
+      watch.stop();
+      expect(activeIndex(tester), section);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    debugPrint('[ui-008] 2,048-bar song: ${(watch.elapsedMilliseconds / frames).toStringAsFixed(1)} ms per select + frame (debug build, test binding)');
+    expect(laneErrors, isEmpty);
+  });
+}

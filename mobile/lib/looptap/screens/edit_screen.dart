@@ -301,13 +301,95 @@ class _EditScreenState extends State<EditScreen>
   Widget _timelineViewport(Widget Function(TimelineView view) builder) =>
       _desktop
           ? DesktopTimeline(
-            steps: _steps,
+            // one section in the edit view, the whole song in the arrange view
+            key: ValueKey(_wholeSong ? 'timeline-song' : 'timeline-section'),
+            steps: _wholeSong ? _wholeSteps : _steps,
             labelWidth: _trackLabelWidth,
-            memory: _timelineMemory,
-            loopRange: _rangeLoop && _songSection == null ? _playRange : null,
+            memory: _wholeSong ? _arrangeMemory : _timelineMemory,
+            loopRange: _timelineLoopRange,
             builder: builder,
           )
           : builder(TimelineView(0, _steps.toDouble()));
+
+  // ── ui-008 A: the arrange view's whole-song timeline ──────────────
+  /// The arrange view draws every section in song order (the edit view's
+  /// track list and phones keep one section).
+  bool get _wholeSong => _arrangeView && !_guided;
+  final DesktopTimelineMemory _arrangeMemory = DesktopTimelineMemory();
+
+  int get _wholeSteps => stepsForBars(_songTotalBars);
+
+  /// Every section instance in song order, in song steps.
+  List<SongSpan> get _songSpans {
+    final spans = <SongSpan>[];
+    var at = 0;
+    for (final (i, s) in _sections.indexed) {
+      final steps = stepsForBars(s.bars);
+      for (var r = 0; r < s.repeats; r++) {
+        spans.add(
+          SongSpan(
+            section: s,
+            index: i,
+            repeat: r,
+            start: at,
+            steps: steps,
+            active: i == _activeIdx,
+          ),
+        );
+        at += steps;
+      }
+    }
+    return spans;
+  }
+
+  /// Song step where the edited section's shown instance starts: section
+  /// play, seeking and the loop range happen there.
+  int get _activeSongStart {
+    var at = 0;
+    for (var i = 0; i < _activeIdx; i++) {
+      at += stepsForBars(_sections[i].bars) * _sections[i].repeats;
+    }
+    return at +
+        stepsForBars(_bars) *
+            _minimapRepeat.clamp(0, math.max(0, _sec.repeats - 1));
+  }
+
+  /// The loop range as the timeline shows it (song steps in the arrange view).
+  PlaybackRange? get _timelineLoopRange {
+    if (!_rangeLoop || _songSection != null) return null;
+    final r = _playRange;
+    if (!_wholeSong) return r;
+    final at = _activeSongStart;
+    return PlaybackRange(at + r.start, at + r.end);
+  }
+
+  /// The step of the last press on the arrange view's lanes (null = on a
+  /// track's name): the click that follows selects that section too.
+  double? _lanePress;
+
+  /// A click on song step [step]: its section becomes the edited one.
+  void _selectSectionAt(double step) {
+    final span = SongSpan.at(_songSpans, step);
+    if (span == null || span.index == _activeIdx || _viewLocked) return;
+    _switchSection(span.index);
+  }
+
+  /// A seek on the whole-song timeline: the section instance under [step],
+  /// then the step inside it.
+  void _seekSong(double step) {
+    final span = SongSpan.at(_songSpans, step);
+    if (span == null) return;
+    _minimapSeek(span.index, span.repeat, step - span.start);
+  }
+
+  /// A loop range dragged on the whole-song ruler: the part inside the
+  /// edited section's shown instance (nothing when it misses it).
+  void _loopRangeFromSong(PlaybackRange r) {
+    final at = _activeSongStart, steps = stepsForBars(_bars);
+    final start = math.max(0, r.start - at), end = math.min(steps, r.end - at);
+    if (end <= start) return;
+    _changeLoop(range: PlaybackRange(start, end));
+  }
 
   // ── persisted-ish song state ──
   late String _title = widget.song.title;
@@ -2157,18 +2239,28 @@ class _EditScreenState extends State<EditScreen>
                             m.defaultProgram,
                       ),
           },
-          section: _songSection ?? _sec,
-          tracks: _orderedMetas(_songSection ?? _sec),
+          // ui-008 A: the arrange view always shows the real sections in
+          // song order; the flattened preview copy is for the edit view
+          section: _wholeSong ? _sec : _songSection ?? _sec,
+          tracks: _orderedMetas(_wholeSong ? _sec : _songSection ?? _sec),
+          song: _wholeSong ? _songSpans : null,
+          playOffset:
+              _wholeSong && _songSection == null
+                  ? _activeSongStart.toDouble()
+                  : 0,
+          onLanePress: _wholeSong ? (step) => _lanePress = step : null,
           activeId: _activeId,
           mutes: _mutes,
           solos: _solos,
           bypassSolo: _bypassSolo,
           onToggleSolo: _toggleSolo,
-          loopRange:
-              _rangeLoop && _songSection == null
-                  ? _playRange
-                  : null,
+          loopRange: _timelineLoopRange,
           onSelect: (id) {
+            // ui-008 A: a click on another section's part of a lane selects
+            // that section as well
+            final press = _lanePress;
+            _lanePress = null;
+            if (_wholeSong && press != null) _selectSectionAt(press);
             setState(() => _activeId = id);
             // ui-001 stage 3: a track click hands the
             // keyboard back to the editor commands, so
@@ -2194,10 +2286,15 @@ class _EditScreenState extends State<EditScreen>
                   : null,
           playing: _playing,
           playStep: _playStep,
-          steps: _steps,
+          steps: _wholeSong ? _wholeSteps : _steps,
           ranges: _ranges,
           // song-preview is read-only → no scrubbing there
-          onSeek: _songSection == null ? _seekTo : null,
+          onSeek:
+              _songSection != null
+                  ? null
+                  : _wholeSong
+                  ? _seekSong
+                  : _seekTo,
           // ui-001 stage 2 (desktop): section band, Solo
           // controls and the ruler's loop-range drag.
           sectionBand: _desktop ? _sectionBand() : null,
@@ -2208,9 +2305,11 @@ class _EditScreenState extends State<EditScreen>
           headerActions:
               _desktop ? [_restartButton()] : const [],
           onLoopRange:
-              _desktop
-                  ? (r) => _changeLoop(range: r)
-                  : null,
+              !_desktop
+                  ? null
+                  : _wholeSong
+                  ? _loopRangeFromSong
+                  : (r) => _changeLoop(range: r),
           // AuditionBar's enabled rule
           loopRangeEnabled:
               _songSection == null &&
