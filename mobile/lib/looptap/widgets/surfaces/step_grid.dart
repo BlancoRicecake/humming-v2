@@ -2917,8 +2917,13 @@ class _StepGridState extends State<StepGrid> {
     ),
   );
 
+  /// ui-009 F.1: the desktop Add tool also edits what is there. A press on
+  /// a note is that note (click = hear and pick it, drag = move, its right
+  /// end = length); a press on empty space draws.
+  bool get _addEdits =>
+      widget.chrome != null && !_editing && !_erasing && widget.onEdit != null;
   bool get _gestures =>
-      (widget.phoneSimple || _editing) && widget.onEdit != null;
+      (widget.phoneSimple || _editing || _addEdits) && widget.onEdit != null;
 
   @override
   Widget build(BuildContext context) {
@@ -2967,7 +2972,7 @@ class _StepGridState extends State<StepGrid> {
         // roll (sideways, up / down); a tap there adds a note (or clears a
         // selection); held 1 s there, a drag selects an area
         claimGesture:
-            widget.phoneSimple && widget.onEdit != null
+            (widget.phoneSimple && widget.onEdit != null) || _addEdits
                 ? (p) => _at(p) != null
                 : null,
         panEmpty: widget.phoneSimple && widget.onEdit != null,

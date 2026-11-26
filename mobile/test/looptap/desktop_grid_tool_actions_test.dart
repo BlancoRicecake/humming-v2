@@ -1,0 +1,203 @@
+// ui-009 F (docs/specs/ui/ui-009-edit-view-grid.md): what the desktop grid's
+// tools do.
+//   F.1 Add also edits what is there (click = hear and pick, drag = move,
+//       the right end = length); empty space still draws.
+import 'dart:io';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/l10n/generated/app_localizations.dart';
+import 'package:humming/looptap/models/loop_models.dart';
+import 'package:humming/looptap/music/theory.dart';
+import 'package:humming/looptap/screens/edit_screen.dart';
+import 'package:humming/looptap/state/loop_prefs.dart';
+import 'package:humming/looptap/state/loop_storage.dart';
+import 'package:humming/looptap/state/loop_store.dart';
+import 'package:humming/looptap/widgets/desktop_workspace.dart';
+import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
+import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
+import 'package:provider/provider.dart';
+
+import '../support/desktop_view.dart';
+import '../support/offline_fonts.dart';
+
+class _Store extends LoopStore {
+  @override
+  Future<void> upsert(Song song) async {}
+  @override
+  bool get loaded => true;
+}
+
+PitchNote _n(int midi, int step, {int dur = 2, bool locked = false}) =>
+    PitchNote(midi: midi, freq: midiToFreq(midi), step: step, dur: dur, velocity: 100, locked: locked);
+
+void main() {
+  late Directory root;
+
+  setUp(() async {
+    useOfflineTestFonts();
+    root = await Directory.systemTemp.createTemp('humtrack_grid_actions_');
+    LoopStorage.rootOverride = root;
+    await LoopStorage.ensureDirs();
+    LoopPrefs.instance.metro.value = false;
+    LoopPrefs.instance.resetGridLayout();
+    LoopPrefs.instance.scaleSnap.value = false;
+    LoopPrefs.instance.editSurface.value = 'grid';
+  });
+  tearDown(() async {
+    LoopPrefs.instance.resetGridLayout();
+    LoopPrefs.instance.scaleSnap.value = false;
+    EditScreen.debugDesktopOverride = null;
+    LoopStorage.rootOverride = null;
+    await root.delete(recursive: true);
+  });
+
+  Future<void> open(WidgetTester tester, {List<PitchNote>? melody, int bars = 2, bool desktop = true, Size size = const Size(1280, 720)}) async {
+    EditScreen.debugDesktopOverride = desktop;
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sec = Section(id: 'A', name: 'A', bars: bars)..tracks['melody'] = TrackData(notes: melody ?? [_n(60, 0), _n(64, 8)]);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<LoopStore>.value(
+        value: _Store(),
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          home: EditScreen(song: Song(id: 'actions', title: 'Actions', bpm: 120, bars: bars, key: 'C', scale: 'major', sections: [sec])),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    if (desktop) {
+      await editTrack(tester, 'melody');
+      await tester.pumpAndSettle();
+    }
+  }
+
+  void editorTest(String description, WidgetTesterCallback body) {
+    testWidgets(description, (tester) async {
+      final onError = FlutterError.onError;
+      FlutterError.onError = (d) {
+        if (!d.exceptionAsString().contains('overflowed')) onError?.call(d);
+      };
+      try {
+        await body(tester);
+      } finally {
+        FlutterError.onError = onError;
+      }
+    });
+  }
+
+  StepGrid grid(WidgetTester tester) => tester.widget<StepGrid>(find.byType(StepGrid));
+  Finder k(String key) => find.byKey(ValueKey(key));
+  List<String> notes(WidgetTester tester) => [
+    for (final n in grid(tester).notes.toList()..sort((a, b) => a.startSteps != b.startSteps ? a.startSteps.compareTo(b.startSteps) : a.midi.compareTo(b.midi)))
+      '${n.midi}@${n.startSteps.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')}+${n.soundingSteps.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')}',
+  ];
+  double pxPerStep(WidgetTester tester) {
+    final lane = tester.getRect(k('pitch-grid-lane'));
+    return lane.width / tester.widget<PitchGridSurface>(find.byType(PitchGridSurface)).view!.view.length;
+  }
+
+  /// Brings [midi]'s row to the middle of the viewport.
+  Future<void> showRow(WidgetTester tester, int midi) async {
+    final ladder = grid(tester).ladder.reversed.toList();
+    final row = ladder.indexWhere((r) => r.midi == midi);
+    expect(row, isNonNegative, reason: 'row $midi shown');
+    final scroll = tester.widget<SingleChildScrollView>(k('pitch-grid-viewport')).controller!;
+    final lane = tester.getRect(k('pitch-grid-lane'));
+    final vp = tester.getRect(k('pitch-grid-viewport'));
+    final rowH = lane.height / ladder.length;
+    scroll.jumpTo(((row + .5) * rowH - vp.height / 2).clamp(0.0, scroll.position.maxScrollExtent).toDouble());
+    await tester.pump();
+  }
+
+  /// Screen point of [step] on [midi]'s row (no scrolling: after [showRow]).
+  Offset at(WidgetTester tester, double step, int midi) {
+    final ladder = grid(tester).ladder.reversed.toList();
+    final row = ladder.indexWhere((r) => r.midi == midi);
+    expect(row, isNonNegative, reason: 'row $midi shown');
+    final lane = tester.getRect(k('pitch-grid-lane'));
+    final rowH = lane.height / ladder.length;
+    final v = tester.widget<PitchGridSurface>(find.byType(PitchGridSurface)).view!.view;
+    return Offset(lane.left + (step - v.start) / v.length * lane.width, lane.top + (row + .5) * rowH);
+  }
+
+  Future<void> tap(WidgetTester tester, String key) async {
+    await tester.tap(k(key));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> click(WidgetTester tester, Offset p, {int buttons = kPrimaryButton}) async {
+    final g = await tester.startGesture(p, kind: PointerDeviceKind.mouse, buttons: buttons);
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> drag(WidgetTester tester, Offset from, Offset to) async {
+    final g = await tester.startGesture(from, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await g.moveTo(Offset.lerp(from, to, .5)!);
+    await tester.pump();
+    await g.moveTo(to);
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+  }
+
+  DesktopCommands commands(WidgetTester tester) => tester.widget<DesktopCommands>(find.byType(DesktopCommands));
+  Future<void> undo(WidgetTester tester) async {
+    commands(tester).undo();
+    await tester.pumpAndSettle();
+  }
+
+  group('F.1 the Add tool edits what is there', () {
+    editorTest('a click on a note picks it (no new note); a drag moves it; empty space still draws', (tester) async {
+      await open(tester);
+      await showRow(tester, 62);
+      expect(notes(tester), ['60@0+2', '64@8+2']);
+      await click(tester, at(tester, .5, 60));
+      expect(notes(tester), ['60@0+2', '64@8+2'], reason: 'nothing added on top of the note');
+      expect(find.descendant(of: k('desktop-tool-row'), matching: find.text('1 selected')), findsOneWidget);
+      // the Add tool is still the one that is on
+      expect(tester.widget<TextButton>(k('note-draw')).style?.backgroundColor?.resolve({}), isNotNull);
+
+      await drag(tester, at(tester, .5, 60), at(tester, 4.5, 62));
+      expect(notes(tester), ['62@4+2', '64@8+2'], reason: 'moved 4 steps right and up to D');
+      await undo(tester);
+      expect(notes(tester), ['60@0+2', '64@8+2'], reason: 'one undo step');
+
+      await click(tester, at(tester, 20.5, 60));
+      expect(notes(tester), ['60@0+2', '64@8+2', '60@20+1'], reason: 'empty space: a new one-step note');
+    });
+
+    editorTest('the right end of a picked note changes its length', (tester) async {
+      await open(tester, melody: [_n(60, 0, dur: 4)]);
+      await showRow(tester, 60);
+      await click(tester, at(tester, 1.5, 60));
+      final edge = at(tester, 4, 60) - const Offset(3, 0);
+      await drag(tester, edge, edge + Offset(2 * pxPerStep(tester), 0));
+      expect(notes(tester), ['60@0+6']);
+      await undo(tester);
+      expect(notes(tester), ['60@0+4']);
+    });
+
+    editorTest('Select and Erase keep their meaning', (tester) async {
+      // (the eraser works a cell at a time: a one-step note goes whole)
+      await open(tester, melody: [_n(60, 0, dur: 1), _n(64, 8)]);
+      await showRow(tester, 62);
+      await tap(tester, 'note-erase');
+      await click(tester, at(tester, .5, 60));
+      expect(notes(tester), ['64@8+2'], reason: 'Erase erases');
+      await tap(tester, 'note-select');
+      await click(tester, at(tester, 20.5, 60));
+      expect(notes(tester), ['64@8+2'], reason: 'Select never draws');
+      await drag(tester, at(tester, 8.5, 64), at(tester, 12.5, 64));
+      expect(notes(tester), ['64@12+2']);
+    });
+  });
+}
