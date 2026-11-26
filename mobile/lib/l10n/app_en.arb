@@ -1307,5 +1307,20 @@
   "inspectorTakeCleared": "Recording deleted",
   "inspectorHasTake": "Recorded · {bars} bars",
   "@inspectorHasTake": {"placeholders": {"bars": {"type": "int"}}},
-  "inspectorNoTake": "No recording"
+  "inspectorNoTake": "No recording",
+  "noteQuantize": "Fix timing",
+  "noteAddChord": "Add chord",
+  "noteArpeggio": "Arpeggio",
+  "noteSplit": "Split",
+  "noteGlue": "Glue",
+  "noteLegato": "Legato",
+  "noteFitScale": "Fit to scale",
+  "noteHumanize": "Humanize",
+  "noteHumanizeTip": "Humanize · long press or right click for settings",
+  "noteDuplicate": "Duplicate",
+  "noteMute": "Mute",
+  "noteUnmute": "Unmute",
+  "noteLock": "Lock",
+  "noteUnlock": "Unlock",
+  "noteDelete": "Delete"
 }

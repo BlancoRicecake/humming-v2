@@ -142,6 +142,15 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-011 B, C: the Notes tab's "Advanced" fold is open (the piano roll
+  /// and the drum grid share it).
+  final ValueNotifier<bool> notesAdvancedOpen = ValueNotifier<bool>(false);
+
+  Future<void> setNotesAdvancedOpen(bool open) async {
+    notesAdvancedOpen.value = open;
+    await _persist();
+  }
+
   /// ui-008 G: the Track tab's "Advanced" fold (left–right balance) is open.
   final ValueNotifier<bool> inspectorAdvancedOpen = ValueNotifier<bool>(false);
 
@@ -294,6 +303,7 @@ class LoopPrefs {
     inspectorAdvancedOpen.value = false;
     editTracksFolded.value = false;
     editSurface.value = 'pads';
+    notesAdvancedOpen.value = false;
   }
 
   Future<void> setQuantize({String? grid, double? strength, bool? ends}) async {
@@ -392,6 +402,9 @@ class LoopPrefs {
       }
       if (m['inspectorAdvancedOpen'] is bool) {
         inspectorAdvancedOpen.value = m['inspectorAdvancedOpen'] as bool;
+      }
+      if (m['notesAdvancedOpen'] is bool) {
+        notesAdvancedOpen.value = m['notesAdvancedOpen'] as bool;
       }
       if (m['editSurface'] case 'pads' || 'grid') {
         editSurface.value = m['editSurface'] as String;
@@ -514,6 +527,7 @@ class LoopPrefs {
           'inspectorAdvancedOpen': inspectorAdvancedOpen.value,
           'editTracksFolded': editTracksFolded.value,
           'editSurface': editSurface.value,
+          'notesAdvancedOpen': notesAdvancedOpen.value,
           'quantizeGrid': quantizeGrid.value,
           'quantizeStrength': quantizeStrength.value,
           'quantizeEnds': quantizeEnds.value,

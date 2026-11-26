@@ -3979,4 +3979,50 @@ class L10nEn extends L10n {
 
   @override
   String get inspectorNoTake => 'No recording';
+
+  @override
+  String get noteQuantize => 'Fix timing';
+
+  @override
+  String get noteAddChord => 'Add chord';
+
+  @override
+  String get noteArpeggio => 'Arpeggio';
+
+  @override
+  String get noteSplit => 'Split';
+
+  @override
+  String get noteGlue => 'Glue';
+
+  @override
+  String get noteLegato => 'Legato';
+
+  @override
+  String get noteFitScale => 'Fit to scale';
+
+  @override
+  String get noteHumanize => 'Humanize';
+
+  @override
+  String get noteHumanizeTip =>
+      'Humanize · long press or right click for settings';
+
+  @override
+  String get noteDuplicate => 'Duplicate';
+
+  @override
+  String get noteMute => 'Mute';
+
+  @override
+  String get noteUnmute => 'Unmute';
+
+  @override
+  String get noteLock => 'Lock';
+
+  @override
+  String get noteUnlock => 'Unlock';
+
+  @override
+  String get noteDelete => 'Delete';
 }

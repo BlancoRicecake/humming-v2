@@ -25,6 +25,7 @@ import '../sheets/guitar_stroke_panel.dart';
 import '../sheets/note_tool_sheets.dart';
 import '../shortcut_help.dart' show shortcutKey;
 import 'grid_chrome.dart';
+import 'notes_tab_parts.dart';
 import 'pitch_grid_surface.dart';
 import 'velocity_lane.dart';
 
@@ -2702,13 +2703,6 @@ class _StepGridState extends State<StepGrid> {
     ),
   );
 
-  static const _footerKeys = [
-    'note-duplicate',
-    'note-mute',
-    'note-lock',
-    'note-delete',
-  ];
-
   /// Notes tab (desktop inspector), the design's layout over the grid's own
   /// widgets: title + note names · position ← → ♭ ♯ · octave · length ·
   /// velocity / chance / variation · snap / multi / select all · sheet rows
@@ -2719,7 +2713,6 @@ class _StepGridState extends State<StepGrid> {
   Widget _notesTab() {
     final l = L10n.of(context);
     final items = _inspectorItems();
-    final tools = _toolItems();
     // a slider's key sits on the Slider inside its fixed-width SizedBox
     bool has(Widget w, String key) =>
         w.key == ValueKey(key) ||
@@ -2729,36 +2722,8 @@ class _StepGridState extends State<StepGrid> {
     Widget labelOf(String key) =>
         items[items.indexWhere((w) => has(w, key)) - 1];
     // ui-009 I: one 40 px line per item, its name in the left 52 px
-    Widget line(String key, String name, List<Widget> children) => Container(
-      key: ValueKey(key),
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: LT.border)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 52,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                name,
-                maxLines: 1,
-                style: LTType.inter(
-                  size: 12,
-                  weight: FontWeight.w700,
-                  color: LT.t1,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          ...children,
-        ],
-      ),
-    );
+    Widget line(String key, String name, List<Widget> children) =>
+        NotesLine(key: ValueKey(key), name: name, children: children);
     // the grid's own button (key, callbacks), outlined, with a short label:
     // the line already says what it changes
     Widget small(String key, String label) {
@@ -2793,7 +2758,57 @@ class _StepGridState extends State<StepGrid> {
       ]);
     }
 
-    Widget tool(String key) => tools.firstWhere((w) => w.key == ValueKey(key));
+    // ui-011 B: an action row. Left = the grid's own button (do it now),
+    // right = the value now and its settings sheet.
+    Widget action(
+      String key,
+      IconData icon,
+      String name,
+      String value,
+      String settingsKey,
+      VoidCallback onSettings,
+    ) {
+      final own = k(key) as TextButton;
+      return NotesActionRow(
+        actionKey: key,
+        settingsKey: settingsKey,
+        icon: icon,
+        name: name,
+        value: value,
+        onAction: own.onPressed,
+        onLongPress: own.onLongPress,
+        onSettings: widget.enabled ? onSettings : null,
+        settingsTip: l.inspectorSettings,
+      );
+    }
+
+    // a button inside "Advanced": the grid's own, with the tab's wording
+    Widget chip(String key, String label) {
+      final own = k(key) as TextButton;
+      return _button(
+        key,
+        label,
+        own.onPressed,
+        onLongPress: own.onLongPress,
+        outlined: true,
+      );
+    }
+
+    Widget footer(String key, IconData icon, String name, {Color? color}) =>
+        NotesFooterIcon(
+          buttonKey: key,
+          icon: icon,
+          name: name,
+          onPressed: (k(key) as TextButton).onPressed,
+          color: color,
+        );
+    final prefs = LoopPrefs.instance;
+    final arpStyle = ArpStyle.values.firstWhere(
+      (s) => s.name == prefs.arpStyle.value,
+      orElse: () => ArpStyle.up,
+    );
+    final variation = (labelOf('note-velocity-deviation') as Text).data ?? '';
+    final allLocked = _selected.isNotEmpty && _selected.every((n) => n.locked);
     final picked =
         _selected.toList()
           ..sort((a, b) => a.startSteps.compareTo(b.startSteps));
@@ -2819,7 +2834,7 @@ class _StepGridState extends State<StepGrid> {
               children: [
                 // "고른 노트 n개" and the note names on one line
                 Container(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                   decoration: const BoxDecoration(
                     border: Border(bottom: BorderSide(color: LT.border)),
                   ),
@@ -2889,42 +2904,77 @@ class _StepGridState extends State<StepGrid> {
                   small('note-length-up', '+'),
                 ]),
                 sliderLine('note-velocity', l.inspectorVelocity),
-                // the rest of what was here, in the same one-line form
-                line('notes-line-semitone', l.inspectorSemitone, [
-                  small('note-pitch-down', '♭'),
-                  small('note-pitch-up', '♯'),
-                ]),
-                sliderLine('note-chance', l.inspectorChance),
-                sliderLine('note-velocity-deviation', l.inspectorVariation),
-                // multi / select all: the Select tool's own (as before)
-                if (_editing)
-                  line('notes-line-select', l.inspectorSelect, [
-                    tool('note-multiple'),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: tool('note-select-all'),
-                      ),
-                    ),
-                  ]),
-                const SizedBox(height: 8),
-                _sheetRow(
-                  k('note-quantize'),
+                // ui-011 B: three actions, then the folded "Advanced". (No
+                // semitone, chance, multi or select-all lines: arrow keys,
+                // Shift / Ctrl click and Ctrl+A do those.)
+                action(
+                  'note-quantize',
+                  LtIcons.quantize,
+                  l.noteQuantize,
+                  QuantizeGrid.byName(prefs.quantizeGrid.value).label,
                   'note-quantize-settings',
                   _quantizeSettings,
                 ),
-                _sheetRow(
-                  k('note-chord-stamp'),
+                action(
+                  'note-chord-stamp',
+                  LtIcons.chord,
+                  l.noteAddChord,
+                  _ko ? _chordType.labelKo : _chordType.label,
                   'note-chord-settings',
                   _chordSheet,
                 ),
-                _sheetRow(
-                  k('note-arpeggiate'),
+                action(
+                  'note-arpeggiate',
+                  LtIcons.arpeggio,
+                  l.noteArpeggio,
+                  _ko ? arpStyle.labelKo : arpStyle.label,
                   'note-arpeggiate-settings',
                   _arpSettings,
                 ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: prefs.notesAdvancedOpen,
+                  builder:
+                      (context, open, _) => NotesAdvancedBox(
+                        foldKey: 'note-more',
+                        title: l.inspectorAdvanced,
+                        open: open,
+                        onToggle: () => prefs.setNotesAdvancedOpen(!open),
+                        children: [
+                          NotesAdvancedSlider(
+                            key: const ValueKey('notes-advanced-variation'),
+                            name: l.inspectorVariation,
+                            slider:
+                                (k('note-velocity-deviation') as SizedBox)
+                                    .child!,
+                            value: variation.substring(
+                              variation.lastIndexOf(' ') + 1,
+                            ),
+                            valueKey: 'note-velocity-deviation-value',
+                          ),
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: [
+                              chip('note-split', l.noteSplit),
+                              chip('note-glue', l.noteGlue),
+                              chip('note-legato', l.noteLegato),
+                              chip('note-fit-scale', l.noteFitScale),
+                              // long press or right click: its settings
+                              Tooltip(
+                                message: l.noteHumanizeTip,
+                                waitDuration: const Duration(milliseconds: 600),
+                                child: GestureDetector(
+                                  onSecondaryTap:
+                                      widget.enabled ? _humanizeSettings : null,
+                                  child: chip('note-humanize', l.noteHumanize),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                ),
+                // a guitar track's playing tools: as they were, under it
                 if (widget.guitar)
                   _sheetRow(
                     Text(
@@ -2945,56 +2995,28 @@ class _StepGridState extends State<StepGrid> {
                       if (_unassigned.isNotEmpty) k('guitar-unassigned-count'),
                     ],
                   ),
-                _sheetRow(
-                  Text(
-                    l.inspectorMore,
-                    style: LTType.inter(
-                      size: 12,
-                      weight: FontWeight.w700,
-                      color: LT.t1,
-                    ),
-                  ),
-                  'note-more',
-                  () => setState(() => _moreTools = !_moreTools),
-                  open: _moreTools,
-                  below:
-                      _moreTools
-                          ? [
-                            k('note-split'),
-                            k('note-glue'),
-                            k('note-legato'),
-                            k('note-fit-scale'),
-                          ]
-                          : const [],
-                ),
-                if (_moreTools)
-                  _sheetRow(
-                    k('note-humanize'),
-                    'note-humanize-settings',
-                    _humanizeSettings,
-                  ),
+                const SizedBox(height: 12),
               ],
             ),
           ),
         ),
-        Container(
+        // ui-011 B: icons, each named by its tooltip; only delete is red
+        NotesFooter(
           key: const ValueKey('grid-notes-footer'),
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: LT.border)),
-          ),
-          child: Row(
-            children: [
-              // one line per cell (a long label scales down, never wraps)
-              for (final key in _footerKeys)
-                Expanded(
-                  child: Center(
-                    child: FittedBox(fit: BoxFit.scaleDown, child: k(key)),
-                  ),
-                ),
-            ],
-          ),
+          children: [
+            footer('note-duplicate', LtIcons.copy, l.noteDuplicate),
+            footer(
+              'note-mute',
+              _allMuted ? LtIcons.volumeUp : LtIcons.volumeOff,
+              _allMuted ? l.noteUnmute : l.noteMute,
+            ),
+            footer(
+              'note-lock',
+              allLocked ? LtIcons.lockOpen : LtIcons.lock,
+              allLocked ? l.noteUnlock : l.noteLock,
+            ),
+            footer('note-delete', LtIcons.delete, l.noteDelete, color: LT.danger),
+          ],
         ),
       ],
     );
@@ -3043,9 +3065,6 @@ class _StepGridState extends State<StepGrid> {
       ),
     );
   }
-
-  /// "더 보기" open in the Notes tab (UI only).
-  bool _moreTools = false;
 
   /// A 34 px Notes-tab row: [main] (the existing action button, or a title)
   /// and a chevron that opens the existing settings sheet / panel ([onMore]);

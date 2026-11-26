@@ -238,6 +238,11 @@ class LtIcons {
   static const edit = Symbols.edit;
   static const selectTool = Symbols.arrow_selector_tool; // grid: select
   static const eraser = Symbols.ink_eraser; // grid: erase
+  static const quantize = Symbols.align_horizontal_left; // notes: fix timing
+  static const chord = Symbols.equalizer; // notes: add chord
+  static const arpeggio = Symbols.stairs; // notes: arpeggio
+  static const copy = Symbols.content_copy; // notes: duplicate
+  static const lockOpen = Symbols.lock_open;
   static const checkCircle = Symbols.check_circle;
   static const delete = Symbols.delete;
   static const undo = Symbols.undo;

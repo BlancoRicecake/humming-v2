@@ -390,14 +390,14 @@ void main() {
       });
     }
 
-    editorTest('the other items follow in the same form; the buttons still do their work', (tester) async {
+    editorTest('the line buttons still do their work; grid snap is there with every tool', (tester) async {
       await open(tester);
       await tester.tapAt(await at(tester, .5, 60));
       await tester.pumpAndSettle();
-      for (final line in const ['notes-line-semitone', 'notes-line-note-chance', 'notes-line-note-velocity-deviation']) {
-        expect(tester.getSize(k(line)).height, 40, reason: line);
+      // ui-011 B: no semitone / chance / select lines (arrow keys, Ctrl+A)
+      for (final gone in const ['notes-line-semitone', 'notes-line-note-chance', 'notes-line-select', 'note-pitch-up', 'note-chance', 'note-multiple', 'note-select-all']) {
+        expect(k(gone), findsNothing, reason: gone);
       }
-      expect(k('notes-line-select'), findsNothing, reason: 'multi / select all: with the Select tool, as before');
       // octave +, length +, position ->
       await tap(tester, 'note-octave-up');
       expect(grid(tester).notes.any((n) => n.midi == 72 && n.startSteps == 0), isTrue);
@@ -409,12 +409,11 @@ void main() {
       expect(find.descendant(of: k('note-snap'), matching: find.text('Grid snap')), findsOneWidget);
       await tap(tester, 'note-snap');
       expect(find.descendant(of: k('note-snap'), matching: find.text('Free move')), findsOneWidget);
-      // Select: its own line
       await tap(tester, 'note-select');
       await tester.tapAt(await at(tester, 8.5, 64));
       await tester.pumpAndSettle();
-      expect(tester.getSize(k('notes-line-select')).height, 40);
-      expect(find.descendant(of: k('notes-line-select'), matching: k('note-select-all')), findsOneWidget);
+      expect(k('note-snap'), findsOneWidget);
+      expect(k('note-select-all'), findsNothing, reason: 'Ctrl+A does it');
     });
   });
 }

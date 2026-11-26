@@ -3815,7 +3815,7 @@ class L10nKo extends L10n {
   String get inspectorChance => '확률';
 
   @override
-  String get inspectorVariation => '세기 변화';
+  String get inspectorVariation => '강약 변화';
 
   @override
   String get inspectorRename => '이름 바꾸기';
@@ -3839,4 +3839,49 @@ class L10nKo extends L10n {
 
   @override
   String get inspectorNoTake => '녹음 없음';
+
+  @override
+  String get noteQuantize => '박자 맞추기';
+
+  @override
+  String get noteAddChord => '화음 넣기';
+
+  @override
+  String get noteArpeggio => '아르페지오';
+
+  @override
+  String get noteSplit => '분할';
+
+  @override
+  String get noteGlue => '붙이기';
+
+  @override
+  String get noteLegato => '레가토';
+
+  @override
+  String get noteFitScale => '스케일에 맞추기';
+
+  @override
+  String get noteHumanize => '휴머나이즈';
+
+  @override
+  String get noteHumanizeTip => '휴머나이즈 · 길게 누르거나 우클릭하면 설정';
+
+  @override
+  String get noteDuplicate => '복제';
+
+  @override
+  String get noteMute => '소리 끄기';
+
+  @override
+  String get noteUnmute => '소리 켜기';
+
+  @override
+  String get noteLock => '잠금';
+
+  @override
+  String get noteUnlock => '잠금 풀기';
+
+  @override
+  String get noteDelete => '삭제';
 }

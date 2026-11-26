@@ -22,6 +22,7 @@ import 'drum_velocity_lane.dart';
 import 'pad_fx.dart';
 import '../shortcut_help.dart' show shortcutKey;
 import 'grid_chrome.dart';
+import 'notes_tab_parts.dart';
 
 class DrumSpec {
   const DrumSpec(this.kind, this.short, this.color);
@@ -794,6 +795,7 @@ class _DrumGridState extends State<DrumGrid> {
     bool active = false,
     VoidCallback? onLongPress,
     Color? color,
+    bool outlined = false,
   }) {
     final desktop = widget.chrome != null; // ui-001 stage 4: 30 px / 12 px
     return TextButton(
@@ -809,7 +811,14 @@ class _DrumGridState extends State<DrumGrid> {
         visualDensity: desktop ? VisualDensity.standard : null,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         foregroundColor: active ? LT.bg : (color ?? LT.t2),
-        backgroundColor: active ? LT.lime : null,
+        backgroundColor: active ? LT.lime : (outlined ? LT.surface2 : null),
+        side: outlined && !active ? const BorderSide(color: LT.border) : null,
+        shape:
+            outlined
+                ? RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(LTRadius.chip),
+                )
+                : null,
         textStyle: TextStyle(fontSize: desktop ? 12 : 11),
       ),
       child: Text(label),
@@ -834,10 +843,12 @@ class _DrumGridState extends State<DrumGrid> {
   List<Widget> _desktopToolItems() =>
       widget.onEdit == null ? const [] : [_drawButton(), _selectButton()];
 
-  /// Notes tab (desktop inspector) for the select mode's hits: title + kinds
-  /// · position ← → · velocity / chance / variation · quantize and humanize
-  /// rows (chevron = the existing settings sheet) · a fixed footer (mute ·
-  /// delete). The widgets are [_inspectorItems]' own (same keys, callbacks).
+  /// Notes tab (desktop inspector) for the select mode's hits (ui-011 C):
+  /// the title and the drum names, velocity on one line, "fix timing" (left
+  /// = do it, right = the value and its settings), the folded "Advanced"
+  /// (velocity variation, humanize) and a fixed footer of two icons (mute,
+  /// delete). Every control is [_inspectorItems]' own: same key, same
+  /// callback. No position buttons (arrow keys, dragging) and no chance.
   Widget _notesTab() {
     final l = L10n.of(context);
     final items = _inspectorItems();
@@ -846,46 +857,16 @@ class _DrumGridState extends State<DrumGrid> {
         w.key == ValueKey(key) ||
         (w is SizedBox && w.child?.key == ValueKey(key));
     Widget k(String key) => items.firstWhere((w) => has(w, key));
-    Widget labelOf(String key) =>
-        items[items.indexWhere((w) => has(w, key)) - 1];
-    Widget slider(String key) => Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [labelOf(key), k(key)],
-      ),
-    );
-    Widget sheetRow(String key, String moreKey, VoidCallback onMore) =>
-        Container(
-          height: 34,
-          margin: const EdgeInsets.only(top: 6),
-          padding: const EdgeInsets.only(left: 2),
-          decoration: BoxDecoration(
-            color: LT.surface2,
-            borderRadius: BorderRadius.circular(LTRadius.chip),
-            border: Border.all(color: LT.border),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Align(alignment: Alignment.centerLeft, child: k(key)),
-              ),
-              Tooltip(
-                message: l.inspectorSettings,
-                child: InkResponse(
-                  key: ValueKey(moreKey),
-                  radius: 16,
-                  onTap: widget.enabled ? onMore : null,
-                  child: const SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: Icon(Icons.chevron_right, size: 16, color: LT.t2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
+    // the "name value" label the phone row shows just before a slider
+    String valueOf(String key) {
+      final text =
+          (items[items.indexWhere((w) => has(w, key)) - 1] as Text).data ?? '';
+      return text.substring(text.lastIndexOf(' ') + 1);
+    }
+
+    final prefs = LoopPrefs.instance;
+    final quantize = k('drum-quantize') as TextButton;
+    final humanize = k('drum-humanize') as TextButton;
     final kinds = {for (final n in _picked) drumLabel(l, n.kind)};
     return Column(
       key: const ValueKey('drum-notes-tab'),
@@ -893,88 +874,147 @@ class _DrumGridState extends State<DrumGrid> {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  l.inspectorSelectedNotes(_selected.length),
-                  key: const ValueKey('drum-notes-title'),
-                  style: LTType.inter(
-                    size: 13,
-                    weight: FontWeight.w800,
-                    color: LT.t1,
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  decoration: const BoxDecoration(
+                    border: Border(bottom: BorderSide(color: LT.border)),
                   ),
-                ),
-                if (kinds.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    kinds.join(' · '),
-                    style: LTType.mono(size: 11, color: LT.t2),
-                  ),
-                ],
-                if (!_select) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    l.inspectorDrumSelectHint,
-                    style: LTType.inter(size: 11, color: LT.t3),
-                  ),
-                ],
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        l.inspectorPosition,
-                        style: LTType.inter(
-                          size: 11,
-                          weight: FontWeight.w700,
-                          color: LT.t3,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            l.inspectorSelectedNotes(_selected.length),
+                            key: const ValueKey('drum-notes-title'),
+                            style: LTType.inter(
+                              size: 13,
+                              weight: FontWeight.w800,
+                              color: LT.t1,
+                            ),
+                          ),
+                          if (kinds.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                kinds.join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: LTType.inter(
+                                  size: 11,
+                                  weight: FontWeight.w700,
+                                  color: LT.lime,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (!_select) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          l.inspectorDrumSelectHint,
+                          style: LTType.inter(size: 11, color: LT.t3),
                         ),
-                      ),
-                      Wrap(
-                        spacing: 4,
-                        children: [k('drum-time-left'), k('drum-time-right')],
-                      ),
+                      ],
                     ],
                   ),
                 ),
-                slider('drum-velocity'),
-                slider('drum-chance'),
-                slider('drum-velocity-deviation'),
-                const SizedBox(height: 8),
-                sheetRow(
-                  'drum-quantize',
-                  'drum-quantize-settings',
-                  _quantizeSettings,
+                NotesLine(
+                  key: const ValueKey('notes-line-drum-velocity'),
+                  name: l.inspectorVelocity,
+                  children: [
+                    Expanded(child: (k('drum-velocity') as SizedBox).child!),
+                    SizedBox(
+                      width: 34,
+                      child: Text(
+                        valueOf('drum-velocity'),
+                        key: const ValueKey('drum-velocity-value'),
+                        maxLines: 1,
+                        textAlign: TextAlign.right,
+                        style: LTType.mono(size: 11, color: LT.t2),
+                      ),
+                    ),
+                  ],
                 ),
-                sheetRow(
-                  'drum-humanize',
-                  'drum-humanize-settings',
-                  _humanizeSettings,
+                NotesActionRow(
+                  actionKey: 'drum-quantize',
+                  settingsKey: 'drum-quantize-settings',
+                  icon: LtIcons.quantize,
+                  name: l.noteQuantize,
+                  value: QuantizeGrid.byName(prefs.quantizeGrid.value).label,
+                  onAction: quantize.onPressed,
+                  onLongPress: quantize.onLongPress,
+                  onSettings: widget.enabled ? _quantizeSettings : null,
+                  settingsTip: l.inspectorSettings,
                 ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: prefs.notesAdvancedOpen,
+                  builder:
+                      (context, open, _) => NotesAdvancedBox(
+                        foldKey: 'drum-more',
+                        title: l.inspectorAdvanced,
+                        open: open,
+                        onToggle: () => prefs.setNotesAdvancedOpen(!open),
+                        children: [
+                          NotesAdvancedSlider(
+                            key: const ValueKey('notes-advanced-variation'),
+                            name: l.inspectorVariation,
+                            slider:
+                                (k('drum-velocity-deviation') as SizedBox)
+                                    .child!,
+                            value: valueOf('drum-velocity-deviation'),
+                            valueKey: 'drum-velocity-deviation-value',
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            // long press or right click: its settings
+                            child: Tooltip(
+                              message: l.noteHumanizeTip,
+                              waitDuration: const Duration(milliseconds: 600),
+                              child: GestureDetector(
+                                onSecondaryTap:
+                                    widget.enabled ? _humanizeSettings : null,
+                                child: _button(
+                                  'drum-humanize',
+                                  l.noteHumanize,
+                                  humanize.onPressed,
+                                  onLongPress: humanize.onLongPress,
+                                  outlined: true,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                ),
+                const SizedBox(height: 12),
               ],
             ),
           ),
         ),
-        Container(
+        NotesFooter(
           key: const ValueKey('drum-notes-footer'),
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: LT.border)),
-          ),
-          child: Row(
-            children: [
-              for (final key in const ['drum-mute', 'drum-delete'])
-                Expanded(
-                  child: Center(
-                    child: FittedBox(fit: BoxFit.scaleDown, child: k(key)),
-                  ),
-                ),
-            ],
-          ),
+          children: [
+            NotesFooterIcon(
+              buttonKey: 'drum-mute',
+              icon: _allMuted ? LtIcons.volumeUp : LtIcons.volumeOff,
+              name: _allMuted ? l.noteUnmute : l.noteMute,
+              onPressed: (k('drum-mute') as TextButton).onPressed,
+            ),
+            NotesFooterIcon(
+              buttonKey: 'drum-delete',
+              icon: LtIcons.delete,
+              name: l.noteDelete,
+              onPressed: (k('drum-delete') as TextButton).onPressed,
+              color: LT.danger,
+            ),
+          ],
         ),
       ],
     );

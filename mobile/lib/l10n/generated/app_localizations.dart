@@ -6963,7 +6963,7 @@ abstract class L10n {
   /// No description provided for @inspectorVariation.
   ///
   /// In ko, this message translates to:
-  /// **'세기 변화'**
+  /// **'강약 변화'**
   String get inspectorVariation;
 
   /// No description provided for @inspectorRename.
@@ -7007,6 +7007,96 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'녹음 없음'**
   String get inspectorNoTake;
+
+  /// No description provided for @noteQuantize.
+  ///
+  /// In ko, this message translates to:
+  /// **'박자 맞추기'**
+  String get noteQuantize;
+
+  /// No description provided for @noteAddChord.
+  ///
+  /// In ko, this message translates to:
+  /// **'화음 넣기'**
+  String get noteAddChord;
+
+  /// No description provided for @noteArpeggio.
+  ///
+  /// In ko, this message translates to:
+  /// **'아르페지오'**
+  String get noteArpeggio;
+
+  /// No description provided for @noteSplit.
+  ///
+  /// In ko, this message translates to:
+  /// **'분할'**
+  String get noteSplit;
+
+  /// No description provided for @noteGlue.
+  ///
+  /// In ko, this message translates to:
+  /// **'붙이기'**
+  String get noteGlue;
+
+  /// No description provided for @noteLegato.
+  ///
+  /// In ko, this message translates to:
+  /// **'레가토'**
+  String get noteLegato;
+
+  /// No description provided for @noteFitScale.
+  ///
+  /// In ko, this message translates to:
+  /// **'스케일에 맞추기'**
+  String get noteFitScale;
+
+  /// No description provided for @noteHumanize.
+  ///
+  /// In ko, this message translates to:
+  /// **'휴머나이즈'**
+  String get noteHumanize;
+
+  /// No description provided for @noteHumanizeTip.
+  ///
+  /// In ko, this message translates to:
+  /// **'휴머나이즈 · 길게 누르거나 우클릭하면 설정'**
+  String get noteHumanizeTip;
+
+  /// No description provided for @noteDuplicate.
+  ///
+  /// In ko, this message translates to:
+  /// **'복제'**
+  String get noteDuplicate;
+
+  /// No description provided for @noteMute.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리 끄기'**
+  String get noteMute;
+
+  /// No description provided for @noteUnmute.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리 켜기'**
+  String get noteUnmute;
+
+  /// No description provided for @noteLock.
+  ///
+  /// In ko, this message translates to:
+  /// **'잠금'**
+  String get noteLock;
+
+  /// No description provided for @noteUnlock.
+  ///
+  /// In ko, this message translates to:
+  /// **'잠금 풀기'**
+  String get noteUnlock;
+
+  /// No description provided for @noteDelete.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제'**
+  String get noteDelete;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

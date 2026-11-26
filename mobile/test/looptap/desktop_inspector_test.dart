@@ -414,8 +414,12 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('inspector-tab-notes')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('drum-notes-tab')), findsOneWidget);
-      for (final k in const ['drum-time-left', 'drum-velocity', 'drum-chance', 'drum-velocity-deviation', 'drum-quantize', 'drum-quantize-settings', 'drum-humanize', 'drum-mute', 'drum-delete']) {
+      // ui-011 C: velocity, fix timing, the folded Advanced, two footer icons
+      for (final k in const ['drum-velocity', 'drum-quantize', 'drum-quantize-settings', 'drum-more', 'drum-mute', 'drum-delete']) {
         expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
+      }
+      for (final gone in const ['drum-time-left', 'drum-time-right', 'drum-chance', 'drum-humanize-settings']) {
+        expect(find.byKey(ValueKey(gone)), findsNothing, reason: gone);
       }
       expect(tester.getSize(find.byKey(const ValueKey('drum-notes-footer'))).height, 48);
       expect(stage4Errors, isEmpty);
