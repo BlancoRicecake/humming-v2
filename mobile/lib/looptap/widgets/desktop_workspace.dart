@@ -1,4 +1,6 @@
-import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart' show DragStartBehavior, PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/tokens.dart';
@@ -165,6 +167,9 @@ class DesktopTimeline extends StatefulWidget {
     this.onCollapse,
     this.memory,
     this.toolbar,
+    this.minBarWidth,
+    this.focus,
+    this.contentHeight,
   }) : assert(child != null || builder != null);
   final DesktopTimelineMemory? memory;
 
@@ -172,6 +177,21 @@ class DesktopTimeline extends StatefulWidget {
   /// timeline's zoom (the arrange view's section tools). Null = the plain
   /// "Timeline" zoom row.
   final Widget Function(BuildContext context, TimelineZoom zoom)? toolbar;
+
+  /// ui-008 H (the arrange view's whole-song timeline). Non-null: 100 % shows
+  /// the whole song, but a bar is never narrower than this many px (a long
+  /// song scrolls sideways at 100 %); Ctrl/Cmd + wheel zooms around the
+  /// pointer and Shift + wheel scrolls sideways.
+  final double? minBarWidth;
+
+  /// The selected section's steps (start, end): the zoom buttons zoom around
+  /// its centre and keep it in view.
+  final (int start, int end)? focus;
+
+  /// The content's own height (header + rows): the scroll bar sits right
+  /// under it instead of at the bottom of the room. Null = the content fills
+  /// the room.
+  final double? contentHeight;
   final Widget? child;
   final Widget Function(TimelineView view)? builder;
   final int steps;
@@ -190,9 +210,27 @@ class DesktopTimeline extends StatefulWidget {
 
 class _DesktopTimelineState extends State<DesktopTimeline> {
   final _scroll = ScrollController();
+  // [_zoom] is what the user sees (1 = 100 %); the projection uses [_ez].
   double _zoom = 1, _laneWidth = 1;
   bool _fittingLoop = false;
   double get _maxZoom => (widget.steps / 16).clamp(4.0, 64.0);
+
+  /// ui-008 H.1: how much wider than the lane 100 % is (1 = the song fits;
+  /// more when its bars would be narrower than [DesktopTimeline.minBarWidth]).
+  double get _base {
+    final min = widget.minBarWidth;
+    if (min == null || _laneWidth <= 1) return 1;
+    return math.max(1.0, widget.steps / 16 * min / _laneWidth);
+  }
+
+  /// The effective zoom: content width = lane width x this.
+  double get _ez => _zoom * _base;
+
+  /// The first step in view.
+  double get _start =>
+      _scroll.hasClients && _laneWidth > 0
+          ? _scroll.offset / (_laneWidth * _ez) * widget.steps
+          : 0.0;
 
   @override
   void initState() {
@@ -216,10 +254,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
       ..zoom = _zoom
       ..fitLoop = _fittingLoop
       ..steps = widget.steps
-      ..start =
-          _scroll.hasClients && _laneWidth > 0
-              ? _scroll.offset / (_laneWidth * _zoom) * widget.steps
-              : 0;
+      ..start = _start;
   }
 
   @override
@@ -236,15 +271,34 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
         (_fittingLoop &&
             (oldWidget.loopRange?.start != widget.loopRange?.start ||
                 oldWidget.loopRange?.end != widget.loopRange?.end))) {
+      // ui-008 H: the whole-song timeline keeps its zoom when the song's
+      // length changes (a section added, resized, repeated) and keeps the
+      // selected section in view
+      final song = widget.minBarWidth != null;
+      final start = _start;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        if (_fittingLoop && widget.loopRange != null) {
+        if (song) {
+          _show(_zoom, _revealed(_zoom, start));
+        } else if (_fittingLoop && widget.loopRange != null) {
           _fitLoop();
         } else {
           _fitAll();
         }
       });
     }
+  }
+
+  /// [start] moved just enough for the selected section to be in view at
+  /// [zoom] (its start, when it is longer than the view).
+  double _revealed(double zoom, double start) {
+    final focus = widget.focus;
+    if (focus == null) return start;
+    final view = widget.steps / (zoom * _base);
+    final (from, to) = focus;
+    if (to - from >= view || from < start) return from.toDouble();
+    if (to > start + view) return to - view;
+    return start;
   }
 
   void _show(double zoom, double start, {bool fitLoop = false}) {
@@ -256,7 +310,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       _scroll.jumpTo(
-        (start / widget.steps * _laneWidth * _zoom).clamp(
+        (start / widget.steps * _laneWidth * _ez).clamp(
           0.0,
           _scroll.position.maxScrollExtent,
         ),
@@ -266,18 +320,46 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
   }
 
   void _setZoom(double zoom) {
-    final start =
-        _scroll.hasClients
-            ? _scroll.offset / (_laneWidth * _zoom) * widget.steps
-            : 0.0;
-    _show(zoom, start);
+    final next = zoom.clamp(1.0, _maxZoom);
+    final focus = widget.focus;
+    if (focus == null) {
+      _show(next, _start);
+      return;
+    }
+    // ui-008 H.2: around the selected section's centre; it stays in view
+    final view = widget.steps / (next * _base);
+    final (from, to) = focus;
+    _show(next, to - from >= view ? from.toDouble() : (from + to) / 2 - view / 2);
+  }
+
+  /// ui-008 H.3: zoom by [factor] keeping the step under [fraction] of the
+  /// lane (0 = its left edge) where it is.
+  void _zoomAt(double fraction, double factor) {
+    final next = (_zoom * factor).clamp(1.0, _maxZoom);
+    if (next == _zoom) return;
+    final anchor = _start + fraction * widget.steps / _ez;
+    _show(next, anchor - fraction * widget.steps / (next * _base));
+  }
+
+  void _wheel(PointerScrollEvent e) {
+    final keys = HardwareKeyboard.instance;
+    final delta = e.scrollDelta.dy != 0 ? e.scrollDelta.dy : e.scrollDelta.dx;
+    if (delta == 0) return;
+    if (keys.isControlPressed || keys.isMetaPressed) {
+      final x = e.localPosition.dx - widget.labelWidth - 8;
+      _zoomAt((x / _laneWidth).clamp(0.0, 1.0), delta < 0 ? 1.25 : .8);
+    } else if (keys.isShiftPressed && _scroll.hasClients) {
+      _scroll.jumpTo(
+        (_scroll.offset + delta).clamp(0.0, _scroll.position.maxScrollExtent),
+      );
+    }
   }
 
   void _fitAll() => _show(1, 0);
   void _fitLoop() {
     final range = widget.loopRange;
     if (range != null) {
-      _show(widget.steps / range.length, range.start.toDouble(), fitLoop: true);
+      _show(widget.steps / range.length / _base, range.start.toDouble(), fitLoop: true);
     }
   }
 
@@ -384,8 +466,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
               if (width != _laneWidth &&
                   _scroll.hasClients &&
                   _scroll.offset > 0) {
-                final start =
-                    _scroll.offset / (_laneWidth * _zoom) * widget.steps;
+                final start = _start;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (!mounted) return;
                   if (_fittingLoop && widget.loopRange != null) {
@@ -396,29 +477,51 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
                 });
               }
               _laneWidth = width;
+              final song = widget.minBarWidth != null;
+              Widget content = AnimatedBuilder(
+                animation: _scroll,
+                builder: (context, _) {
+                  final start =
+                      _scroll.hasClients
+                          ? _scroll.offset.clamp(
+                                0.0,
+                                _laneWidth * (_ez - 1),
+                              ) /
+                              (_laneWidth * _ez) *
+                              widget.steps
+                          : 0.0;
+                  return widget.builder!(
+                    TimelineView(start, start + widget.steps / _ez),
+                  );
+                },
+              );
+              if (song) {
+                // Ctrl / Cmd + wheel zooms, Shift + wheel scrolls sideways:
+                // the track rows' own (vertical) scrolling leaves both alone
+                content = Listener(
+                  onPointerSignal: (e) {
+                    if (e is PointerScrollEvent) _wheel(e);
+                  },
+                  child: ScrollConfiguration(
+                    behavior: const _SongWheelBehavior(),
+                    child: content,
+                  ),
+                );
+              }
+              final height = widget.contentHeight;
               return Column(
                 children: [
-                  Expanded(
-                    child: AnimatedBuilder(
-                      animation: _scroll,
-                      builder: (context, _) {
-                        final start =
-                            _scroll.hasClients
-                                ? _scroll.offset.clamp(
-                                      0.0,
-                                      _laneWidth * (_zoom - 1),
-                                    ) /
-                                    (_laneWidth * _zoom) *
-                                    widget.steps
-                                : 0.0;
-                        return widget.builder!(
-                          TimelineView(start, start + widget.steps / _zoom),
-                        );
-                      },
-                    ),
-                  ),
+                  // ui-008 H.4: with a content height the scroll bar sits
+                  // right under the last row, not at the bottom of the room
+                  if (height == null)
+                    Expanded(child: content)
+                  else
+                    Flexible(child: SizedBox(height: height, child: content)),
                   // A thin scroll extent drives the projection above; labels never
                   // become part of the horizontally scrolled content.
+                  // (ui-008 H.4: the whole-song timeline hides it while the
+                  // song fits.)
+                  if (!song || _ez > 1.0001)
                   SizedBox(
                     height: DesktopTimeline.scrollBarHeight,
                     child: Scrollbar(
@@ -433,7 +536,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
                         controller: _scroll,
                         scrollDirection: Axis.horizontal,
                         child: SizedBox(
-                          width: widget.labelWidth + 8 + _laneWidth * _zoom,
+                          width: widget.labelWidth + 8 + _laneWidth * _ez,
                           height: 14,
                         ),
                       ),
@@ -447,6 +550,23 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
       ],
     );
   }
+}
+
+/// ui-008 H.3: inside the whole-song timeline Ctrl / Cmd (zoom) are wheel
+/// modifiers like Shift (sideways): a vertical list under the pointer does
+/// not scroll while one of them is held.
+class _SongWheelBehavior extends MaterialScrollBehavior {
+  const _SongWheelBehavior();
+
+  @override
+  Set<LogicalKeyboardKey> get pointerAxisModifiers => {
+    LogicalKeyboardKey.shiftLeft,
+    LogicalKeyboardKey.shiftRight,
+    LogicalKeyboardKey.controlLeft,
+    LogicalKeyboardKey.controlRight,
+    LogicalKeyboardKey.metaLeft,
+    LogicalKeyboardKey.metaRight,
+  };
 }
 
 /// Phone / tablet: the handle between the track list and the editing pad.

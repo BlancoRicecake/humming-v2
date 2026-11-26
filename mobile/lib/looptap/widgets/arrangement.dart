@@ -196,6 +196,10 @@ class Arrangement extends StatelessWidget {
     return (lo: lo, hi: math.max(math.max(max, twoLine), lo), twoLine: twoLine);
   }
 
+  /// A fixed row's height: [rowHeight], or more when the text is larger.
+  static double fixedRowHeightFor(TextScaler scaler, double rowHeight) =>
+      ((scaler.scale(12) + scaler.scale(10)) * 1.5 + 6).clamp(rowHeight, double.infinity);
+
   /// The lane area's height with [tracks] rows of [rowHeight] (and the add
   /// track footer).
   static double lanesHeightFor(int tracks, double rowHeight, {required bool addTrack}) =>
@@ -334,7 +338,7 @@ class Arrangement extends StatelessWidget {
         minRowHeight == null
             ? null
             : fitRowLimits(scaler, min: minRowHeight!, max: rowHeight);
-    final fixedRowHeight = ((scaler.scale(12) + scaler.scale(10)) * 1.5 + 6).clamp(rowHeight, double.infinity);
+    final fixedRowHeight = fixedRowHeightFor(scaler, rowHeight);
     Widget lanesAt(double rowHeight, {bool compact = false}) {
     // Playhead spans only the actual lanes (not the empty space / footer below).
     final lanesHeight = tracks.length * (rowHeight + _rowGap);

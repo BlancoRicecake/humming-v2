@@ -4,7 +4,9 @@
 // of a lane selects it; the edit view's track list and phones keep one section.
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
@@ -15,6 +17,7 @@ import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/desktop_top_bar.dart';
 import 'package:provider/provider.dart';
 
@@ -218,6 +221,133 @@ void main() {
     expect(lanes(tester).steps, 32);
   });
 
+  group('zoom and scroll (ui-008 H)', () {
+    /// Six 4-bar sections: 24 bars = 384 steps (the whole song fits at 100 %).
+    List<Section> six() => [for (var i = 0; i < 6; i++) Section(id: 'S$i', name: 'S$i', bars: 4)];
+
+    Future<void> zoomIn(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('timeline-zoom-in')));
+      await tester.pumpAndSettle();
+    }
+
+    String zoomLabel(WidgetTester tester) =>
+        tester.widget<Text>(find.descendant(of: find.byKey(const ValueKey('timeline-zoom-label')), matching: find.byType(Text))).data!;
+
+    editorTest('100 % shows the whole song; no scroll bar while it fits; the bar sits right under the rows', (tester) async {
+      await open(tester, three());
+      await showArrange(tester);
+      await tester.pumpAndSettle();
+      expect(zoomLabel(tester), '100%');
+      expect(lanes(tester).visible.length, 128);
+      expect(find.byKey(const ValueKey('timeline-scroll')), findsNothing, reason: 'the whole song is in view');
+      await zoomIn(tester);
+      final bar = tester.getRect(find.byKey(const ValueKey('timeline-scroll')));
+      final lastRow = tester.getRect(find.byKey(ValueKey('track-row-${lanes(tester).tracks.last.id}')));
+      expect(bar.top, greaterThanOrEqualTo(lastRow.bottom));
+      expect(bar.top - lastRow.bottom, lessThan(60), reason: 'under the add-track row, not at the bottom of the window');
+      expect(bar.bottom, lessThan(720 - 40));
+      // double-click the percentage: back to the whole song
+      final label = find.byKey(const ValueKey('timeline-zoom-label'));
+      await tester.tap(label);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      expect(zoomLabel(tester), '100%');
+      expect(lanes(tester).visible.length, 128);
+      expect(laneErrors, isEmpty);
+    });
+
+    editorTest('the zoom buttons zoom around the selected section and keep it in view', (tester) async {
+      await open(tester, six());
+      await showArrange(tester);
+      await tester.pumpAndSettle();
+      final band = tester.widget<SongSectionBand>(find.byType(SongSectionBand));
+      band.onSwitch(2); // steps 128..192 of 384
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 4; i++) {
+        await zoomIn(tester);
+        final v = lanes(tester).visible;
+        expect(v.length, lessThan(384));
+        expect(v.start, lessThanOrEqualTo(128), reason: 'zoom ${i + 1}: the section starts in view');
+        expect(v.end, greaterThanOrEqualTo(192), reason: 'zoom ${i + 1}: and ends in view');
+        expect((v.start + v.end) / 2, closeTo(160, 1), reason: 'around its centre');
+      }
+      await tester.tap(find.byKey(const ValueKey('timeline-zoom-out')));
+      await tester.pumpAndSettle();
+      final out = lanes(tester).visible;
+      expect(out.start <= 128 && out.end >= 192, isTrue);
+      // the last section: the view cannot centre it past the song's end, but
+      // it is in view
+      band.onSwitch(5); // 320..384
+      await tester.pumpAndSettle();
+      await zoomIn(tester);
+      final last = lanes(tester).visible;
+      expect(last.end, closeTo(384, .5));
+      expect(last.start, lessThanOrEqualTo(320));
+      expect(laneErrors, isEmpty);
+    });
+
+    editorTest('Ctrl + wheel zooms around the pointer, Shift + wheel scrolls sideways, a plain wheel does neither', (tester) async {
+      await open(tester, six());
+      await showArrange(tester);
+      await tester.pumpAndSettle();
+      final area = tester.getRect(find.byKey(const ValueKey('song-spans')));
+      final at = Offset(area.left + area.width * .75, area.top + 40);
+      double stepAt() => lanes(tester).visible.stepAt(.75);
+      final before = stepAt();
+      Future<void> wheel(double dy) async {
+        tester.binding.handlePointerEvent(PointerScrollEvent(position: at, scrollDelta: Offset(0, dy)));
+        await tester.pumpAndSettle();
+      }
+
+      await wheel(-40);
+      expect(lanes(tester).visible.length, 384, reason: 'no modifier: no zoom');
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await wheel(-40);
+      await wheel(-40);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      final zoomed = lanes(tester).visible;
+      expect(zoomed.length, lessThan(384));
+      expect(stepAt(), closeTo(before, 1.5), reason: 'the step under the pointer stays there');
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await wheel(120);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      final scrolled = lanes(tester).visible;
+      expect(scrolled.length, closeTo(zoomed.length, .001));
+      expect(scrolled.start, greaterThan(zoomed.start));
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      for (var i = 0; i < 12; i++) {
+        await wheel(40);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(lanes(tester).visible.length, 384, reason: 'never below 100 %');
+      expect(laneErrors, isEmpty);
+    });
+
+    editorTest('a longer song keeps its zoom and the selected section in view when its length changes', (tester) async {
+      await open(tester, six());
+      await showArrange(tester);
+      await tester.pumpAndSettle();
+      tester.widget<SongSectionBand>(find.byType(SongSectionBand)).onSwitch(4); // 256..320
+      await tester.pumpAndSettle();
+      await zoomIn(tester);
+      await zoomIn(tester);
+      final label = zoomLabel(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('section-tool-bars-8')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('section-tool-bars-8')));
+      await tester.pumpAndSettle();
+      expect(zoomLabel(tester), label, reason: 'the zoom is kept');
+      final v = lanes(tester).visible;
+      expect(lanes(tester).steps, 448, reason: 'the section is 8 bars now');
+      expect(v.start, lessThanOrEqualTo(256));
+      expect(v.end, greaterThan(256), reason: 'the selected section is still in view');
+    });
+  });
+
   // The largest song the model allows per section, 16 of them: 2,048 bars.
   editorTest('a 2,048-bar song (16 sections x 16 bars x 8 repeats) draws; time printed', (tester) async {
     final sections = [
@@ -232,19 +362,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(lanes(tester).song, hasLength(128));
     expect(lanes(tester).steps, 2048 * 16);
+    // ui-008 H.1: 100 % keeps a bar at least 24 px wide, so a song this long
+    // scrolls sideways and only the bars in view are drawn
+    final area = tester.getRect(find.byKey(const ValueKey('song-spans')));
+    final shown = lanes(tester).visible;
+    expect(shown.start, 0);
+    expect(area.width / (shown.length / 16), closeTo(24, .01), reason: 'px per bar');
+    expect(find.byKey(const ValueKey('timeline-scroll')), findsOneWidget);
+    final band = tester.widget<SongSectionBand>(find.byType(SongSectionBand));
     final watch = Stopwatch();
     const frames = 5;
     for (var i = 0; i < frames; i++) {
-      // another section each time: every lane repaints. Three sections apart:
-      // test pointer events carry no time, so two clicks closer than the
-      // double-click distance would count as one double-click.
-      final section = 2 + i * 3;
-      await tester.tapAt(laneAt(tester, 'melody', section * 2048.0 + 5));
+      // another section each time: every lane repaints
+      band.onSwitch(2 + i * 3);
       watch.start();
       await tester.pump();
       watch.stop();
-      expect(activeIndex(tester), section);
-      await tester.pump(const Duration(milliseconds: 400));
+      expect(activeIndex(tester), 2 + i * 3);
     }
     debugPrint('[ui-008] 2,048-bar song: ${(watch.elapsedMilliseconds / frames).toStringAsFixed(1)} ms per select + frame (debug build, test binding)');
     expect(laneErrors, isEmpty);

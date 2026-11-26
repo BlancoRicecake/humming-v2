@@ -311,6 +311,26 @@ class _EditScreenState extends State<EditScreen>
             memory: _wholeSong ? _arrangeMemory : _timelineMemory,
             loopRange: _timelineLoopRange,
             toolbar: _wholeSong ? (context, zoom) => _sectionTools(zoom) : null,
+            // ui-008 H: 100 % = the whole song (a bar at least 24 px), zoom
+            // around the selected section, the scroll bar under the rows
+            minBarWidth: _wholeSong ? 24 : null,
+            focus:
+                _wholeSong
+                    ? (_activeSongStart, _activeSongStart + stepsForBars(_bars))
+                    : null,
+            contentHeight:
+                _wholeSong
+                    ? Arrangement.bandHeaderHeight +
+                        Arrangement.lanesHeightFor(
+                          _orderedMetas(_sec).length,
+                          Arrangement.fixedRowHeightFor(
+                            MediaQuery.textScalerOf(context),
+                            64,
+                          ),
+                          addTrack: _songSection == null,
+                        ) +
+                        6
+                    : null,
             builder: builder,
           )
           : builder(TimelineView(0, _steps.toDouble()));
