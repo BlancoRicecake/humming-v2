@@ -7,6 +7,9 @@
 //   F.4 A note just placed (a chord: all of it) is the picked one.
 //   F.5 A note that is not picked resizes from its end too; the cursor says
 //       so.
+// ui-009 G (WO-03 D): a paste or a drag that runs past the section's end
+// makes the section longer (1 -> 2 -> 4 -> 8 -> 16 bars) in the same undo
+// step, with a notice; past 16 bars it is refused.
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -21,6 +24,7 @@ import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
@@ -60,12 +64,30 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  Future<void> open(WidgetTester tester, {List<PitchNote>? melody, int bars = 2, bool desktop = true, Size size = const Size(1280, 720)}) async {
+  Song? song;
+  Future<void> open(
+    WidgetTester tester, {
+    List<PitchNote>? melody,
+    int bars = 2,
+    bool desktop = true,
+    Size size = const Size(1280, 720),
+    bool linked = false,
+  }) async {
     EditScreen.debugDesktopOverride = desktop;
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final sec = Section(id: 'A', name: 'A', bars: bars)..tracks['melody'] = TrackData(notes: melody ?? [_n(60, 0), _n(64, 8)]);
+    final sec = Section(id: 'A', name: 'A', bars: bars, linkId: linked ? 'L' : null)
+      ..tracks['melody'] = TrackData(notes: melody ?? [_n(60, 0), _n(64, 8)]);
+    song = Song(
+      id: 'actions',
+      title: 'Actions',
+      bpm: 120,
+      bars: bars,
+      key: 'C',
+      scale: 'major',
+      sections: [sec, if (linked) Section(id: 'A2', name: 'A2', bars: bars, linkId: 'L')..tracks.addAll(sec.tracks)],
+    );
     await tester.pumpWidget(
       ChangeNotifierProvider<LoopStore>.value(
         value: _Store(),
@@ -73,7 +95,7 @@ void main() {
           locale: const Locale('en'),
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
-          home: EditScreen(song: Song(id: 'actions', title: 'Actions', bpm: 120, bars: bars, key: 'C', scale: 'major', sections: [sec])),
+          home: EditScreen(song: song!),
         ),
       ),
     );
@@ -443,6 +465,103 @@ void main() {
       final from = at(tester, 5, 60) - const Offset(2, 0);
       await drag(tester, from, from + Offset(3 * pxPerStep(tester), 0));
       expect(notes(tester), ['60@7+1'], reason: 'moved, same length');
+    });
+  });
+
+  group('G past the end of the section', () {
+    Future<void> key(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    editorTest('a note dragged past the end: the next length, a notice, one undo for both', (tester) async {
+      await open(tester, melody: [_n(60, 24, dur: 8)]);
+      await showRow(tester, 60);
+      expect(grid(tester).steps, 32);
+      await drag(tester, at(tester, 24.5, 60), at(tester, 30.5, 60));
+      expect(grid(tester).steps, 64, reason: '2 -> 4 bars');
+      expect(notes(tester), ['60@30+8']);
+      expect(find.text('The section is 4 bars now'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+      await undo(tester);
+      expect(grid(tester).steps, 32, reason: 'the length comes back with the note');
+      expect(notes(tester), ['60@24+8']);
+    });
+
+    editorTest('the notice\'s Undo does the same', (tester) async {
+      await open(tester, melody: [_n(60, 24, dur: 8)]);
+      await showRow(tester, 60);
+      await drag(tester, at(tester, 24.5, 60), at(tester, 30.5, 60));
+      expect(grid(tester).steps, 64);
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
+      await tester.pumpAndSettle();
+      expect(grid(tester).steps, 32);
+      expect(notes(tester), ['60@24+8']);
+    });
+
+    editorTest('a drag that stays inside changes no length', (tester) async {
+      await open(tester, melody: [_n(60, 16, dur: 8)]);
+      await showRow(tester, 60);
+      await drag(tester, at(tester, 16.5, 60), at(tester, 24.5, 60));
+      expect(notes(tester), ['60@24+8'], reason: 'right up to the end');
+      expect(grid(tester).steps, 32);
+      expect(find.byKey(const ValueKey('section-grew')), findsNothing);
+    });
+
+    editorTest('a paste past the end: the smallest length that holds it (1 -> 2 bars)', (tester) async {
+      await open(tester, bars: 1, melody: [_n(60, 0, dur: 8), _n(62, 8, dur: 8)]);
+      await showRow(tester, 62);
+      await tap(tester, 'note-select');
+      await click(tester, at(tester, 15.5, 64)); // empty space: the roll has the keys
+      await key(tester, LogicalKeyboardKey.keyA);
+      await key(tester, LogicalKeyboardKey.keyC);
+      await click(tester, at(tester, 15.5, 64)); // paste from step 15: ends at 31
+      await key(tester, LogicalKeyboardKey.keyV);
+      expect(grid(tester).steps, 32, reason: '1 -> 2 bars holds 15 + 16 = 31');
+      expect(notes(tester), ['60@0+8', '62@8+8', '60@15+8', '62@23+8']);
+      expect(find.text('The section is 2 bars now'), findsOneWidget);
+      await undo(tester);
+      expect(grid(tester).steps, 16);
+      expect(notes(tester), ['60@0+8', '62@8+8']);
+    });
+
+    editorTest('linked sections grow together', (tester) async {
+      await open(tester, melody: [_n(60, 24, dur: 8)], linked: true);
+      await showRow(tester, 60);
+      await drag(tester, at(tester, 24.5, 60), at(tester, 30.5, 60));
+      expect(grid(tester).steps, 64);
+      // the editor works on its own copy of the song: read the arrange view
+      await showArrange(tester);
+      List<int> bars() => [for (final sec in tester.widget<SongSectionBand>(find.byType(SongSectionBand)).sections) sec.bars];
+      expect(bars(), [4, 4]);
+      await undo(tester);
+      expect(bars(), [2, 2]);
+    });
+
+    editorTest('16 bars is the longest: a paste that does not fit is refused and says so', (tester) async {
+      await open(tester, bars: 16, melody: [_n(60, 232, dur: 16)]);
+      await showRow(tester, 60);
+      await tap(tester, 'note-select');
+      await click(tester, at(tester, 250.5, 62)); // empty space: the roll has the keys
+      await key(tester, LogicalKeyboardKey.keyA);
+      await key(tester, LogicalKeyboardKey.keyC);
+      await click(tester, at(tester, 250.5, 62));
+      await key(tester, LogicalKeyboardKey.keyV);
+      expect(notes(tester), ['60@232+16']);
+      expect(grid(tester).steps, 256);
+      expect(find.text('16 bars is the longest'), findsOneWidget);
+    });
+
+    editorTest('phone: edits stop at the end as before', (tester) async {
+      await open(tester, desktop: false, size: const Size(390, 844));
+      tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('melody');
+      await tester.pumpAndSettle();
+      tester.widget<GestureDetector>(find.ancestor(of: find.text('Grid'), matching: find.byType(GestureDetector)).first).onTap!();
+      await tester.pumpAndSettle();
+      expect(grid(tester).onEditGrow, isNull);
+      expect(grid(tester).growSteps, isNull);
     });
   });
 }

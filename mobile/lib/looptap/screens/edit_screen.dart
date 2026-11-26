@@ -4428,6 +4428,49 @@ class _EditScreenState extends State<EditScreen>
     return true;
   }
 
+  /// ui-009 G (WO-03 D): a paste / drag that runs past the section's end.
+  /// The section (and the ones linked to it) grows to the smallest length
+  /// that holds [needSteps], in the same undo step as the notes, and a
+  /// notice offers the undo. Refused when no length up to 16 bars holds it.
+  bool _gridEditNotesGrow(List<PitchNote> before, List<PitchNote> after, int needSteps) {
+    if (_songSection != null || _recording || _countDown > 0) return false;
+    final notes = _activeTrack.pitchNotes;
+    if (!listEquals(notes, before) || listEquals(before, after)) return false;
+    final bars = kSectionBarChoices.where((b) => b > _bars && stepsForBars(b) >= needSteps).firstOrNull;
+    if (bars == null) {
+      _toast(L10n.of(context).sectionGrowMax);
+      return false;
+    }
+    _pushUndo(); // the notes and the length: one step
+    _lastUndoMs = 0;
+    final group = linkedIndices(_sections, _activeIdx).toList();
+    setState(() {
+      notes
+        ..clear()
+        ..addAll(after);
+      for (final i in group) {
+        _sections[i].bars = bars;
+      }
+    });
+    for (final i in group) {
+      _loopRanges.remove(_sections[i].id);
+    }
+    _loopRanges[_sec.id] = _selectedRange;
+    _restartPhrase();
+    final l = L10n.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const ValueKey('section-grew'),
+          duration: const Duration(seconds: 6),
+          content: Text(l.sectionGrew(bars)),
+          action: SnackBarAction(label: l.ltEditorUndo, onPressed: _undoAction),
+        ),
+      );
+    return true;
+  }
+
   void _deleteTrack(String id) {
     if (_songSection != null || _viewLocked) return;
     final rows = _orderedMetas(_sec);
@@ -7300,6 +7343,9 @@ class _EditScreenState extends State<EditScreen>
                 // the key, the folded velocity lane row
                 keyHighlight: _desktop ? _keyHighlight : null,
                 inKeyDraw: _inKeyOnly,
+                // ui-009 G: past the section's end = a longer section
+                growSteps: _desktop ? stepsForBars(kSectionBarChoices.last) : null,
+                onEditGrow: _desktop ? _gridEditNotesGrow : null,
                 velocityLaneFold: _desktop,
                 // a hum result off screen is shown once (this track only)
                 reveal:

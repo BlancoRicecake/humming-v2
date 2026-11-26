@@ -1516,5 +1516,8 @@
   "gridKeySnapTitle": "키에 맞춰 넣기",
   "gridKeySnapHint": "키 밖의 음은 가까운 음으로 옮겨요",
   "gridKeyChromatic": "크로매틱에서는 모든 음이 키 안에 있어요",
-  "gridHum": "허밍"
+  "gridHum": "허밍",
+  "sectionGrew": "섹션을 {bars}마디로 늘렸어요",
+  "@sectionGrew": {"placeholders": {"bars": {"type": "int"}}},
+  "sectionGrowMax": "16마디가 가장 길어요"
 }

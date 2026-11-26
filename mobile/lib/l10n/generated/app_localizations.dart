@@ -6935,6 +6935,18 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'허밍'**
   String get gridHum;
+
+  /// No description provided for @sectionGrew.
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션을 {bars}마디로 늘렸어요'**
+  String sectionGrew(int bars);
+
+  /// No description provided for @sectionGrowMax.
+  ///
+  /// In ko, this message translates to:
+  /// **'16마디가 가장 길어요'**
+  String get sectionGrowMax;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -62,6 +62,8 @@ class StepGrid extends StatefulWidget {
     this.chrome,
     this.keyHighlight,
     this.inKeyDraw = false,
+    this.growSteps,
+    this.onEditGrow,
     this.velocityLaneFold = false,
     this.phoneSimple = false,
     this.reveal,
@@ -78,6 +80,14 @@ class StepGrid extends StatefulWidget {
   /// ui-001 stage 5: "키 안의 음만" is on: a drawn note lands in the key (the
   /// Scale snap rule) even with Scale snap itself off.
   final bool inKeyDraw;
+
+  /// ui-009 G (desktop): a paste or a dragged move / resize may run past the
+  /// section's end, up to [growSteps] (the longest section). The edit then
+  /// goes to [onEditGrow] with the steps it needs; the editor makes the
+  /// section longer in the same undo step. Null: edits stop at the end.
+  final int? growSteps;
+  final bool Function(List<PitchNote> before, List<PitchNote> after, int needSteps)?
+  onEditGrow;
 
   /// ui-001 stage 5 (desktop): the velocity lane sits under a 24 px
   /// "강약 · 확률" row that folds / unfolds it. Until the user chooses
@@ -996,18 +1006,25 @@ class _StepGridState extends State<StepGrid> {
                   base,
                   _selected,
                   deltaSteps: delta,
-                  steps: widget.steps,
+                  steps: _reach,
                 )
                 : movePitchNotes(
                   base,
                   _selected,
                   deltaSteps: delta,
                   semitones: p.rung.midi - origin.rung.midi,
-                  steps: widget.steps,
+                  steps: _reach,
                 );
       }
     });
   }
+
+  /// How far a paste or a dragged move / resize may reach: the section's
+  /// end, or (ui-009 G) the longest section when the editor can grow it.
+  int get _reach =>
+      widget.onEditGrow == null
+          ? widget.steps
+          : math.max(widget.steps, widget.growSteps ?? widget.steps);
 
   void _finish() {
     final base = _base, preview = _preview;
@@ -1066,7 +1083,19 @@ class _StepGridState extends State<StepGrid> {
           for (var i = 0; i < before.length && i < after.length; i++)
             if (_selected.contains(before[i])) after[i],
         };
-    final accepted = widget.onEdit?.call(before, after) ?? false;
+    // ui-009 G: an edit that now runs past the section's end makes the
+    // section longer (only edits made with [_reach] can)
+    double end(List<PitchNote> notes) =>
+        notes.fold(0.0, (m, n) => math.max(m, n.endSteps));
+    final need = end(after);
+    final grows =
+        widget.onEditGrow != null &&
+        need > widget.steps &&
+        need > end(before);
+    final accepted =
+        grows
+            ? widget.onEditGrow!(before, after, need.ceil())
+            : (widget.onEdit?.call(before, after) ?? false);
     setState(() {
       _resetGesture();
       if (accepted) _selected = next;
@@ -1887,12 +1916,15 @@ class _StepGridState extends State<StepGrid> {
 
   void _paste() {
     final before = List<PitchNote>.of(widget.notes);
-    final copies = _clipboard.paste(atStep: _pasteStep, steps: widget.steps);
+    final copies = _clipboard.paste(atStep: _pasteStep, steps: _reach);
     if (copies.isEmpty) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            _ko
+            // ui-009 G: with a section that grows, no room = past 16 bars
+            widget.onEditGrow != null
+                ? L10n.of(context).sectionGrowMax
+                : _ko
                 ? '붙여넣을 공간이 부족합니다. 더 앞쪽의 빈 곳을 눌러주세요.'
                 : 'Not enough room. Click an earlier empty position.',
           ),

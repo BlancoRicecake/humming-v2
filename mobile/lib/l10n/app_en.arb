@@ -1293,5 +1293,8 @@
   "gridKeySnapTitle": "Snap to the key",
   "gridKeySnapHint": "Notes outside the key move to the nearest one",
   "gridKeyChromatic": "Every note is in the key in chromatic",
-  "gridHum": "Hum"
+  "gridHum": "Hum",
+  "sectionGrew": "The section is {bars} bars now",
+  "@sectionGrew": {"placeholders": {"bars": {"type": "int"}}},
+  "sectionGrowMax": "16 bars is the longest"
 }

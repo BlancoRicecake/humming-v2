@@ -3940,4 +3940,12 @@ class L10nEn extends L10n {
 
   @override
   String get gridHum => 'Hum';
+
+  @override
+  String sectionGrew(int bars) {
+    return 'The section is $bars bars now';
+  }
+
+  @override
+  String get sectionGrowMax => '16 bars is the longest';
 }

@@ -3799,4 +3799,12 @@ class L10nKo extends L10n {
 
   @override
   String get gridHum => '허밍';
+
+  @override
+  String sectionGrew(int bars) {
+    return '섹션을 $bars마디로 늘렸어요';
+  }
+
+  @override
+  String get sectionGrowMax => '16마디가 가장 길어요';
 }
