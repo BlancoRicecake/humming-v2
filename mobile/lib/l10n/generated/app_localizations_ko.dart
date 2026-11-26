@@ -3254,6 +3254,75 @@ class L10nKo extends L10n {
   String get mixerMute => '음소거';
 
   @override
+  String sectionToolTitle(String name) {
+    return '섹션 $name';
+  }
+
+  @override
+  String get sectionToolRename => '이름';
+
+  @override
+  String get sectionToolRenameTip => '섹션 이름 바꾸기';
+
+  @override
+  String get sectionToolBars => '마디';
+
+  @override
+  String get sectionToolRepeat => '반복';
+
+  @override
+  String get sectionToolRepeatLess => '반복 줄이기';
+
+  @override
+  String get sectionToolRepeatMore => '반복 늘리기';
+
+  @override
+  String get sectionToolDuplicate => '복제';
+
+  @override
+  String get sectionToolDuplicateTip => '이 섹션을 바로 뒤에 복제';
+
+  @override
+  String get sectionToolDelete => '삭제';
+
+  @override
+  String get sectionToolDeleteTip => '이 섹션 삭제';
+
+  @override
+  String get sectionToolDeleteOnly => '섹션이 하나뿐이라 지울 수 없어요';
+
+  @override
+  String get sectionAddAfter => '고른 섹션 뒤에 섹션 추가';
+
+  @override
+  String sectionChipBars(int n) {
+    return '$n마디';
+  }
+
+  @override
+  String get sectionDragHint => '끌어서 순서 바꾸기';
+
+  @override
+  String get sectionResizeHint => '끌어서 마디 수 바꾸기';
+
+  @override
+  String sectionDeleteConfirm(String name) {
+    return '섹션 $name을(를) 지울까요? 안에 있는 음도 함께 지워져요.';
+  }
+
+  @override
+  String get sectionMenuRename => '이름 바꾸기';
+
+  @override
+  String get timelineZoomOut => '축소';
+
+  @override
+  String get timelineZoomIn => '확대';
+
+  @override
+  String get timelineZoomFit => '두 번 누르면 전체 보기';
+
+  @override
   String get shortcutRecord => '녹음';
 
   @override

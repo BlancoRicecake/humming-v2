@@ -448,7 +448,7 @@ void main() {
       expect(arrangement().playStep.value, 16);
       // Shrinking the section keeps a complete musical bar, never a stray
       // final sixteenth from the old range.
-      transport().onBars(1);
+      await setSectionBars(tester, 1);
       await tester.pump();
       expect(arrangement().loopRange!.start, 0);
       expect(arrangement().loopRange!.end, 16);
@@ -459,9 +459,9 @@ void main() {
       expect(transport().recording, isTrue);
       expect(arrangement().loopRange, isNull);
       expect(solo().enabled, isFalse);
-      transport().onBars(4);
+      await setSectionBars(tester, 4); // locked while recording
       await tester.pump();
-      expect(transport().bars, 1);
+      expect(arrangement().section.bars, 1);
       transport().onStop();
       await tester.pump();
       solo().onClear();

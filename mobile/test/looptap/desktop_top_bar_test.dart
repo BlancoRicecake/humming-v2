@@ -51,7 +51,6 @@ const _buttons = [
   'top-song-info',
   'top-bpm',
   'top-key',
-  'top-song-settings',
   'top-undo',
   'top-redo',
   'top-mixer',
@@ -437,21 +436,20 @@ void main() {
       expect(store.lastSaved?.bpm, isNot(150));
     });
 
-    // ui-007 A.4 / D.7: the popover keeps the section length until WO-03 moves
-    // it to the section band; the swing control is gone, the saved value stays.
-    editorTest('song settings popover: section length 1|2|4 only, right-click opens it; no swing control, a saved swing is kept', (tester) async {
+    // ui-007 D.7 / ui-008 C.9: no song settings popover (the section length is
+    // the arrange view's section tools row); no swing control, the saved value
+    // stays.
+    editorTest('no song settings popover; the section length is set in the arrange view; no swing control, a saved swing is kept', (tester) async {
       final song = await open(tester, const Size(1280, 720), swing: 0.3);
+      expect(find.byKey(const ValueKey('top-song-settings')), findsNothing);
       await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('top-song-info'))), buttons: kSecondaryButton);
       await tester.pumpAndSettle();
-      final popover = find.byKey(const ValueKey('song-settings-popover'));
-      expect(popover, findsOneWidget);
-      expect(find.byKey(const ValueKey('song-settings-swing')), findsNothing);
-      expect(find.byKey(const ValueKey('song-settings-bpm')), findsNothing);
-      expect(find.descendant(of: popover, matching: find.byType(Slider)), findsNothing);
+      expect(find.byKey(const ValueKey('song-settings-popover')), findsNothing);
       expect(find.textContaining('Swing'), findsNothing, reason: 'no swing control anywhere on the desktop editor');
-      await tester.tap(find.descendant(of: find.byKey(const ValueKey('song-settings-bars')), matching: find.text('4')));
+      await showArrange(tester);
       await tester.pumpAndSettle();
-      expect(top(tester).bars, 4);
+      await tester.tap(find.byKey(const ValueKey('section-tool-bars-4')));
+      await tester.pumpAndSettle();
       tester.widget<DesktopCommands>(find.byType(DesktopCommands)).save();
       await tester.pumpAndSettle();
       expect(store.lastSaved!.swing, closeTo(0.3, 1e-9), reason: 'the saved swing is untouched');

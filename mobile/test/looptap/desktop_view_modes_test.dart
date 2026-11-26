@@ -849,12 +849,12 @@ void main() {
       final again = l.view!;
       expect(again, isNot(same(bass)));
       again.setZoom(4);
-      // a section-length change: same view, whole new length, zoom reset
-      tester.widget<DesktopTopBar>(find.byType(DesktopTopBar)).onBars(4);
+      // a section-length change (ui-008: from the arrange view's section
+      // tools, then back): whole new length, zoom reset
+      await setSectionBars(tester, 4);
       await tester.pumpAndSettle();
-      expect(l.view, same(again));
-      expect(again.steps, 64);
-      expect(again.zoom, 1);
+      expect(l.view!.steps, 64);
+      expect(l.view!.zoom, 1);
       // closing the editor: nothing left attached, no error
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();

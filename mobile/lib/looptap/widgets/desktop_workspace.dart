@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/tokens.dart';
+import 'desktop_song_sections.dart' show TimelineZoom;
 import 'shortcut_help.dart';
 import '../music/audition.dart';
 import '../music/timeline_view.dart';
@@ -163,8 +164,14 @@ class DesktopTimeline extends StatefulWidget {
     this.labelWidth = 220,
     this.onCollapse,
     this.memory,
+    this.toolbar,
   }) : assert(child != null || builder != null);
   final DesktopTimelineMemory? memory;
+
+  /// ui-008 C: the row above the content, built by the caller around this
+  /// timeline's zoom (the arrange view's section tools). Null = the plain
+  /// "Timeline" zoom row.
+  final Widget Function(BuildContext context, TimelineZoom zoom)? toolbar;
   final Widget? child;
   final Widget Function(TimelineView view)? builder;
   final int steps;
@@ -279,6 +286,17 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     return Column(
       children: [
+        if (widget.toolbar != null)
+          widget.toolbar!(
+            context,
+            TimelineZoom(
+              label: '${(_zoom * 100).round()}%',
+              zoomOut: _zoom > 1 ? () => _setZoom(_zoom - .5) : null,
+              zoomIn: _zoom < _maxZoom ? () => _setZoom(_zoom + .5) : null,
+              fit: _fitAll,
+            ),
+          )
+        else
         SizedBox(
           height: DesktopTimeline.headerHeight,
           child: Row(

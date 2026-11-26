@@ -116,7 +116,12 @@ class Arrangement extends StatelessWidget {
     this.song,
     this.playOffset = 0,
     this.onLanePress,
+    this.bandLeading,
   });
+
+  /// ui-008 B: fixed at the right end of the label column, level with the
+  /// section band (the add-section button: it never scrolls with the band).
+  final Widget? bandLeading;
 
   /// ui-008 A (desktop arrange view): non-null = the lanes show the whole
   /// song, one span per section instance in song order, and [section] is the
@@ -525,9 +530,16 @@ class Arrangement extends StatelessWidget {
                       children: [
                         SizedBox(
                           height: 28,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: soloHeader ?? const SizedBox.shrink(),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: soloHeader ?? const SizedBox.shrink(),
+                                ),
+                              ),
+                              if (bandLeading != null) bandLeading!,
+                            ],
                           ),
                         ),
                         Expanded(child: ClipRect(child: OverflowBox(maxHeight: 28, child: labelRow))),

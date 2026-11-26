@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 
 bool _editViewShown() =>
@@ -29,6 +30,21 @@ Future<void> showEdit(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('view-edit')));
   await tester.pump();
   await tester.pump();
+}
+
+/// ui-008 C: the section length is set on the arrange view's section tools
+/// (the top bar's popover is gone). Sets the selected section to [bars] and
+/// comes back to the view the test was in. Does nothing while the view is
+/// locked (recording / counting in) and the tools are not on screen.
+Future<void> setSectionBars(WidgetTester tester, int bars) async {
+  final wasEdit = _editViewShown();
+  await showArrange(tester);
+  final tools = find.byType(DesktopSectionTools);
+  if (tools.evaluate().isNotEmpty) {
+    tester.widget<DesktopSectionTools>(tools).onBars(bars);
+    await tester.pump();
+  }
+  if (wasEdit) await showEdit(tester);
 }
 
 /// The timeline, switching to the arrange view first.

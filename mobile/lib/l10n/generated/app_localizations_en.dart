@@ -3370,6 +3370,81 @@ class L10nEn extends L10n {
   String get mixerMute => 'Mute';
 
   @override
+  String sectionToolTitle(String name) {
+    return 'Section $name';
+  }
+
+  @override
+  String get sectionToolRename => 'Name';
+
+  @override
+  String get sectionToolRenameTip => 'Rename this section';
+
+  @override
+  String get sectionToolBars => 'bars';
+
+  @override
+  String get sectionToolRepeat => 'Repeat';
+
+  @override
+  String get sectionToolRepeatLess => 'Fewer repeats';
+
+  @override
+  String get sectionToolRepeatMore => 'More repeats';
+
+  @override
+  String get sectionToolDuplicate => 'Duplicate';
+
+  @override
+  String get sectionToolDuplicateTip => 'Duplicate this section right after it';
+
+  @override
+  String get sectionToolDelete => 'Delete';
+
+  @override
+  String get sectionToolDeleteTip => 'Delete this section';
+
+  @override
+  String get sectionToolDeleteOnly => 'The only section cannot be deleted';
+
+  @override
+  String get sectionAddAfter => 'Add a section after the selected one';
+
+  @override
+  String sectionChipBars(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n bars',
+      one: '1 bar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sectionDragHint => 'Drag to reorder';
+
+  @override
+  String get sectionResizeHint => 'Drag to change the length';
+
+  @override
+  String sectionDeleteConfirm(String name) {
+    return 'Delete section $name? Its notes are deleted too.';
+  }
+
+  @override
+  String get sectionMenuRename => 'Rename';
+
+  @override
+  String get timelineZoomOut => 'Zoom out';
+
+  @override
+  String get timelineZoomIn => 'Zoom in';
+
+  @override
+  String get timelineZoomFit => 'Double-click to fit the whole song';
+
+  @override
   String get shortcutRecord => 'Record';
 
   @override

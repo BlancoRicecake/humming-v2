@@ -20,6 +20,7 @@ import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/audition_bar.dart';
 import 'package:humming/looptap/widgets/desktop_section_band.dart';
+import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/desktop_top_bar.dart';
 import 'package:humming/looptap/widgets/section_bar.dart';
 import 'package:humming/looptap/widgets/solo_status_notice.dart';
@@ -99,9 +100,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // ui-001 stage 3: the band and the ruler are the arrange view's (the
-    // editor opens in the edit view)
-    if (desktop && nav == null && arrange) await showArrange(tester);
+    // ui-008: the arrange view has its own whole-song band and tools
+    // (desktop_song_sections_test). The ui-001 band and ruler under test here
+    // are the edit view's track list now, which is where the editor opens.
+    if (desktop && nav == null && arrange) await showEdit(tester);
     return song;
   }
 
@@ -306,7 +308,9 @@ void main() {
       final editor = MaterialPageRoute<void>(builder: (_) => EditScreen(song: song));
       nav.currentState!.push(editor);
       await tester.pumpAndSettle();
-      await showArrange(tester);
+      // the rename dialog belongs to the edit view's band (ui-008: the
+      // arrange view renames in place)
+      await showEdit(tester);
       band(tester);
       await tester.tap(find.byKey(const ValueKey('A')));
       await tester.pump(const Duration(milliseconds: 50));
@@ -340,7 +344,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<TimelineMinimap>(find.byType(TimelineMinimap)).activeIdx, 2);
       await showArrange(tester);
-      expect(band(tester).activeIdx, 2);
+      // ui-008: the arrange view's own band, over the whole song
+      expect(tester.widget<SongSectionBand>(find.byType(SongSectionBand)).activeIdx, 2);
+      expect(find.byType(DesktopSectionBand), findsNothing);
       expect(find.byKey(const ValueKey('audition-restart')), findsOneWidget);
     });
   });

@@ -17,7 +17,6 @@ import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/desktop_section_band.dart';
 import 'package:humming/looptap/widgets/desktop_inspector.dart';
-import 'package:humming/looptap/widgets/desktop_top_bar.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/desktop_instrument.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
@@ -252,7 +251,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       // ui-001 stage 3: the section band and track rows are the arrange view
-      await showArrange(tester);
+      // ui-008: the ui-001 section band under test is the edit view's
+      await showEdit(tester);
       DesktopCommands commands() =>
           tester.widget<DesktopCommands>(find.byType(DesktopCommands));
       // ui-001 stage 2: desktop sections live in the track header band
@@ -289,7 +289,7 @@ void main() {
       // bars from A apply to B; repeats and names stay per section
       bar().onSwitch(0);
       await tester.pumpAndSettle();
-      tester.widget<DesktopTopBar>(find.byType(DesktopTopBar)).onBars(4);
+      await setSectionBars(tester, 4);
       await tester.pumpAndSettle();
       expect(bar().sections[1].bars, 4);
       bar().onRepeats(1, 5);
@@ -329,6 +329,10 @@ void main() {
       bar().onMenu(1);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('section-menu-delete')));
+      await tester.pumpAndSettle();
+      // ui-008 C.6: a section with notes asks first
+      expect(bar().sections, hasLength(3));
+      await tester.tap(find.byKey(const ValueKey('confirm-delete-ok')));
       await tester.pumpAndSettle();
       expect(bar().sections, hasLength(2));
       expect(identical(bar().sections[0].tracks, bar().sections[1].tracks), isTrue);

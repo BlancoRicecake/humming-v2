@@ -7,6 +7,7 @@ import '../widgets/surfaces/pitch_grid_surface.dart'
 import '../widgets/surfaces/grid_chrome.dart';
 import '../widgets/desktop_inspector.dart';
 import '../widgets/desktop_mixer_panel.dart';
+import '../widgets/desktop_song_sections.dart';
 import '../widgets/shortcut_help.dart';
 import '../widgets/desktop_instrument.dart';
 import '../widgets/sheets/sample_workbench.dart';
@@ -307,6 +308,7 @@ class _EditScreenState extends State<EditScreen>
             labelWidth: _trackLabelWidth,
             memory: _wholeSong ? _arrangeMemory : _timelineMemory,
             loopRange: _timelineLoopRange,
+            toolbar: _wholeSong ? (context, zoom) => _sectionTools(zoom) : null,
             builder: builder,
           )
           : builder(TimelineView(0, _steps.toDouble()));
@@ -1249,6 +1251,7 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.gridInKeyOnly.removeListener(_layoutPrefsChanged);
     _gridChrome.removeListener(_gridChromeChanged);
     _gridChrome.dispose();
+    _sectionRenaming.dispose();
     _rollView.dispose();
     _commandsFocus.dispose();
     _titleCtl.dispose();
@@ -2297,7 +2300,13 @@ class _EditScreenState extends State<EditScreen>
                   : _seekTo,
           // ui-001 stage 2 (desktop): section band, Solo
           // controls and the ruler's loop-range drag.
-          sectionBand: _desktop ? _sectionBand() : null,
+          sectionBand:
+              !_desktop
+                  ? null
+                  : _wholeSong
+                  ? _songSectionBand(view)
+                  : _sectionBand(),
+          bandLeading: _wholeSong ? _sectionAddButton() : null,
           soloHeader:
               _desktop && _solos.isNotEmpty
                   ? _soloHeader()
@@ -2913,7 +2922,9 @@ class _EditScreenState extends State<EditScreen>
   void _relabelSections() => relabelSections(_sections);
 
   // "+" → a brand-new EMPTY section (not a copy of the current one).
-  void _addSection() {
+  // ui-008 B.5 (desktop): [afterActive] puts it right after the selected
+  // section; phones append it, as before.
+  void _addSection({bool afterActive = false}) {
     _pushUndo();
     if (_playing) _stopAll();
     final ns = Section(
@@ -2929,10 +2940,12 @@ class _EditScreenState extends State<EditScreen>
     for (final e in ns.extras) {
       ns.tracks[e.id] = TrackData();
     }
+    final at = afterActive ? _activeIdx + 1 : _sections.length;
     setState(() {
-      _sections.add(ns);
+      _sections.insert(at, ns);
       _relabelSections();
-      _activeIdx = _sections.length - 1;
+      _activeIdx = at;
+      _minimapRepeat = 0;
       _playStep.value = 0;
     });
   }
@@ -3109,6 +3122,22 @@ class _EditScreenState extends State<EditScreen>
                   ),
                 ),
                 const SizedBox(height: 14),
+                // ui-008 E: the arrange view's menu starts with Rename (in
+                // place on the band) and has no move / repeat rows (the band
+                // is dragged, the tools row repeats)
+                if (_wholeSong)
+                  _menuRow(
+                    Icons.edit_outlined,
+                    l.sectionMenuRename,
+                    _viewLocked
+                        ? null
+                        : () {
+                          Navigator.of(context).pop();
+                          if (idx != _activeIdx) _switchSection(idx);
+                          _sectionRenaming.value = idx;
+                        },
+                    key: const ValueKey('section-menu-rename'),
+                  ),
                 _menuRow(LtIcons.layers, l.projectOptionDuplicate, () {
                   Navigator.of(context).pop();
                   _duplicateSection(idx);
@@ -3143,6 +3172,7 @@ class _EditScreenState extends State<EditScreen>
                     },
                     key: const ValueKey('section-make-unique'),
                   ),
+                if (!_wholeSong)
                 _menuRow(
                   LtIcons.arrowBack,
                   l.ltEditorMoveLeft,
@@ -3153,6 +3183,7 @@ class _EditScreenState extends State<EditScreen>
                       }
                       : null,
                 ),
+                if (!_wholeSong)
                 _menuRow(
                   LtIcons.playArrow,
                   l.ltEditorMoveRight,
@@ -3166,14 +3197,15 @@ class _EditScreenState extends State<EditScreen>
                 // ui-001 stage 2: the desktop section band has no inline
                 // repeat stepper / delete ×, so they live here (and the wheel).
                 if (_desktop) ...[
-                  _menuRepeats(idx, setMenu),
+                  if (!_wholeSong) _menuRepeats(idx, setMenu),
                   _menuRow(
                     LtIcons.close,
                     l.bandDeleteSection,
                     _sections.length > 1
                         ? () {
                           Navigator.of(context).pop();
-                          _deleteSection(idx);
+                          // ui-008 C.6: asks first when the section has notes
+                          _deleteSectionAsk(idx);
                         }
                         : null,
                     key: const ValueKey('section-menu-delete'),
@@ -3240,12 +3272,166 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
+  // ── ui-008 B, C: the arrange view's section band and tools ────────
+  /// The section being renamed in place on the band (the tools' Name button
+  /// and the section menu start it).
+  final ValueNotifier<int?> _sectionRenaming = ValueNotifier<int?>(null);
+
+  /// A structural section change in the arrange view leaves the whole-song
+  /// preview first (the preview plays a flattened copy).
+  void _leaveSongPreview() {
+    if (_songSection != null) _stopAll();
+  }
+
+  Widget _songSectionBand(TimelineView view) => SongSectionBand(
+    sections: _sections,
+    spans: _songSpans,
+    view: view,
+    activeIdx: _activeIdx,
+    locked: _viewLocked,
+    renaming: _sectionRenaming,
+    onSwitch: _switchSection,
+    onRename: _renameSection,
+    onMenu: _openSectionMenu,
+    onRepeats: (i, r) {
+      _leaveSongPreview();
+      _setRepeats(i, r);
+    },
+    onMove: (from, to) {
+      _leaveSongPreview();
+      _moveSectionTo(from, to);
+    },
+    onBars: (b) {
+      _leaveSongPreview();
+      _setBars(b);
+    },
+  );
+
+  /// Fixed in front of the first chip: a new empty section right after the
+  /// selected one.
+  Widget _sectionAddButton() {
+    final l = L10n.of(context);
+    return Tooltip(
+      message: l.sectionAddAfter,
+      child: Semantics(
+        button: true,
+        label: l.sectionAddAfter,
+        child: InkWell(
+          key: const ValueKey('section-add'),
+          onTap: _viewLocked ? null : () => _addSection(afterActive: true),
+          borderRadius: BorderRadius.circular(LTRadius.chip),
+          child: Container(
+            width: 32,
+            height: 28,
+            decoration: BoxDecoration(
+              color: LT.surface2,
+              borderRadius: BorderRadius.circular(LTRadius.chip),
+              border: Border.all(color: LT.lime.withValues(alpha: .6)),
+            ),
+            child: const Center(child: Ms(LtIcons.add, size: 16, color: LT.lime)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTools(TimelineZoom zoom) => DesktopSectionTools(
+    name: _sec.name,
+    bars: _bars,
+    repeats: _sec.repeats,
+    canDelete: _sections.length > 1,
+    locked: _viewLocked,
+    zoom: zoom,
+    onRename: () => _sectionRenaming.value = _activeIdx,
+    onBars: (b) {
+      _leaveSongPreview();
+      _setBars(b);
+    },
+    onRepeats: (r) {
+      _leaveSongPreview();
+      _setRepeats(_activeIdx, r);
+    },
+    onDuplicate: () => _duplicateSection(_activeIdx),
+    onDelete: () => _deleteSectionAsk(_activeIdx),
+  );
+
+  bool _sectionHasContent(Section s) => s.tracks.values.any(
+    (t) =>
+        t.pitchNotes.isNotEmpty ||
+        t.drumNotes.isNotEmpty ||
+        t.effectiveClips.isNotEmpty,
+  );
+
+  /// Cancel / Delete under [message]. True = delete.
+  Future<bool> _confirmDelete(String message) async {
+    final l = L10n.of(context);
+    final ok = await showLtModal<bool>(
+      context,
+      width: 380,
+      child: Builder(
+        builder:
+            (context) => Column(
+              key: const ValueKey('confirm-delete'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  message,
+                  style: LTType.inter(size: 14, weight: FontWeight.w600, color: LT.t1),
+                ),
+                const SizedBox(height: 18),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      key: const ValueKey('confirm-delete-cancel'),
+                      onPressed: () => Navigator.of(context).pop(false),
+                      style: TextButton.styleFrom(minimumSize: const Size(64, 40)),
+                      child: Text(l.cancel),
+                    ),
+                    FilledButton(
+                      key: const ValueKey('confirm-delete-ok'),
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(64, 40),
+                        backgroundColor: LT.danger,
+                        foregroundColor: LT.t1,
+                      ),
+                      child: Text(l.sectionToolDelete),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+      ),
+    );
+    return ok ?? false;
+  }
+
+  /// ui-008 C.6: a section with notes or clips is deleted only after a
+  /// confirmation; an empty one at once. Undo brings either back.
+  Future<void> _deleteSectionAsk(int idx) async {
+    if (_sections.length <= 1 || idx < 0 || idx >= _sections.length) return;
+    final section = _sections[idx];
+    if (_sectionHasContent(section)) {
+      final ok = await _confirmDelete(
+        L10n.of(context).sectionDeleteConfirm(section.name),
+      );
+      if (!ok || !mounted) return;
+    }
+    // the song may have changed while the question was up
+    final at = _sections.indexOf(section);
+    if (at >= 0) _deleteSection(at);
+  }
+
   /// ui-001 stage 2: the desktop section band (track header, top 16 px).
   Widget _sectionBand() => DesktopSectionBand(
     sections: _sections,
     activeIdx: _activeIdx,
     onSwitch: _switchSection,
-    onAdd: _addSection,
+    onAdd: () => _addSection(afterActive: true),
     onRename: _renameSection,
     onRepeats: _setRepeats,
     onMenu: _openSectionMenu,
@@ -6118,8 +6304,6 @@ class _EditScreenState extends State<EditScreen>
       onBpm: _setBpm,
       keyLabel: '$_keyRoot ${ltScaleLabelDesktop(l, _scale)}',
       onKey: _openKey,
-      bars: _bars,
-      onBars: _setBars,
       canUndo: _undo.isNotEmpty,
       canRedo: _redo.isNotEmpty,
       onUndo: _undoAction,

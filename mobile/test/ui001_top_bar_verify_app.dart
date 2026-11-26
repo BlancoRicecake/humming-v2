@@ -182,11 +182,9 @@ Future<void> main() async {
     checks['transportBarAbsent'] = find<TransportBar>() == null;
     await capture('01-top-bar');
 
-    tapOf(const ValueKey('top-song-settings'))!();
-    await capture('02-song-settings');
-    checks['noSwingControl'] = find<Slider>(const ValueKey('song-settings-swing')) == null;
-    tapOf(const ValueKey('top-song-settings'))!();
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    // ui-008: the song settings popover is gone (section length = the arrange
+    // view's section tools)
+    checks['noSongSettings'] = tapOf(const ValueKey('top-song-settings')) == null;
 
     // ui-007: the more menu is gone; the mixer has its own button and panel
     tapOf(const ValueKey('top-mixer'))!();

@@ -2,7 +2,7 @@
 // the desktop editor's single 52 px top bar. It replaces the phone top bar
 // and the bottom TransportBar on desktop only; every control calls the
 // editor's existing handler (play/stop/record, metronome, count-in, range
-// loop, BPM popover, key sheet, section length, undo/redo,
+// loop, BPM popover, key sheet, undo/redo,
 // mixer, export). Stage 3 adds the view switch
 // (편곡 | 편집) after the title.
 import 'dart:math' as math;
@@ -15,7 +15,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
 import 'shortcut_help.dart';
-import 'transport_bar.dart' show BarsToggle, BpmPopover;
+import 'transport_bar.dart' show BpmPopover;
 
 class DesktopTopBar extends StatefulWidget {
   const DesktopTopBar({
@@ -44,8 +44,6 @@ class DesktopTopBar extends StatefulWidget {
     required this.onBpm,
     required this.keyLabel,
     required this.onKey,
-    required this.bars,
-    required this.onBars,
     required this.canUndo,
     required this.canRedo,
     required this.onUndo,
@@ -85,8 +83,6 @@ class DesktopTopBar extends StatefulWidget {
   final ValueChanged<int> onBpm;
   final String keyLabel;
   final VoidCallback onKey;
-  final int bars;
-  final ValueChanged<int> onBars;
   final bool canUndo, canRedo;
   final VoidCallback onUndo, onRedo, onMixer, onShortcuts, onExport;
 
@@ -101,7 +97,6 @@ class DesktopTopBar extends StatefulWidget {
 }
 
 class _DesktopTopBarState extends State<DesktopTopBar> {
-  final _settings = MenuController();
 
   // ui-007 D: the BPM popover under top-bpm. − / + apply at once; the typed
   // number is applied on Enter or by a click outside (both close it), and
@@ -495,15 +490,14 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
     ),
   );
 
-  // The two popovers are siblings (each MenuAnchor wraps only its own
-  // button): a MenuAnchor inside another one's anchor would be its submenu.
+  // ui-008 C: BPM | key only. The section length is the arrange view's
+  // section tools row now.
   Widget _songInfo(L10n l, {bool compact = false}) {
-    return GestureDetector(
+    return KeyedSubtree(
       key: const ValueKey('top-song-info'),
-      onSecondaryTap: () => _settings.isOpen ? _settings.close() : _settings.open(),
       child: Container(
           height: 36,
-          padding: const EdgeInsets.only(left: 12, right: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: LT.surface2,
             borderRadius: BorderRadius.circular(LTRadius.pill),
@@ -571,28 +565,6 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.lime),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 2),
-              // ui-007 A.4: only the section length is left here; it goes
-              // away when the section band gets its own length control (WO-03).
-              MenuAnchor(
-                controller: _settings,
-                alignmentOffset: const Offset(0, 8),
-                style: _popoverStyle,
-                menuChildren: [_SongSettings(top: widget)],
-                child: Tooltip(
-                  message: l.topBarSectionLength,
-                  child: InkResponse(
-                    key: const ValueKey('top-song-settings'),
-                    radius: 16,
-                    onTap: () => _settings.isOpen ? _settings.close() : _settings.open(),
-                    child: const SizedBox(
-                      width: 28,
-                      height: 32,
-                      child: Center(child: Ms(Symbols.expand_more, size: 18, color: LT.t2)),
                     ),
                   ),
                 ),
@@ -722,34 +694,6 @@ class _TopBarLayout extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_TopBarLayout oldDelegate) => false;
-}
-
-/// The song-settings popover: the section length only (ui-007: BPM has its
-/// own popover and swing is gone from the desktop UI).
-class _SongSettings extends StatelessWidget {
-  const _SongSettings({required this.top});
-  final DesktopTopBar top;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L10n.of(context);
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Text(text, style: LTType.inter(size: 11, weight: FontWeight.w700, color: LT.t2)),
-    );
-    return SizedBox(
-      key: const ValueKey('song-settings-popover'),
-      width: 260,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          label(l.topBarSectionLength),
-          BarsToggle(key: const ValueKey('song-settings-bars'), bars: top.bars, onBars: top.onBars),
-        ],
-      ),
-    );
-  }
 }
 
 /// A 36 px desktop icon button: on = lime 14 % + lime border + lime icon,

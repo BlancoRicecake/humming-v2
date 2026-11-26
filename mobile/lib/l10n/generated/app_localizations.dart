@@ -5916,6 +5916,132 @@ abstract class L10n {
   /// **'음소거'**
   String get mixerMute;
 
+  /// No description provided for @sectionToolTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션 {name}'**
+  String sectionToolTitle(String name);
+
+  /// No description provided for @sectionToolRename.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름'**
+  String get sectionToolRename;
+
+  /// No description provided for @sectionToolRenameTip.
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션 이름 바꾸기'**
+  String get sectionToolRenameTip;
+
+  /// No description provided for @sectionToolBars.
+  ///
+  /// In ko, this message translates to:
+  /// **'마디'**
+  String get sectionToolBars;
+
+  /// No description provided for @sectionToolRepeat.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복'**
+  String get sectionToolRepeat;
+
+  /// No description provided for @sectionToolRepeatLess.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 줄이기'**
+  String get sectionToolRepeatLess;
+
+  /// No description provided for @sectionToolRepeatMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 늘리기'**
+  String get sectionToolRepeatMore;
+
+  /// No description provided for @sectionToolDuplicate.
+  ///
+  /// In ko, this message translates to:
+  /// **'복제'**
+  String get sectionToolDuplicate;
+
+  /// No description provided for @sectionToolDuplicateTip.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 섹션을 바로 뒤에 복제'**
+  String get sectionToolDuplicateTip;
+
+  /// No description provided for @sectionToolDelete.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제'**
+  String get sectionToolDelete;
+
+  /// No description provided for @sectionToolDeleteTip.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 섹션 삭제'**
+  String get sectionToolDeleteTip;
+
+  /// No description provided for @sectionToolDeleteOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션이 하나뿐이라 지울 수 없어요'**
+  String get sectionToolDeleteOnly;
+
+  /// No description provided for @sectionAddAfter.
+  ///
+  /// In ko, this message translates to:
+  /// **'고른 섹션 뒤에 섹션 추가'**
+  String get sectionAddAfter;
+
+  /// No description provided for @sectionChipBars.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}마디'**
+  String sectionChipBars(int n);
+
+  /// No description provided for @sectionDragHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'끌어서 순서 바꾸기'**
+  String get sectionDragHint;
+
+  /// No description provided for @sectionResizeHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'끌어서 마디 수 바꾸기'**
+  String get sectionResizeHint;
+
+  /// No description provided for @sectionDeleteConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션 {name}을(를) 지울까요? 안에 있는 음도 함께 지워져요.'**
+  String sectionDeleteConfirm(String name);
+
+  /// No description provided for @sectionMenuRename.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름 바꾸기'**
+  String get sectionMenuRename;
+
+  /// No description provided for @timelineZoomOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'축소'**
+  String get timelineZoomOut;
+
+  /// No description provided for @timelineZoomIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'확대'**
+  String get timelineZoomIn;
+
+  /// No description provided for @timelineZoomFit.
+  ///
+  /// In ko, this message translates to:
+  /// **'두 번 누르면 전체 보기'**
+  String get timelineZoomFit;
+
   /// No description provided for @shortcutRecord.
   ///
   /// In ko, this message translates to:
