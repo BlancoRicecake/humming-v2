@@ -152,7 +152,7 @@ void main() {
     final key = GlobalKey<GridHarnessState>();
     final note = pn(60, 1);
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: Scaffold(
           body: DesktopCommands(
             enabled: true,

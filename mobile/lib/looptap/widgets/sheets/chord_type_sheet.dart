@@ -2,6 +2,8 @@
 // LoopPrefs (app preference, not song data).
 import 'package:flutter/material.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
+
 import '../../music/theory.dart';
 import '../../state/loop_prefs.dart';
 
@@ -34,7 +36,7 @@ Future<void> showChordTypeSheet(
                       for (final t in ChordType.values)
                         ChoiceChip(
                           key: ValueKey('chord-type-${t.name}'),
-                          label: Text(ko ? t.labelKo : t.label),
+                          label: Text(t.label(L10n.of(context))),
                           selected:
                               effectiveChordType(
                                 current,

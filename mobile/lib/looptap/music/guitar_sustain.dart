@@ -35,6 +35,7 @@
 //   untagged, outside the scope) keeps byte-identical JSON.
 // - The extension goes through [ringNoteToEnd] (the [applyRing] arithmetic),
 //   so the ring base keeps the original length for "울림 되돌리기".
+import '../../l10n/generated/app_localizations.dart';
 import '../models/loop_models.dart';
 import 'guitar_stroke.dart' show kStrokeHitTolerance, strokeBase, strokeChordHits, strokeGroupStart;
 import 'guitar_strings.dart';
@@ -79,18 +80,18 @@ enum SustainReason {
 }
 
 /// The user-facing label of [r].
-String sustainReasonLabel(SustainReason r, {bool ko = true}) => switch (r) {
-  SustainReason.chordChange => ko ? '화음 변경' : 'chord change',
-  SustainReason.rest => ko ? '쉼/끊김' : 'rest/cut',
-  SustainReason.noStroke => ko ? '스트로크 미적용' : 'no stroke',
-  SustainReason.articulation => ko ? '연주법' : 'technique',
-  SustainReason.lockedMuted => ko ? '잠김/음소거' : 'locked/muted',
-  SustainReason.noString => ko ? '줄 배정 불가' : 'no string',
-  SustainReason.conflict => ko ? '충돌' : 'conflict',
-  SustainReason.alreadyConnected => ko ? '이미 연결됨' : 'already connected',
-  SustainReason.sectionEnd => ko ? '섹션 끝' : 'section end',
-  SustainReason.partialSelection => ko ? '부분 선택' : 'partial selection',
-  SustainReason.selectionBoundary => ko ? '선택 경계' : 'selection boundary',
+String sustainReasonLabel(L10n l, SustainReason r) => switch (r) {
+  SustainReason.chordChange => l.sustainReasonChordChange,
+  SustainReason.rest => l.sustainReasonRest,
+  SustainReason.noStroke => l.sustainReasonNoStroke,
+  SustainReason.articulation => l.sustainReasonArticulation,
+  SustainReason.lockedMuted => l.sustainReasonLockedMuted,
+  SustainReason.noString => l.sustainReasonNoString,
+  SustainReason.conflict => l.sustainReasonConflict,
+  SustainReason.alreadyConnected => l.sustainReasonAlreadyConnected,
+  SustainReason.sectionEnd => l.sustainReasonSectionEnd,
+  SustainReason.partialSelection => l.sustainReasonPartialSelection,
+  SustainReason.selectionBoundary => l.sustainReasonSelectionBoundary,
 };
 
 /// The result of [applyStrokeSustain]: the notes (the input list itself
@@ -115,17 +116,17 @@ class StrokeSustainResult {
 
   int get kept => reasons.values.fold(0, (a, b) => a + b);
 
-  /// "연장 N · 그대로 M" plus the reasons, most frequent first.
-  String summary({bool ko = true}) {
-    final head = ko ? '연장 $extended · 그대로 $kept' : 'Extended $extended · kept $kept';
+  /// "Extended N · kept M" plus the reasons, most frequent first.
+  String summary(L10n l) {
+    final head = l.sustainSummaryHead(extended, kept);
     final list = reasons.entries.where((e) => e.value > 0).toList()
       ..sort((a, b) {
         final c = b.value.compareTo(a.value);
         return c != 0 ? c : a.key.index.compareTo(b.key.index);
       });
     if (list.isEmpty) return head;
-    final why = list.map((e) => '${sustainReasonLabel(e.key, ko: ko)} ${e.value}').join(', ');
-    return '$head ($why)';
+    final why = list.map((e) => l.sustainReasonCount(sustainReasonLabel(l, e.key), e.value)).join(', ');
+    return l.sustainSummaryWithReasons(head, why);
   }
 }
 

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
 
@@ -227,22 +228,35 @@ List<int> guitarPowerVoicing(int rootMidi) {
 /// Chord kinds for the grid's chord stamp. The Diatonic kinds follow the
 /// song key/scale; the others are fixed semitone stacks.
 enum ChordType {
-  diatonic3('Diatonic', '다이어토닉', null),
-  diatonic7('Diatonic 7', '다이어토닉 7', null),
-  power('5', '파워(5)', [0, 7, 12]),
-  major('Maj', '메이저', [0, 4, 7]),
-  minor('m', '마이너', [0, 3, 7]),
-  dim('dim', 'dim', [0, 3, 6]),
-  aug('aug', 'aug', [0, 4, 8]),
-  sus2('sus2', 'sus2', [0, 2, 7]),
-  sus4('sus4', 'sus4', [0, 5, 7]),
-  maj7('Maj7', 'Maj7', [0, 4, 7, 11]),
-  m7('m7', 'm7', [0, 3, 7, 10]),
-  dom7('7', '7', [0, 4, 7, 10]),
-  add9('add9', 'add9', [0, 4, 7, 14]);
+  diatonic3('Diatonic', null),
+  diatonic7('Diatonic 7', null),
+  power('5', [0, 7, 12]),
+  major('Maj', [0, 4, 7]),
+  minor('m', [0, 3, 7]),
+  dim('dim', [0, 3, 6]),
+  aug('aug', [0, 4, 8]),
+  sus2('sus2', [0, 2, 7]),
+  sus4('sus4', [0, 5, 7]),
+  maj7('Maj7', [0, 4, 7, 11]),
+  m7('m7', [0, 3, 7, 10]),
+  dom7('7', [0, 4, 7, 10]),
+  add9('add9', [0, 4, 7, 14]);
 
-  const ChordType(this.label, this.labelKo, this.intervals);
-  final String label, labelKo;
+  const ChordType(this.symbol, this.intervals);
+
+  /// The chord symbol (music notation, the same in every language).
+  final String symbol;
+
+  /// The name on screen: the first five kinds have a translated name, the
+  /// rest show their symbol.
+  String label(L10n l) => switch (this) {
+    diatonic3 => l.chordTypeDiatonic,
+    diatonic7 => l.chordTypeDiatonic7,
+    power => l.chordTypePower,
+    major => l.chordTypeMajor,
+    minor => l.chordTypeMinor,
+    _ => symbol,
+  };
 
   /// Semitones above the root; null for the Diatonic (key-following) kinds.
   final List<int>? intervals;

@@ -20,7 +20,9 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show Locale;
 
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/arpeggiate.dart';
 import 'package:humming/looptap/music/guitar_strings.dart';
@@ -30,6 +32,9 @@ import 'package:humming/looptap/music/instruments.dart';
 import 'package:humming/looptap/music/percussion.dart';
 import 'package:humming/looptap/music/pitch_note_edit.dart' show QuantizeGrid;
 import 'package:humming/looptap/music/theory.dart';
+
+/// The Korean names (the arrangement notes are written in Korean).
+final koL10n = lookupL10n(const Locale('ko'));
 
 const int v2Bpm = 103;
 const int v2NylonSlot = 1001;
@@ -166,7 +171,7 @@ class GBlock {
   int get start => hits.map((h) => h.$1).reduce(math.min);
   int get end => hits.map((h) => h.$1 + h.$2).reduce(math.max);
   String get label => arp != null
-      ? '펼치기(${arp!.labelKo}, 1/8, 게이트 100%) → 줄 배정 → 울림 아르페지오'
+      ? '펼치기(${arp!.label(koL10n)}, 1/8, 게이트 100%) → 줄 배정 → 울림 아르페지오'
       : stroke == 'beat'
           ? '스트로크(정박 ↓ / 엇박 ↑, ↓ ${down.spreadMs.round()} ms ${(down.accent * 100).round()}%) → 줄 배정 → 줄별 울림 유지'
           : '스트로크 패턴 ${strokePatternById(stroke!).label} (↓ ${down.spreadMs.round()} ms ${(down.accent * 100).round()}%) → 줄 배정 → 줄별 울림 유지';
@@ -687,7 +692,10 @@ typedef GuitarReport = ({
       extended += r.extended;
       kept += r.kept;
       for (final e in r.reasons.entries) {
-        if (e.value > 0) reasons[sustainReasonLabel(e.key)] = (reasons[sustainReasonLabel(e.key)] ?? 0) + e.value;
+        if (e.value > 0) {
+          final reason = sustainReasonLabel(koL10n, e.key);
+          reasons[reason] = (reasons[reason] ?? 0) + e.value;
+        }
       }
       notes = r.notes;
     }

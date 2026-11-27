@@ -1,4 +1,5 @@
 // harmony-002: Arpeggiate. docs/specs/harmony/hm-002-arpeggiate.md
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -182,7 +183,7 @@ void main() {
     final played = <int>[];
     final key = GlobalKey<GridHarnessState>();
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: Scaffold(
           body: Center(
             child: SizedBox(

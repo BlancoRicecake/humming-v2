@@ -1,5 +1,6 @@
 // Shared StepGrid harness for the piano-roll command tests: records each
 // onEdit commit and applies it, like the editor's _gridEditNotes does.
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/models/loop_models.dart';
@@ -87,7 +88,7 @@ Future<GlobalKey<GridHarnessState>> mountGrid(
   useOfflineTestFonts();
   final key = GlobalKey<GridHarnessState>();
   await tester.pumpWidget(
-    MaterialApp(
+    MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
       home: Scaffold(
         body: Center(
           child: SizedBox(

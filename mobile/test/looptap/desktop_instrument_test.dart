@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' show ViewFocusEvent, ViewFocusState, ViewFocusDirection;
 import 'dart:convert';
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,7 @@ void main() {
       LoopPrefs.instance.keyboardBindings.value = {};
       var hits = 0, releases = 0;
       await tester.pumpWidget(
-        MaterialApp(
+        MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
           home: Scaffold(
             body: DesktopInstrument(
               group: 'piano',
@@ -72,7 +73,7 @@ void main() {
     LoopPrefs.instance.keyboardBindings.value = {};
     var hits = 0;
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: Scaffold(
           body: Column(
             children: [
@@ -130,7 +131,7 @@ void main() {
     addTearDown(toolbar.dispose);
     var hits = 0;
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: Scaffold(
           body: Column(
             children: [
@@ -199,7 +200,7 @@ void main() {
     var identity = 'melody';
     late StateSetter refresh;
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: StatefulBuilder(
           builder: (context, update) {
             refresh = update;
@@ -252,7 +253,7 @@ void main() {
     LoopPrefs.instance.keyboardBindings.value = {'piano': custom};
     var hits = 0;
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: Scaffold(
           body: DesktopInstrument(
             group: 'piano',

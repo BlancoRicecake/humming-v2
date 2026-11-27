@@ -4,8 +4,10 @@
 // Spec: docs/specs/guitar/gt-004-stroke-sustain.md.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/guitar_articulation.dart';
 import 'package:humming/looptap/music/guitar_strings.dart';
@@ -204,7 +206,8 @@ void main() {
         expect(r.notes[i].stroke, src[i].stroke);
         expect(r.notes[i].endSteps, greaterThanOrEqualTo(src[i].endSteps));
       }
-      expect(r.summary(ko: true), '연장 5 · 그대로 7 (섹션 끝 6, 이미 연결됨 1)');
+      expect(r.summary(lookupL10n(const Locale('ko'))), '연장 5 · 그대로 7 (섹션 끝 6, 이미 연결됨 1)');
+      expect(r.summary(lookupL10n(const Locale('en'))), 'Extended 5 · kept 7 (section end 6, already connected 1)');
     });
 
     test('already-long notes are neither extended nor shortened; re-apply is '

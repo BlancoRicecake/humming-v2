@@ -288,7 +288,7 @@ class _VocalEditorScreenState extends State<VocalEditorScreen> {
   String _fxName(L10n l, String type) {
     for (final effect in localVocalEffects) {
       if (effect.type == type) {
-        return effect.label(l.localeName.startsWith('ko'));
+        return effect.label(l);
       }
     }
     return switch (type) {
@@ -305,7 +305,7 @@ class _VocalEditorScreenState extends State<VocalEditorScreen> {
 
   Future<void> _applyPreset(VocalEffectPreset preset) => _changeFx(
     vocalPresetChain(_clip, preset),
-    status: preset.label(L10n.of(context).localeName.startsWith('ko')),
+    status: preset.label(L10n.of(context)),
   );
 
   // ── transactional FX chain changes ──────────────────────────────────────
@@ -936,7 +936,6 @@ class _VocalEditorScreenState extends State<VocalEditorScreen> {
 
   Widget _effectsGroup() {
     final l = L10n.of(context);
-    final korean = l.localeName.startsWith('ko');
     return _group(
       l.ltVocalEditorEffectsGroup,
       Column(
@@ -970,7 +969,7 @@ class _VocalEditorScreenState extends State<VocalEditorScreen> {
               for (final preset in vocalEffectPresets)
                 Pill(
                   key: ValueKey('vocal-preset-${preset.id}'),
-                  label: preset.label(korean),
+                  label: preset.label(l),
                   icon: LtIcons.graphicEq,
                   height: 36,
                   tone:
@@ -995,7 +994,7 @@ class _VocalEditorScreenState extends State<VocalEditorScreen> {
             children: [
               for (final effect in localVocalEffects)
                 _tool(
-                  effect.label(korean),
+                  effect.label(l),
                   LtIcons.graphicEq,
                   () => _applyFx(effect.type, {
                     ...effect.params,

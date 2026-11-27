@@ -273,7 +273,7 @@ class _StepGridState extends State<StepGrid> {
               if (!n.muted && n.guitarString == null) n,
           }
           : const {};
-  bool get _ko => Localizations.localeOf(context).languageCode == 'ko';
+  L10n get _l => L10n.of(context);
   List<PitchNote> get _editable =>
       widget.notes.where((n) => _selected.contains(n) && !n.locked).toList();
   bool get _canEdit => widget.enabled && _editable.isNotEmpty;
@@ -550,10 +550,8 @@ class _StepGridState extends State<StepGrid> {
       child: Text(
         key: const ValueKey('phone-selection-count'),
         _editable.isEmpty
-            ? (_ko ? '잠긴 노트' : 'Locked notes')
-            : (_ko
-                ? '${_selected.length}개 선택'
-                : '${_selected.length} selected'),
+            ? _l.gridLockedNotes
+            : _l.gridSelectedCount(_selected.length),
         style: const TextStyle(
           fontSize: 11,
           color: LT.t1,
@@ -565,7 +563,7 @@ class _StepGridState extends State<StepGrid> {
     if (widget.enabled && _selected.any((n) => n.locked))
       _button(
         'phone-unlock',
-        _ko ? '잠금 풀기' : 'Unlock',
+        _l.noteUnlock,
         () => _commit(
           List.of(widget.notes),
           setPitchNotesLocked(widget.notes, _selected, false),
@@ -574,33 +572,33 @@ class _StepGridState extends State<StepGrid> {
       ),
     _button(
       'phone-delete',
-      _ko ? '삭제' : 'Delete',
+      _l.delete,
       _canEdit ? _delete : null,
       color: LT.danger,
     ),
     _button(
       'phone-duplicate',
-      _ko ? '복제' : 'Duplicate',
+      _l.projectOptionDuplicate,
       _canEdit ? _duplicate : null,
     ),
     _button(
       'phone-octave-down',
-      _ko ? '옥타브 −' : 'Octave −',
+      _l.gridOctaveDown,
       _canEdit ? () => _shift(0, -12) : null,
     ),
     _button(
       'phone-octave-up',
-      _ko ? '옥타브 +' : 'Octave +',
+      _l.gridOctaveUp,
       _canEdit ? () => _shift(0, 12) : null,
     ),
     _button(
       'phone-length-down',
-      _ko ? '길이 −' : 'Length −',
+      _l.gridLengthShorter,
       _canEdit ? () => _length(-_nudge) : null,
     ),
     _button(
       'phone-length-up',
-      _ko ? '길이 +' : 'Length +',
+      _l.gridLengthLonger,
       _canEdit ? () => _length(_nudge) : null,
     ),
   ]);
@@ -621,7 +619,7 @@ class _StepGridState extends State<StepGrid> {
     final velocityLabel =
         _velocityDraft != null || values.toSet().length <= 1
             ? '$velocity'
-            : (_ko ? '여러 값' : 'Mixed');
+            : _l.gridMixedValues;
     bool allArt(ArticulationKind k) =>
         _editable.isNotEmpty &&
         _editable.every((n) => n.articulation?.kind == k);
@@ -706,7 +704,7 @@ class _StepGridState extends State<StepGrid> {
     );
 
     final buttons = <Widget>[
-      caption(_ko ? '음 높이' : 'Pitch'),
+      caption(_l.gridPitch),
       const SizedBox(height: 4),
       Row(
         children: [
@@ -727,7 +725,7 @@ class _StepGridState extends State<StepGrid> {
       tile(
         'phone-mute',
         _allMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-        _ko ? '소리 끄기' : 'Mute',
+        _l.noteMute,
         can ? _toggleMute : null,
         on: _allMuted,
       ),
@@ -735,7 +733,7 @@ class _StepGridState extends State<StepGrid> {
         tile(
           'phone-palm',
           Icons.back_hand_outlined,
-          _ko ? '팜뮤트' : 'Palm mute',
+          _l.gridPalmMute,
           _canScope
               ? () => _articulate(
                 allArt(ArticulationKind.palmTone)
@@ -748,7 +746,7 @@ class _StepGridState extends State<StepGrid> {
         tile(
           'phone-harmonic',
           Icons.auto_awesome_outlined,
-          _ko ? '하모닉스' : 'Harmonics',
+          _l.gridHarmonics,
           _canScope
               ? () => _articulate(
                 allArt(ArticulationKind.harmonicTone)
@@ -764,7 +762,7 @@ class _StepGridState extends State<StepGrid> {
 
     Widget velocitySlider() => Column(
       children: [
-        caption(_ko ? '세기' : 'Velocity'),
+        caption(_l.gridVelocity),
         const SizedBox(height: 2),
         Text(
           velocityLabel,
@@ -864,7 +862,7 @@ class _StepGridState extends State<StepGrid> {
     shape: const CircleBorder(side: BorderSide(color: LT.border)),
     child: IconButton(
       key: const ValueKey('phone-more-idle'),
-      tooltip: _ko ? '편집 도구' : 'Editing tools',
+      tooltip: _l.gridEditingTools,
       iconSize: 18,
       visualDensity: VisualDensity.compact,
       onPressed: widget.enabled ? _openPhoneMore : null,
@@ -895,7 +893,7 @@ class _StepGridState extends State<StepGrid> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _ko ? '편집 도구' : 'Editing tools',
+                            _l.gridEditingTools,
                             style: const TextStyle(
                               color: LT.t1,
                               fontWeight: FontWeight.w800,
@@ -909,17 +907,17 @@ class _StepGridState extends State<StepGrid> {
                               if (_selected.isNotEmpty)
                                 _button(
                                   'note-copy',
-                                  _ko ? '복사' : 'Copy',
+                                  _l.ctxActionCopy,
                                   _copy,
                                 ),
                               _button(
                                 'note-paste',
-                                _ko ? '붙여넣기' : 'Paste',
+                                _l.gridPaste,
                                 _clipboard.isEmpty ? null : _paste,
                               ),
                               _button(
                                 'note-select-all',
-                                _ko ? '전체 선택' : 'Select all',
+                                _l.ltSongsSelectAll,
                                 widget.notes.isEmpty
                                     ? null
                                     : () => setState(
@@ -928,7 +926,7 @@ class _StepGridState extends State<StepGrid> {
                               ),
                               _button(
                                 'note-scale-snap',
-                                _ko ? '스케일 맞춤' : 'Scale snap',
+                                _l.gridScaleSnap,
                                 _hasScale
                                     ? () {
                                       final prefs = LoopPrefs.instance;
@@ -942,7 +940,7 @@ class _StepGridState extends State<StepGrid> {
                               ),
                               _button(
                                 'grid-chord-stamp',
-                                _ko ? '코드 찍기' : 'Chord stamp',
+                                _l.gridChordStamp,
                                 _toggleChordStamp,
                                 active: _chordStamp,
                                 onLongPress: _chordSheet,
@@ -950,8 +948,8 @@ class _StepGridState extends State<StepGrid> {
                               _button(
                                 'note-snap',
                                 _snap
-                                    ? (_ko ? '격자에 맞춰 이동' : 'Move on the grid')
-                                    : (_ko ? '자유롭게 이동' : 'Move freely'),
+                                    ? _l.gridMoveOnTheGrid
+                                    : _l.gridMoveFreely,
                                 () => setState(() => _snap = !_snap),
                                 active: _snap,
                               ),
@@ -962,7 +960,7 @@ class _StepGridState extends State<StepGrid> {
                           if (_selected.isNotEmpty) ...[
                             const Divider(height: 24),
                             Text(
-                              _ko ? '선택한 노트' : 'Selected notes',
+                              _l.gridSelectedNotes,
                               style: const TextStyle(
                                 color: LT.t1,
                                 fontWeight: FontWeight.w800,
@@ -1133,11 +1131,7 @@ class _StepGridState extends State<StepGrid> {
         }
       }
       if (cleared > 0) {
-        _snack(
-          _ko
-              ? '음높이가 연주법 지원 범위를 벗어나 일반으로 바뀐 노트 $cleared개'
-              : '$cleared notes left their technique range and are normal now.',
-        );
+        _snack(_l.gridTechniqueCleared(cleared));
       }
     }
   }
@@ -1277,7 +1271,7 @@ class _StepGridState extends State<StepGrid> {
         if (n.startSteps == first) widget.onPreview?.call(_rungFor(n.midi));
       }
     }
-    _commitEdit(edit, _ko ? '추가할 음이 없습니다.' : 'No notes to add.');
+    _commitEdit(edit, _l.gridNoNotesToAdd);
   }
 
   Future<void> _chordSheet() async {
@@ -1378,11 +1372,7 @@ class _StepGridState extends State<StepGrid> {
     if (stacked > 0) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text(
-            _ko
-                ? '같은 음·같은 시작 노트 $stacked개가 겹쳤습니다 (합치지 않음).'
-                : '$stacked same-pitch notes now share a start (not merged).',
-          ),
+          content: Text(_l.gridStackedNotes(stacked)),
         ),
       );
     }
@@ -1422,7 +1412,7 @@ class _StepGridState extends State<StepGrid> {
     _commit(List.of(widget.notes), edit.notes, selection: edit.selection);
   }
 
-  String get _noSplit => _ko ? '자를 노트가 없습니다.' : 'No notes to split.';
+  String get _noSplit => _l.gridNoNotesToSplit;
 
   void _splitAtPlayhead() {
     final at = _snap ? widget.playStep.roundToDouble() : widget.playStep;
@@ -1444,7 +1434,7 @@ class _StepGridState extends State<StepGrid> {
 
   void _glue() => _commitEdit(
     gluePitchNotes(widget.notes, _selected),
-    _ko ? '붙일 노트가 없습니다.' : 'No notes to glue.',
+    _l.gridNoNotesToGlue,
   );
 
   /// Split / Chop sheet: playhead, middle, N equal parts or a grid.
@@ -1467,7 +1457,7 @@ class _StepGridState extends State<StepGrid> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_ko ? '자르기' : 'Split'),
+                    Text(_l.gridSplit),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -1475,12 +1465,12 @@ class _StepGridState extends State<StepGrid> {
                       children: [
                         choice(
                           'split-playhead',
-                          _ko ? '재생 위치에서' : 'At playhead',
+                          _l.gridAtPlayhead,
                           _splitAtPlayhead,
                         ),
                         choice(
                           'split-middle',
-                          _ko ? '가운데에서' : 'At middle',
+                          _l.gridAtMiddle,
                           _splitMiddle,
                         ),
                       ],
@@ -1488,7 +1478,7 @@ class _StepGridState extends State<StepGrid> {
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        Text(_ko ? '$parts등분' : '$parts parts'),
+                        Text(_l.gridSplitParts(parts)),
                         Expanded(
                           child: Slider(
                             key: const ValueKey('chop-parts'),
@@ -1501,7 +1491,7 @@ class _StepGridState extends State<StepGrid> {
                         ),
                         choice(
                           'chop-parts-apply',
-                          _ko ? '나누기' : 'Chop',
+                          _l.gridChop,
                           () => _chop(parts: parts),
                         ),
                       ],
@@ -1568,7 +1558,7 @@ class _StepGridState extends State<StepGrid> {
       seed: DateTime.now().microsecondsSinceEpoch & 0xFFFFFFFF,
       steps: widget.steps,
     ),
-    _ko ? '펼칠 코드가 없습니다.' : 'No chords to arpeggiate.',
+    _l.gridNoChordsToArpeggiate,
   );
 
   Future<void> _arpSettings() async {
@@ -1589,7 +1579,7 @@ class _StepGridState extends State<StepGrid> {
     if (identical(edit.notes, widget.notes)) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text(_ko ? '변환할 화음이 없습니다.' : 'No chords to convert.'),
+          content: Text(_l.gridNoChordsToConvert),
         ),
       );
       return;
@@ -1713,12 +1703,7 @@ class _StepGridState extends State<StepGrid> {
       value,
       channelFor: widget.articulationChannel,
     );
-    final line =
-        _ko
-            ? '적용 ${edit.applied}, 지원 범위 밖 ${edit.outOfRange}, '
-                '채널 부족 ${edit.noChannel}'
-            : 'Applied ${edit.applied}, out of range ${edit.outOfRange}, '
-                'no channel ${edit.noChannel}';
+    final line = _l.gridArticulationResult(edit.applied, edit.outOfRange, edit.noChannel);
     setState(() => _articulationResult = line);
     if (!identical(edit.notes, widget.notes)) {
       _commit(List.of(widget.notes), edit.notes, selection: edit.selection);
@@ -1743,20 +1728,13 @@ class _StepGridState extends State<StepGrid> {
     final spots = <String>{
       for (final n in notes)
         if (naturalHarmonicPosition(n) case final p?)
-          _ko
-              ? '${p.string}번 줄 ${p.fret}프렛'
-              : 'string ${p.string} fret ${p.fret}',
+          _l.gridHarmonicSpot(p.string, p.fret),
     };
     if (spots.isEmpty) {
-      return _ko
-          ? '자연 하모닉스 위치 아님/미확인 (음색 근사는 가능)'
-          : 'Not a natural-harmonic position / unknown (the tone '
-              'approximation still applies)';
+      return _l.gridHarmonicNotNatural;
     }
     final list = spots.take(3).join(', ');
-    return _ko
-        ? '자연 하모닉스 위치: $list (정보만 표시)'
-        : 'Natural-harmonic position: $list (information only)';
+    return _l.gridHarmonicSpots(list);
   }
 
   /// gt-002 "줄 배정": one edit = one undo; reports the unassignable count
@@ -1770,10 +1748,8 @@ class _StepGridState extends State<StepGrid> {
     }
     _snack(
       bad == 0
-          ? (_ko ? '줄을 배정했습니다.' : 'Strings assigned.')
-          : (_ko
-              ? '줄을 배정하지 못한 노트 $bad개 (옮기지 않고 표시했습니다).'
-              : '$bad notes could not be placed (marked, not moved).'),
+          ? _l.gridStringsAssigned
+          : _l.gridStringsUnassigned(bad),
     );
     _focus.requestFocus();
   }
@@ -1804,9 +1780,7 @@ class _StepGridState extends State<StepGrid> {
     );
     if (identical(edit.notes, widget.notes)) {
       _snack(
-        _ko
-            ? '울릴 노트가 없습니다. 먼저 줄을 배정하세요.'
-            : 'Nothing to ring. Assign strings first.',
+        _l.gridNothingToRing,
       );
       return;
     }
@@ -1826,15 +1800,11 @@ class _StepGridState extends State<StepGrid> {
       _selected,
       sectionSteps: widget.steps,
     );
-    final summary = r.summary(ko: _ko);
+    final summary = r.summary(_l);
     final line =
         r.extended > 0
             ? summary
-            : (_ko
-                ? '이어 줄 음이 없습니다. 스트로크를 적용한 같은 화음을 같은 줄에서 '
-                    '다시 칠 때만 이어집니다. $summary'
-                : 'Nothing to extend. Only stroked chords struck again with '
-                    'the same notes on the same strings are joined. $summary');
+            : _l.gridSustainNothing(summary);
     setState(() => _sustainResult = line);
     if (r.extended > 0) {
       _commit(List.of(widget.notes), r.notes, selection: r.selection);
@@ -1859,13 +1829,7 @@ class _StepGridState extends State<StepGrid> {
       _commit(List.of(widget.notes), edit.notes, selection: edit.selection);
     }
     if (edit.refused > 0) {
-      _snack(
-        _ko
-            ? '$string번 줄에 놓을 수 없는 노트 ${edit.refused}개는 바꾸지 않았습니다 '
-                '(그 줄에서 낼 수 없는 음이거나 같은 화음의 다른 노트가 쓰는 줄).'
-            : '${edit.refused} notes kept their string: string $string cannot '
-                'play them, or another note of the chord uses it.',
-      );
+      _snack(_l.gridStringRefused(string ?? 0, edit.refused));
     }
   }
 
@@ -1910,9 +1874,7 @@ class _StepGridState extends State<StepGrid> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            _ko
-                ? '이 구간에는 복제할 공간이 부족합니다.'
-                : 'Not enough room to duplicate in this section.',
+            _l.gridNoRoomToDuplicate,
           ),
         ),
       );
@@ -1945,9 +1907,7 @@ class _StepGridState extends State<StepGrid> {
             // ui-009 G: with a section that grows, no room = past 16 bars
             widget.onEditGrow != null
                 ? L10n.of(context).sectionGrowMax
-                : _ko
-                ? '붙여넣을 공간이 부족합니다. 더 앞쪽의 빈 곳을 눌러주세요.'
-                : 'Not enough room. Click an earlier empty position.',
+                : _l.gridNoRoomToPaste,
           ),
         ),
       );
@@ -2204,7 +2164,7 @@ class _StepGridState extends State<StepGrid> {
   List<Widget> _toolItems() => [
     if (widget.focusToggle)
       Tooltip(
-        message: _ko ? '편집 확대' : 'Enlarge editor',
+        message: _l.gridEnlargeEditor,
         child: IconButton(
           key: const ValueKey('grid-focus'),
           visualDensity: VisualDensity.compact,
@@ -2223,32 +2183,32 @@ class _StepGridState extends State<StepGrid> {
     if (widget.guitar)
       _button(
         'note-guitar-tools',
-        _ko ? '기타 연주' : 'Guitar',
+        _l.gridGuitarTool,
         widget.enabled ? _strokePanel : null,
       ),
     _button(
       'note-draw',
-      _ko ? '입력' : 'Draw',
+      _l.gridDrawTool,
       _useDraw,
       active: !_editing && !_erasing,
     ),
     _button(
       'note-select',
-      _ko ? '선택 편집' : 'Select',
+      _l.gridSelectTool,
       _useSelect,
       active: _editing,
     ),
     // ui-009 D: no "area select" (dragging empty space in Select is the box)
     _button(
       'note-erase',
-      _ko ? '지우개' : 'Eraser',
+      _l.gridEraserTool,
       _useErase,
       active: _erasing,
     ),
-    _button('note-copy', _ko ? '복사' : 'Copy', _selected.isEmpty ? null : _copy),
+    _button('note-copy', _l.ctxActionCopy, _selected.isEmpty ? null : _copy),
     _button(
       'note-paste',
-      _ko ? '붙여넣기' : 'Paste',
+      _l.gridPaste,
       _clipboard.isEmpty
           ? null
           : () {
@@ -2266,33 +2226,29 @@ class _StepGridState extends State<StepGrid> {
       _snapButton(),
       _button(
         'note-multiple',
-        _ko ? '여러 개' : 'Multi',
+        _l.gridMultiSelect,
         () => setState(() => _multiple = !_multiple),
         active: _multiple,
       ),
       _button(
         'note-select-all',
-        _ko ? '전체 선택' : 'Select all',
+        _l.ltSongsSelectAll,
         () => setState(() => _selected = widget.notes.toSet()),
       ),
       const SizedBox(width: 8),
       Text(
         key: const ValueKey('note-selection-status'),
         _selected.isEmpty
-            ? (_ko
-                ? '노트 클릭 · 빈 곳을 끌어 범위 선택'
-                : 'Click notes · drag empty space to select')
+            ? _l.gridSelectHint
             : _editable.isEmpty
-            ? (_ko ? '잠긴 노트' : 'Locked notes')
-            : (_ko
-                ? '${_selected.length}개 선택'
-                : '${_selected.length} selected'),
+            ? _l.gridLockedNotes
+            : _l.gridSelectedCount(_selected.length),
         style: const TextStyle(fontSize: 11, color: LT.t2),
       ),
     ],
     _button(
       'note-scale-snap',
-      _ko ? '스케일 맞춤' : 'Scale snap',
+      _l.gridScaleSnap,
       _hasScale
           ? () {
             final prefs = LoopPrefs.instance;
@@ -2304,14 +2260,14 @@ class _StepGridState extends State<StepGrid> {
     ),
     _button(
       'grid-chord-stamp',
-      _ko ? '코드 찍기' : 'Chord stamp',
+      _l.gridChordStamp,
       _toggleChordStamp,
       active: _chordStamp,
       onLongPress: _chordSheet,
     ),
     // Layout toggles (UI prefs only, docs/specs/grid-usability.md). 편집 확대
     // itself sits in the editor header next to Pads/Grid.
-    _button('note-velocity-toggle', _ko ? '강약 막대' : 'Velocity lane', () {
+    _button('note-velocity-toggle', _l.gridVelocityLane, () {
       setState(_resetGesture);
       LoopPrefs.instance.setGridLayout(velocityLane: !_showVelocity);
     }, active: _showVelocity),
@@ -2319,8 +2275,8 @@ class _StepGridState extends State<StepGrid> {
       _button(
         'note-tools-more',
         LoopPrefs.instance.gridToolsExpanded.value
-            ? (_ko ? '도구 한 줄로 ▴' : 'One tool row ▴')
-            : (_ko ? '도구 두 줄로 ▾' : 'Two tool rows ▾'),
+            ? _l.gridToolsOneRow
+            : _l.gridToolsTwoRows,
         () {
           final prefs = LoopPrefs.instance;
           prefs.setGridLayout(toolsExpanded: !prefs.gridToolsExpanded.value);
@@ -2332,7 +2288,7 @@ class _StepGridState extends State<StepGrid> {
   /// "격자 맞춤": a dragged / nudged note moves by whole steps (off: freely).
   Widget _snapButton() => _button(
     'note-snap',
-    _snap ? (_ko ? '격자 맞춤' : 'Grid snap') : (_ko ? '자유 이동' : 'Free move'),
+    _snap ? _l.gridGridSnap : _l.gridFreeMove,
     () => setState(() => _snap = !_snap),
     active: _snap,
   );
@@ -2356,7 +2312,7 @@ class _StepGridState extends State<StepGrid> {
     final valueLabel =
         _velocityDraft?.toString() ??
         (values.length == 1
-            ? values.single?.toString() ?? (_ko ? '기본' : 'Default')
+            ? values.single?.toString() ?? _l.gridDefaultValue
             : '—');
     final allLocked = _selected.isNotEmpty && _selected.every((n) => n.locked);
     final quantizeLabel =
@@ -2391,26 +2347,26 @@ class _StepGridState extends State<StepGrid> {
       _button('note-pitch-up', '♯', _canEdit ? () => _semitone(1) : null),
       _button(
         'note-octave-down',
-        _ko ? '옥타브 −' : 'Octave −',
+        _l.gridOctaveDown,
         _canEdit ? () => _shift(0, -12) : null,
       ),
       _button(
         'note-octave-up',
-        _ko ? '옥타브 +' : 'Octave +',
+        _l.gridOctaveUp,
         _canEdit ? () => _shift(0, 12) : null,
       ),
       _button(
         'note-length-down',
-        _ko ? '길이 −' : 'Length −',
+        _l.gridLengthShorter,
         _canEdit ? () => _length(-_nudge) : null,
       ),
       _button(
         'note-length-up',
-        _ko ? '길이 +' : 'Length +',
+        _l.gridLengthLonger,
         _canEdit ? () => _length(_nudge) : null,
       ),
       Text(
-        '${_ko ? '강약' : 'Velocity'} $valueLabel',
+        _l.gridVelocityValue(valueLabel),
         style: const TextStyle(fontSize: 11, color: LT.t2),
       ),
       SizedBox(
@@ -2440,39 +2396,38 @@ class _StepGridState extends State<StepGrid> {
       ),
       _button(
         'note-fit-scale',
-        _ko ? '스케일에 맞추기' : 'Fit to scale',
+        _l.noteFitScale,
         _hasScale && _canScope ? _fitScale : null,
       ),
       _button(
         'note-quantize',
-        '${_ko ? '퀀타이즈' : 'Quantize'} $quantizeLabel',
+        _l.gridQuantizeValue(quantizeLabel),
         _canScope ? _quantize : null,
         onLongPress: _quantizeSettings,
       ),
       _button('note-quantize-settings', '⚙', _quantizeSettings),
       _button(
         'note-split',
-        _ko ? '자르기' : 'Split',
+        _l.gridSplit,
         _canEdit ? _splitSheet : null,
       ),
-      _button('note-glue', _ko ? '붙이기' : 'Glue', _canEdit ? _glue : null),
+      _button('note-glue', _l.noteGlue, _canEdit ? _glue : null),
       _button(
         'note-humanize',
-        _ko ? '휴머나이즈' : 'Humanize',
+        _l.noteHumanize,
         _canScope ? _humanize : null,
         onLongPress: _humanizeSettings,
       ),
       _button('note-humanize-settings', '⚙', _humanizeSettings),
       _button(
         'note-chord-stamp',
-        '${_ko ? '코드 깔기' : 'Chord below'} '
-            '${_ko ? _chordType.labelKo : _chordType.label}',
+        _l.gridChordBelowType(_chordType.label(_l)),
         widget.enabled && _selected.isNotEmpty ? _stampBelow : null,
         onLongPress: _chordSheet,
       ),
       if (widget.guitar) ...[
         Text(
-          _ko ? '기타 스트로크' : 'Guitar stroke',
+          _l.gridGuitarStroke,
           style: const TextStyle(fontSize: 11, color: LT.t2),
         ),
         _button(
@@ -2496,28 +2451,26 @@ class _StepGridState extends State<StepGrid> {
         if (_unassigned.isNotEmpty)
           _button(
             'guitar-unassigned-count',
-            _ko
-                ? '줄 없음 ${_unassigned.length}'
-                : 'No string ${_unassigned.length}',
+            _l.gridNoString(_unassigned.length),
             () => setState(() => _selected = Set.of(_unassigned)),
           ),
       ],
       _button(
         'note-arpeggiate',
-        _ko ? '펼치기' : 'Arpeggiate',
+        _l.gridArpeggiate,
         _canEdit ? _arpeggiate : null,
         onLongPress: _arpSettings,
       ),
       _button('note-arpeggiate-settings', '⚙', _arpSettings),
       _button(
         'note-legato',
-        _ko ? '이어 붙이기' : 'Legato',
+        _l.gridLegato,
         _canScope ? _legato : null,
       ),
       // the phone has no play chance (2026-11-02): desktop only
       if (!widget.phoneSimple && widget.showChance)
         Text(
-          '${_ko ? '확률' : 'Chance'} ${(chance * 100).round()}%',
+          _l.gridChanceValue((chance * 100).round()),
           style: const TextStyle(fontSize: 11, color: LT.t2),
         ),
       if (!widget.phoneSimple && widget.showChance)
@@ -2547,8 +2500,7 @@ class _StepGridState extends State<StepGrid> {
           ),
         ),
       Text(
-        '${_ko ? '세기 변화' : 'Variation'} '
-        '${deviation > 0 ? '+' : ''}$deviation',
+        _l.gridVariationValue('${deviation > 0 ? '+' : ''}$deviation'),
         style: const TextStyle(fontSize: 11, color: LT.t2),
       ),
       SizedBox(
@@ -2578,24 +2530,24 @@ class _StepGridState extends State<StepGrid> {
       ),
       _button(
         'note-duplicate',
-        _ko ? '복제' : 'Duplicate',
+        _l.projectOptionDuplicate,
         _canEdit ? _duplicate : null,
       ),
       _button(
         'note-delete',
-        _ko ? '삭제' : 'Delete',
+        _l.delete,
         _canEdit ? _delete : null,
         // the desktop footer marks delete with the danger colour
         color: widget.chrome != null ? LT.danger : null,
       ),
       _button(
         'note-mute',
-        _allMuted ? (_ko ? '소리 켜기' : 'Unmute') : (_ko ? '소리 끄기' : 'Mute'),
+        _allMuted ? _l.noteUnmute : _l.noteMute,
         _canEdit ? _toggleMute : null,
       ),
       _button(
         'note-lock',
-        allLocked ? (_ko ? '잠금 해제' : 'Unlock') : (_ko ? '잠금' : 'Lock'),
+        allLocked ? _l.gridUnlockNotes : _l.noteLock,
         _selected.isEmpty
             ? null
             : () => _commit(
@@ -2939,7 +2891,7 @@ class _StepGridState extends State<StepGrid> {
                   'note-chord-stamp',
                   LtIcons.chord,
                   l.noteAddChord,
-                  _ko ? _chordType.labelKo : _chordType.label,
+                  _chordType.label(l),
                   'note-chord-settings',
                   _chordSheet,
                 ),
@@ -2947,7 +2899,7 @@ class _StepGridState extends State<StepGrid> {
                   'note-arpeggiate',
                   LtIcons.arpeggio,
                   l.noteArpeggio,
-                  _ko ? arpStyle.labelKo : arpStyle.label,
+                  arpStyle.label(l),
                   'note-arpeggiate-settings',
                   _arpSettings,
                 ),

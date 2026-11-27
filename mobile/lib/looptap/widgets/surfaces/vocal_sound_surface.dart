@@ -136,7 +136,6 @@ class VocalSoundSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
     Widget preset(VocalEffectPreset p) {
       final on = p.id == presetId;
       return Semantics(
@@ -160,7 +159,7 @@ class VocalSoundSurface extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    p.label(ko),
+                    p.label(l),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: LTType.inter(size: 13, weight: FontWeight.w800, color: LT.t1),
@@ -299,7 +298,7 @@ class VocalSoundSurface extends StatelessWidget {
                               ],
                             ),
                           ),
-                        _AddEffect(taken: {for (final fx in effects) fx.type}, onAdd: onAddEffect, ko: ko),
+                        _AddEffect(taken: {for (final fx in effects) fx.type}, onAdd: onAddEffect),
                         if (onReset != null)
                           TextButton(
                             key: const ValueKey('vocal-original'),
@@ -488,10 +487,9 @@ class VocalSoundSurface extends StatelessWidget {
 /// "+ add effect": the ten effects in two columns; the ones already on the
 /// take are dimmed.
 class _AddEffect extends StatefulWidget {
-  const _AddEffect({required this.taken, required this.onAdd, required this.ko});
+  const _AddEffect({required this.taken, required this.onAdd});
   final Set<String> taken;
   final ValueChanged<VocalEffectChoice> onAdd;
-  final bool ko;
 
   @override
   State<_AddEffect> createState() => _AddEffectState();
@@ -527,7 +525,7 @@ class _AddEffectState extends State<_AddEffect> {
               border: Border.all(color: LT.border),
             ),
             child: Text(
-              fx.label(widget.ko),
+              fx.label(L10n.of(context)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: LTType.inter(size: 13, color: LT.t1),

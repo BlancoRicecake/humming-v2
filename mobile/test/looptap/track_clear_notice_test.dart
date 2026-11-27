@@ -1,3 +1,4 @@
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/widgets/track_clear_notice.dart';
@@ -5,7 +6,7 @@ import 'package:humming/looptap/widgets/track_clear_notice.dart';
 void main() {
   Future<void> showNotice(WidgetTester tester, VoidCallback onUndo) async {
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: Scaffold(
           body: Builder(
             builder: (context) {

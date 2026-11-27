@@ -2,20 +2,27 @@
 // docs/specs/harmony/hm-002-arpeggiate.md
 import 'dart:math' as math;
 
+import '../../l10n/generated/app_localizations.dart';
 import '../models/loop_models.dart';
 import 'note_random.dart';
 import 'pitch_note_edit.dart';
 import 'theory.dart' show midiToFreq;
 
 enum ArpStyle {
-  up('Up', '위로'),
-  down('Down', '아래로'),
-  upDown('Up-Down', '위아래'),
-  downUp('Down-Up', '아래위'),
-  random('Random', '무작위');
+  up,
+  down,
+  upDown,
+  downUp,
+  random;
 
-  const ArpStyle(this.label, this.labelKo);
-  final String label, labelKo;
+  /// The name on screen.
+  String label(L10n l) => switch (this) {
+    up => l.arpStyleUp,
+    down => l.arpStyleDown,
+    upDown => l.arpStyleUpDown,
+    downUp => l.arpStyleDownUp,
+    random => l.arpStyleRandom,
+  };
 
   static ArpStyle byName(String name) => ArpStyle.values.firstWhere(
     (s) => s.name == name,

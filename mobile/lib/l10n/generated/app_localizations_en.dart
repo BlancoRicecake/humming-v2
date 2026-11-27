@@ -5128,4 +5128,401 @@ class L10nEn extends L10n {
 
   @override
   String get cloudElsewhereLater => 'Later';
+
+  @override
+  String get gridLockedNotes => 'Locked notes';
+
+  @override
+  String get gridOctaveDown => 'Octave −';
+
+  @override
+  String get gridOctaveUp => 'Octave +';
+
+  @override
+  String get gridLengthShorter => 'Length −';
+
+  @override
+  String get gridLengthLonger => 'Length +';
+
+  @override
+  String get gridMixedValues => 'Mixed';
+
+  @override
+  String get gridPitch => 'Pitch';
+
+  @override
+  String get gridPalmMute => 'Palm mute';
+
+  @override
+  String get gridHarmonics => 'Harmonics';
+
+  @override
+  String get gridVelocity => 'Velocity';
+
+  @override
+  String get gridEditingTools => 'Editing tools';
+
+  @override
+  String get gridPaste => 'Paste';
+
+  @override
+  String get gridScaleSnap => 'Scale snap';
+
+  @override
+  String get gridChordStamp => 'Chord stamp';
+
+  @override
+  String get gridMoveOnTheGrid => 'Move on the grid';
+
+  @override
+  String get gridMoveFreely => 'Move freely';
+
+  @override
+  String get gridSelectedNotes => 'Selected notes';
+
+  @override
+  String get gridNoNotesToAdd => 'No notes to add.';
+
+  @override
+  String get gridNoNotesToSplit => 'No notes to split.';
+
+  @override
+  String get gridNoNotesToGlue => 'No notes to glue.';
+
+  @override
+  String get gridSplit => 'Split';
+
+  @override
+  String get gridAtPlayhead => 'At playhead';
+
+  @override
+  String get gridAtMiddle => 'At middle';
+
+  @override
+  String get gridChop => 'Chop';
+
+  @override
+  String get gridNoChordsToArpeggiate => 'No chords to arpeggiate.';
+
+  @override
+  String get gridNoChordsToConvert => 'No chords to convert.';
+
+  @override
+  String get gridStringsAssigned => 'Strings assigned.';
+
+  @override
+  String get gridNothingToRing => 'Nothing to ring. Assign strings first.';
+
+  @override
+  String get gridNoRoomToDuplicate =>
+      'Not enough room to duplicate in this section.';
+
+  @override
+  String get gridNoRoomToPaste =>
+      'Not enough room. Click an earlier empty position.';
+
+  @override
+  String get gridEnlargeEditor => 'Enlarge editor';
+
+  @override
+  String get gridGuitarTool => 'Guitar';
+
+  @override
+  String get gridDrawTool => 'Draw';
+
+  @override
+  String get gridSelectTool => 'Select';
+
+  @override
+  String get gridEraserTool => 'Eraser';
+
+  @override
+  String get gridMultiSelect => 'Multi';
+
+  @override
+  String get gridSelectHint => 'Click notes · drag empty space to select';
+
+  @override
+  String get gridVelocityLane => 'Velocity lane';
+
+  @override
+  String get gridToolsOneRow => 'One tool row ▴';
+
+  @override
+  String get gridToolsTwoRows => 'Two tool rows ▾';
+
+  @override
+  String get gridGridSnap => 'Grid snap';
+
+  @override
+  String get gridFreeMove => 'Free move';
+
+  @override
+  String get gridDefaultValue => 'Default';
+
+  @override
+  String get gridQuantize => 'Quantize';
+
+  @override
+  String get gridChordBelow => 'Chord below';
+
+  @override
+  String get gridGuitarStroke => 'Guitar stroke';
+
+  @override
+  String get gridArpeggiate => 'Arpeggiate';
+
+  @override
+  String get gridLegato => 'Legato';
+
+  @override
+  String get gridChance => 'Chance';
+
+  @override
+  String get gridVariation => 'Variation';
+
+  @override
+  String get gridUnlockNotes => 'Unlock';
+
+  @override
+  String get chordTypeDiatonic => 'Diatonic';
+
+  @override
+  String get chordTypeDiatonic7 => 'Diatonic 7';
+
+  @override
+  String get chordTypePower => '5';
+
+  @override
+  String get chordTypeMajor => 'Maj';
+
+  @override
+  String get chordTypeMinor => 'm';
+
+  @override
+  String get arpStyleUp => 'Up';
+
+  @override
+  String get arpStyleDown => 'Down';
+
+  @override
+  String get arpStyleUpDown => 'Up-Down';
+
+  @override
+  String get arpStyleDownUp => 'Down-Up';
+
+  @override
+  String get arpStyleRandom => 'Random';
+
+  @override
+  String get vocalFxGate => 'Noise gate';
+
+  @override
+  String get vocalFxDeess => 'De-esser';
+
+  @override
+  String get vocalFxSaturation => 'Warm saturation';
+
+  @override
+  String get vocalFxChorus => 'Chorus';
+
+  @override
+  String get vocalFxDoubler => 'Doubler';
+
+  @override
+  String get vocalFxFlanger => 'Flanger';
+
+  @override
+  String get vocalFxTelephone => 'Telephone';
+
+  @override
+  String get vocalFxLofi => 'Lo-fi';
+
+  @override
+  String get vocalFxTremolo => 'Tremolo';
+
+  @override
+  String get vocalFxRobot => 'Robot tone';
+
+  @override
+  String get vocalPresetClean => 'Clean vocal';
+
+  @override
+  String get vocalPresetWarm => 'Warm vocal';
+
+  @override
+  String get vocalPresetDouble => 'Thick double';
+
+  @override
+  String get vocalPresetChoral => 'Rich chorus';
+
+  @override
+  String get vocalPresetPhone => 'Phone call';
+
+  @override
+  String get vocalPresetCassette => 'Old tape';
+
+  @override
+  String get vocalPresetRobot => 'Robot vocal';
+
+  @override
+  String get vocalPresetUnderwater => 'Underwater';
+
+  @override
+  String get sustainReasonChordChange => 'chord change';
+
+  @override
+  String get sustainReasonRest => 'rest/cut';
+
+  @override
+  String get sustainReasonNoStroke => 'no stroke';
+
+  @override
+  String get sustainReasonArticulation => 'technique';
+
+  @override
+  String get sustainReasonLockedMuted => 'locked/muted';
+
+  @override
+  String get sustainReasonNoString => 'no string';
+
+  @override
+  String get sustainReasonConflict => 'conflict';
+
+  @override
+  String get sustainReasonAlreadyConnected => 'already connected';
+
+  @override
+  String get sustainReasonSectionEnd => 'section end';
+
+  @override
+  String get sustainReasonPartialSelection => 'partial selection';
+
+  @override
+  String get sustainReasonSelectionBoundary => 'selection boundary';
+
+  @override
+  String sustainSummaryHead(int extended, int kept) {
+    return 'Extended $extended · kept $kept';
+  }
+
+  @override
+  String sustainSummaryWithReasons(String head, String reasons) {
+    return '$head ($reasons)';
+  }
+
+  @override
+  String sustainReasonCount(String reason, int count) {
+    return '$reason $count';
+  }
+
+  @override
+  String gridSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String gridTechniqueCleared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes left their technique range and are normal now.',
+      one: '1 note left its technique range and is normal now.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gridStackedNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count same-pitch notes now share a start (not merged).',
+      one: '1 same-pitch note now shares a start (not merged).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gridSplitParts(int parts) {
+    return '$parts parts';
+  }
+
+  @override
+  String gridArticulationResult(int applied, int outOfRange, int noChannel) {
+    return 'Applied $applied, out of range $outOfRange, no channel $noChannel';
+  }
+
+  @override
+  String gridHarmonicSpot(int string, int fret) {
+    return 'string $string fret $fret';
+  }
+
+  @override
+  String get gridHarmonicNotNatural =>
+      'Not a natural-harmonic position / unknown (the tone approximation still applies)';
+
+  @override
+  String gridHarmonicSpots(String list) {
+    return 'Natural-harmonic position: $list (information only)';
+  }
+
+  @override
+  String gridStringsUnassigned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes could not be placed (marked, not moved).',
+      one: '1 note could not be placed (marked, not moved).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gridSustainNothing(String summary) {
+    return 'Nothing to extend. Only stroked chords struck again with the same notes on the same strings are joined. $summary';
+  }
+
+  @override
+  String gridStringRefused(int string, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count notes kept their string: string $string cannot play them, or another note of the chord uses it.',
+      one:
+          '1 note kept its string: string $string cannot play it, or another note of the chord uses it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gridVelocityValue(String value) {
+    return 'Velocity $value';
+  }
+
+  @override
+  String gridQuantizeValue(String value) {
+    return 'Quantize $value';
+  }
+
+  @override
+  String gridChordBelowType(String type) {
+    return 'Chord below $type';
+  }
+
+  @override
+  String gridNoString(int count) {
+    return 'No string $count';
+  }
+
+  @override
+  String gridChanceValue(int percent) {
+    return 'Chance $percent%';
+  }
+
+  @override
+  String gridVariationValue(String value) {
+    return 'Variation $value';
+  }
 }

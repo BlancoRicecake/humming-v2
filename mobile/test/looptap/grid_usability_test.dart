@@ -141,7 +141,7 @@ Future<GlobalKey<_RollState>> _mountRoll(
   _setWindow(tester, size);
   final key = GlobalKey<_RollState>();
   await tester.pumpWidget(
-    MaterialApp(
+    MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
       home: Scaffold(
         body: _Roll(
           key: key,

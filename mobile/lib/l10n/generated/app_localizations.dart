@@ -8963,6 +8963,666 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'나중에'**
   String get cloudElsewhereLater;
+
+  /// No description provided for @gridLockedNotes.
+  ///
+  /// In ko, this message translates to:
+  /// **'잠긴 노트'**
+  String get gridLockedNotes;
+
+  /// No description provided for @gridOctaveDown.
+  ///
+  /// In ko, this message translates to:
+  /// **'옥타브 −'**
+  String get gridOctaveDown;
+
+  /// No description provided for @gridOctaveUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'옥타브 +'**
+  String get gridOctaveUp;
+
+  /// No description provided for @gridLengthShorter.
+  ///
+  /// In ko, this message translates to:
+  /// **'길이 −'**
+  String get gridLengthShorter;
+
+  /// No description provided for @gridLengthLonger.
+  ///
+  /// In ko, this message translates to:
+  /// **'길이 +'**
+  String get gridLengthLonger;
+
+  /// No description provided for @gridMixedValues.
+  ///
+  /// In ko, this message translates to:
+  /// **'여러 값'**
+  String get gridMixedValues;
+
+  /// No description provided for @gridPitch.
+  ///
+  /// In ko, this message translates to:
+  /// **'음 높이'**
+  String get gridPitch;
+
+  /// No description provided for @gridPalmMute.
+  ///
+  /// In ko, this message translates to:
+  /// **'팜뮤트'**
+  String get gridPalmMute;
+
+  /// No description provided for @gridHarmonics.
+  ///
+  /// In ko, this message translates to:
+  /// **'하모닉스'**
+  String get gridHarmonics;
+
+  /// No description provided for @gridVelocity.
+  ///
+  /// In ko, this message translates to:
+  /// **'세기'**
+  String get gridVelocity;
+
+  /// No description provided for @gridEditingTools.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집 도구'**
+  String get gridEditingTools;
+
+  /// No description provided for @gridPaste.
+  ///
+  /// In ko, this message translates to:
+  /// **'붙여넣기'**
+  String get gridPaste;
+
+  /// No description provided for @gridScaleSnap.
+  ///
+  /// In ko, this message translates to:
+  /// **'스케일 맞춤'**
+  String get gridScaleSnap;
+
+  /// No description provided for @gridChordStamp.
+  ///
+  /// In ko, this message translates to:
+  /// **'코드 찍기'**
+  String get gridChordStamp;
+
+  /// No description provided for @gridMoveOnTheGrid.
+  ///
+  /// In ko, this message translates to:
+  /// **'격자에 맞춰 이동'**
+  String get gridMoveOnTheGrid;
+
+  /// No description provided for @gridMoveFreely.
+  ///
+  /// In ko, this message translates to:
+  /// **'자유롭게 이동'**
+  String get gridMoveFreely;
+
+  /// No description provided for @gridSelectedNotes.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택한 노트'**
+  String get gridSelectedNotes;
+
+  /// No description provided for @gridNoNotesToAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'추가할 음이 없습니다.'**
+  String get gridNoNotesToAdd;
+
+  /// No description provided for @gridNoNotesToSplit.
+  ///
+  /// In ko, this message translates to:
+  /// **'자를 노트가 없습니다.'**
+  String get gridNoNotesToSplit;
+
+  /// No description provided for @gridNoNotesToGlue.
+  ///
+  /// In ko, this message translates to:
+  /// **'붙일 노트가 없습니다.'**
+  String get gridNoNotesToGlue;
+
+  /// No description provided for @gridSplit.
+  ///
+  /// In ko, this message translates to:
+  /// **'자르기'**
+  String get gridSplit;
+
+  /// No description provided for @gridAtPlayhead.
+  ///
+  /// In ko, this message translates to:
+  /// **'재생 위치에서'**
+  String get gridAtPlayhead;
+
+  /// No description provided for @gridAtMiddle.
+  ///
+  /// In ko, this message translates to:
+  /// **'가운데에서'**
+  String get gridAtMiddle;
+
+  /// No description provided for @gridChop.
+  ///
+  /// In ko, this message translates to:
+  /// **'나누기'**
+  String get gridChop;
+
+  /// No description provided for @gridNoChordsToArpeggiate.
+  ///
+  /// In ko, this message translates to:
+  /// **'펼칠 코드가 없습니다.'**
+  String get gridNoChordsToArpeggiate;
+
+  /// No description provided for @gridNoChordsToConvert.
+  ///
+  /// In ko, this message translates to:
+  /// **'변환할 화음이 없습니다.'**
+  String get gridNoChordsToConvert;
+
+  /// No description provided for @gridStringsAssigned.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄을 배정했습니다.'**
+  String get gridStringsAssigned;
+
+  /// No description provided for @gridNothingToRing.
+  ///
+  /// In ko, this message translates to:
+  /// **'울릴 노트가 없습니다. 먼저 줄을 배정하세요.'**
+  String get gridNothingToRing;
+
+  /// No description provided for @gridNoRoomToDuplicate.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 구간에는 복제할 공간이 부족합니다.'**
+  String get gridNoRoomToDuplicate;
+
+  /// No description provided for @gridNoRoomToPaste.
+  ///
+  /// In ko, this message translates to:
+  /// **'붙여넣을 공간이 부족합니다. 더 앞쪽의 빈 곳을 눌러주세요.'**
+  String get gridNoRoomToPaste;
+
+  /// No description provided for @gridEnlargeEditor.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집 확대'**
+  String get gridEnlargeEditor;
+
+  /// No description provided for @gridGuitarTool.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 연주'**
+  String get gridGuitarTool;
+
+  /// No description provided for @gridDrawTool.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력'**
+  String get gridDrawTool;
+
+  /// No description provided for @gridSelectTool.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택 편집'**
+  String get gridSelectTool;
+
+  /// No description provided for @gridEraserTool.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우개'**
+  String get gridEraserTool;
+
+  /// No description provided for @gridMultiSelect.
+  ///
+  /// In ko, this message translates to:
+  /// **'여러 개'**
+  String get gridMultiSelect;
+
+  /// No description provided for @gridSelectHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'노트 클릭 · 빈 곳을 끌어 범위 선택'**
+  String get gridSelectHint;
+
+  /// No description provided for @gridVelocityLane.
+  ///
+  /// In ko, this message translates to:
+  /// **'강약 막대'**
+  String get gridVelocityLane;
+
+  /// No description provided for @gridToolsOneRow.
+  ///
+  /// In ko, this message translates to:
+  /// **'도구 한 줄로 ▴'**
+  String get gridToolsOneRow;
+
+  /// No description provided for @gridToolsTwoRows.
+  ///
+  /// In ko, this message translates to:
+  /// **'도구 두 줄로 ▾'**
+  String get gridToolsTwoRows;
+
+  /// No description provided for @gridGridSnap.
+  ///
+  /// In ko, this message translates to:
+  /// **'격자 맞춤'**
+  String get gridGridSnap;
+
+  /// No description provided for @gridFreeMove.
+  ///
+  /// In ko, this message translates to:
+  /// **'자유 이동'**
+  String get gridFreeMove;
+
+  /// No description provided for @gridDefaultValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본'**
+  String get gridDefaultValue;
+
+  /// No description provided for @gridQuantize.
+  ///
+  /// In ko, this message translates to:
+  /// **'퀀타이즈'**
+  String get gridQuantize;
+
+  /// No description provided for @gridChordBelow.
+  ///
+  /// In ko, this message translates to:
+  /// **'코드 깔기'**
+  String get gridChordBelow;
+
+  /// No description provided for @gridGuitarStroke.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 스트로크'**
+  String get gridGuitarStroke;
+
+  /// No description provided for @gridArpeggiate.
+  ///
+  /// In ko, this message translates to:
+  /// **'펼치기'**
+  String get gridArpeggiate;
+
+  /// No description provided for @gridLegato.
+  ///
+  /// In ko, this message translates to:
+  /// **'이어 붙이기'**
+  String get gridLegato;
+
+  /// No description provided for @gridChance.
+  ///
+  /// In ko, this message translates to:
+  /// **'확률'**
+  String get gridChance;
+
+  /// No description provided for @gridVariation.
+  ///
+  /// In ko, this message translates to:
+  /// **'세기 변화'**
+  String get gridVariation;
+
+  /// No description provided for @gridUnlockNotes.
+  ///
+  /// In ko, this message translates to:
+  /// **'잠금 해제'**
+  String get gridUnlockNotes;
+
+  /// A chord kind in the chord tool: the chord follows the song key (three notes).
+  ///
+  /// In ko, this message translates to:
+  /// **'다이어토닉'**
+  String get chordTypeDiatonic;
+
+  /// A chord kind: follows the song key, four notes (a seventh chord).
+  ///
+  /// In ko, this message translates to:
+  /// **'다이어토닉 7'**
+  String get chordTypeDiatonic7;
+
+  /// A chord kind: the power chord. In English only its symbol "5" is shown.
+  ///
+  /// In ko, this message translates to:
+  /// **'파워(5)'**
+  String get chordTypePower;
+
+  /// A chord kind: major triad (short, it sits on a chip).
+  ///
+  /// In ko, this message translates to:
+  /// **'메이저'**
+  String get chordTypeMajor;
+
+  /// A chord kind: minor triad (short, it sits on a chip).
+  ///
+  /// In ko, this message translates to:
+  /// **'마이너'**
+  String get chordTypeMinor;
+
+  /// Arpeggio shape: the chord notes from low to high.
+  ///
+  /// In ko, this message translates to:
+  /// **'위로'**
+  String get arpStyleUp;
+
+  /// Arpeggio shape: from high to low.
+  ///
+  /// In ko, this message translates to:
+  /// **'아래로'**
+  String get arpStyleDown;
+
+  /// Arpeggio shape: up, then down.
+  ///
+  /// In ko, this message translates to:
+  /// **'위아래'**
+  String get arpStyleUpDown;
+
+  /// Arpeggio shape: down, then up.
+  ///
+  /// In ko, this message translates to:
+  /// **'아래위'**
+  String get arpStyleDownUp;
+
+  /// Arpeggio shape: the chord notes in random order.
+  ///
+  /// In ko, this message translates to:
+  /// **'무작위'**
+  String get arpStyleRandom;
+
+  /// No description provided for @vocalFxGate.
+  ///
+  /// In ko, this message translates to:
+  /// **'노이즈 게이트'**
+  String get vocalFxGate;
+
+  /// No description provided for @vocalFxDeess.
+  ///
+  /// In ko, this message translates to:
+  /// **'치찰음 완화'**
+  String get vocalFxDeess;
+
+  /// No description provided for @vocalFxSaturation.
+  ///
+  /// In ko, this message translates to:
+  /// **'따뜻한 질감'**
+  String get vocalFxSaturation;
+
+  /// A vocal effect (the audio effect, not a song part).
+  ///
+  /// In ko, this message translates to:
+  /// **'코러스'**
+  String get vocalFxChorus;
+
+  /// No description provided for @vocalFxDoubler.
+  ///
+  /// In ko, this message translates to:
+  /// **'더블링'**
+  String get vocalFxDoubler;
+
+  /// No description provided for @vocalFxFlanger.
+  ///
+  /// In ko, this message translates to:
+  /// **'플랜저'**
+  String get vocalFxFlanger;
+
+  /// No description provided for @vocalFxTelephone.
+  ///
+  /// In ko, this message translates to:
+  /// **'전화기'**
+  String get vocalFxTelephone;
+
+  /// No description provided for @vocalFxLofi.
+  ///
+  /// In ko, this message translates to:
+  /// **'로파이'**
+  String get vocalFxLofi;
+
+  /// No description provided for @vocalFxTremolo.
+  ///
+  /// In ko, this message translates to:
+  /// **'트레몰로'**
+  String get vocalFxTremolo;
+
+  /// No description provided for @vocalFxRobot.
+  ///
+  /// In ko, this message translates to:
+  /// **'로봇톤'**
+  String get vocalFxRobot;
+
+  /// No description provided for @vocalPresetClean.
+  ///
+  /// In ko, this message translates to:
+  /// **'깔끔한 보컬'**
+  String get vocalPresetClean;
+
+  /// No description provided for @vocalPresetWarm.
+  ///
+  /// In ko, this message translates to:
+  /// **'따뜻한 보컬'**
+  String get vocalPresetWarm;
+
+  /// No description provided for @vocalPresetDouble.
+  ///
+  /// In ko, this message translates to:
+  /// **'두꺼운 더블링'**
+  String get vocalPresetDouble;
+
+  /// No description provided for @vocalPresetChoral.
+  ///
+  /// In ko, this message translates to:
+  /// **'풍성한 코러스'**
+  String get vocalPresetChoral;
+
+  /// No description provided for @vocalPresetPhone.
+  ///
+  /// In ko, this message translates to:
+  /// **'전화 속 목소리'**
+  String get vocalPresetPhone;
+
+  /// No description provided for @vocalPresetCassette.
+  ///
+  /// In ko, this message translates to:
+  /// **'낡은 테이프'**
+  String get vocalPresetCassette;
+
+  /// No description provided for @vocalPresetRobot.
+  ///
+  /// In ko, this message translates to:
+  /// **'로봇 보컬'**
+  String get vocalPresetRobot;
+
+  /// No description provided for @vocalPresetUnderwater.
+  ///
+  /// In ko, this message translates to:
+  /// **'물속 목소리'**
+  String get vocalPresetUnderwater;
+
+  /// Why a guitar note was not extended to the next strum (a short reason in a list).
+  ///
+  /// In ko, this message translates to:
+  /// **'화음 변경'**
+  String get sustainReasonChordChange;
+
+  /// No description provided for @sustainReasonRest.
+  ///
+  /// In ko, this message translates to:
+  /// **'쉼/끊김'**
+  String get sustainReasonRest;
+
+  /// No description provided for @sustainReasonNoStroke.
+  ///
+  /// In ko, this message translates to:
+  /// **'스트로크 미적용'**
+  String get sustainReasonNoStroke;
+
+  /// No description provided for @sustainReasonArticulation.
+  ///
+  /// In ko, this message translates to:
+  /// **'연주법'**
+  String get sustainReasonArticulation;
+
+  /// No description provided for @sustainReasonLockedMuted.
+  ///
+  /// In ko, this message translates to:
+  /// **'잠김/음소거'**
+  String get sustainReasonLockedMuted;
+
+  /// No description provided for @sustainReasonNoString.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 배정 불가'**
+  String get sustainReasonNoString;
+
+  /// No description provided for @sustainReasonConflict.
+  ///
+  /// In ko, this message translates to:
+  /// **'충돌'**
+  String get sustainReasonConflict;
+
+  /// No description provided for @sustainReasonAlreadyConnected.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 연결됨'**
+  String get sustainReasonAlreadyConnected;
+
+  /// No description provided for @sustainReasonSectionEnd.
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션 끝'**
+  String get sustainReasonSectionEnd;
+
+  /// No description provided for @sustainReasonPartialSelection.
+  ///
+  /// In ko, this message translates to:
+  /// **'부분 선택'**
+  String get sustainReasonPartialSelection;
+
+  /// No description provided for @sustainReasonSelectionBoundary.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택 경계'**
+  String get sustainReasonSelectionBoundary;
+
+  /// Result of "extend to the next strum": how many notes were extended and how many stayed.
+  ///
+  /// In ko, this message translates to:
+  /// **'연장 {extended} · 그대로 {kept}'**
+  String sustainSummaryHead(int extended, int kept);
+
+  /// The result line followed by the list of reasons.
+  ///
+  /// In ko, this message translates to:
+  /// **'{head} ({reasons})'**
+  String sustainSummaryWithReasons(String head, String reasons);
+
+  /// One reason and how many notes it applies to, e.g. "section end 6".
+  ///
+  /// In ko, this message translates to:
+  /// **'{reason} {count}'**
+  String sustainReasonCount(String reason, int count);
+
+  /// How many notes are selected (a short status next to the tools).
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개 선택'**
+  String gridSelectedCount(int count);
+
+  /// After moving guitar notes: notes whose playing technique (palm mute, harmonics) no longer fits their new pitch lost it.
+  ///
+  /// In ko, this message translates to:
+  /// **'음높이가 연주법 지원 범위를 벗어나 일반으로 바뀐 노트 {count}개'**
+  String gridTechniqueCleared(int count);
+
+  /// No description provided for @gridStackedNotes.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 음·같은 시작 노트 {count}개가 겹쳤습니다 (합치지 않음).'**
+  String gridStackedNotes(int count);
+
+  /// Split a note into this many equal parts.
+  ///
+  /// In ko, this message translates to:
+  /// **'{parts}등분'**
+  String gridSplitParts(int parts);
+
+  /// Result of setting a guitar technique on the selected notes: three counts.
+  ///
+  /// In ko, this message translates to:
+  /// **'적용 {applied}, 지원 범위 밖 {outOfRange}, 채널 부족 {noChannel}'**
+  String gridArticulationResult(int applied, int outOfRange, int noChannel);
+
+  /// A place on the guitar neck.
+  ///
+  /// In ko, this message translates to:
+  /// **'{string}번 줄 {fret}프렛'**
+  String gridHarmonicSpot(int string, int fret);
+
+  /// No description provided for @gridHarmonicNotNatural.
+  ///
+  /// In ko, this message translates to:
+  /// **'자연 하모닉스 위치 아님/미확인 (음색 근사는 가능)'**
+  String get gridHarmonicNotNatural;
+
+  /// {list}: up to three neck positions, each written with gridHarmonicSpot.
+  ///
+  /// In ko, this message translates to:
+  /// **'자연 하모닉스 위치: {list} (정보만 표시)'**
+  String gridHarmonicSpots(String list);
+
+  /// No description provided for @gridStringsUnassigned.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄을 배정하지 못한 노트 {count}개 (옮기지 않고 표시했습니다).'**
+  String gridStringsUnassigned(int count);
+
+  /// {summary}: the result line (sustainSummaryHead, possibly with reasons).
+  ///
+  /// In ko, this message translates to:
+  /// **'이어 줄 음이 없습니다. 스트로크를 적용한 같은 화음을 같은 줄에서 다시 칠 때만 이어집니다. {summary}'**
+  String gridSustainNothing(String summary);
+
+  /// No description provided for @gridStringRefused.
+  ///
+  /// In ko, this message translates to:
+  /// **'{string}번 줄에 놓을 수 없는 노트 {count}개는 바꾸지 않았습니다 (그 줄에서 낼 수 없는 음이거나 같은 화음의 다른 노트가 쓰는 줄).'**
+  String gridStringRefused(int string, int count);
+
+  /// A label and its value (how hard the note is played, 1-127, or "Mixed").
+  ///
+  /// In ko, this message translates to:
+  /// **'강약 {value}'**
+  String gridVelocityValue(String value);
+
+  /// Button: snap notes to the grid; {value} is the grid size, e.g. 1/16 (not translated).
+  ///
+  /// In ko, this message translates to:
+  /// **'퀀타이즈 {value}'**
+  String gridQuantizeValue(String value);
+
+  /// Button: put a chord under the selected notes; {type} is the chord kind (chordType… keys).
+  ///
+  /// In ko, this message translates to:
+  /// **'코드 깔기 {type}'**
+  String gridChordBelowType(String type);
+
+  /// Button with a count: guitar notes that have no string yet.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 없음 {count}'**
+  String gridNoString(int count);
+
+  /// A label and its value: how likely the note plays.
+  ///
+  /// In ko, this message translates to:
+  /// **'확률 {percent}%'**
+  String gridChanceValue(int percent);
+
+  /// A label and its value: random change of velocity; {value} is a signed number.
+  ///
+  /// In ko, this message translates to:
+  /// **'세기 변화 {value}'**
+  String gridVariationValue(String value);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

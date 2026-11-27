@@ -733,7 +733,7 @@ void main() {
   group('shortcut catalog = registered shortcuts = help', () {
     testWidgets('every catalog entry fires exactly its own command; the old ones are kept', (tester) async {
       final fired = <DesktopShortcutId>[];
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: DesktopCommands(
           enabled: true,
           play: () => fired.add(DesktopShortcutId.play),

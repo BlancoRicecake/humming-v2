@@ -6206,7 +6206,7 @@ class _EditScreenState extends State<EditScreen>
     final effects = fx.where((f) => f.type != 'autotune').toList();
     final preset = _vocalPresetOf(effects);
     final parts = [
-      if (preset != null) preset.label(_ko) else if (effects.isNotEmpty) l.vocalSoundEffects(effects.length),
+      if (preset != null) preset.label(l) else if (effects.isNotEmpty) l.vocalSoundEffects(effects.length),
       if (fx.length != effects.length) l.ltEditorAutotuneTitle,
     ];
     return parts.isEmpty ? l.vocalSoundNone : parts.join(' · ');
@@ -6398,7 +6398,7 @@ class _EditScreenState extends State<EditScreen>
     final chain = _vocalChain;
     final effects = _vocalEffects(chain);
     final tune = _vocalTune(chain).firstOrNull;
-    final names = {for (final fx in localVocalEffects) fx.type: fx.label(_ko)};
+    final names = {for (final fx in localVocalEffects) fx.type: fx.label(L10n.of(context))};
     final clip = clips.firstOrNull;
     final canDry = clip != null && (clip.origPath ?? clip.fxSourcePath) != null && (clip.origPath ?? clip.fxSourcePath) != clip.path;
     return VocalSoundSurface(

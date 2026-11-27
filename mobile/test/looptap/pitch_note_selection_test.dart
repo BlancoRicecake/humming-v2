@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -178,7 +179,7 @@ void main() {
     }
     final key = GlobalKey<_HarnessState>();
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         theme: ThemeData(
           brightness: Brightness.dark,
           fontFamily: _previewPath.isEmpty ? null : 'NotePreview',
@@ -502,7 +503,7 @@ void main() {
     (tester) async {
       useOfflineTestFonts();
       await tester.pumpWidget(
-        MaterialApp(
+        MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
           home: Scaffold(
             body: SizedBox(
               height: 210,

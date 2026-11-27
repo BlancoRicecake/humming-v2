@@ -4898,4 +4898,372 @@ class L10nKo extends L10n {
 
   @override
   String get cloudElsewhereLater => '나중에';
+
+  @override
+  String get gridLockedNotes => '잠긴 노트';
+
+  @override
+  String get gridOctaveDown => '옥타브 −';
+
+  @override
+  String get gridOctaveUp => '옥타브 +';
+
+  @override
+  String get gridLengthShorter => '길이 −';
+
+  @override
+  String get gridLengthLonger => '길이 +';
+
+  @override
+  String get gridMixedValues => '여러 값';
+
+  @override
+  String get gridPitch => '음 높이';
+
+  @override
+  String get gridPalmMute => '팜뮤트';
+
+  @override
+  String get gridHarmonics => '하모닉스';
+
+  @override
+  String get gridVelocity => '세기';
+
+  @override
+  String get gridEditingTools => '편집 도구';
+
+  @override
+  String get gridPaste => '붙여넣기';
+
+  @override
+  String get gridScaleSnap => '스케일 맞춤';
+
+  @override
+  String get gridChordStamp => '코드 찍기';
+
+  @override
+  String get gridMoveOnTheGrid => '격자에 맞춰 이동';
+
+  @override
+  String get gridMoveFreely => '자유롭게 이동';
+
+  @override
+  String get gridSelectedNotes => '선택한 노트';
+
+  @override
+  String get gridNoNotesToAdd => '추가할 음이 없습니다.';
+
+  @override
+  String get gridNoNotesToSplit => '자를 노트가 없습니다.';
+
+  @override
+  String get gridNoNotesToGlue => '붙일 노트가 없습니다.';
+
+  @override
+  String get gridSplit => '자르기';
+
+  @override
+  String get gridAtPlayhead => '재생 위치에서';
+
+  @override
+  String get gridAtMiddle => '가운데에서';
+
+  @override
+  String get gridChop => '나누기';
+
+  @override
+  String get gridNoChordsToArpeggiate => '펼칠 코드가 없습니다.';
+
+  @override
+  String get gridNoChordsToConvert => '변환할 화음이 없습니다.';
+
+  @override
+  String get gridStringsAssigned => '줄을 배정했습니다.';
+
+  @override
+  String get gridNothingToRing => '울릴 노트가 없습니다. 먼저 줄을 배정하세요.';
+
+  @override
+  String get gridNoRoomToDuplicate => '이 구간에는 복제할 공간이 부족합니다.';
+
+  @override
+  String get gridNoRoomToPaste => '붙여넣을 공간이 부족합니다. 더 앞쪽의 빈 곳을 눌러주세요.';
+
+  @override
+  String get gridEnlargeEditor => '편집 확대';
+
+  @override
+  String get gridGuitarTool => '기타 연주';
+
+  @override
+  String get gridDrawTool => '입력';
+
+  @override
+  String get gridSelectTool => '선택 편집';
+
+  @override
+  String get gridEraserTool => '지우개';
+
+  @override
+  String get gridMultiSelect => '여러 개';
+
+  @override
+  String get gridSelectHint => '노트 클릭 · 빈 곳을 끌어 범위 선택';
+
+  @override
+  String get gridVelocityLane => '강약 막대';
+
+  @override
+  String get gridToolsOneRow => '도구 한 줄로 ▴';
+
+  @override
+  String get gridToolsTwoRows => '도구 두 줄로 ▾';
+
+  @override
+  String get gridGridSnap => '격자 맞춤';
+
+  @override
+  String get gridFreeMove => '자유 이동';
+
+  @override
+  String get gridDefaultValue => '기본';
+
+  @override
+  String get gridQuantize => '퀀타이즈';
+
+  @override
+  String get gridChordBelow => '코드 깔기';
+
+  @override
+  String get gridGuitarStroke => '기타 스트로크';
+
+  @override
+  String get gridArpeggiate => '펼치기';
+
+  @override
+  String get gridLegato => '이어 붙이기';
+
+  @override
+  String get gridChance => '확률';
+
+  @override
+  String get gridVariation => '세기 변화';
+
+  @override
+  String get gridUnlockNotes => '잠금 해제';
+
+  @override
+  String get chordTypeDiatonic => '다이어토닉';
+
+  @override
+  String get chordTypeDiatonic7 => '다이어토닉 7';
+
+  @override
+  String get chordTypePower => '파워(5)';
+
+  @override
+  String get chordTypeMajor => '메이저';
+
+  @override
+  String get chordTypeMinor => '마이너';
+
+  @override
+  String get arpStyleUp => '위로';
+
+  @override
+  String get arpStyleDown => '아래로';
+
+  @override
+  String get arpStyleUpDown => '위아래';
+
+  @override
+  String get arpStyleDownUp => '아래위';
+
+  @override
+  String get arpStyleRandom => '무작위';
+
+  @override
+  String get vocalFxGate => '노이즈 게이트';
+
+  @override
+  String get vocalFxDeess => '치찰음 완화';
+
+  @override
+  String get vocalFxSaturation => '따뜻한 질감';
+
+  @override
+  String get vocalFxChorus => '코러스';
+
+  @override
+  String get vocalFxDoubler => '더블링';
+
+  @override
+  String get vocalFxFlanger => '플랜저';
+
+  @override
+  String get vocalFxTelephone => '전화기';
+
+  @override
+  String get vocalFxLofi => '로파이';
+
+  @override
+  String get vocalFxTremolo => '트레몰로';
+
+  @override
+  String get vocalFxRobot => '로봇톤';
+
+  @override
+  String get vocalPresetClean => '깔끔한 보컬';
+
+  @override
+  String get vocalPresetWarm => '따뜻한 보컬';
+
+  @override
+  String get vocalPresetDouble => '두꺼운 더블링';
+
+  @override
+  String get vocalPresetChoral => '풍성한 코러스';
+
+  @override
+  String get vocalPresetPhone => '전화 속 목소리';
+
+  @override
+  String get vocalPresetCassette => '낡은 테이프';
+
+  @override
+  String get vocalPresetRobot => '로봇 보컬';
+
+  @override
+  String get vocalPresetUnderwater => '물속 목소리';
+
+  @override
+  String get sustainReasonChordChange => '화음 변경';
+
+  @override
+  String get sustainReasonRest => '쉼/끊김';
+
+  @override
+  String get sustainReasonNoStroke => '스트로크 미적용';
+
+  @override
+  String get sustainReasonArticulation => '연주법';
+
+  @override
+  String get sustainReasonLockedMuted => '잠김/음소거';
+
+  @override
+  String get sustainReasonNoString => '줄 배정 불가';
+
+  @override
+  String get sustainReasonConflict => '충돌';
+
+  @override
+  String get sustainReasonAlreadyConnected => '이미 연결됨';
+
+  @override
+  String get sustainReasonSectionEnd => '섹션 끝';
+
+  @override
+  String get sustainReasonPartialSelection => '부분 선택';
+
+  @override
+  String get sustainReasonSelectionBoundary => '선택 경계';
+
+  @override
+  String sustainSummaryHead(int extended, int kept) {
+    return '연장 $extended · 그대로 $kept';
+  }
+
+  @override
+  String sustainSummaryWithReasons(String head, String reasons) {
+    return '$head ($reasons)';
+  }
+
+  @override
+  String sustainReasonCount(String reason, int count) {
+    return '$reason $count';
+  }
+
+  @override
+  String gridSelectedCount(int count) {
+    return '$count개 선택';
+  }
+
+  @override
+  String gridTechniqueCleared(int count) {
+    return '음높이가 연주법 지원 범위를 벗어나 일반으로 바뀐 노트 $count개';
+  }
+
+  @override
+  String gridStackedNotes(int count) {
+    return '같은 음·같은 시작 노트 $count개가 겹쳤습니다 (합치지 않음).';
+  }
+
+  @override
+  String gridSplitParts(int parts) {
+    return '$parts등분';
+  }
+
+  @override
+  String gridArticulationResult(int applied, int outOfRange, int noChannel) {
+    return '적용 $applied, 지원 범위 밖 $outOfRange, 채널 부족 $noChannel';
+  }
+
+  @override
+  String gridHarmonicSpot(int string, int fret) {
+    return '$string번 줄 $fret프렛';
+  }
+
+  @override
+  String get gridHarmonicNotNatural => '자연 하모닉스 위치 아님/미확인 (음색 근사는 가능)';
+
+  @override
+  String gridHarmonicSpots(String list) {
+    return '자연 하모닉스 위치: $list (정보만 표시)';
+  }
+
+  @override
+  String gridStringsUnassigned(int count) {
+    return '줄을 배정하지 못한 노트 $count개 (옮기지 않고 표시했습니다).';
+  }
+
+  @override
+  String gridSustainNothing(String summary) {
+    return '이어 줄 음이 없습니다. 스트로크를 적용한 같은 화음을 같은 줄에서 다시 칠 때만 이어집니다. $summary';
+  }
+
+  @override
+  String gridStringRefused(int string, int count) {
+    return '$string번 줄에 놓을 수 없는 노트 $count개는 바꾸지 않았습니다 (그 줄에서 낼 수 없는 음이거나 같은 화음의 다른 노트가 쓰는 줄).';
+  }
+
+  @override
+  String gridVelocityValue(String value) {
+    return '강약 $value';
+  }
+
+  @override
+  String gridQuantizeValue(String value) {
+    return '퀀타이즈 $value';
+  }
+
+  @override
+  String gridChordBelowType(String type) {
+    return '코드 깔기 $type';
+  }
+
+  @override
+  String gridNoString(int count) {
+    return '줄 없음 $count';
+  }
+
+  @override
+  String gridChanceValue(int percent) {
+    return '확률 $percent%';
+  }
+
+  @override
+  String gridVariationValue(String value) {
+    return '세기 변화 $value';
+  }
 }

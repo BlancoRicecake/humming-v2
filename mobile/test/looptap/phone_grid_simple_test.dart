@@ -7,6 +7,7 @@
 //   long-press a note = add it to the selection;
 // - chord bars in the lane sit side by side and each one can be dragged;
 // - the ⋯ sheet holds the rest (select all, scale snap, chord stamp…).
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/models/loop_models.dart';
@@ -67,7 +68,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: _Host(key: host, notes: notes))),
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, home: Scaffold(body: _Host(key: host, notes: notes))),
     );
     await tester.pumpAndSettle();
   }

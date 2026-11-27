@@ -3,6 +3,7 @@
 // grid looked empty. A GridReveal shows the new notes ONCE when none of them
 // is on screen; visible results, the user's zoom, the data and later
 // rebuilds are left alone, and a new grid (another track) ignores it.
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/models/loop_models.dart';
@@ -73,7 +74,7 @@ void main() {
     useOfflineTestFonts();
     host = GlobalKey<_HostState>();
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: Scaffold(
           body: Center(child: SizedBox(width: 900, height: 420, child: _Host(key: host, notes: notes))),
         ),

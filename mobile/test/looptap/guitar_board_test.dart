@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/audio/guitar_engine.dart';
@@ -66,7 +67,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final board = GuitarPedalSettings();
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: Scaffold(
           body: GuitarBoard(
             pedals: board,
@@ -118,7 +119,7 @@ void main() {
       final routes = _RouteChanges();
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(
-        MaterialApp(
+        MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
           navigatorObservers: [routes],
           home: Scaffold(
             body: SingleChildScrollView(
@@ -276,7 +277,7 @@ void main() {
     final engine = _Engine();
     var saved = false;
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
         home: Scaffold(
           body: GuitarBoard(
             maxFrames: 48000,

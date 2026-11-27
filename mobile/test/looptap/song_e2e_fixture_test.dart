@@ -30,10 +30,12 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/arpeggiate.dart';
 import 'package:humming/looptap/music/guitar_articulation.dart';
@@ -354,8 +356,8 @@ typedef _GuitarReport = ({
         assignLengthChanges: lengthChanges,
         extended: r.extended,
         kept: r.kept,
-        reasons: {for (final e in r.reasons.entries) sustainReasonLabel(e.key): e.value},
-        summary: r.summary(),
+        reasons: {for (final e in r.reasons.entries) sustainReasonLabel(lookupL10n(const Locale('ko')), e.key): e.value},
+        summary: r.summary(lookupL10n(const Locale('ko'))),
       ),
     );
   }

@@ -535,7 +535,7 @@ void main() {
       MidiSectionResult? result;
       var closed = false;
       await tester.pumpWidget(
-        MaterialApp(
+        MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
           home: Builder(
             builder:
                 (context) => Scaffold(
@@ -615,7 +615,7 @@ void main() {
       final palm = existingSong(palmMuted: true);
       Future<void> show(MidiReference midi) async {
         await tester.pumpWidget(
-          MaterialApp(
+          MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, 
             home: Builder(
               builder:
                   (context) => Scaffold(

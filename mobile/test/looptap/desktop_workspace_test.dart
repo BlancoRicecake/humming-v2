@@ -1,3 +1,4 @@
+import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +7,7 @@ import 'package:humming/looptap/widgets/desktop_workspace.dart';
 void main() {
   testWidgets('commands ignore repeats, text editing and modal routes', (tester) async {
     var plays = 0, saves = 0, records = 0;
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: DesktopCommands(
+    await tester.pumpWidget(MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, home: Scaffold(body: DesktopCommands(
       enabled: true, play: () => plays++, record: () => records++, save: () => saves++,
       undo: () {}, redo: () {}, child: Column(children: [
         const TextField(), Builder(builder: (context) => TextButton(onPressed: () => showDialog<void>(context: context,
@@ -34,7 +35,7 @@ void main() {
   testWidgets('zoom clamps, scrolls, resets and fits minimum desktop width', (tester) async {
     await tester.binding.setSurfaceSize(const Size(960, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox(height: 230,
+    await tester.pumpWidget(const MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, home: Scaffold(body: SizedBox(height: 230,
       child: DesktopTimeline(child: ColoredBox(color: Colors.black))))));
     for (var i = 0; i < 8; i++) {
       await tester.tap(find.byKey(const ValueKey('timeline-zoom-in'))); await tester.pump();
@@ -50,7 +51,7 @@ void main() {
   });
   testWidgets('split handle resizes and double-click resets', (tester) async {
     var moved = 0.0; var resets = 0;
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: DesktopSplitHandle(
+    await tester.pumpWidget(MaterialApp(localizationsDelegates: L10n.localizationsDelegates, supportedLocales: L10n.supportedLocales, home: Scaffold(body: Center(child: DesktopSplitHandle(
       onDelta: (d) => moved += d, onReset: () => resets++)))));
     await tester.drag(find.byType(DesktopSplitHandle), const Offset(0, 80));
     expect(moved, greaterThan(0));

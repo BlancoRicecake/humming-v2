@@ -1,6 +1,8 @@
 // harmony-002: Arpeggiate settings. Values live in LoopPrefs (last used).
 import 'package:flutter/material.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
+
 import '../../music/arpeggiate.dart';
 import '../../music/pitch_note_edit.dart' show QuantizeGrid;
 import '../../state/loop_prefs.dart';
@@ -43,7 +45,7 @@ Future<bool> showArpSheet(BuildContext context, {required bool canApply}) async 
                         for (final s in ArpStyle.values)
                           ChoiceChip(
                             key: ValueKey('arp-style-${s.name}'),
-                            label: Text(ko ? s.labelKo : s.label),
+                            label: Text(s.label(L10n.of(context))),
                             selected: prefs.arpStyle.value == s.name,
                             onSelected: (_) {
                               prefs.setArp(style: s.name);
