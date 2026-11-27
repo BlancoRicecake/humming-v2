@@ -1,13 +1,15 @@
-// QA-only Windows verification entry point for biz-001 A (WO-09: the Windows
-// subscription window, the PRO button, the account window, the "could not
-// check your subscription" strip; docs/specs/biz/biz-001-desktop-subscription.md).
+// QA-only Windows verification entry point for biz-001 A and C (WO-09: the
+// Windows subscription window, the PRO button, the account window, the
+// "could not check your subscription" strip; the export panel's one free
+// export per account; docs/specs/biz/biz-001-desktop-subscription.md).
 // Never part of the product build.
 //
 // Starts the real app's services in a sandbox inside the repo (the user's
 // songs / prefs / AppData are never read or written), then shows the real
 // song list over a stand-in account store, so every account state can be put
 // on screen: nobody is signed in, no server is asked about a subscription, no
-// browser is opened, nothing is paid. Through the widgets' own callbacks (not
+// browser is opened, nothing is paid; the free export's server, the save
+// window and the render are stand-ins too (no file is made). Through the widgets' own callbacks (not
 // OS mouse / keyboard input) it captures the windows with the real fonts (ko,
 // en) into BIZ001_ROOT/captures with native-verification.json.
 //
@@ -15,6 +17,7 @@
 // Launch with TMP/TEMP inside the repo (the app refuses otherwise).
 //
 // ignore_for_file: depend_on_referenced_packages, invalid_use_of_visible_for_testing_member
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -33,7 +36,9 @@ import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/theme/tokens.dart';
 import 'package:humming/looptap/widgets/sheets/account_sheet.dart';
+import 'package:humming/looptap/widgets/sheets/desktop_export_drawer.dart';
 import 'package:humming/main.dart' as app;
+import 'package:humming/services/free_export.dart';
 import 'package:humming/services/iap_types.dart';
 import 'package:humming/services/locale_service.dart';
 import 'package:path/path.dart' as p;
@@ -171,6 +176,28 @@ String textsUnder(String key) {
   return found.join('|');
 }
 
+/// A stand-in for the server's count of free exports (no network).
+class _FreeServer implements FreeExportServer {
+  bool left = true;
+  int asks = 0;
+  final recorded = <String>[];
+
+  @override
+  Future<bool> offered() async => true;
+
+  @override
+  Future<bool> available() async {
+    asks++;
+    return left;
+  }
+
+  @override
+  Future<void> record(String type) async {
+    recorded.add(type);
+    left = false;
+  }
+}
+
 /// A stand-in for the account: what the server would say, set from here.
 class _Account extends LoopStore {
   bool signedIn = false;
@@ -272,6 +299,17 @@ Future<void> main() async {
   SynthEngine().debugUseMidiPro(_SilentMidi(), loadedSfId: 1); // no sound
   final opened = <String>[];
   AccountHost.openUrl = (url) async => opened.add(url.toString()); // no browser
+  // the export panel: no save window, no render, no file manager
+  var saveAsks = 0;
+  ExportHost.pickFile = ({required suggestedName, required typeLabel, required extension, initialDirectory}) async {
+    saveAsks++;
+    return p.join(dirs['downloads']!, '$suggestedName.$extension');
+  };
+  ExportHost.pickFolder = ({initialDirectory}) async => dirs['downloads'];
+  ExportHost.reveal = (path, {required isFolder}) async {};
+  DesktopExportDrawer.debugMaker = (request, job) async => ExportResult(files: [File(request.target)]);
+  final freeServer = _FreeServer();
+  FreeExport.debugServer = freeServer;
   final out = await Directory(p.join(root, 'captures')).create(recursive: true);
   final report = <String, dynamic>{
     'passed': false,
@@ -292,6 +330,19 @@ Future<void> main() async {
     await app.main();
     await settle(800);
     final account = _Account();
+    // who the free export is counted for: the stand-in account
+    FreeExport.debugAccount = () => (enabled: true, userId: account.signedIn ? 'qa-account' : null);
+    final exportSong = ExportSong(
+      title: 'Untitled loop 1',
+      songId: 'lt1',
+      sections: [
+        Section(id: 'A', name: 'A', bars: 2)
+          ..tracks['melody'] = TrackData(notes: [PitchNote(midi: 60, freq: 261.63, step: 0, dur: 4, velocity: 96)]),
+      ],
+      activeSection: 0,
+      bpm: 92,
+      trackNames: const {'melody': 'Melody'},
+    );
     for (var i = 1; i <= 3; i++) {
       await account.upsert(Song(id: 'lt$i', title: 'Untitled loop $i'));
     }
@@ -508,6 +559,71 @@ Future<void> main() async {
       await tap('pro-offline-retry', 900);
       c['retryClearsStrip'] = !has('pro-offline-banner');
       account.onRefresh = null;
+
+      // 5. the export panel: one free export per account (C)
+      account
+        ..signedIn = false
+        ..free();
+      freeServer
+        ..left = true
+        ..asks = 0
+        ..recorded.clear();
+      FreeExport.instance.debugReset();
+      LoopPrefs.instance.freeExportPending = {};
+      saveAsks = 0;
+      await settle(500);
+      void openExport() => unawaited(showDesktopExportDrawer(elementNamed('SongsScreen')!, exportSong));
+      openExport();
+      await settle(900);
+      c['exportSignedOut'] =
+          inWindow('export-drawer') &&
+          textsUnder('export-free-sign-in') == (ko ? '로그인하면 무료로 한 번 내보낼 수 있어요' : 'Sign in to export once for free') &&
+          inWindow('export-free-sign-in') &&
+          has('export-go-pro') &&
+          !has('export-pro-note') &&
+          freeServer.asks == 0;
+      await capture('$lang-u8c-export-signed-out');
+      tapOf('export-free-sign-in')!();
+      await settle(900);
+      c['exportSignIn'] =
+          inWindow('account-sheet') &&
+          textsUnder('account-title') == (ko ? '로그인하고 무료로 내보내기' : 'Sign in to export for free') &&
+          textsUnder('account-sign-in-sub').startsWith(ko ? '무료 내보내기는 계정마다 한 번이에요.' : 'The free export is once per account.');
+      await capture('$lang-u8d-sign-in-to-export');
+      account.set((a) => a.signedIn = true); // "the browser came back"
+      await settle(1400);
+      c['exportFreeOnce'] =
+          !has('account-sheet') &&
+          textsUnder('export-free-note') == (ko ? '무료로 한 번 내보낼 수 있어요' : 'You can export once for free') &&
+          inWindow('export-free-note') &&
+          !has('export-go-pro') &&
+          freeServer.asks == 1;
+      m['export'] = box('export-drawer');
+      await capture('$lang-u8-export-free-once');
+      await tap('export-go', 1400);
+      c['exportFreeDone'] =
+          !has('export-drawer') &&
+          !has('paywall-web') &&
+          has('export-done') &&
+          saveAsks == 1 &&
+          freeServer.recorded.join(',') == 'wav' &&
+          LoopPrefs.instance.freeExportPending.isEmpty;
+      rootMessengerKey.currentState?.clearSnackBars();
+      await settle(500);
+      openExport();
+      await settle(900);
+      c['exportFreeUsed'] =
+          textsUnder('export-free-used') == (ko ? '무료 내보내기를 이미 썼어요' : 'You have used your free export') &&
+          inWindow('export-free-used') &&
+          has('export-go-pro') &&
+          !has('export-free-note');
+      await capture('$lang-u9-export-free-used');
+      tapOf('export-go')!();
+      await settle(900);
+      c['exportUsedOpensPaywall'] = inWindow('paywall-web') && saveAsks == 1 && freeServer.recorded.length == 1;
+      await tap('paywall-close', 700);
+      await tap('export-close', 700);
+      c['exportClosed'] = !has('export-drawer') && !has('paywall-web');
     }
     await LocaleService.instance.setLocale(const Locale('ko'));
     report['flutterErrors'] = errors;
