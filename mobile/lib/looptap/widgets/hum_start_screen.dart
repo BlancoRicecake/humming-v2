@@ -398,7 +398,9 @@ class HumStartScreenState extends State<HumStartScreen> {
               onTap: back,
             ),
             const SizedBox(width: 10),
-            Flexible(
+            // the title takes the room that is left: the steps sit at the
+            // right edge
+            Expanded(
               child: Text(
                 l.humStartTitle,
                 maxLines: 1,
@@ -407,8 +409,8 @@ class HumStartScreenState extends State<HumStartScreen> {
               ),
             ),
             const SizedBox(width: 16),
-            const Spacer(),
             _Steps(step: step),
+            const SizedBox(width: 6),
           ],
         ),
       ),
