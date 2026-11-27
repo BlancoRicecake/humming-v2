@@ -15,6 +15,7 @@ import 'package:humming/looptap/screens/songs_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
+import 'package:humming/looptap/theme/tokens.dart';
 import 'package:humming/looptap/widgets/new_song_dialog.dart';
 import 'package:provider/provider.dart';
 
@@ -116,15 +117,20 @@ void main() {
         expect(rects[1].left - rects[0].right, closeTo(14, .01));
         expect(rects[2].left - rects[1].right, closeTo(14, .01));
         expect(rects[2].right, lessThanOrEqualTo(size.width));
-        // the same look: surface and border of the three Material cards
-        final looks = {
-          for (final key in cards)
-            (() {
-              final m = tester.widget<Material>(find.ancestor(of: k(key), matching: find.byType(Material)).first);
-              return '${m.color} ${m.shape}';
-            })(),
-        };
-        expect(looks, hasLength(1), reason: 'no card is the highlighted one');
+        // the same look: one surface for the three Material cards, no accent
+        // background; the two without the focus have one border, and the
+        // one with the focus (the first) has a ring, a neutral line
+        Material card(String key) => tester.widget<Material>(find.ancestor(of: k(key), matching: find.byType(Material)).first);
+        expect({for (final key in cards) card(key).color}, {LT.surface2}, reason: 'no card is the highlighted one');
+        expect(card(cards[1]).shape, card(cards[2]).shape);
+        final ring = (card(cards[0]).shape! as RoundedRectangleBorder).side;
+        expect(ring.width, 2);
+        expect(ring.color, LT.t1, reason: 'the focus ring is not the accent colour');
+        expect((card(cards[1]).shape! as RoundedRectangleBorder).side.color, LT.border);
+        for (final key in cards) {
+          final ink = tester.widget<InkWell>(k(key));
+          expect(ink.focusColor, Colors.transparent, reason: 'the focus does not fill the card');
+        }
         final titles = ko ? ['허밍으로 시작', 'MIDI 파일로 시작', '빈 편집기로 시작'] : ['Start by humming', 'Start from a MIDI file', 'Start with an empty editor'];
         for (var i = 0; i < 3; i++) {
           expect(find.descendant(of: k(cards[i]), matching: find.text(titles[i])), findsOneWidget);
@@ -143,6 +149,11 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(focused('new-song-midi'), isTrue);
+    // the ring went with the focus
+    RoundedRectangleBorder border(String key) =>
+        tester.widget<Material>(find.ancestor(of: k(key), matching: find.byType(Material)).first).shape! as RoundedRectangleBorder;
+    expect(border('new-song-midi').side.width, 2);
+    expect(border('new-song-hum').side.width, 1);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(focused('new-song-blank'), isTrue);

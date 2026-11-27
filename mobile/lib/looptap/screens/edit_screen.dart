@@ -33,7 +33,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart' show DioException, DioExceptionType;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
+import 'package:flutter/services.dart' show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:flutter/foundation.dart'
     show listEquals, setEquals, visibleForTesting;
 import 'package:flutter/scheduler.dart';
@@ -1339,6 +1339,7 @@ class _EditScreenState extends State<EditScreen>
     _playStep.dispose();
     _litMidis.dispose();
     _midiNoteTimer?.cancel();
+    HardwareKeyboard.instance.removeHandler(_firstTrackHintKey);
     _audio.stopAll();
     super.dispose();
   }
@@ -2091,7 +2092,14 @@ class _EditScreenState extends State<EditScreen>
   // ui-006 D: the bubble under the first track of an empty editor (once).
   bool _firstTrackHint = false;
   void _dismissFirstTrackHint() {
+    HardwareKeyboard.instance.removeHandler(_firstTrackHintKey);
     if (_firstTrackHint && mounted) setState(() => _firstTrackHint = false);
+  }
+
+  /// Any key puts the bubble away too; the key still does what it does.
+  bool _firstTrackHintKey(KeyEvent event) {
+    if (event is KeyDownEvent) _dismissFirstTrackHint();
+    return false;
   }
 
   void _addTrack(String type) {
@@ -2130,7 +2138,10 @@ class _EditScreenState extends State<EditScreen>
       _firstTrackHint =
           first && _desktop && !LoopPrefs.instance.firstTrackHintSeen.value;
     });
-    if (_firstTrackHint) LoopPrefs.instance.setFirstTrackHintSeen();
+    if (_firstTrackHint) {
+      HardwareKeyboard.instance.addHandler(_firstTrackHintKey);
+      LoopPrefs.instance.setFirstTrackHintSeen();
+    }
     // gt-003: the new track may take a channel an articulation voice used
     _syncChannelRoles();
     // a new drum track needs its kit selected on its freshly-allocated channel
@@ -3226,6 +3237,7 @@ class _EditScreenState extends State<EditScreen>
   /// Arrange view: double-click / Enter on a track = edit that track.
   void _openTrackEditor(String id) {
     if (!_desktop || _viewLocked || _guided) return;
+    HardwareKeyboard.instance.removeHandler(_firstTrackHintKey);
     setState(() {
       _activeId = id;
       _firstTrackHint = false;

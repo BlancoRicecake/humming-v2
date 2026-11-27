@@ -20,6 +20,74 @@ Future<NewSongStart?> showNewSongDialog(BuildContext context) => showLtModal<New
   child: const _NewSongDialog(),
 );
 
+/// One of the three cards. The same surface, border and type whichever it
+/// is; the one with the keyboard focus gets a ring (a neutral line, no
+/// accent background) and nothing else.
+class _StartCard extends StatefulWidget {
+  const _StartCard({required this.id, required this.start, required this.icon, required this.title, required this.text, this.first = false});
+  final String id, title, text;
+  final NewSongStart start;
+  final IconData icon;
+  final bool first;
+
+  @override
+  State<_StartCard> createState() => _StartCardState();
+}
+
+class _StartCardState extends State<_StartCard> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: LT.surface2,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(LTRadius.card),
+      side: _focused ? const BorderSide(color: LT.t1, width: 2) : const BorderSide(color: LT.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      key: ValueKey(widget.id),
+      // the first card has the focus to start with: the ring, no other
+      // emphasis
+      autofocus: widget.first,
+      focusColor: Colors.transparent,
+      onFocusChange: (on) => setState(() => _focused = on),
+      onTap: () => Navigator.of(context).pop(widget.start),
+      child: Padding(
+        padding: const EdgeInsets.all(_NewSongDialog.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Ms(widget.icon, size: 28, color: LT.lime),
+            const SizedBox(height: 14),
+            Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: LTType.inter(size: 15, weight: FontWeight.w800, color: LT.t1),
+            ),
+            const SizedBox(height: 6),
+            // room for three lines whatever the words: every card is the
+            // same size
+            SizedBox(
+              height: (MediaQuery.textScalerOf(context).scale(12) * 1.5 * 3).ceilToDouble(),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Text(
+                  widget.text,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: LTType.inter(size: 12, color: LT.t2, height: 1.4),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _NewSongDialog extends StatelessWidget {
   const _NewSongDialog();
 
@@ -28,55 +96,8 @@ class _NewSongDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    Widget card(String key, NewSongStart start, IconData icon, String title, String text, {bool first = false}) => Expanded(
-      child: Material(
-        color: LT.surface2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(LTRadius.card),
-          side: const BorderSide(color: LT.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey(key),
-          // the first card has the focus to start with: a focus ring, no
-          // other emphasis
-          autofocus: first,
-          focusColor: LT.lime.withValues(alpha: .10),
-          onTap: () => Navigator.of(context).pop(start),
-          child: Padding(
-            padding: const EdgeInsets.all(cardPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Ms(icon, size: 28, color: LT.lime),
-                const SizedBox(height: 14),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: LTType.inter(size: 15, weight: FontWeight.w800, color: LT.t1),
-                ),
-                const SizedBox(height: 6),
-                // room for three lines whatever the words: every card is
-                // the same size
-                SizedBox(
-                  height: (MediaQuery.textScalerOf(context).scale(12) * 1.5 * 3).ceilToDouble(),
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: Text(
-                      text,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: LTType.inter(size: 12, color: LT.t2, height: 1.4),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    Widget card(String key, NewSongStart start, IconData icon, String title, String text, {bool first = false}) =>
+        Expanded(child: _StartCard(id: key, start: start, icon: icon, title: title, text: text, first: first));
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: FocusTraversalGroup(

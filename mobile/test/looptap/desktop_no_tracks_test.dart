@@ -8,6 +8,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
@@ -17,6 +18,7 @@ import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/desktop_mixer_panel.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
 import 'package:humming/looptap/widgets/track_kind_cards.dart';
@@ -136,6 +138,25 @@ void main() {
     }
   }
 
+  editorTest('no tracks: Space, R, Enter and the other keys do nothing; the mixer opens empty', (tester) async {
+    await open(tester);
+    for (final key in [LogicalKeyboardKey.space, LogicalKeyboardKey.keyR, LogicalKeyboardKey.enter, LogicalKeyboardKey.delete, LogicalKeyboardKey.keyA, LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.f2]) {
+      await tester.sendKeyEvent(key);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(k('no-tracks'), findsOneWidget);
+    expect(LoopPrefs.instance.desktopView.value, LoopPrefs.kDesktopViewArrange);
+    expect(tester.widget<EditScreen>(find.byType(EditScreen)).song.sections.single.trackMetas, isEmpty);
+    await tester.tap(k('top-mixer'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(DesktopMixerPanel), findsOneWidget);
+    expect(tester.widget<DesktopMixerPanel>(find.byType(DesktopMixerPanel)).tracks, isEmpty);
+    expect(errors, isEmpty);
+  });
+
   editorTest('a card makes the first track, selected, still in the arrange view; then everything is on again', (tester) async {
     await open(tester);
     await tester.tap(k('add-track-bass'));
@@ -236,6 +257,29 @@ void main() {
         expect(errors, isEmpty);
       });
     }
+
+    editorTest('a key puts the bubble away too, and still does what it does', (tester) async {
+      await open(tester);
+      await tester.tap(k('add-track-melody'));
+      await tester.pumpAndSettle();
+      expect(k('first-track-hint'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(k('first-track-hint'), findsNothing);
+      // a second first track: the key that opens the track (Enter) is not
+      // swallowed by the bubble
+      LoopPrefs.instance.firstTrackHintSeen.value = false;
+      tester.widget<Arrangement>(find.byType(Arrangement)).tools!.onDelete('melody');
+      await tester.pumpAndSettle();
+      await tester.tap(k('add-track-bass'));
+      await tester.pumpAndSettle();
+      expect(k('first-track-hint'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(k('first-track-hint'), findsNothing);
+      expect(LoopPrefs.instance.desktopView.value, LoopPrefs.kDesktopViewEdit, reason: 'Enter opened the track');
+      expect(errors, isEmpty);
+    });
 
     editorTest('no bubble for a track added to a song that has tracks', (tester) async {
       await open(tester, song: Song(id: 'full', title: 'Full', sections: [Section(id: 'A', name: 'A')]));
