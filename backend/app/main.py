@@ -42,6 +42,7 @@ from .routes import iap as iap_routes
 from .routes import health as health_routes
 from .routes import iap_health as iap_health_routes
 from .routes import account as account_routes
+from .routes import free_export as free_export_routes
 from .routes import arrangements as arrangements_routes
 
 logger = logging.getLogger("soundlab")
@@ -342,6 +343,7 @@ app.include_router(projects_routes.router, dependencies=[Depends(_require_cloud_
 app.include_router(storage_routes.router, dependencies=[Depends(_require_cloud_sync)])
 app.include_router(iap_routes.router)
 app.include_router(account_routes.router)
+app.include_router(free_export_routes.router)
 app.include_router(arrangements_routes.router)
 
 
