@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -7,10 +8,13 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../models/loop_models.dart';
+import '../music/song_util.dart';
+import '../state/loop_prefs.dart';
 import '../state/loop_storage.dart';
 import '../state/loop_store.dart';
 import '../state/project_backup.dart';
 import '../screens/songs_screen.dart' show atFreeQuota;
+import 'sheets/desktop_export_drawer.dart' show ExportHost;
 import 'sheets/export_library_screen.dart';
 import 'sheets/paywall_sheet.dart';
 
@@ -32,7 +36,10 @@ void _snack(BuildContext context, String text, {SnackBarAction? action}) {
 }
 
 /// Make a `.humtrack` of [song] and tell the user where it went.
-Future<void> backupSong(BuildContext context, Song song) async {
+/// [desktop] (ui-012 E): a save window first, the file is written right
+/// there, and the notice offers "Open folder" (no in-app "exported files").
+Future<void> backupSong(BuildContext context, Song song, {bool desktop = false}) async {
+  if (desktop) return _backupSongTo(context, song);
   final l = L10n.of(context);
   try {
     final res = await createProjectBackup(song);
@@ -56,9 +63,96 @@ Future<void> backupSong(BuildContext context, Song song) async {
   }
 }
 
+/// ui-012 E (desktop): one backup, saved where the save window says.
+/// Cancelled there = nothing made, nothing said.
+Future<void> _backupSongTo(BuildContext context, Song song) async {
+  final l = L10n.of(context);
+  final target = await ExportHost.pickFile(
+    suggestedName: exportFileName(song.title, fallback: song.id),
+    typeLabel: l.backupType,
+    extension: kBackupExtension,
+    initialDirectory: LoopPrefs.instance.exportFolder,
+  );
+  if (target == null || !context.mounted) return;
+  unawaited(LoopPrefs.instance.setExportChoice(folder: File(target).parent.path));
+  final part = File('$target.part');
+  try {
+    final built = await buildProjectBackup(song);
+    // whole or not at all: a file that was there stays until this one is done
+    await part.writeAsBytes(built.bytes, flush: true);
+    await part.rename(target);
+    if (!context.mounted) return;
+    _snack(
+      context,
+      [
+        l.backupMadeAt(target.substring(target.lastIndexOf(RegExp(r'[\\/]')) + 1)),
+        if (built.missing > 0) l.ltBackupMissingTakes(built.missing),
+      ].join('\n'),
+      action: SnackBarAction(
+        label: l.exportOpenFolder,
+        onPressed: () => ExportHost.reveal(target, isFolder: false),
+      ),
+    );
+  } catch (e) {
+    debugPrint('[backup] create failed: ${e.runtimeType}');
+    try {
+      if (await part.exists()) await part.delete();
+    } catch (_) {}
+    if (context.mounted) _snack(context, l.ltBackupFailed);
+  }
+}
+
+/// ui-012 E (desktop): a backup of each of [songs] into the folder the
+/// folder window says (never over a file that is there). Returns how many
+/// were made; cancelled there = 0, nothing said.
+Future<int> _backupSongsTo(BuildContext context, List<Song> songs) async {
+  final l = L10n.of(context);
+  final target = await ExportHost.pickFolder(initialDirectory: LoopPrefs.instance.exportFolder);
+  if (target == null || !context.mounted) return 0;
+  unawaited(LoopPrefs.instance.setExportChoice(folder: target));
+  final folder = Directory(target);
+  var made = 0;
+  var missing = 0;
+  for (final song in songs) {
+    try {
+      final built = await buildProjectBackup(song);
+      final file = await uniqueExportFile(
+        folder,
+        exportFileName(song.title, fallback: song.id),
+        kBackupExtension,
+      );
+      await writeExportFile(file, built.bytes);
+      made++;
+      missing += built.missing;
+    } catch (e) {
+      debugPrint('[backup] create failed: ${e.runtimeType}');
+    }
+  }
+  if (!context.mounted) return made;
+  if (made == 0) {
+    _snack(context, l.ltBackupFailed);
+    return 0;
+  }
+  _snack(
+    context,
+    [
+      l.backupMadeCount(made),
+      if (made < songs.length) l.ltBackupFailed,
+      if (missing > 0) l.ltBackupMissingTakes(missing),
+    ].join('\n'),
+    action: SnackBarAction(
+      label: l.exportOpenFolder,
+      onPressed: () => ExportHost.reveal(target, isFolder: true),
+    ),
+  );
+  return made;
+}
+
 /// Song list select mode → "Export as backups" (2026-11-02): one backup
 /// file per song, then one message for all. Returns how many were made.
-Future<int> backupSongs(BuildContext context, List<Song> songs) async {
+/// [desktop] (ui-012 E): into a folder the user picks.
+Future<int> backupSongs(BuildContext context, List<Song> songs, {bool desktop = false}) async {
+  if (desktop) return _backupSongsTo(context, songs);
   final l = L10n.of(context);
   var made = 0;
   var missing = 0;

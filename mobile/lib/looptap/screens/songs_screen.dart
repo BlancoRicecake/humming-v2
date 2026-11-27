@@ -131,7 +131,7 @@ class _SongsScreenState extends State<SongsScreen> {
   Future<void> _exportPicked(BuildContext context) async {
     final songs = _pickedSongs(context.read<LoopStore>());
     if (songs.isEmpty) return;
-    final made = await backupSongs(context, songs);
+    final made = await backupSongs(context, songs, desktop: _desktop);
     if (made > 0 && mounted) _endSelect();
   }
 
@@ -748,7 +748,7 @@ class _Grid extends StatelessWidget {
           onExport: () => onExport(song),
           onRename: () => _renameSong(context, song),
           onDuplicate: () => _duplicateSong(context, song),
-          onBackup: () => backupSong(context, song),
+          onBackup: () => backupSong(context, song, desktop: desktop),
           onCloud: () => backupSongToCloud(context, song),
           onDelete: () => _deleteSong(context, song),
         );
