@@ -7649,6 +7649,54 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'실행 취소'**
   String get humAppliedUndo;
+
+  /// No description provided for @padAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'패드'**
+  String get padAdd;
+
+  /// No description provided for @padSoundTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'패드 소리 · {key}'**
+  String padSoundTitle(String key);
+
+  /// No description provided for @padSoundOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'패드 소리 바꾸기'**
+  String get padSoundOpen;
+
+  /// No description provided for @padSoundBasic.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본 소리'**
+  String get padSoundBasic;
+
+  /// No description provided for @padSoundMine.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 소리'**
+  String get padSoundMine;
+
+  /// No description provided for @padSoundSoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 중'**
+  String get padSoundSoon;
+
+  /// No description provided for @padSoundUsed.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 패드가 쓰는 소리예요'**
+  String get padSoundUsed;
+
+  /// No description provided for @padRemove.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 패드 빼기'**
+  String get padRemove;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

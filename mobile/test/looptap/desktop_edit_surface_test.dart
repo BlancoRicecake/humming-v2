@@ -116,7 +116,7 @@ void main() {
     expect(pads(idOf(tester, TrackKind.pitched)), findsOneWidget);
   });
 
-  testWidgets('drums are outside the memory: one screen, no switch (ui-010); the sample pad keeps its own side', (tester) async {
+  testWidgets('drums and the sample pad are outside the memory: one screen, no switch (ui-010)', (tester) async {
     await open(tester);
     final drums = idOf(tester, TrackKind.drums);
     final melody = idOf(tester, TrackKind.pitched);
@@ -127,10 +127,11 @@ void main() {
     await select(tester, melody);
     expect(pitchGrid, findsNothing, reason: 'the melody is still on the saved side');
     expect(pads(melody), findsOneWidget);
-    // the sample pad (the other drums-kind track) has the switch, its own
+    // the sample pad (the other drums-kind track): the same one screen (ui-010 C)
     final samplePad = lanes(tester).tracks.where((m) => m.kind == TrackKind.drums).elementAt(1).id;
     await select(tester, samplePad);
-    await side(tester, 'Grid');
+    expect(find.text('Grid'), findsNothing, reason: 'no Pads | Grid switch on the sample pad');
+    expect(find.byKey(const ValueKey('drum-grid-lanes')), findsOneWidget);
     expect(LoopPrefs.instance.editSurface.value, 'pads', reason: 'a drums-kind track never changes the saved side');
     await select(tester, melody);
     expect(pitchGrid, findsNothing);

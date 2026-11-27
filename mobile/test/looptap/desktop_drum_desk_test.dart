@@ -244,7 +244,7 @@ void main() {
     expect(errors, isEmpty);
   });
 
-  editorTest('a click on the grid still puts a hit there; the sample pad track keeps its switch', (tester) async {
+  editorTest('a click on the grid still puts a hit there; the sample pad track has the same one screen', (tester) async {
     await open(tester, notes: []);
     final lanes = tester.getRect(k('drum-grid-lanes'));
     // row 2 of 3 (snare), step 4 of 32
@@ -254,8 +254,10 @@ void main() {
     final tracks = tester.widget<Arrangement>(find.byType(Arrangement));
     tracks.onSelect(tracks.tracks.where((m) => m.kind == TrackKind.drums).elementAt(1).id);
     await tester.pumpAndSettle();
-    expect(find.text('Grid'), findsOneWidget, reason: 'the sample pad is not changed yet');
-    expect(k('drum-desk-grid'), findsNothing);
+    // ui-010 C (desktop_sample_pad_test.dart)
+    expect(find.text('Grid'), findsNothing);
+    expect(k('drum-desk-grid'), findsOneWidget);
+    expect(k('pad-add'), findsOneWidget);
   });
 
   editorTest('phone: the pad screen and the Pads | Grid switch as they were', (tester) async {

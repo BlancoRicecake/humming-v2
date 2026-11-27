@@ -4174,4 +4174,30 @@ class L10nKo extends L10n {
 
   @override
   String get humAppliedUndo => '실행 취소';
+
+  @override
+  String get padAdd => '패드';
+
+  @override
+  String padSoundTitle(String key) {
+    return '패드 소리 · $key';
+  }
+
+  @override
+  String get padSoundOpen => '패드 소리 바꾸기';
+
+  @override
+  String get padSoundBasic => '기본 소리';
+
+  @override
+  String get padSoundMine => '내 소리';
+
+  @override
+  String get padSoundSoon => '준비 중';
+
+  @override
+  String get padSoundUsed => '다른 패드가 쓰는 소리예요';
+
+  @override
+  String get padRemove => '이 패드 빼기';
 }

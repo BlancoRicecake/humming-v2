@@ -10,6 +10,7 @@ import '../widgets/desktop_mixer_panel.dart';
 import '../widgets/desktop_song_sections.dart';
 import '../widgets/track_kind_cards.dart';
 import '../widgets/sheets/drum_keys_dialog.dart';
+import '../widgets/sheets/pad_sound_dialog.dart';
 import '../music/track_names.dart';
 import '../widgets/shortcut_help.dart';
 import '../widgets/desktop_instrument.dart';
@@ -789,7 +790,15 @@ class _EditScreenState extends State<EditScreen>
       _desktop &&
       _meta.kind == TrackKind.drums &&
       trackNameKind(_meta) == TrackNameKind.drums;
-  bool get _hasInputToggle => _meta.kind != TrackKind.vocal && !_drumDesk;
+
+  /// ui-010 C: the sample pad has the same one screen (its pads have a
+  /// "sound" button, and there is no beatbox).
+  bool get _padDesk =>
+      _desktop &&
+      _meta.kind == TrackKind.drums &&
+      trackNameKind(_meta) == TrackNameKind.samplePad;
+  bool get _beatDesk => _drumDesk || _padDesk;
+  bool get _hasInputToggle => _meta.kind != TrackKind.vocal && !_beatDesk;
   // ui-009 C: on desktop every pitched track opens on the side the user
   // chose last (LoopPrefs.editSurface). A track keeps a side of its own only
   // while the program opened its grid by itself (after humming, "see the
@@ -797,7 +806,7 @@ class _EditScreenState extends State<EditScreen>
   // Drums, and every track on phone / tablet, keep their own side.
   bool get _sharedSurface => _desktop && _isPitched;
   String get _inputMode {
-    if (_drumDesk) return 'grid'; // the grid is always there (ui-010 B.1)
+    if (_beatDesk) return 'grid'; // the grid is always there (ui-010 B.1)
     final own = _inputModes[_activeId];
     if (_sharedSurface) {
       return own == 'grid' ? 'grid' : LoopPrefs.instance.editSurface.value;
@@ -2623,9 +2632,7 @@ class _EditScreenState extends State<EditScreen>
   Future<void> _setDrumKinds(List<String> next) async {
     if (_songSection != null || _viewLocked || next.isEmpty) return;
     final id = _activeId;
-    final now = [
-      for (final s in drumSpecsFor(_activeTrack.drumKinds ?? _meta.drumKinds)) s.kind,
-    ];
+    final now = _beatKinds;
     if (listEquals(now, next)) return;
     final gone = {
       for (final k in now)
@@ -2657,12 +2664,122 @@ class _EditScreenState extends State<EditScreen>
     });
   }
 
+  /// The rows of the active drum / sample pad track, top first. A sample
+  /// pad track that was never given rows of its own has its section's six
+  /// pads.
+  List<String> get _beatKinds => [
+    for (final s in drumSpecsFor(
+      _activeTrack.drumKinds ??
+          (_activeType == 'beatDec' ? _fillKinds : _meta.drumKinds),
+    ))
+      s.kind,
+  ];
+
+  // ── ui-010 C: the sample pad's pads ──
+  /// [next], and after it every sound that has notes somewhere in the song
+  /// but no pad (an old song whose sections had different pads): its row
+  /// stays, so no note goes out of sight.
+  List<String> _withStrayPadKinds(List<String> next, {Set<String> gone = const {}}) {
+    final out = List.of(next);
+    for (final s in _sections) {
+      for (final n in s.tracks[_activeId]?.drumNotes ?? const <DrumNote>[]) {
+        if (!out.contains(n.kind) && !gone.contains(n.kind)) out.add(n.kind);
+      }
+    }
+    return out;
+  }
+
+  /// The pad with [from] gets the sound [to], in every section; the notes
+  /// put in with that pad follow. Called inside the window's one undo step.
+  void _swapPadKind(String from, String to) {
+    final id = _activeId;
+    final next = _withStrayPadKinds(
+      [for (final k in _beatKinds) k == from ? to : k],
+      gone: {from},
+    );
+    setState(() {
+      // linked sections share one track: remap each list of notes once
+      final done = <List<DrumNote>>[];
+      for (final s in _sections) {
+        final t = s.tracks[id];
+        if (t == null) continue;
+        t.drumKinds = List.of(next);
+        if (done.any((l) => identical(l, t.drumNotes))) continue;
+        done.add(t.drumNotes);
+        final remapped = remapDrumKind(t.drumNotes, from, to);
+        t.drumNotes
+          ..clear()
+          ..addAll(remapped);
+      }
+    });
+    if (_songSection != null) _reflattenSong();
+  }
+
+  /// The "sound" button of a pad: the pad sound window. Every sound picked
+  /// while it is open is ONE undo step.
+  Future<void> _openPadSound(String kind, String side) async {
+    if (_songSection != null || _viewLocked || !_padDesk) return;
+    final rows = _beatKinds;
+    if (!rows.contains(kind)) return;
+    final slot = DrumHands.of(rows, samplePad: true).slotOf(kind, leftHand: side == 'L');
+    final keys = instrumentKeys(
+      kDrumHandsGroup,
+      LoopPrefs.instance.keyboardBindings.value[kDrumHandsGroup],
+    );
+    final track = _activeId;
+    var now = kind;
+    var pushed = false;
+    final remove = await showPadSoundDialog(
+      context,
+      keyLabel: slot == null ? '' : instrumentKeyLabel(keys[slot]),
+      current: kind,
+      others: {
+        for (final k in rows)
+          if (k != kind) k,
+      },
+      canRemove: rows.length > 1,
+      onPick: (next) {
+        if (!mounted || track != _activeId || _viewLocked) return;
+        _audio.playDrum(next, channel: _meta.channel, vol: _vol[_activeId] ?? 1);
+        if (next == now) return;
+        if (!pushed) {
+          _pushUndo();
+          pushed = true;
+        }
+        _swapPadKind(now, next);
+        now = next;
+      },
+    );
+    if (!remove || !mounted || track != _activeId) return;
+    await _setDrumKinds(
+      _withStrayPadKinds(
+        [
+          for (final k in _beatKinds)
+            if (k != now) k,
+        ],
+        gone: {now},
+      ),
+    );
+  }
+
+  /// "+ pad": one more pad, with the first built-in sound no pad has yet;
+  /// its sound window opens so another can be picked.
+  Future<void> _addPad() async {
+    if (_songSection != null || _viewLocked || !_padDesk) return;
+    final rows = _beatKinds;
+    if (rows.length >= kDrumRowsMax) return;
+    final kind = kPadSoundKinds.where((k) => !rows.contains(k)).firstOrNull;
+    if (kind == null) return;
+    await _setDrumKinds(_withStrayPadKinds([...rows, kind]));
+    if (!mounted || !_beatKinds.contains(kind)) return;
+    final hands = DrumHands.of(_beatKinds, samplePad: true);
+    await _openPadSound(kind, hands.left.contains(kind) ? 'L' : 'R');
+  }
+
   /// ui-010 B.3: the drum screen's play keys, for the pads that are there.
   void _openDrumKeys() {
     final l = L10n.of(context);
-    final hands = DrumHands.of([
-      for (final s in drumSpecsFor(_activeTrack.drumKinds ?? _meta.drumKinds)) s.kind,
-    ]);
+    final hands = DrumHands.of(_beatKinds, samplePad: _padDesk);
     List<(int, String)> pads(List<String> kinds, bool left) => [
       for (final kind in kinds)
         if (hands.slotOf(kind, leftHand: left) case final slot?) (slot, drumLabel(l, kind)),
@@ -2782,7 +2899,7 @@ class _EditScreenState extends State<EditScreen>
           },
         ),
       ],
-      if (_drumDesk) ...[
+      if (_beatDesk) ...[
         const SizedBox(width: 8),
         // ui-010 B.3: the play keys window
         Opacity(
@@ -2819,7 +2936,8 @@ class _EditScreenState extends State<EditScreen>
           ),
         ),
       ],
-      if (trackById(_activeType).kind != TrackKind.vocal) ...[
+      // ui-010 C: no hum / beatbox on the sample pad
+      if (trackById(_activeType).kind != TrackKind.vocal && !_padDesk) ...[
         const SizedBox(width: 8),
         Tooltip(
           message: withShortcut(context, _drumDesk ? l.beatboxTitle : l.humPrimary, DesktopShortcutId.hum),
@@ -7022,6 +7140,7 @@ class _EditScreenState extends State<EditScreen>
       hum: () {
         if (_guided || _recording || _countDown > 0) return;
         if (trackById(_activeType).kind == TrackKind.vocal) return;
+        if (_padDesk) return; // ui-010 C: no hum on the sample pad
         _openHum();
       },
       // ui-006 B: Space on the hum start = its own main button
@@ -7798,10 +7917,10 @@ class _EditScreenState extends State<EditScreen>
             );
     final identity =
         '$_activeId:$_activeIdx:$_keyRoot:$_scale:$_octave:$_windowOffset:$_activeProgram:$_chordOn:$_powerOn';
-    if (_drumDesk) {
+    if (_beatDesk) {
       // ui-010 B.3: two hands, four keys each (A S D F / J K L ;), by pad
       // slot. The keys are written in the pads; no hint row.
-      final slots = DrumHands.of([for (final s in specs) s.kind]).slots;
+      final slots = DrumHands.of([for (final s in specs) s.kind], samplePad: _padDesk).slots;
       return DesktopInstrument(
         capturePointerFocus: false,
         showKeyHints: false,
@@ -7896,9 +8015,20 @@ class _EditScreenState extends State<EditScreen>
                 showChance: false,
                 showModeButtons: _desktop,
                 // ui-010 B.1: the pads of both hands beside the grid
-                onHit: _drumDesk ? _hitDrum : null,
+                onHit: _beatDesk ? _hitDrum : null,
                 // ui-010 B.4: "+ sound" (not while recording)
                 onKinds: _drumDesk && !_viewLocked ? _setDrumKinds : null,
+                // ui-010 C: the sample pad's "sound" buttons and "+ pad"
+                pads:
+                    !_padDesk
+                        ? null
+                        : SamplePads(
+                          onSound: _viewLocked || _songSection != null ? null : _openPadSound,
+                          onAdd:
+                              _viewLocked || _songSection != null || specs.length >= kDrumRowsMax
+                                  ? null
+                                  : _addPad,
+                        ),
                 // ui-010 B.2: a cell lit while painting sounds
                 onAudition:
                     (kind) => _audio.playDrum(

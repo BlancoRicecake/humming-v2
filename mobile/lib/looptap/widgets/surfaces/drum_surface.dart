@@ -473,12 +473,21 @@ List<String> drumRowsSorted(Iterable<String> kinds) {
 /// to the left hand, the upper half (the cymbals' side) to the right; an odd
 /// row goes to the left. Never more than four pads a hand (eight rows).
 class DrumHands {
-  const DrumHands(this.left, this.right);
+  const DrumHands(this.left, this.right, {this.topFirst = false});
   final List<String> left, right;
 
+  /// ui-010 C (the sample pad): the pads are in the order they were given,
+  /// not low to high, so both hands count their keys from the top pad and
+  /// from five pads the upper rows are the left hand's.
+  final bool topFirst;
+
   /// [rows] are the drum kinds, top row first.
-  factory DrumHands.of(List<String> rows) {
-    if (rows.length <= 4) return DrumHands(rows, rows);
+  factory DrumHands.of(List<String> rows, {bool samplePad = false}) {
+    if (rows.length <= 4) return DrumHands(rows, rows, topFirst: samplePad);
+    if (samplePad) {
+      final upper = (rows.length + 1) ~/ 2;
+      return DrumHands(rows.sublist(0, upper), rows.sublist(upper), topFirst: true);
+    }
     final upper = rows.length ~/ 2;
     return DrumHands(rows.sublist(upper), rows.sublist(0, upper));
   }
@@ -493,7 +502,7 @@ class DrumHands {
   List<String?> get slots {
     final out = List<String?>.filled(8, null);
     for (var i = 0; i < left.length && i < 4; i++) {
-      out[mirrored ? left.length - 1 - i : i] = left[i];
+      out[mirrored && !topFirst ? left.length - 1 - i : i] = left[i];
     }
     for (var i = 0; i < right.length && i < 4; i++) {
       out[4 + i] = right[i];
@@ -510,6 +519,20 @@ class DrumHands {
     }
     return null;
   }
+}
+
+/// ui-010 C (the desktop sample pad screen): what its desk has that the
+/// drum desk has not. Every pad has a "sound" button, and "+ pad" stands
+/// where the drum desk has its "+ sound" list.
+class SamplePads {
+  const SamplePads({this.onSound, this.onAdd});
+
+  /// The "sound" button of the pad with [kind], on the left ('L') or right
+  /// ('R') hand. Null: locked (recording, song playback).
+  final void Function(String kind, String side)? onSound;
+
+  /// "+ pad". Null: eight pads already, or locked.
+  final VoidCallback? onAdd;
 }
 
 /// Drums Grid mode (README §5 variant): the beat grid ONLY, full-area and
@@ -535,7 +558,12 @@ class DrumGrid extends StatefulWidget {
     this.onHit,
     this.onAudition,
     this.onKinds,
+    this.pads,
   });
+
+  /// ui-010 C: the desk is a sample pad's (see [SamplePads]); the hands are
+  /// shared out from the top. Null: the drum desk.
+  final SamplePads? pads;
 
   /// ui-010 B.4 (the desk): the "+ sound" list. Called with the rows the
   /// track should have (already in row order). Null: no button.
@@ -1582,7 +1610,39 @@ class _DrumGridState extends State<DrumGrid> {
   /// rows a pad is as tall as the row it stands beside.
   Widget _desk(List<DrumNote> display, Set<DrumNote> selected, int cur) {
     final l = L10n.of(context);
-    final hands = DrumHands.of([for (final d in widget.specs) d.kind]);
+    final samplePads = widget.pads;
+    final hands = DrumHands.of([for (final d in widget.specs) d.kind], samplePad: samplePads != null);
+    // ui-010 C: the pad's "sound" button. It stands over the pad, not in it,
+    // so a click on it does not play the pad.
+    Widget soundButton(String side, String kind) {
+      final onSound = samplePads?.onSound;
+      return Positioned(
+        right: 4,
+        top: 4,
+        child: Tooltip(
+          message: l.padSoundOpen,
+          child: Opacity(
+            opacity: onSound == null ? .4 : 1,
+            child: Semantics(
+              button: true,
+              enabled: onSound != null,
+              label: l.padSoundOpen,
+              child: GestureDetector(
+                key: ValueKey('pad-sound-$side-$kind'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onSound == null ? null : () => onSound(kind, side),
+                child: const SizedBox(
+                  width: 28,
+                  height: 24,
+                  child: Center(child: Ms(LtIcons.tune, size: 15, color: LT.t2)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     Widget caption(String text) => SizedBox(
       width: _padColumn,
       child: Center(
@@ -1602,15 +1662,22 @@ class _DrumGridState extends State<DrumGrid> {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: _DeskPad(
-                      key: ValueKey('drum-pad-$side-$kind'),
-                      side: side,
-                      spec: widget.specs.firstWhere((d) => d.kind == kind),
-                      onHit: widget.onHit!,
-                      keyLabel: switch (hands.slotOf(kind, leftHand: side == 'L')) {
-                        final slot? => instrumentKeyLabel(keys[slot]),
-                        _ => null,
-                      },
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: _DeskPad(
+                            key: ValueKey('drum-pad-$side-$kind'),
+                            side: side,
+                            spec: widget.specs.firstWhere((d) => d.kind == kind),
+                            onHit: widget.onHit!,
+                            keyLabel: switch (hands.slotOf(kind, leftHand: side == 'L')) {
+                              final slot? => instrumentKeyLabel(keys[slot]),
+                              _ => null,
+                            },
+                          ),
+                        ),
+                        if (samplePads != null) soundButton(side, kind),
+                      ],
                     ),
                   ),
                 ),
@@ -1706,7 +1773,48 @@ class _DrumGridState extends State<DrumGrid> {
   // ── ui-010 B.4: which sounds the track has as rows ──
   final MenuController _soundsMenu = MenuController();
 
+  // ui-010 C: "+ pad" of the sample pad desk, where "+ sound" stands
+  Widget _padAddButton(SamplePads pads) {
+    final l = L10n.of(context);
+    final onAdd = pads.onAdd;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Opacity(
+        opacity: onAdd == null ? .4 : 1,
+        child: Semantics(
+          button: true,
+          enabled: onAdd != null,
+          child: GestureDetector(
+            key: const ValueKey('pad-add'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onAdd,
+            child: Container(
+              height: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              decoration: BoxDecoration(
+                color: LT.surface2,
+                borderRadius: BorderRadius.circular(LTRadius.pill),
+                border: Border.all(color: LT.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.add, size: 12, color: LT.t2),
+                  const SizedBox(width: 2),
+                  Text(l.padAdd, maxLines: 1, style: LTType.inter(size: 10, weight: FontWeight.w700, color: LT.t2)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _soundsButton() {
+    final pads = widget.pads;
+    if (pads != null) return _padAddButton(pads);
     final onKinds = widget.onKinds;
     if (onKinds == null) return const SizedBox.shrink();
     final l = L10n.of(context);

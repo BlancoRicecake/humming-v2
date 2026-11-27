@@ -1420,5 +1420,14 @@
   "humDiscardStay": "Keep listening",
   "humDiscardLeave": "Discard and leave",
   "humAppliedToast": "Melody added",
-  "humAppliedUndo": "Undo"
+  "humAppliedUndo": "Undo",
+  "padAdd": "Pad",
+  "padSoundTitle": "Pad sound · {key}",
+  "@padSoundTitle": {"placeholders": {"key": {"type": "String"}}},
+  "padSoundOpen": "Change the pad's sound",
+  "padSoundBasic": "Built-in sounds",
+  "padSoundMine": "My sounds",
+  "padSoundSoon": "Coming later",
+  "padSoundUsed": "Another pad has this sound",
+  "padRemove": "Remove this pad"
 }

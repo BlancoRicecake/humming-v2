@@ -4344,4 +4344,30 @@ class L10nEn extends L10n {
 
   @override
   String get humAppliedUndo => 'Undo';
+
+  @override
+  String get padAdd => 'Pad';
+
+  @override
+  String padSoundTitle(String key) {
+    return 'Pad sound · $key';
+  }
+
+  @override
+  String get padSoundOpen => 'Change the pad\'s sound';
+
+  @override
+  String get padSoundBasic => 'Built-in sounds';
+
+  @override
+  String get padSoundMine => 'My sounds';
+
+  @override
+  String get padSoundSoon => 'Coming later';
+
+  @override
+  String get padSoundUsed => 'Another pad has this sound';
+
+  @override
+  String get padRemove => 'Remove this pad';
 }

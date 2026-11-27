@@ -1643,5 +1643,14 @@
   "humDiscardStay": "계속 들어 보기",
   "humDiscardLeave": "버리고 나가기",
   "humAppliedToast": "멜로디를 넣었어요",
-  "humAppliedUndo": "실행 취소"
+  "humAppliedUndo": "실행 취소",
+  "padAdd": "패드",
+  "padSoundTitle": "패드 소리 · {key}",
+  "@padSoundTitle": {"placeholders": {"key": {"type": "String"}}},
+  "padSoundOpen": "패드 소리 바꾸기",
+  "padSoundBasic": "기본 소리",
+  "padSoundMine": "내 소리",
+  "padSoundSoon": "준비 중",
+  "padSoundUsed": "다른 패드가 쓰는 소리예요",
+  "padRemove": "이 패드 빼기"
 }
