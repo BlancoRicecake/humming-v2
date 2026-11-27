@@ -128,11 +128,19 @@ class TrackKindCards extends StatelessWidget {
                             style: LTType.inter(size: 15, weight: FontWeight.w800, color: LT.t1),
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            choice.description,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: LTType.inter(size: 12, color: LT.t2),
+                          // room for two lines whatever the words: every
+                          // card is the same size (ui-006 A, D)
+                          SizedBox(
+                            height: (MediaQuery.textScalerOf(context).scale(12) * 1.5 * 2).ceilToDouble(),
+                            child: Align(
+                              alignment: Alignment.topLeft,
+                              child: Text(
+                                choice.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: LTType.inter(size: 12, color: LT.t2),
+                              ),
+                            ),
                           ),
                         ],
                       ),

@@ -7199,6 +7199,36 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'이 세 가지 소리만 알아들어요'**
   String get beatboxOnly;
+
+  /// No description provided for @noTracksTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 트랙이 없어요'**
+  String get noTracksTitle;
+
+  /// No description provided for @noTracksHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'어떤 트랙부터 만들까요? 나중에 얼마든지 더하거나 지울 수 있어요.'**
+  String get noTracksHint;
+
+  /// No description provided for @noTracksHum.
+  ///
+  /// In ko, this message translates to:
+  /// **'허밍으로 트랙을 만들 수도 있어요'**
+  String get noTracksHum;
+
+  /// No description provided for @noTracksInspector.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙을 추가하면 여기에 설정이 보여요'**
+  String get noTracksInspector;
+
+  /// No description provided for @noTracksEditDisabled.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙을 먼저 추가하세요'**
+  String get noTracksEditDisabled;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

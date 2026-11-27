@@ -3937,4 +3937,19 @@ class L10nKo extends L10n {
 
   @override
   String get beatboxOnly => '이 세 가지 소리만 알아들어요';
+
+  @override
+  String get noTracksTitle => '아직 트랙이 없어요';
+
+  @override
+  String get noTracksHint => '어떤 트랙부터 만들까요? 나중에 얼마든지 더하거나 지울 수 있어요.';
+
+  @override
+  String get noTracksHum => '허밍으로 트랙을 만들 수도 있어요';
+
+  @override
+  String get noTracksInspector => '트랙을 추가하면 여기에 설정이 보여요';
+
+  @override
+  String get noTracksEditDisabled => '트랙을 먼저 추가하세요';
 }

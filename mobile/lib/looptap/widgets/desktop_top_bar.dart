@@ -55,7 +55,13 @@ class DesktopTopBar extends StatefulWidget {
     required this.pro,
     this.view,
     this.onView,
+    this.noTracks = false,
   });
+
+  /// ui-006 D: the song has no tracks. Nothing to play, record or edit: the
+  /// play, whole-song and record buttons and the "Edit" view are off (the
+  /// "Edit" button says why).
+  final bool noTracks;
 
   /// ui-001 stage 3: the current desktop view ('arrange' / 'edit'; null = no
   /// switch) and the switch (null = locked while recording / counting in).
@@ -283,12 +289,14 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
     final locked = widget.onView == null;
     Widget item(String id, String label, IconData icon) {
       final on = widget.view == id;
-      final color = on ? LT.bg : (locked ? LT.t3 : LT.t2);
+      // no tracks: there is nothing to edit yet
+      final off = widget.noTracks && id == 'edit';
+      final color = on ? LT.bg : (locked || off ? LT.t3 : LT.t2);
       Widget cell = Semantics(
         selected: on,
         child: TextButton(
           key: ValueKey('view-$id'),
-          onPressed: locked || on ? null : () => widget.onView!(id),
+          onPressed: locked || on || off ? null : () => widget.onView!(id),
           style: TextButton.styleFrom(
             minimumSize: Size(compact ? 36 : 0, 30),
             padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 12),
@@ -314,12 +322,21 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
               ),
         ),
       );
-      if (compact) cell = Tooltip(message: label, child: cell);
+      if (off) {
+        cell = Tooltip(message: l.noTracksEditDisabled, child: cell);
+      } else if (compact) {
+        cell = Tooltip(message: label, child: cell);
+      }
       return cell;
     }
 
     return Tooltip(
-      message: locked ? l.viewLocked : withShortcut(context, l.shortcutViewToggle, DesktopShortcutId.viewToggle),
+      message:
+          widget.noTracks
+              ? ''
+              : locked
+              ? l.viewLocked
+              : withShortcut(context, l.shortcutViewToggle, DesktopShortcutId.viewToggle),
       excludeFromSemantics: !locked,
       child: Container(
         key: const ValueKey('top-view-switch'),
@@ -388,14 +405,14 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
           message: withShortcut(context, l.topPlaySection, DesktopShortcutId.play),
           child: GestureDetector(
             key: const ValueKey('top-play'),
-            onTap: widget.onPlay,
+            onTap: widget.noTracks ? null : widget.onPlay,
             child: Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: LT.lime,
+                color: widget.noTracks ? LT.surface3 : LT.lime,
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: LT.lime.withValues(alpha: 0.4), blurRadius: 18)],
+                boxShadow: widget.noTracks ? null : [BoxShadow(color: LT.lime.withValues(alpha: 0.4), blurRadius: 18)],
               ),
               child: Center(
                 child: Ms(
@@ -415,8 +432,12 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
           message: withShortcut(context, l.topPlayAll, DesktopShortcutId.playAll),
           child: GestureDetector(
             key: const ValueKey('top-play-all'),
-            onTap: widget.onPlayAll,
+            onTap: widget.noTracks ? null : widget.onPlayAll,
             child: AnimatedContainer(
+              foregroundDecoration:
+                  widget.noTracks
+                      ? BoxDecoration(color: LT.bg.withValues(alpha: .6), shape: BoxShape.circle)
+                      : null,
               duration: LTMotion.state,
               width: 44,
               height: 44,
@@ -443,8 +464,12 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
             message: withShortcut(context, l.shortcutRecord, DesktopShortcutId.record),
             child: GestureDetector(
               key: const ValueKey('top-record'),
-              onTap: widget.onRec,
+              onTap: widget.noTracks ? null : widget.onRec,
               child: Container(
+                foregroundDecoration:
+                    widget.noTracks
+                        ? BoxDecoration(color: LT.bg.withValues(alpha: .6), shape: BoxShape.circle)
+                        : null,
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(

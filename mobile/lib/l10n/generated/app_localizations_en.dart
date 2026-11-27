@@ -4080,4 +4080,20 @@ class L10nEn extends L10n {
 
   @override
   String get beatboxOnly => 'Only these three sounds are understood';
+
+  @override
+  String get noTracksTitle => 'No tracks yet';
+
+  @override
+  String get noTracksHint =>
+      'Which track first? You can add and delete tracks any time.';
+
+  @override
+  String get noTracksHum => 'You can also make a track by humming';
+
+  @override
+  String get noTracksInspector => 'Add a track and its settings show here';
+
+  @override
+  String get noTracksEditDisabled => 'Add a track first';
 }

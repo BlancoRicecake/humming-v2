@@ -194,7 +194,13 @@ class _EditScreenState extends State<EditScreen>
   /// 'edit' = a 44 px minimap above the editing surface.
   bool get _arrangeView =>
       _desktop &&
-      LoopPrefs.instance.desktopView.value == LoopPrefs.kDesktopViewArrange;
+      (LoopPrefs.instance.desktopView.value == LoopPrefs.kDesktopViewArrange ||
+          _noTracks);
+
+  /// ui-006 D: the song has no tracks (it was started as an empty editor, or
+  /// its last track was deleted). The desktop then shows the arrange view
+  /// with the "no tracks yet" cards; nothing plays, records or is edited.
+  bool get _noTracks => _sec.trackMetas.isEmpty;
   bool get _editView => _desktop && !_arrangeView;
 
   /// No view switch while recording / counting in.
@@ -950,7 +956,9 @@ class _EditScreenState extends State<EditScreen>
     for (final e in _sec.extras) {
       if (e.id == _activeId) return e.type;
     }
-    return _activeId;
+    // (ui-006 D: with no tracks there is no active id; lookups by type read
+    // a melody track then, as [_meta] does)
+    return _activeId.isEmpty ? kTracks.first.id : _activeId;
   }
 
   // Each track — including every drum track (base drums, beat-fill, and added
@@ -1239,6 +1247,11 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.editTracksFolded.addListener(_layoutPrefsChanged);
     _gridChrome.addListener(_gridChromeChanged);
     _ensureActiveIdValid();
+    // ui-006 D: a song without tracks opens in the arrange view (and stays
+    // there when its first track is made)
+    if (_desktop && _noTracks && !widget.guidedStart) {
+      LoopPrefs.instance.desktopView.value = LoopPrefs.kDesktopViewArrange;
+    }
     if (widget.guidedStart) {
       _trackGuidedStart(widget.guidedEntrySource);
     }
@@ -2134,6 +2147,7 @@ class _EditScreenState extends State<EditScreen>
 
   // ── transport actions ─────────────────────────────────────────────
   void _togglePlay() {
+    if (_noTracks) return; // ui-006 D: nothing to play
     _audio.ensure();
     setState(() {
       _playing = !_playing;
@@ -2157,6 +2171,7 @@ class _EditScreenState extends State<EditScreen>
   /// During a whole-song preview they leave it and start the section, so the
   /// two play buttons never show playing together.
   void _desktopPlaySection() {
+    if (_noTracks) return; // ui-006 D
     if (_songSection != null) _stopAll();
     _togglePlay();
   }
@@ -2185,6 +2200,7 @@ class _EditScreenState extends State<EditScreen>
   }
 
   void _armRecord() {
+    if (_noTracks) return; // ui-006 D: nothing to record on
     _audio.ensure();
     // Rec tapped again DURING the count-in → cancel the pending start (C25).
     if (_countDown > 0) {
@@ -2763,9 +2779,52 @@ class _EditScreenState extends State<EditScreen>
   /// always stays the Stack > Row > Expanded > Column > Expanded child, so
   /// docking, collapsing or overlaying the inspector, or opening the mixer
   /// panel, never rebuilds the grid (selection, zoom, pan).
+  /// ui-006 D: "no tracks yet" in the middle of the arrange view: the same
+  /// cards as the add-track window, and a way in by humming.
+  Widget _noTracksBody() {
+    final l = L10n.of(context);
+    final locked = _viewLocked || _songSection != null;
+    return Center(
+      key: const ValueKey('no-tracks'),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 660),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l.noTracksTitle, textAlign: TextAlign.center, style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1)),
+              const SizedBox(height: 6),
+              Text(l.noTracksHint, textAlign: TextAlign.center, style: LTType.inter(size: 12, color: LT.t2)),
+              const SizedBox(height: 18),
+              IgnorePointer(
+                ignoring: locked,
+                child: TrackKindCards(onPick: _addTrack),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                key: const ValueKey('no-tracks-hum'),
+                onPressed:
+                    locked
+                        ? null
+                        : () {
+                          _addTrack('melody');
+                          _openHum();
+                        },
+                child: Text(l.noTracksHum, style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.lime)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _desktopWorkspace(bool pitched) {
     final body =
-        _arrangeView
+        _noTracks
+            ? _noTracksBody()
+            : _arrangeView
             // ui-008 F.6: the hint line is the track rows' tooltip now
             ? _timelinePanel()
             : Column(
@@ -2944,6 +3003,14 @@ class _EditScreenState extends State<EditScreen>
   /// MIDI import and Clear track; the octave stepper of the old header.
   Widget _trackTab() {
     final l = L10n.of(context);
+    // ui-006 D: no track to show the settings of
+    if (_noTracks) {
+      return Padding(
+        key: const ValueKey('inspector-no-tracks'),
+        padding: const EdgeInsets.all(16),
+        child: Text(l.noTracksInspector, style: LTType.inter(size: 12, color: LT.t3)),
+      );
+    }
     final meta = _meta;
     final id = _activeId;
     final data = _activeTrack;
@@ -3057,6 +3124,8 @@ class _EditScreenState extends State<EditScreen>
 
   void _setDesktopView(String view) {
     if (!_desktop || _viewLocked || _guided) return;
+    // ui-006 D: nothing to edit while the song has no tracks
+    if (_noTracks && view == LoopPrefs.kDesktopViewEdit) return;
     if (LoopPrefs.instance.desktopView.value == view) return;
     // The focused surface (piano roll, drum grid) is about to go: keep Tab /
     // Enter / Space with the editor's commands, never a hidden widget.
@@ -4072,6 +4141,7 @@ class _EditScreenState extends State<EditScreen>
   }
 
   Future<void> _playSong() async {
+    if (_noTracks) return; // ui-006 D
     _audio.ensure();
     if (_songSection != null) {
       _stopAll();
@@ -4637,6 +4707,11 @@ class _EditScreenState extends State<EditScreen>
     _syncChannelRoles();
     _applyDrumKits();
     _applyPans();
+    // ui-006 D: the last track gone = the "no tracks yet" cards, in the
+    // arrange view (where the next first track stays)
+    if (_desktop && _noTracks) {
+      LoopPrefs.instance.setDesktopView(LoopPrefs.kDesktopViewArrange);
+    }
   }
 
   void _clearTrack() {
@@ -5396,6 +5471,7 @@ class _EditScreenState extends State<EditScreen>
   }
 
   void _openHum() {
+    if (_noTracks) return; // ui-006 D: no track to put the notes on
     _audio.ensure();
     if (_playing) _stopAll();
     _takePlayer?.stop();
@@ -6597,7 +6673,9 @@ class _EditScreenState extends State<EditScreen>
   // ── build ─────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    if (_editMetas.isEmpty) {
+    // No tracks. Phone / tablet: the plain "add a track" screen. Desktop
+    // (ui-006 D): the editor itself, with the "no tracks yet" cards.
+    if (_editMetas.isEmpty && !_desktop) {
       final l = L10n.of(context);
       return DesktopCommands(enabled: _desktop, focusNode: _commandsFocus,
         play: () {}, record: () {}, save: _saveNow, undo: _undoAction, redo: _redoAction,
@@ -6923,8 +7001,9 @@ class _EditScreenState extends State<EditScreen>
       onShortcuts: () => showShortcutHelp(context),
       onExport: _exportOrPaywall,
       pro: context.select<LoopStore, bool>((s) => s.proActive),
-      view: LoopPrefs.instance.desktopView.value,
+      view: _noTracks ? LoopPrefs.kDesktopViewArrange : LoopPrefs.instance.desktopView.value,
       onView: _viewLocked || _guided ? null : _setDesktopView,
+      noTracks: _noTracks,
     );
   }
 

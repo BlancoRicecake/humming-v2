@@ -1340,5 +1340,10 @@
   "beatboxKick": "\"boom\" → kick",
   "beatboxSnare": "\"ka\" → snare",
   "beatboxHihat": "\"ts\" → hi-hat",
-  "beatboxOnly": "Only these three sounds are understood"
+  "beatboxOnly": "Only these three sounds are understood",
+  "noTracksTitle": "No tracks yet",
+  "noTracksHint": "Which track first? You can add and delete tracks any time.",
+  "noTracksHum": "You can also make a track by humming",
+  "noTracksInspector": "Add a track and its settings show here",
+  "noTracksEditDisabled": "Add a track first"
 }

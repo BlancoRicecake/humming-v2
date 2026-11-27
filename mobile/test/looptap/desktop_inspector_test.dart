@@ -217,7 +217,9 @@ void main() {
     for (final id in ['guitarInput_x1', 'drums', 'beatDec', 'bass', 'melodyDec', 'vocal']) {
       await remove(id);
     }
-    expect(find.text('트랙 추가'), findsOneWidget);
+    // ui-006 D: no tracks = the "no tracks yet" cards in the editor (the
+    // plain "add a track" screen is the phone's now)
+    expect(find.byKey(const ValueKey('no-tracks')), findsOneWidget);
     commands(tester).save();
     await tester.pumpAndSettle();
     final emptySong = store.saved!;
@@ -227,15 +229,13 @@ void main() {
     expect(find.byKey(const ValueKey('track-name-vocal')), findsOneWidget);
     commands(tester).redo();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('트랙 추가'));
-    await tester.pumpAndSettle();
-    // ui-008 F.7: the desktop add-track cards
+    // ui-006 D: the cards are right there
     await tester.tap(find.byKey(const ValueKey('add-track-drums')));
     await tester.pumpAndSettle();
     expect(state.debugSections.every((s) => s.trackMetas.single.id == 'drums'), isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
     await open(tester, savedSong: emptySong, locale: 'ko');
-    expect(find.text('트랙 추가'), findsOneWidget);
+    expect(find.byKey(const ValueKey('no-tracks')), findsOneWidget);
     expect(find.byKey(const ValueKey('track-label-drums')), findsNothing);
   });
 
