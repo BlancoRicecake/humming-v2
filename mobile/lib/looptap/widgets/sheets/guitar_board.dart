@@ -1562,11 +1562,22 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
             width: 200,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              // the button at the bottom; the library takes the room it
+              // needs (it scrolls only in a low window)
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Flexible(child: SingleChildScrollView(child: library())),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(child: SingleChildScrollView(child: library())),
+                      const SizedBox(height: 10),
+                      output,
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 10),
-                output,
-                const Spacer(),
                 FilledButton.icon(
                   key: const ValueKey('guitar-go-record'),
                   onPressed: desk.onGoRecord,

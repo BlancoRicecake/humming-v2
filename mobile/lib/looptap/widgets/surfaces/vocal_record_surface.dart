@@ -80,7 +80,12 @@ class VocalRecordSurface extends StatelessWidget {
     required this.onRecord,
     this.playhead,
     this.note,
+    this.span = 1,
   });
+
+  /// How much of the box's width the recorded take covers (a take shorter
+  /// than the section: an instrument take stopped early), 0..1.
+  final double span;
 
   /// The track's colour (the recorded take is drawn in it).
   final Color accent;
@@ -374,9 +379,13 @@ class VocalRecordSurface extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(
-          child: CustomPaint(
-            key: const ValueKey('vocal-take'),
-            painter: _TakePainter(peaks!, accent),
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: span.clamp(0.02, 1.0),
+            child: CustomPaint(
+              key: const ValueKey('vocal-take'),
+              painter: _TakePainter(peaks!, accent),
+            ),
           ),
         ),
         if (at != null)

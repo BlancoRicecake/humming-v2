@@ -6539,9 +6539,13 @@ class _EditScreenState extends State<EditScreen>
 
   // ── ui-010 E-3: the instrument recording screen's record side and tools ──
   Widget _guitarRecordSurface(BuildContext context, RecordTakeView? take, VoidCallback onRecord) {
-    final clip = _trackIn(_sec.tracks, _activeId).clip;
+    final track = _trackIn(_sec.tracks, _activeId);
+    final clip = track.clip;
     final accent = _meta.color;
     final marks = _vocalRulerMarks(false);
+    // a take stopped before the section's end is that much of the box
+    final first = track.effectiveClips.firstOrNull;
+    final span = first == null || first.durSteps <= 0 ? 1.0 : first.durSteps / math.max(1, _steps);
     return ValueListenableBuilder<double>(
       valueListenable: _playStep,
       builder:
@@ -6551,6 +6555,7 @@ class _EditScreenState extends State<EditScreen>
             marks: marks,
             take: take,
             onRecord: onRecord,
+            span: span,
             playhead: take != null || !_playing || _songSection != null ? null : step / math.max(1, _steps),
           ),
     );
