@@ -62,8 +62,18 @@ Future<void> showVocalRecordModal(
   );
 }
 
-class _VocalRecordModal extends StatefulWidget {
-  const _VocalRecordModal({
+/// What the in-screen look draws: the take's state, and what its buttons
+/// do (ui-010 E-1).
+typedef VocalTakeScreenBuilder =
+    Widget Function(BuildContext context, VocalTakeState take);
+
+/// One loop-aligned vocal take: the count-in, the recording while the
+/// backing plays, the alignment and the commit. Two looks share it: the
+/// 440 px window ([showVocalRecordModal]) and the desktop vocal screen, which
+/// draws the take in its own waveform box ([screen]).
+class VocalTake extends StatefulWidget {
+  const VocalTake({
+    super.key,
     required this.accent,
     required this.bpm,
     required this.bars,
@@ -76,7 +86,17 @@ class _VocalRecordModal extends StatefulWidget {
     this.onClick,
     this.startBacking,
     this.stopBacking,
+    this.screen,
+    this.onExit,
   });
+
+  /// ui-010 E-1: the in-screen look. Nothing closes by itself: when the take
+  /// is committed, or left ([VocalTakeState.leave]), [onExit] is called.
+  final VocalTakeScreenBuilder? screen;
+
+  /// The take is over (committed or left). The window look pops its route
+  /// instead.
+  final VoidCallback? onExit;
   final Color accent;
   final int bpm;
   final int bars;
@@ -93,11 +113,28 @@ class _VocalRecordModal extends StatefulWidget {
   final VoidCallback? stopBacking;
 
   @override
-  State<_VocalRecordModal> createState() => _VocalRecordModalState();
+  State<VocalTake> createState() => VocalTakeState();
 }
 
-class _VocalRecordModalState extends State<_VocalRecordModal>
-    with WidgetsBindingObserver {
+/// The window look ([showVocalRecordModal]).
+class _VocalRecordModal extends VocalTake {
+  const _VocalRecordModal({
+    required super.accent,
+    required super.bpm,
+    required super.bars,
+    required super.headset,
+    required super.keyTonic,
+    required super.scale,
+    required super.latencyMs,
+    required super.onDone,
+    super.countInBeats,
+    super.onClick,
+    super.startBacking,
+    super.stopBacking,
+  });
+}
+
+class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
   static const int _sr = 44100;
   static const double _minUsefulRecordSec = 0.5;
   static const double _minUsefulRecordRatio = 0.1;
@@ -159,6 +196,13 @@ class _VocalRecordModalState extends State<_VocalRecordModal>
     _autoStop?.cancel();
     _ampSub?.cancel();
     _stateSub?.cancel();
+    if (widget.screen != null && _recStarted) {
+      // the screen went away under a running take (the editor was left):
+      // stop the recorder and take its file away
+      unawaited(
+        _rec.stop().then<void>(_deleteQuiet, onError: (Object _) {}),
+      );
+    }
     _rec.dispose();
     if (_backingOn) widget.stopBacking?.call();
     _stopMonitor();
@@ -261,10 +305,49 @@ class _VocalRecordModalState extends State<_VocalRecordModal>
 
   double _norm(double dbfs) => ((dbfs + 48) / 48).clamp(0.04, 1.0);
 
+  // ── the in-screen look (ui-010 E-1) ──────────────────────────────────
+  /// countin | listen | saving | done | error
+  String get phase => _phase;
+
+  /// Count-in beats still to come, of [VocalTake.countInBeats].
+  int get count => _count;
+  int get recordedMs => _ms;
+
+  /// One pass of what is being recorded (the section, or the whole song).
+  int get loopMs => _loopMs;
+  bool get permissionDenied => _permissionDenied;
+  String errorText(L10n l) => _errorText(l);
+
+  /// Every level reading of the take so far (0..1, one each [levelEvery]),
+  /// oldest first: the screen draws the take from the left as it grows.
+  List<double> get history => _history;
+  List<double> _history = const [];
+  static const levelEvery = Duration(milliseconds: 70);
+
+  /// Recording: stop here (what was recorded is used, the rest stays empty).
+  Future<void> stop() => _finish();
+
+  /// Leave the take: everything stops, nothing is kept, then
+  /// [VocalTake.onExit] (the window look closes).
+  Future<void> leave() => _cancel();
+
+  /// The error screen's "try again": the permission, then the count-in.
+  Future<void> retry() => _requestPermissionThenCountIn();
+
+  void _exit() {
+    final onExit = widget.onExit;
+    if (onExit != null) {
+      onExit();
+    } else if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
   void _startCountIn() {
     setState(() {
       _phase = 'countin';
       _count = widget.countInBeats;
+      _history = const [];
     });
     widget.onClick?.call(true);
     void tick() {
@@ -371,15 +454,15 @@ class _VocalRecordModalState extends State<_VocalRecordModal>
       _msTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
         if (_phase == 'listen' && mounted) setState(() => _ms += 100);
       });
-      _ampSub = _rec
-          .onAmplitudeChanged(const Duration(milliseconds: 70))
-          .listen((a) {
-            if (_phase == 'listen' && mounted) {
-              setState(
-                () => _levels = [..._levels.sublist(1), _norm(a.current)],
-              );
-            }
+      _ampSub = _rec.onAmplitudeChanged(levelEvery).listen((a) {
+        if (_phase == 'listen' && mounted) {
+          setState(() {
+            final level = _norm(a.current);
+            _levels = [..._levels.sublist(1), level];
+            if (widget.screen != null) _history = [..._history, level];
           });
+        }
+      });
       // one loop + a little tail (trimmed to the exact loop length afterwards)
       _autoStop = Timer(
         Duration(milliseconds: _loopMs + widget.latencyMs + 300),
@@ -530,6 +613,12 @@ class _VocalRecordModalState extends State<_VocalRecordModal>
       return;
     }
     setState(() => _phase = 'done');
+    if (widget.screen != null) {
+      // the screen shows the new take itself: no check mark to wait for
+      _closed = true;
+      _exit();
+      return;
+    }
     Timer(const Duration(milliseconds: 650), () {
       if (mounted) Navigator.of(context).pop();
     });
@@ -600,11 +689,13 @@ class _VocalRecordModalState extends State<_VocalRecordModal>
     _deleteQuiet(path); // abandoned raw take
     await releaseAutotuneMonitorSession();
     await _restoreOutput();
-    if (mounted) Navigator.of(context).pop();
+    _exit();
   }
 
   @override
   Widget build(BuildContext context) {
+    final screen = widget.screen;
+    if (screen != null) return screen(context, this);
     final l = L10n.of(context);
     final time = '0:${(_ms ~/ 1000).toString().padLeft(2, '0')}';
     final subtitle = switch (_phase) {
