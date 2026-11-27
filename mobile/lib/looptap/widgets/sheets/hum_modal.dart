@@ -5,7 +5,7 @@
 // On Convert it passes the recorded file to [onConvert] (which sends it to the
 // humming→MIDI engine and inserts the result). Falls back gracefully on failure.
 import 'dart:async';
-import 'dart:io' show File;
+import 'dart:io' show Directory, File;
 
 import 'package:flutter/services.dart' show PlatformException;
 
@@ -19,6 +19,7 @@ import '../../../audio/headset.dart';
 import '../../../audio/synth.dart';
 import '../../../services/product_analytics.dart';
 import '../../music/hum_conversion.dart';
+import '../../state/loop_prefs.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import 'lt_modal.dart';
@@ -62,8 +63,21 @@ Future<void> showHumModal(
   );
 }
 
-class _HumModal extends StatefulWidget {
-  const _HumModal({
+/// What the full-screen look draws: the take's state, and what its buttons
+/// do (ui-006 B).
+typedef HumTakeScreenBuilder =
+    Widget Function(BuildContext context, HumTakeState take);
+
+/// The ready screen's microphone: nothing to say yet (or the level cannot be
+/// read here), sound is coming in, or it has been quiet for a while.
+enum HumMic { unknown, ok, silent }
+
+/// One hum take: the count-in, the recording in time with the loop, the
+/// conversion and its retry. Two looks share it: the 440 px window
+/// ([showHumModal]) and the full screen of "start with a hum" ([screen]).
+class HumTake extends StatefulWidget {
+  const HumTake({
+    super.key,
     required this.trackLabel,
     required this.accent,
     required this.onConvert,
@@ -76,7 +90,23 @@ class _HumModal extends StatefulWidget {
     this.maxMs,
     this.onRecordedMs,
     this.beatbox = false,
+    this.screen,
+    this.onExit,
+    this.onDone,
   });
+
+  /// ui-006 B: the full-screen look. It starts on a "ready" screen (the
+  /// count-in waits for [HumTakeState.startTake]), nothing closes by itself
+  /// ([onExit], [onDone]) and "cancel" goes back to the ready screen.
+  final HumTakeScreenBuilder? screen;
+
+  /// The take was left ([HumTakeState.leave]). The window look pops its
+  /// route instead.
+  final VoidCallback? onExit;
+
+  /// The conversion put its notes in (screen look; the window look shows a
+  /// check mark and closes).
+  final VoidCallback? onDone;
 
   /// ui-010 B.5 (desktop drum track): the same take and conversion, named
   /// "beatbox", saying which three sounds are understood.
@@ -100,13 +130,32 @@ class _HumModal extends StatefulWidget {
   final ValueChanged<int>? onRecordedMs;
 
   @override
-  State<_HumModal> createState() => _HumModalState();
+  State<HumTake> createState() => HumTakeState();
 }
 
-class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
+/// The window look ([showHumModal]).
+class _HumModal extends HumTake {
+  const _HumModal({
+    required super.trackLabel,
+    required super.accent,
+    required super.onConvert,
+    required super.bpm,
+    required super.bars,
+    super.countInBeats,
+    super.onClick,
+    super.startBacking,
+    super.stopBacking,
+    super.maxMs,
+    super.onRecordedMs,
+    super.beatbox,
+  });
+}
+
+class HumTakeState extends State<HumTake> with WidgetsBindingObserver {
   final AudioRecorder _rec = AudioRecorder();
-  String _phase =
-      'countin'; // countin | listen | converting | conversionError | done | error
+  // ready (screen look only) | countin | listen | converting |
+  // conversionError | done | error
+  String _phase = 'countin';
   // Error CODE (not text) — the message is localized in build(), so _fail can
   // run after an await without touching context.
   String _errorCode = '';
@@ -145,7 +194,13 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _count = widget.countInBeats; // shown while the permission prompt is up
-    _requestPermissionThenCountIn();
+    if (_screen) {
+      _phase = 'ready';
+      _levels = List.filled(72, 0.04);
+      _queue(_startMonitor);
+    } else {
+      _requestPermissionThenCountIn();
+    }
   }
 
   @override
@@ -159,6 +214,18 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
     _autoStop?.cancel();
     _ampSub?.cancel();
     _stateSub?.cancel();
+    _monitorTimer?.cancel();
+    _monitorSub?.cancel();
+    if (_monitorOn) {
+      // the level-only recording: stop it, then take its file away
+      final path = _monitorPath;
+      unawaited(
+        _rec.stop().then<void>(
+          (stopped) => _deleteQuiet(stopped ?? path),
+          onError: (Object _) {},
+        ),
+      );
+    }
     _rec.dispose();
     widget.stopBacking?.call();
     super.dispose();
@@ -166,11 +233,20 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // the ready screen's level meter comes back with the window
+      if (_screen && _phase == 'ready') _queue(_startMonitor);
+      return;
+    }
     if (state != AppLifecycleState.paused &&
         state != AppLifecycleState.hidden) {
       return;
     }
     if (_checkingPermission) return; // the system permission sheet may pause us
+    if (_phase == 'ready') {
+      _queue(_stopMonitor); // no microphone held open behind a hidden window
+      return;
+    }
     unawaited(_abortForLifecycle());
   }
 
@@ -224,6 +300,302 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
     _startCountIn();
   }
 
+  // ── the full-screen look (ui-006 B) ──────────────────────────────────
+  bool get _screen => widget.screen != null;
+
+  /// Bumped whenever the take in flight is given up ("cancel", "start
+  /// over"): what was still waiting on the recorder knows it is stale.
+  int _takeSerial = 0;
+  bool _stale(int take) =>
+      _closed ||
+      _finishing ||
+      _phase != 'countin' ||
+      take != _takeSerial ||
+      !mounted;
+
+  /// ready | countin | listen | converting | conversionError | done | error
+  String get phase => _phase;
+
+  /// Count-in beats still to come, of [HumTake.countInBeats].
+  int get count => _count;
+  int get recordedMs => _ms;
+  int get maxMs => widget.maxMs ?? _loopMs;
+  List<double> get levels => _levels;
+  bool get permissionDenied => _permissionDenied;
+  bool get hasRecording => _recordingPath != null;
+  String? get conversionError => _conversionError;
+  String errorText(L10n l) => _errorText(l);
+
+  // Recorder work of the screen look runs one after the other: the level
+  // meter's start / stop, giving a take up, the next start.
+  Future<void> _ops = Future<void>.value();
+  Future<void> _queue(Future<void> Function() op) =>
+      _ops = _ops.then((_) => op()).catchError((Object _) {});
+
+  // The ready screen's microphone row. Reading the input level needs an
+  // open microphone: a recording nobody keeps runs while that screen is up.
+  List<InputDevice> _devices = const [];
+  bool _monitorOn = false;
+  String? _monitorPath;
+  StreamSubscription<Amplitude>? _monitorSub;
+  Timer? _monitorTimer;
+  double _inputLevel = 0;
+  int _quietTicks = 0;
+  bool _heard = false;
+  bool _starting = false;
+  static const _levelEvery = Duration(milliseconds: 70);
+  static const _quietAfter = 43; // 3 s of level readings
+
+  List<InputDevice> get devices => _devices;
+
+  /// The microphone chosen for humming, or null = the system default (also
+  /// when the saved one is not there any more).
+  InputDevice? get device {
+    final id = LoopPrefs.instance.humMicId.value;
+    if (id.isEmpty) return null;
+    for (final d in _devices) {
+      if (d.id == id) return d;
+    }
+    return null;
+  }
+
+  /// 0..1, or null when the level cannot be read here (no meter then).
+  double? get inputLevel => _monitorOn ? _inputLevel : null;
+
+  HumMic get mic {
+    if (!_monitorOn) return HumMic.unknown;
+    if (_quietTicks >= _quietAfter) return HumMic.silent;
+    return _heard ? HumMic.ok : HumMic.unknown;
+  }
+
+  /// The saved microphone as the recorder wants it; null = the default.
+  Future<InputDevice?> _chosenDevice() async {
+    final id = LoopPrefs.instance.humMicId.value;
+    if (id.isEmpty) return null;
+    try {
+      for (final d in await _rec.listInputDevices()) {
+        if (d.id == id) return d;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> _startMonitor() async {
+    if (_closed || !mounted || _phase != 'ready' || _monitorOn) return;
+    try {
+      _checkingPermission = true;
+      bool granted;
+      try {
+        granted = await _rec.hasPermission();
+      } finally {
+        _checkingPermission = false;
+      }
+      if (!granted || _closed || !mounted || _phase != 'ready') return;
+      var devices = const <InputDevice>[];
+      try {
+        devices = await _rec.listInputDevices();
+      } catch (_) {}
+      if (_closed || !mounted) return;
+      setState(() => _devices = devices);
+      if (_phase != 'ready') return;
+      if (!await _rec.isEncoderSupported(AudioEncoder.wav)) return;
+      final dir = await getTemporaryDirectory();
+      if (_closed || !mounted || _phase != 'ready') return;
+      _sweepLevelFiles(dir.path);
+      final path =
+          '${dir.path}/$_levelFile${DateTime.now().millisecondsSinceEpoch}.wav';
+      await _rec.start(
+        RecordConfig(
+          encoder: AudioEncoder.wav,
+          numChannels: 1,
+          device: device,
+          androidConfig: const AndroidRecordConfig(manageBluetooth: false),
+          audioInterruption: AudioInterruptionMode.none,
+        ),
+        path: path,
+      );
+      if (_closed || !mounted || _phase != 'ready') {
+        String? stopped;
+        try {
+          stopped = await _rec.stop();
+        } catch (_) {}
+        _deleteQuiet(stopped ?? path);
+        return;
+      }
+      _monitorPath = path;
+      _monitorOn = true;
+      _inputLevel = 0;
+      _quietTicks = 0;
+      _heard = false;
+      _monitorSub = _rec.onAmplitudeChanged(_levelEvery).listen(_onLevel);
+      // nobody keeps this file: start a new one now and then
+      _monitorTimer = Timer(const Duration(seconds: 30), () {
+        _queue(_stopMonitor);
+        _queue(_startMonitor);
+      });
+      setState(() {});
+    } catch (e) {
+      // no meter on this machine: the row shows the device name only
+      debugPrint('[hum] input level unavailable: ${e.runtimeType}');
+    }
+  }
+
+  void _onLevel(Amplitude a) {
+    if (!_monitorOn || !mounted || _phase != 'ready') return;
+    final level = ((a.current + 60) / 60).clamp(0.0, 1.0);
+    setState(() {
+      // falls back slowly, so the bar is readable
+      _inputLevel = level > _inputLevel ? level : _inputLevel * .8;
+      if (a.current > -42) {
+        _heard = true;
+        _quietTicks = 0;
+      } else {
+        _quietTicks++;
+      }
+    });
+  }
+
+  Future<void> _stopMonitor() async {
+    _monitorTimer?.cancel();
+    _monitorTimer = null;
+    await _monitorSub?.cancel();
+    _monitorSub = null;
+    if (!_monitorOn) return;
+    _monitorOn = false;
+    final path = _monitorPath;
+    _monitorPath = null;
+    String? stopped;
+    try {
+      stopped = await _rec.stop();
+    } catch (_) {}
+    _deleteQuiet(stopped ?? path);
+    if (mounted && !_closed) setState(() {});
+  }
+
+  static const _levelFile = 'humtrack_hum_level_';
+
+  /// Level files a closed window left behind.
+  static void _sweepLevelFiles(String dir) {
+    try {
+      for (final f in Directory(dir).listSync()) {
+        if (f is File && f.uri.pathSegments.last.startsWith(_levelFile)) {
+          _deleteQuiet(f.path);
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// Ready screen: another microphone (null = the system default). Saved,
+  /// and the meter moves to it.
+  Future<void> pickDevice(InputDevice? d) async {
+    await LoopPrefs.instance.setHumMic(d?.id ?? '', d?.label ?? '');
+    if (_closed || !mounted) return;
+    setState(() {});
+    if (_phase == 'ready') {
+      _queue(_stopMonitor);
+      _queue(_startMonitor);
+    }
+  }
+
+  /// Ready screen: the count-in starts (after the microphone permission).
+  Future<void> startTake() async {
+    if (_closed || !_screen || _phase != 'ready' || _starting) return;
+    _starting = true;
+    try {
+      await _queue(_stopMonitor);
+    } finally {
+      _starting = false;
+    }
+    if (_closed || !mounted || _phase != 'ready') return;
+    await _requestPermissionThenCountIn();
+  }
+
+  /// Recording: "I'm done" (the conversion follows).
+  Future<void> finishTake() => _finish();
+
+  /// Recording: throw this take away and count in again.
+  Future<void> restartTake() async {
+    if (_closed || !_screen || _finishing || _phase != 'listen') return;
+    final take = ++_takeSerial;
+    _autoStop?.cancel();
+    _msTimer?.cancel();
+    _ampSub?.cancel();
+    _stateSub?.cancel();
+    _stopBacking();
+    setState(() {
+      _phase = 'countin';
+      _count = widget.countInBeats;
+      _ms = 0;
+      _levels = List.filled(_levels.length, 0.04);
+    });
+    await _queue(_dropTake);
+    if (_closed || !mounted || _phase != 'countin' || take != _takeSerial) {
+      return;
+    }
+    _startCountIn();
+  }
+
+  /// Stop the recorder and throw away what it wrote.
+  Future<void> _dropTake() async {
+    String? path;
+    try {
+      path = await _rec.stop();
+    } catch (_) {}
+    _deleteQuiet(path);
+    await _restoreOutput();
+  }
+
+  /// "Cancel" of the screen look: whatever is going on (count-in, take,
+  /// conversion, an error) is given up, its recording is thrown away, and
+  /// the ready screen is back.
+  Future<void> backToReady() async {
+    if (_closed || !_screen || _phase == 'ready' || _phase == 'done') return;
+    _takeSerial++;
+    _autoStop?.cancel();
+    _msTimer?.cancel();
+    _ampSub?.cancel();
+    _stateSub?.cancel();
+    _stopBacking();
+    // a conversion in flight deletes its own file once its callback is back
+    final active = _activeRequest;
+    if (active != null) {
+      active.cancel();
+      _activeRequest = null;
+      _recordingPath = null;
+    } else {
+      _releaseRecording();
+    }
+    setState(() {
+      _phase = 'ready';
+      _errorCode = '';
+      _conversionError = null;
+      _permissionDenied = false;
+      _ms = 0;
+      _levels = List.filled(_levels.length, 0.04);
+    });
+    await _queue(() async {
+      await _dropTake();
+      _finishing = false;
+    });
+    _queue(_startMonitor);
+  }
+
+  /// Same recording, another try (the "could not convert" screen).
+  Future<void> retryConversion() => _convertRecording();
+
+  /// Leave the take: everything stops, the recording is thrown away, then
+  /// [HumTake.onExit] (the window look closes).
+  Future<void> leave() => _cancel();
+
+  void _exit() {
+    final onExit = widget.onExit;
+    if (onExit != null) {
+      onExit();
+    } else if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
   // dBFS (negative) → 0..1; below ~ -48 dB reads as silence (flat bars).
   double _norm(double dbfs) => ((dbfs + 48) / 48).clamp(0.04, 1.0);
 
@@ -252,6 +624,7 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
   }
 
   Future<void> _beginCapture() async {
+    final take = _takeSerial;
     final platform = RecordingPlatform.current();
     RecordingChoice? choice;
     try {
@@ -275,11 +648,11 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
           choice = wav;
         } else {
           debugPrint('[hum] ${platform.name}: no supported recording codec');
-          if (!_closed && _phase == 'countin') _fail('codec');
+          if (!_stale(take)) _fail('codec');
           return;
         }
       }
-      if (_closed || _finishing || _phase != 'countin' || !mounted) return;
+      if (_stale(take)) return;
       final path =
           '${dir.path}/humtrack_hum_${DateTime.now().millisecondsSinceEpoch}${choice.extension}';
       // Record at the device's CURRENT output rate (iOS), not a fixed 16k. On
@@ -288,12 +661,15 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
       // output keeps crackling AFTER recording. Matching the live rate = no drag,
       // so output stays clean once recording stops. Fallback 16000 off iOS.
       final deviceRate = await outputSampleRate() ?? 16000;
+      // ui-006 B: the microphone chosen for humming (null = the default)
+      final device = await _chosenDevice();
       debugPrint('[hum] >>> rec start, recordRate=$deviceRate codec=$choice');
       await _rec.start(
         RecordConfig(
           encoder: choice.encoder,
           sampleRate: deviceRate,
           numChannels: 1,
+          device: device,
           // see vocal_record_modal: keep the recorder off Bluetooth SCO so it
           // doesn't disconnect the synth's Oboe output stream on Android.
           androidConfig: const AndroidRecordConfig(manageBluetooth: false),
@@ -305,7 +681,7 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
         path: path,
       );
       _recStarted = true;
-      if (_closed || _finishing || _phase != 'countin' || !mounted) {
+      if (_stale(take)) {
         // cancelled while start() was in flight — stop what we just started
         String? stoppedPath;
         try {
@@ -333,7 +709,7 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
       }
       // Cancel / lifecycle abort may have landed during the awaits above —
       // starting the backing now would leave it playing with no modal.
-      if (_closed || _finishing || _phase != 'countin' || !mounted) {
+      if (_stale(take)) {
         String? p;
         try {
           p = await _rec.stop();
@@ -377,7 +753,7 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
         '[hum] rec start failed: platform=${platform.name} codec=$choice '
         'error=${e.runtimeType}${e is PlatformException ? ' code=${e.code}' : ''}',
       );
-      if (!_closed && _phase == 'countin') _fail('unavailable');
+      if (!_stale(take)) _fail('unavailable');
     }
   }
 
@@ -447,6 +823,7 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
       return; // auto-stop + Convert tap race
     }
     _finishing = true;
+    final take = _takeSerial;
     _autoStop?.cancel();
     _msTimer?.cancel();
     _ampSub?.cancel();
@@ -456,9 +833,19 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
     try {
       path = await _rec.stop();
     } catch (_) {}
+    if (take != _takeSerial) {
+      // "cancel" landed while the recorder was stopping (screen look): the
+      // ready screen is already back, and it resets _finishing
+      _deleteQuiet(path);
+      return;
+    }
     _recordingPath = path;
     await _restoreOutput();
     if (_closed || !mounted) {
+      _releaseRecording();
+      return;
+    }
+    if (take != _takeSerial) {
       _releaseRecording();
       return;
     }
@@ -477,6 +864,7 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
     final path = _recordingPath;
     if (_closed || !mounted || path == null || _activeRequest != null) return;
     final request = HumConversionRequest(path);
+    final take = _takeSerial;
     _activeRequest = request;
     setState(() {
       _phase = 'converting';
@@ -488,12 +876,40 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
     } catch (_) {
       result = const HumConversionResult.failure();
     } finally {
-      _activeRequest = null;
+      if (identical(_activeRequest, request)) _activeRequest = null;
       // Do not remove a file while the callback may still be reading it.
-      if (_closed || request.cancelled) _releaseRecording();
+      if (_closed || request.cancelled) {
+        if (_recordingPath == path) {
+          _releaseRecording();
+        } else {
+          // given up meanwhile (screen look): this file is nobody's now
+          _deleteQuiet(path);
+        }
+      }
     }
     if (_closed || !mounted) return;
     if (result.status != HumConversionStatus.failure) _closeDiscardPrompt();
+    if (_screen) {
+      // "Cancel" may have gone back to the ready screen meanwhile; notes
+      // that were put in after all still count.
+      final stale = take != _takeSerial;
+      if (result.status == HumConversionStatus.success) {
+        _takeSerial++;
+        if (!stale) _releaseRecording();
+        setState(() => _phase = 'done');
+        widget.onDone?.call();
+      } else if (stale) {
+        // nothing to show: the ready screen is up
+      } else if (result.status == HumConversionStatus.cancelled) {
+        await backToReady();
+      } else {
+        setState(() {
+          _phase = 'conversionError';
+          _conversionError = result.message;
+        });
+      }
+      return;
+    }
     if (result.status == HumConversionStatus.cancelled) {
       await _cancel();
       return;
@@ -580,6 +996,11 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
     _msTimer?.cancel();
     _ampSub?.cancel();
     _stateSub?.cancel();
+    _monitorTimer?.cancel();
+    _monitorSub?.cancel();
+    _monitorOn = false;
+    final levelFile = _monitorPath;
+    _monitorPath = null;
     _stopBacking();
     String? path;
     if (!_finishing) {
@@ -588,13 +1009,16 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
       } catch (_) {}
     }
     _deleteQuiet(path);
+    _deleteQuiet(levelFile);
     _releaseRecording();
     await _restoreOutput();
-    if (mounted) Navigator.of(context).pop();
+    _exit();
   }
 
   @override
   Widget build(BuildContext context) {
+    final screen = widget.screen;
+    if (screen != null) return screen(context, this);
     final l = L10n.of(context);
     final time = '0:${(_ms ~/ 1000).toString().padLeft(2, '0')}';
     final subtitle = switch (_phase) {

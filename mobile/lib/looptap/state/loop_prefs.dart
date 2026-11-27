@@ -151,6 +151,17 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-006 B: the microphone chosen for humming (the device id the
+  /// recorder lists, and its name). Empty = the system default.
+  final ValueNotifier<String> humMicId = ValueNotifier<String>('');
+  final ValueNotifier<String> humMicLabel = ValueNotifier<String>('');
+
+  Future<void> setHumMic(String id, String label) async {
+    humMicId.value = id;
+    humMicLabel.value = id.isEmpty ? '' : label;
+    await _persist();
+  }
+
   /// ui-011 B, C: the Notes tab's "Advanced" fold is open (the piano roll
   /// and the drum grid share it).
   final ValueNotifier<bool> notesAdvancedOpen = ValueNotifier<bool>(false);
@@ -416,6 +427,10 @@ class LoopPrefs {
       if (m['firstTrackHintSeen'] is bool) {
         firstTrackHintSeen.value = m['firstTrackHintSeen'] as bool;
       }
+      if (m['humMicId'] is String) {
+        humMicId.value = m['humMicId'] as String;
+        humMicLabel.value = m['humMicLabel'] is String ? m['humMicLabel'] as String : '';
+      }
       if (m['notesAdvancedOpen'] is bool) {
         notesAdvancedOpen.value = m['notesAdvancedOpen'] as bool;
       }
@@ -542,6 +557,10 @@ class LoopPrefs {
           'editSurface': editSurface.value,
           'notesAdvancedOpen': notesAdvancedOpen.value,
           'firstTrackHintSeen': firstTrackHintSeen.value,
+          if (humMicId.value.isNotEmpty) ...{
+            'humMicId': humMicId.value,
+            'humMicLabel': humMicLabel.value,
+          },
           'quantizeGrid': quantizeGrid.value,
           'quantizeStrength': quantizeStrength.value,
           'quantizeEnds': quantizeEnds.value,
