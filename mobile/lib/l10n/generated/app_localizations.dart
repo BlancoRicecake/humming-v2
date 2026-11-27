@@ -7259,6 +7259,54 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'오른쪽 위 \"허밍\"으로 흥얼거려 넣을 수도 있어요'**
   String get emptyGridTip3;
+
+  /// No description provided for @newSongTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 곡을 어떻게 시작할까요?'**
+  String get newSongTitle;
+
+  /// No description provided for @newSongHum.
+  ///
+  /// In ko, this message translates to:
+  /// **'허밍으로 시작'**
+  String get newSongHum;
+
+  /// No description provided for @newSongHumDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'흥얼거린 멜로디를 악기 소리로 바꿔서 들어 보고 곡에 넣어요.'**
+  String get newSongHumDesc;
+
+  /// No description provided for @newSongMidi.
+  ///
+  /// In ko, this message translates to:
+  /// **'MIDI 파일로 시작'**
+  String get newSongMidi;
+
+  /// No description provided for @newSongMidiDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'만들어 둔 .mid 파일을 골라서 그 곡이 들어간 편집기를 열어요.'**
+  String get newSongMidiDesc;
+
+  /// No description provided for @newSongBlank.
+  ///
+  /// In ko, this message translates to:
+  /// **'빈 편집기로 시작'**
+  String get newSongBlank;
+
+  /// No description provided for @newSongBlankDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙이 하나도 없는 편집기를 바로 열어요.'**
+  String get newSongBlankDesc;
+
+  /// No description provided for @firstSongCardCta.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 곡 시작하기'**
+  String get firstSongCardCta;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

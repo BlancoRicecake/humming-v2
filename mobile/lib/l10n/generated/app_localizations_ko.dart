@@ -3967,4 +3967,28 @@ class L10nKo extends L10n {
 
   @override
   String get emptyGridTip3 => '오른쪽 위 \"허밍\"으로 흥얼거려 넣을 수도 있어요';
+
+  @override
+  String get newSongTitle => '새 곡을 어떻게 시작할까요?';
+
+  @override
+  String get newSongHum => '허밍으로 시작';
+
+  @override
+  String get newSongHumDesc => '흥얼거린 멜로디를 악기 소리로 바꿔서 들어 보고 곡에 넣어요.';
+
+  @override
+  String get newSongMidi => 'MIDI 파일로 시작';
+
+  @override
+  String get newSongMidiDesc => '만들어 둔 .mid 파일을 골라서 그 곡이 들어간 편집기를 열어요.';
+
+  @override
+  String get newSongBlank => '빈 편집기로 시작';
+
+  @override
+  String get newSongBlankDesc => '트랙이 하나도 없는 편집기를 바로 열어요.';
+
+  @override
+  String get firstSongCardCta => '새 곡 시작하기';
 }

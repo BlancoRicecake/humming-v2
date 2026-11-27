@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../widgets/first_song_card.dart';
+import '../widgets/new_song_dialog.dart';
 import '../models/loop_models.dart';
 import '../state/loop_prefs.dart';
 import '../state/loop_store.dart';
@@ -40,6 +41,11 @@ bool atFreeQuota(LoopStore store) =>
 
 class SongsScreen extends StatefulWidget {
   const SongsScreen({super.key});
+
+  /// Tests force the song list's desktop (true) or phone (false) flow; null =
+  /// the editor's rule ([EditScreen.desktopUi]).
+  @visibleForTesting
+  static bool? debugDesktopOverride;
 
   @override
   State<SongsScreen> createState() => _SongsScreenState();
@@ -150,6 +156,9 @@ class _SongsScreenState extends State<SongsScreen> {
     _open(context, song);
   }
 
+  /// The desktop UI (the editor's own rule; tests set the override).
+  bool get _desktop => SongsScreen.debugDesktopOverride ?? EditScreen.desktopUi;
+
   /// 새 작업물 생성. 비-Pro 가 quota (4개) 에 도달하면 paywall 우선 표시.
   Future<void> _new(BuildContext context) async {
     final store = context.read<LoopStore>();
@@ -161,9 +170,34 @@ class _SongsScreenState extends State<SongsScreen> {
     }
     if (!context.mounted) return;
     final l = L10n.of(context);
+    final firstSong = userSongCount(store.songs) == 0;
+    // ui-006 A (desktop): three ways of the same weight, the first song too
+    if (_desktop) {
+      final start = await showNewSongDialog(context);
+      if (!context.mounted || start == null) return;
+      switch (start) {
+        case NewSongStart.hum:
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder:
+                  (_) => EditScreen(
+                    song: store.createNew(),
+                    guidedStart: true,
+                    guidedEntrySource: firstSong ? 'first_song' : 'new_song',
+                  ),
+            ),
+          );
+        case NewSongStart.midi:
+          final song = await pickMidiPassage(context);
+          if (song == null || !context.mounted) return;
+          _open(context, song);
+        case NewSongStart.blank:
+          _open(context, store.createBlank());
+      }
+      return;
+    }
     // Demo songs are not the user's work. The first creation goes directly
     // to the guest-accessible guided editor, which also offers direct editing.
-    final firstSong = userSongCount(store.songs) == 0;
     final guided =
         firstSong
             ? true
@@ -229,7 +263,9 @@ class _SongsScreenState extends State<SongsScreen> {
               else
                 _Header(
                   onNew: () => _new(context),
-                  onImportMidi: () => _importMidi(context),
+                  // ui-006 A: on desktop the MIDI file is one of the three
+                  // ways in the "new song" window
+                  onImportMidi: _desktop ? null : () => _importMidi(context),
                   onSelect:
                       store.songs.isEmpty ? null : () => _startSelect(),
                 ),
@@ -250,6 +286,7 @@ class _SongsScreenState extends State<SongsScreen> {
                               (s) =>
                                   _selecting ? _toggle(s) : _open(context, s),
                           onNew: () => _new(context),
+                          desktop: _desktop,
                           selecting: _selecting,
                           picked: _picked,
                           onLongPress: (s) => _selecting ? _toggle(s) : _startSelect(s),
@@ -271,7 +308,9 @@ class _Header extends StatelessWidget {
     required this.onSelect,
   });
   final VoidCallback onNew;
-  final VoidCallback onImportMidi;
+
+  /// Null: no import button (desktop).
+  final VoidCallback? onImportMidi;
 
   /// Select mode; null with no songs.
   final VoidCallback? onSelect;
@@ -365,13 +404,14 @@ class _Header extends StatelessWidget {
         ),
         // 2026-11-02: import (MIDI) as an icon; the check icon selects songs
         // (delete / export together). Opening a backup is in Settings.
-        IconBtn(
-          key: const ValueKey('songs-import-midi'),
-          icon: LtIcons.download,
-          size: 40,
-          tooltip: l.ltSongsImportMidi,
-          onTap: onImportMidi,
-        ),
+        if (onImportMidi != null)
+          IconBtn(
+            key: const ValueKey('songs-import-midi'),
+            icon: LtIcons.download,
+            size: 40,
+            tooltip: l.ltSongsImportMidi,
+            onTap: onImportMidi!,
+          ),
         if (onSelect != null) ...[
           IconBtn(
             key: const ValueKey('songs-select'),
@@ -392,6 +432,7 @@ class _Header extends StatelessWidget {
         ),
         _MyPageButton(),
         Pill(
+          key: const ValueKey('songs-new'),
           label: l.ltSongsNewSong,
           icon: LtIcons.add,
           tone: PillTone.lime,
@@ -588,7 +629,9 @@ class _Grid extends StatelessWidget {
     required this.picked,
     required this.onLongPress,
     required this.onExport,
+    this.desktop = false,
   });
+  final bool desktop;
   final List<Song> songs;
   final void Function(Song) onOpen;
   final VoidCallback onNew;
@@ -623,7 +666,7 @@ class _Grid extends StatelessWidget {
       ),
       itemCount: songs.length + 1,
       itemBuilder: (context, i) {
-        if (firstSong && i == 0) return FirstSongCard(onStart: onNew);
+        if (firstSong && i == 0) return FirstSongCard(onStart: onNew, desktop: desktop);
         if (!firstSong && i == songs.length) {
           // no "new" card while picking songs
           return selecting ? const SizedBox.shrink() : _NewCard(onTap: onNew);

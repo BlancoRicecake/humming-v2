@@ -6,8 +6,12 @@ import '../theme/tokens.dart';
 
 /// Shown before the demos until the library contains the user's own work.
 class FirstSongCard extends StatefulWidget {
-  const FirstSongCard({super.key, required this.onStart});
+  const FirstSongCard({super.key, required this.onStart, this.desktop = false});
   final VoidCallback onStart;
+
+  /// ui-006 A: on desktop the button opens the three-way "new song" window,
+  /// so it says "start a new song" (the phone goes straight to humming).
+  final bool desktop;
 
   @override
   State<FirstSongCard> createState() => _FirstSongCardState();
@@ -55,8 +59,8 @@ class _FirstSongCardState extends State<FirstSongCard> {
               textStyle: const TextStyle(fontSize: 12),
             ),
             onPressed: widget.onStart,
-            icon: const Icon(Icons.mic, size: 18),
-            label: Text(l.ltGuidedStart),
+            icon: Icon(widget.desktop ? Icons.add : Icons.mic, size: 18),
+            label: Text(widget.desktop ? l.firstSongCardCta : l.ltGuidedStart),
           ),
         ],
       ),

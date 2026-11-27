@@ -1573,5 +1573,13 @@
   "emptyGridTitle": "첫 음을 넣어 볼까요?",
   "emptyGridTip1": "칸을 누르면 음이 들어가고, 끌면 길어져요",
   "emptyGridTip2": "밝은 줄은 곡의 키에 어울리는 음이에요",
-  "emptyGridTip3": "오른쪽 위 \"허밍\"으로 흥얼거려 넣을 수도 있어요"
+  "emptyGridTip3": "오른쪽 위 \"허밍\"으로 흥얼거려 넣을 수도 있어요",
+  "newSongTitle": "새 곡을 어떻게 시작할까요?",
+  "newSongHum": "허밍으로 시작",
+  "newSongHumDesc": "흥얼거린 멜로디를 악기 소리로 바꿔서 들어 보고 곡에 넣어요.",
+  "newSongMidi": "MIDI 파일로 시작",
+  "newSongMidiDesc": "만들어 둔 .mid 파일을 골라서 그 곡이 들어간 편집기를 열어요.",
+  "newSongBlank": "빈 편집기로 시작",
+  "newSongBlankDesc": "트랙이 하나도 없는 편집기를 바로 열어요.",
+  "firstSongCardCta": "새 곡 시작하기"
 }

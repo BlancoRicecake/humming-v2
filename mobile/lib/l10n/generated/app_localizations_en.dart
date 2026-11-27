@@ -4115,4 +4115,31 @@ class L10nEn extends L10n {
   @override
   String get emptyGridTip3 =>
       'You can also hum them in with \"Hum\" at the top right';
+
+  @override
+  String get newSongTitle => 'How do you want to start the new song?';
+
+  @override
+  String get newSongHum => 'Start by humming';
+
+  @override
+  String get newSongHumDesc =>
+      'Hum a melody, hear it as an instrument, and put it in the song.';
+
+  @override
+  String get newSongMidi => 'Start from a MIDI file';
+
+  @override
+  String get newSongMidiDesc =>
+      'Pick a .mid file you have and open the editor with that song in it.';
+
+  @override
+  String get newSongBlank => 'Start with an empty editor';
+
+  @override
+  String get newSongBlankDesc =>
+      'Open the editor right away, with no tracks in it.';
+
+  @override
+  String get firstSongCardCta => 'Start a new song';
 }

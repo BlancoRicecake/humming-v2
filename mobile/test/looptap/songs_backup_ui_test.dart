@@ -46,6 +46,9 @@ void main() {
   late _Picker picker;
 
   setUp(() async {
+    // (ui-006: these are the phone / tablet song list's flows; the desktop's
+    // "new song" window has its own test)
+    SongsScreen.debugDesktopOverride = false;
     root = await Directory.systemTemp.createTemp('humtrack_backup_ui_');
     LoopStorage.rootOverride = root;
     await LoopStorage.ensureDirs();
@@ -59,6 +62,7 @@ void main() {
         );
   });
   tearDown(() async {
+    SongsScreen.debugDesktopOverride = null;
     LoopStorage.rootOverride = null;
     await root.delete(recursive: true);
   });

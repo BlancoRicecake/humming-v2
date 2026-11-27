@@ -1350,5 +1350,13 @@
   "emptyGridTitle": "Shall we put the first note in?",
   "emptyGridTip1": "Click a cell to put a note in; drag to make it longer",
   "emptyGridTip2": "The bright rows are the notes that fit the song's key",
-  "emptyGridTip3": "You can also hum them in with \"Hum\" at the top right"
+  "emptyGridTip3": "You can also hum them in with \"Hum\" at the top right",
+  "newSongTitle": "How do you want to start the new song?",
+  "newSongHum": "Start by humming",
+  "newSongHumDesc": "Hum a melody, hear it as an instrument, and put it in the song.",
+  "newSongMidi": "Start from a MIDI file",
+  "newSongMidiDesc": "Pick a .mid file you have and open the editor with that song in it.",
+  "newSongBlank": "Start with an empty editor",
+  "newSongBlankDesc": "Open the editor right away, with no tracks in it.",
+  "firstSongCardCta": "Start a new song"
 }

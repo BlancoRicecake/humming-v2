@@ -135,6 +135,12 @@ class EditScreen extends StatefulWidget {
   @visibleForTesting
   static bool? debugDesktopOverride;
 
+  /// The desktop UI is in use (Windows / macOS / Linux; tests may force it).
+  /// The song list follows the same rule for its desktop-only parts.
+  static bool get desktopUi =>
+      debugDesktopOverride ??
+      (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
+
   @override
   State<EditScreen> createState() => _EditScreenState();
 }
@@ -171,9 +177,7 @@ class _EditScreenState extends State<EditScreen>
   final LoopAudio _audio = LoopAudio.instance;
   final PitchClipboard _noteClipboard = PitchClipboard();
   bool _desktopClosing = false;
-  bool get _desktop =>
-      EditScreen.debugDesktopOverride ??
-      (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
+  bool get _desktop => EditScreen.desktopUi;
 
   /// 편집 확대 applies to the pitched piano roll (docs/specs/grid-usability.md).
   /// 편집 확대 (phone / tablet). ui-001 stage 3: the desktop edit view

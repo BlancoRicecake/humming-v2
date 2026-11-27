@@ -63,6 +63,9 @@ void main() {
   late Directory root;
   late _Store store;
   setUp(() async {
+    // (ui-006: these are the phone / tablet song list's flows; the desktop's
+    // "new song" window has its own test)
+    SongsScreen.debugDesktopOverride = false;
     useOfflineTestFonts();
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -95,6 +98,7 @@ void main() {
     sink.events.clear();
   });
   tearDown(() async {
+    SongsScreen.debugDesktopOverride = null;
     store.dispose();
     LoopStorage.rootOverride = null;
     final temp = await Directory.systemTemp.resolveSymbolicLinks();
