@@ -1,5 +1,5 @@
-// QA-only Windows verification entry point for ui-010 D-1 ("내 소리":
-// recording a sound and putting it on a sample pad;
+// QA-only Windows verification entry point for ui-010 D-1 and D-2 ("내
+// 소리": recording a sound, changing it and putting it on a sample pad;
 // docs/specs/ui/ui-010-track-kinds-and-surfaces.md). Never part of the
 // product build.
 //
@@ -9,8 +9,10 @@
 // synth; the kit's plays are counted), no OS file window is shown (the export
 // host is a stand-in). Through the widgets' own callbacks (not OS mouse /
 // keyboard input) it records, reviews, keeps, saves, reopens, exports the
-// stems for real and reads them back, and captures the windows with the
-// real fonts (ko, en) into UI010D_ROOT/captures with native-verification.json.
+// stems for real and reads them back, changes the sound again, reads a real
+// MP3 through the Windows decoder (when UI010D_MP3 names one), and captures
+// the windows with the real fonts (ko, en) into UI010D_ROOT/captures with
+// native-verification.json.
 //
 // Build: flutter build windows --debug --no-pub -t test/ui010_my_sound_verify_app.dart --dart-define=HUMTRACK_QA_PRO=true
 // Launch with TMP/TEMP inside the repo (the app refuses otherwise).
@@ -29,6 +31,8 @@ import 'package:humming/audio/synth.dart';
 import 'package:humming/looptap/audio/loop_audio.dart';
 import 'package:humming/looptap/audio/my_sound_kit.dart';
 import 'package:humming/looptap/models/loop_models.dart';
+import 'package:humming/looptap/music/my_sound_edit.dart';
+import 'package:humming/looptap/music/my_sound_file.dart';
 import 'package:humming/looptap/music/pad_sounds.dart';
 import 'package:humming/looptap/music/theory.dart';
 import 'package:humming/looptap/music/wav_codec.dart';
@@ -57,6 +61,12 @@ const _root = String.fromEnvironment(
   defaultValue: r'C:\src\humming-v2\artifacts\ui-010d\verify',
 );
 const _sr = 44100;
+
+/// A real MP3 for "from a file" (made by the ui-012 export check).
+const _mp3 = String.fromEnvironment(
+  'UI010D_MP3',
+  defaultValue: r'C:\src\humming-v2\artifacts\ui-012\verify\out\ko\Untitled loop 4.mp3',
+);
 
 String _inside(String path) {
   final full = p.normalize(p.absolute(path));
@@ -265,6 +275,27 @@ T? findUnder<T extends Widget>(String key) {
   return result;
 }
 
+/// The first State of type [T] under the widget with [key].
+T? stateUnder<T extends State>(String key) {
+  T? result;
+  void visit(Element element) {
+    if (element is StatefulElement && element.state is T) result ??= element.state as T;
+    element.visitChildren(visit);
+  }
+
+  void start(Element e) {
+    if (result != null) return;
+    if (e.widget.key == ValueKey(key)) {
+      visit(e);
+      return;
+    }
+    e.visitChildren(start);
+  }
+
+  start(WidgetsBinding.instance.rootElement!);
+  return result;
+}
+
 /// How well [out] is "[src] times one gain", at the best of a few lags.
 double correlation(Float32List out, int from, Int16List src) {
   var best = 0.0;
@@ -427,7 +458,7 @@ Future<void> main() async {
           textsUnder('my-sound-file') == (ko ? '파일에서' : 'From a file') &&
           textsUnder('my-sound-export') == (ko ? '내 소리 묶음 내보내기 (.sf2)' : 'Export my sounds (.sf2)') &&
           !has('pad-sound-kick');
-      c['laterIsOff'] = tapOf('my-sound-file') == null && tapOf('my-sound-export') == null;
+      c['laterIsOff'] = tapOf('my-sound-file') != null && tapOf('my-sound-export') == null;
       c['tabInWindow'] = inWindow('pad-sound-dialog') && inWindow('pad-remove');
       await capture('$lang-d1-my-sounds-empty');
 
@@ -453,7 +484,7 @@ Future<void> main() async {
       c['review'] =
           !has('my-sound-recorder') &&
           has('my-sound-review') &&
-          textsUnder('my-sound-review').contains(ko ? '들어 보고 패드에 올리기' : 'Listen, then put it on the pad') &&
+          textsUnder('my-sound-review-title') == (ko ? '들어 보고, 바꾸고, 패드에 올리기' : 'Listen, change it, put it on the pad') &&
           textsUnder('my-sound-review-note') == (ko ? '앞뒤 조용한 부분을 잘랐어요 · 0.4초' : 'The quiet ends were cut off · 0.4 s') &&
           textsUnder('my-sound-review-play') == (ko ? '들어 보기' : 'Listen') &&
           textsUnder('my-sound-review-again') == (ko ? '다시 녹음' : 'Record again') &&
@@ -464,9 +495,43 @@ Future<void> main() async {
       await tap('my-sound-review-play', 300);
       c['listen'] = plays.join(',') == 'preview';
       name.text = ko ? '박수' : 'Clap';
-      c['reviewInWindow'] = inWindow('my-sound-review') && inWindow('my-sound-review-keep') && inWindow('my-sound-review-wave');
+      c['reviewInWindow'] = inWindow('my-sound-review') && inWindow('my-sound-review-keep') && inWindow('my-sound-review-wave') && inWindow('my-sound-change');
       m['review'] = box('my-sound-review');
+      c['changeBox'] =
+          textsUnder('my-sound-change') ==
+          (ko
+              ? '소리 바꾸기|처음으로|음높이|0|빠르기|×1.0|톤|보통|크기|0dB|거꾸로|끝을 서서히|울림'
+              : 'Change the sound|Reset|Pitch|0|Speed|×1.0|Tone|Normal|Level|0dB|Reverse|Fade out|Reverb');
       await capture('$lang-d3-review');
+      // the controls: a few changes, then back
+      void slide(String key, double v) {
+        final s = findUnder<Slider>(key)!;
+        s.onChanged!(v);
+        findUnder<Slider>(key)!.onChangeEnd!(v);
+      }
+
+      slide('my-sound-pitch', 3);
+      await settle(200);
+      slide('my-sound-speed', 6);
+      await settle(200);
+      slide('my-sound-tone', -.6);
+      await settle(200);
+      slide('my-sound-level', 2);
+      await settle(200);
+      await tap('my-sound-reverse', 200);
+      await tap('my-sound-reverb', 400);
+      c['changed'] =
+          textsUnder('my-sound-pitch-value') == '+3' &&
+          textsUnder('my-sound-speed-value') == '×0.8' &&
+          textsUnder('my-sound-tone-value') == (ko ? '먹먹하게' : 'Muffled') &&
+          textsUnder('my-sound-level-value') == '+2dB' &&
+          textsUnder('my-sound-review-note') == (ko ? '길이 · 1.4초' : 'Length · 1.4 s');
+      await capture('$lang-d3b-changed');
+      await tap('my-sound-reset', 400);
+      c['reset'] =
+          textsUnder('my-sound-pitch-value') == '0' &&
+          textsUnder('my-sound-review-note') == (ko ? '앞뒤 조용한 부분을 잘랐어요 · 0.4초' : 'The quiet ends were cut off · 0.4 s') &&
+          tapOf('my-sound-reset') == null;
       await tap('my-sound-review-keep', 1200);
 
       // 4. kept, on the pad, the window still open on it
@@ -548,6 +613,98 @@ Future<void> main() async {
       final backup = await buildProjectBackup(saved);
       final contents = decodeProjectBackup(backup.bytes);
       c['backup'] = backup.missing == 0 && contents.audio.keys.contains('my_${sound.id}.wav') && contents.audio['my_${sound.id}.wav']!.length == File(library.pathOf(sound.id)!).lengthSync();
+
+      // 9. the sound's menu; "change it again": the pad moves to the new sound
+      await tap('pad-sound-L-$kind', 900);
+      stateUnder<PopupMenuButtonState<String>>('my-sound-more-${sound.id}')!.showButtonMenu();
+      await settle(700);
+      c['menu'] =
+          textsUnder('my-sound-menu-again') == (ko ? '다시 바꾸기' : 'Change again') &&
+          textsUnder('my-sound-menu-rename') == (ko ? '이름 바꾸기' : 'Rename') &&
+          textsUnder('my-sound-menu-delete') == (ko ? '지우기' : 'Delete') &&
+          inWindow('my-sound-menu-delete');
+      await capture('$lang-d8-menu');
+      await tap('my-sound-menu-again', 1200);
+      c['againWindow'] =
+          textsUnder('my-sound-review-title') == (ko ? '소리 다시 바꾸기' : 'Change the sound again') &&
+          textsUnder('my-sound-review-keep') == (ko ? '이대로 바꾸기' : 'Change it') &&
+          !has('my-sound-review-name') &&
+          !has('my-sound-review-again') &&
+          inWindow('my-sound-review') &&
+          inWindow('my-sound-review-keep');
+      slide('my-sound-pitch', 4);
+      await settle(200);
+      await tap('my-sound-reverb', 400);
+      await capture('$lang-d9-change-again');
+      await tap('my-sound-review-keep', 1200);
+      final changed = library.sounds.length == 1 ? library.sounds.single : null;
+      if (changed == null) throw StateError('the changed sound is not in the library');
+      final recording = library.readSource(changed.id);
+      final values = MySoundEdit.fromJson(changed.edit);
+      c['changedAgain'] =
+          changed.id != sound.id &&
+          changed.name == (ko ? '박수' : 'Clap') &&
+          values != null &&
+          values.pitch == 4 &&
+          values.reverb &&
+          recording != null &&
+          recording.length == (_sr * 1.9).round() &&
+          changed.ms > 1300 && changed.ms < 1400;
+      // what is kept is what the values give from the recording, sample for sample
+      final kept2 = library.read(changed.id)!, again2 = renderMySound(recording!, values!);
+      var same = kept2.length == again2.length;
+      for (var i = 0; same && i < kept2.length; i++) {
+        same = kept2[i] == again2[i];
+      }
+      c['keptIsTheValues'] = same;
+      c['padMoved'] = rows().first == changed.kind && grid()!.notes.every((n) => n.kind == changed.kind) && MySoundKit.instance.has(changed.kind);
+      c['oldAudioKept'] = library.hasFile(sound.id);
+      m['changedAgain'] = {'id': changed.id, 'ms': changed.ms};
+      await capture('$lang-d9b-changed-in-list');
+
+      // 10. from a file: a real MP3 through the Windows decoder
+      if (File(_mp3).existsSync()) {
+        MySoundHost.pickAudio = (label) async => _mp3;
+        tapOf('my-sound-file')!();
+        c['mp3Opens'] = await waitUntil(() => has('my-sound-review'), 15000);
+        await settle(500);
+        c['mp3Window'] =
+            textsUnder('my-sound-review-note') == (ko ? '파일의 앞 5초만 가져왔어요' : 'Only the first 5 seconds of the file were taken') &&
+            textsUnder('my-sound-review-again') == (ko ? '다른 파일' : 'Another file') &&
+            findUnder<TextField>('my-sound-review-name')!.controller!.text == 'Untitled loop 4';
+        await capture('$lang-d10-from-mp3');
+        await tap('my-sound-review-keep', 1200);
+        final fromFile = library.sounds.first;
+        final audio = library.read(fromFile.id)!;
+        var sum = 0.0;
+        for (final v in audio) {
+          sum += v * v.toDouble();
+        }
+        m['mp3'] = {'ms': fromFile.ms, 'rms': math.sqrt(sum / audio.length) / 32768};
+        // (the quiet first milliseconds an MP3 starts with are cut off)
+        c['mp3Kept'] = fromFile.name == 'Untitled loop 4' && fromFile.ms > 4900 && fromFile.ms <= 5000 && math.sqrt(sum / audio.length) / 32768 > .05;
+        c['mp3OnPad'] = rows().first == fromFile.kind;
+        // back to the changed sound for the next steps
+        await tap('my-sound-${changed.id}', 600);
+        MySoundHost.reset();
+      } else {
+        m['mp3'] = 'no file at $_mp3';
+      }
+
+      // 11. delete: off the list, the pad keeps its sound
+      stateUnder<PopupMenuButtonState<String>>('my-sound-more-${changed.id}')!.showButtonMenu();
+      await settle(700);
+      await tap('my-sound-menu-delete', 900);
+      c['deleteAsks'] = has('my-sound-delete') && textsUnder('my-sound-delete').contains(ko ? '박수' : 'Clap');
+      await capture('$lang-d11-delete-asks');
+      await tap('my-sound-delete-ok', 900);
+      c['deleted'] =
+          library.byId(changed.id) == null &&
+          library.hasFile(changed.id) &&
+          rows().first == changed.kind &&
+          textsUnder('my-sound-${changed.id}') == (ko ? '박수|이 곡에만 있어요|보관함에 넣기' : 'Clap|Only in this song|Add to my sounds');
+      await capture('$lang-d11b-only-in-song');
+      await tap('pad-sound-close', 800);
       navigator!.pop();
       await settle(1200);
     }

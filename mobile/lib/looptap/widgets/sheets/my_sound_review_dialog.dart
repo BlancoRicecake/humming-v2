@@ -318,7 +318,9 @@ class _ReviewState extends State<_Review> {
     required double max,
     required int divisions,
     required ValueChanged<double> onChanged,
-  }) => Row(
+  }) => SizedBox(
+    height: 30,
+    child: Row(
     children: [
       SizedBox(
         width: 48,
@@ -366,6 +368,7 @@ class _ReviewState extends State<_Review> {
         ),
       ),
     ],
+    ),
   );
 
   Widget _toggle(String key, IconData icon, String label, bool on, VoidCallback onTap) =>
