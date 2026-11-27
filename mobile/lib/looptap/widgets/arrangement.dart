@@ -155,6 +155,7 @@ class Arrangement extends StatelessWidget {
     this.bandLeading,
     this.tools,
     this.thinHeader,
+    this.firstRowNote,
     this.thinLabel,
   });
 
@@ -162,6 +163,11 @@ class Arrangement extends StatelessWidget {
   /// 28 px header ([thinLabel] over the names, [thinHeader] over the lanes)
   /// with no section band and no ruler, and one-line 26 px rows.
   final Widget? thinHeader, thinLabel;
+
+  /// ui-006 D: a note drawn just under the first track row, over the lane
+  /// area (the "double-click the row" bubble of an empty editor's first
+  /// track). It takes no clicks.
+  final Widget? firstRowNote;
   bool get _thin => thinHeader != null;
 
   /// The thin header's height.
@@ -400,6 +406,12 @@ class Arrangement extends StatelessWidget {
                   child: SizedBox(height: rowHeight, child: _rowFor(i, compact: compact)),
                 ),
           ),
+          if (firstRowNote != null && tracks.isNotEmpty)
+            Positioned(
+              left: labelWidth + _gap + 8,
+              top: rowHeight + 2,
+              child: IgnorePointer(child: firstRowNote!),
+            ),
           // ui-008 A: the edited section's tint and the section boundaries
           if (song != null)
             Positioned(

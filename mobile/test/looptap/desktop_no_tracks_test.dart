@@ -3,6 +3,8 @@
 // with "no tracks yet" and the six track cards; Edit, play and record are off
 // and the inspector says why it is empty. A card makes the first track (still
 // the arrange view); deleting the last track brings the cards back.
+// After the first track: a bubble under its row (once ever), the track opens
+// on its grid, and an empty grid shows "shall we put the first note in?".
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,9 +18,11 @@ import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
+import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
 import 'package:humming/looptap/widgets/track_kind_cards.dart';
 import 'package:provider/provider.dart';
 
+import '../support/desktop_view.dart';
 import '../support/offline_fonts.dart';
 
 class _Store extends LoopStore {
@@ -199,5 +203,93 @@ void main() {
     expect(k('no-tracks'), findsNothing);
     expect(find.byType(TrackKindCards), findsNothing);
     expect(find.widgetWithText(FilledButton, lookupL10n(const Locale('en')).addTrackTitle), findsOneWidget);
+  });
+
+  group('after the first track', () {
+    for (final locale in const ['ko', 'en']) {
+      editorTest('$locale: a bubble under the first track row, once ever; a click anywhere puts it away', (tester) async {
+        await open(tester, locale: locale);
+        expect(k('first-track-hint'), findsNothing);
+        await tester.tap(k('add-track-melody'));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: k('first-track-hint'),
+            matching: find.text(locale == 'ko' ? '줄을 더블클릭하거나 Enter를 누르면 음을 넣는 화면이 열려요' : 'Double-click the row or press Enter to open the screen where you put the notes in'),
+          ),
+          findsOneWidget,
+        );
+        expect(LoopPrefs.instance.firstTrackHintSeen.value, isTrue, reason: 'saved as seen when it shows');
+        // under the row, over the lanes
+        final row = tester.getRect(k('track-label-melody')), bubble = tester.getRect(k('first-track-hint'));
+        expect(bubble.top, greaterThanOrEqualTo(row.bottom - 1));
+        expect(bubble.left, greaterThan(row.right));
+        await tester.tapAt(const Offset(640, 500));
+        await tester.pumpAndSettle();
+        expect(k('first-track-hint'), findsNothing);
+        // never again: not for the first track of an empty editor either
+        tester.widget<Arrangement>(find.byType(Arrangement)).tools!.onDelete('melody');
+        await tester.pumpAndSettle();
+        await tester.tap(k('add-track-bass'));
+        await tester.pumpAndSettle();
+        expect(k('first-track-hint'), findsNothing);
+        expect(errors, isEmpty);
+      });
+    }
+
+    editorTest('no bubble for a track added to a song that has tracks', (tester) async {
+      await open(tester, song: Song(id: 'full', title: 'Full', sections: [Section(id: 'A', name: 'A')]));
+      await showArrange(tester);
+      tester.widget<Arrangement>(find.byType(Arrangement)).onAddTrack!();
+      await tester.pumpAndSettle();
+      await tester.tap(k('add-track-bass'));
+      await tester.pumpAndSettle();
+      expect(k('first-track-hint'), findsNothing);
+      expect(LoopPrefs.instance.firstTrackHintSeen.value, isFalse);
+    });
+
+    editorTest('the first track opens on its grid (the saved pads / grid side is not changed) with the guide; the first note puts the guide away', (tester) async {
+      await open(tester, locale: 'ko');
+      await tester.tap(k('add-track-melody'));
+      await tester.pumpAndSettle();
+      expect(LoopPrefs.instance.editSurface.value, 'pads');
+      tester.widget<Arrangement>(find.byType(Arrangement)).onOpenTrack!('melody');
+      await tester.pumpAndSettle();
+      expect(k('first-track-hint'), findsNothing, reason: 'opening the track puts the bubble away');
+      expect(k('pitch-grid-viewport'), findsOneWidget, reason: 'the grid, not the pads');
+      expect(LoopPrefs.instance.editSurface.value, 'pads', reason: 'the saved side stays as the user left it');
+      expect(find.descendant(of: k('empty-grid-guide'), matching: find.text('첫 음을 넣어 볼까요?')), findsOneWidget);
+      for (final tip in const ['칸을 누르면 음이 들어가고, 끌면 길어져요', '밝은 줄은 곡의 키에 어울리는 음이에요', '오른쪽 위 "허밍"으로 흥얼거려 넣을 수도 있어요']) {
+        expect(find.descendant(of: k('empty-grid-guide'), matching: find.text(tip)), findsOneWidget, reason: tip);
+      }
+      // the card takes no clicks: a click on it lands on the cell behind
+      await tester.tapAt(tester.getCenter(k('empty-grid-guide')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<StepGrid>(find.byType(StepGrid)).notes, hasLength(1));
+      expect(k('empty-grid-guide'), findsNothing, reason: 'the first note is in');
+      // a second pitched track follows the saved side (pads)
+      await showArrange(tester);
+      tester.widget<Arrangement>(find.byType(Arrangement)).onAddTrack!();
+      await tester.pumpAndSettle();
+      await tester.tap(k('add-track-bass'));
+      await tester.pumpAndSettle();
+      tester.widget<Arrangement>(find.byType(Arrangement)).onOpenTrack!('bass');
+      await tester.pumpAndSettle();
+      expect(k('pitch-grid-viewport'), findsNothing);
+      expect(k('pads-bass'), findsOneWidget);
+      expect(errors, isEmpty);
+    });
+
+    editorTest('any empty grid shows the guide; the phone never does', (tester) async {
+      LoopPrefs.instance.editSurface.value = 'grid';
+      await open(tester, song: Song(id: 'full', title: 'Full', sections: [Section(id: 'A', name: 'A')]));
+      await showArrange(tester);
+      tester.widget<Arrangement>(find.byType(Arrangement)).onOpenTrack!('melody');
+      await tester.pumpAndSettle();
+      expect(k('empty-grid-guide'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, desktop: false, size: const Size(390, 844), song: Song(id: 'full', title: 'Full', sections: [Section(id: 'A', name: 'A')]));
+      expect(k('empty-grid-guide'), findsNothing);
+    });
   });
 }

@@ -4096,4 +4096,23 @@ class L10nEn extends L10n {
 
   @override
   String get noTracksEditDisabled => 'Add a track first';
+
+  @override
+  String get firstTrackHint =>
+      'Double-click the row or press Enter to open the screen where you put the notes in';
+
+  @override
+  String get emptyGridTitle => 'Shall we put the first note in?';
+
+  @override
+  String get emptyGridTip1 =>
+      'Click a cell to put a note in; drag to make it longer';
+
+  @override
+  String get emptyGridTip2 =>
+      'The bright rows are the notes that fit the song\'s key';
+
+  @override
+  String get emptyGridTip3 =>
+      'You can also hum them in with \"Hum\" at the top right';
 }

@@ -7229,6 +7229,36 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'트랙을 먼저 추가하세요'**
   String get noTracksEditDisabled;
+
+  /// No description provided for @firstTrackHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄을 더블클릭하거나 Enter를 누르면 음을 넣는 화면이 열려요'**
+  String get firstTrackHint;
+
+  /// No description provided for @emptyGridTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'첫 음을 넣어 볼까요?'**
+  String get emptyGridTitle;
+
+  /// No description provided for @emptyGridTip1.
+  ///
+  /// In ko, this message translates to:
+  /// **'칸을 누르면 음이 들어가고, 끌면 길어져요'**
+  String get emptyGridTip1;
+
+  /// No description provided for @emptyGridTip2.
+  ///
+  /// In ko, this message translates to:
+  /// **'밝은 줄은 곡의 키에 어울리는 음이에요'**
+  String get emptyGridTip2;
+
+  /// No description provided for @emptyGridTip3.
+  ///
+  /// In ko, this message translates to:
+  /// **'오른쪽 위 \"허밍\"으로 흥얼거려 넣을 수도 있어요'**
+  String get emptyGridTip3;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

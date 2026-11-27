@@ -3151,28 +3151,8 @@ class _StepGridState extends State<StepGrid> {
   bool get _gestures =>
       (widget.phoneSimple || _editing || _addEdits) && widget.onEdit != null;
 
-  @override
-  Widget build(BuildContext context) {
-    if (widget.phoneSimple &&
-        _origin == null &&
-        _selected.isNotEmpty &&
-        !setEquals(_selected, _revealedSelection)) {
-      _revealedSelection = Set.of(_selected);
-      _phoneReveal = GridReveal(_phoneRevealSerial--, _selected.toList());
-    }
-    final display = _preview ?? widget.notes;
-    final selected =
-        _preview == null
-            ? _selected
-            : {
-              for (
-                var i = 0;
-                i < (_base?.length ?? 0) && i < display.length;
-                i++
-              )
-                if (_selected.contains(_base![i])) display[i],
-            };
-    final surface = AbsorbPointer(
+  /// The roll itself (the keys, the lane with its notes).
+  Widget _roll(List<PitchNote> display, Set<PitchNote> selected) => AbsorbPointer(
       absorbing: !widget.enabled,
       child: PitchGridSurface(
         ladder: widget.ladder,
@@ -3222,6 +3202,81 @@ class _StepGridState extends State<StepGrid> {
         keyHighlight: widget.keyHighlight,
         reveal: _phoneReveal ?? widget.reveal,
       ),
+    );
+
+  /// ui-006 D: "shall we put the first note in?"
+  Widget _emptyGuide() {
+    final l = L10n.of(context);
+    Widget tip(IconData icon, String text) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Ms(icon, size: 14, color: LT.lime),
+          ),
+          const SizedBox(width: 8),
+          Flexible(child: Text(text, style: LTType.inter(size: 12, color: LT.t2))),
+        ],
+      ),
+    );
+    return Container(
+      key: const ValueKey('empty-grid-guide'),
+      margin: const EdgeInsets.all(12),
+      constraints: const BoxConstraints(maxWidth: 360),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: LT.surface.withValues(alpha: .94),
+        borderRadius: BorderRadius.circular(LTRadius.card),
+        border: Border.all(color: LT.border),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.emptyGridTitle, style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.t1)),
+          tip(LtIcons.edit, l.emptyGridTip1),
+          tip(LtIcons.checkCircle, l.emptyGridTip2),
+          tip(LtIcons.mic, l.emptyGridTip3),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.phoneSimple &&
+        _origin == null &&
+        _selected.isNotEmpty &&
+        !setEquals(_selected, _revealedSelection)) {
+      _revealedSelection = Set.of(_selected);
+      _phoneReveal = GridReveal(_phoneRevealSerial--, _selected.toList());
+    }
+    final display = _preview ?? widget.notes;
+    final selected =
+        _preview == null
+            ? _selected
+            : {
+              for (
+                var i = 0;
+                i < (_base?.length ?? 0) && i < display.length;
+                i++
+              )
+                if (_selected.contains(_base![i])) display[i],
+            };
+    // ui-006 D (desktop): while the roll is empty, a card in its middle
+    // says how to start. It takes no clicks (the cells behind it do).
+    final guide = widget.chrome != null && widget.onEdit != null && display.isEmpty;
+    final surface = Stack(
+      children: [
+        Positioned.fill(child: _roll(display, selected)),
+        if (guide)
+          Positioned.fill(
+            child: IgnorePointer(child: Center(child: _emptyGuide())),
+          ),
+      ],
     );
     if (widget.onEdit == null) return surface;
     final prefs = LoopPrefs.instance;

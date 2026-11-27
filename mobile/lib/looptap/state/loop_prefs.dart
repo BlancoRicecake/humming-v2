@@ -142,6 +142,15 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-006 D: the "double-click the row" bubble under the first track of an
+  /// empty editor was shown once (it never comes back).
+  final ValueNotifier<bool> firstTrackHintSeen = ValueNotifier<bool>(false);
+
+  Future<void> setFirstTrackHintSeen() async {
+    firstTrackHintSeen.value = true;
+    await _persist();
+  }
+
   /// ui-011 B, C: the Notes tab's "Advanced" fold is open (the piano roll
   /// and the drum grid share it).
   final ValueNotifier<bool> notesAdvancedOpen = ValueNotifier<bool>(false);
@@ -304,6 +313,7 @@ class LoopPrefs {
     editTracksFolded.value = false;
     editSurface.value = 'pads';
     notesAdvancedOpen.value = false;
+    firstTrackHintSeen.value = false;
   }
 
   Future<void> setQuantize({String? grid, double? strength, bool? ends}) async {
@@ -402,6 +412,9 @@ class LoopPrefs {
       }
       if (m['inspectorAdvancedOpen'] is bool) {
         inspectorAdvancedOpen.value = m['inspectorAdvancedOpen'] as bool;
+      }
+      if (m['firstTrackHintSeen'] is bool) {
+        firstTrackHintSeen.value = m['firstTrackHintSeen'] as bool;
       }
       if (m['notesAdvancedOpen'] is bool) {
         notesAdvancedOpen.value = m['notesAdvancedOpen'] as bool;
@@ -528,6 +541,7 @@ class LoopPrefs {
           'editTracksFolded': editTracksFolded.value,
           'editSurface': editSurface.value,
           'notesAdvancedOpen': notesAdvancedOpen.value,
+          'firstTrackHintSeen': firstTrackHintSeen.value,
           'quantizeGrid': quantizeGrid.value,
           'quantizeStrength': quantizeStrength.value,
           'quantizeEnds': quantizeEnds.value,

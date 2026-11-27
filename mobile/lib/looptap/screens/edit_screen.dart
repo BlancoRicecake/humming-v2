@@ -2030,7 +2030,15 @@ class _EditScreenState extends State<EditScreen>
   // ── add-track ─────────────────────────────────────────────────────
   /// Append a new instance of [type] (one of the base track ids) to EVERY
   /// section so the track set stays consistent across the song, then select it.
+  // ui-006 D: the bubble under the first track of an empty editor (once).
+  bool _firstTrackHint = false;
+  void _dismissFirstTrackHint() {
+    if (_firstTrackHint && mounted) setState(() => _firstTrackHint = false);
+  }
+
   void _addTrack(String type) {
+    // ui-006 D: this is the first track of an empty editor
+    final first = _noTracks;
     final restoreBase = _sec.removedBaseTracks.contains(type);
     if (!restoreBase && trackById(type).kind != TrackKind.vocal &&
         _sec.extras
@@ -2057,8 +2065,14 @@ class _EditScreenState extends State<EditScreen>
       }
       _instruments[id] = trackById(type).defaultProgram;
       _activeId = id;
-      _inputModes[id] = 'pads';
+      // ui-006 D: the first track of an empty editor opens on its grid (the
+      // program's own choice: the saved pads / grid side is not changed,
+      // ui-009 C.3). The bubble says how to get there, once ever.
+      _inputModes[id] = first && _desktop ? 'grid' : 'pads';
+      _firstTrackHint =
+          first && _desktop && !LoopPrefs.instance.firstTrackHintSeen.value;
     });
+    if (_firstTrackHint) LoopPrefs.instance.setFirstTrackHintSeen();
     // gt-003: the new track may take a channel an articulation voice used
     _syncChannelRoles();
     // a new drum track needs its kit selected on its freshly-allocated channel
@@ -2374,6 +2388,7 @@ class _EditScreenState extends State<EditScreen>
           sectionBand: _wholeSong ? _songSectionBand(view) : null,
           bandLeading: _wholeSong ? _sectionAddButton() : null,
           // ui-009 A: the edit view's thin list
+          firstRowNote: _firstTrackHint && _arrangeView ? _firstTrackBubble() : null,
           thinHeader: _editView ? _editSectionChip() : null,
           thinLabel: _editView ? _editTracksLabel() : null,
           soloHeader:
@@ -2779,6 +2794,19 @@ class _EditScreenState extends State<EditScreen>
   /// always stays the Stack > Row > Expanded > Column > Expanded child, so
   /// docking, collapsing or overlaying the inspector, or opening the mixer
   /// panel, never rebuilds the grid (selection, zoom, pan).
+  Widget _firstTrackBubble() => Container(
+    key: const ValueKey('first-track-hint'),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: LT.t1,
+      borderRadius: BorderRadius.circular(LTRadius.chip),
+    ),
+    child: Text(
+      L10n.of(context).firstTrackHint,
+      style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.bg),
+    ),
+  );
+
   /// ui-006 D: "no tracks yet" in the middle of the arrange view: the same
   /// cards as the add-track window, and a way in by humming.
   Widget _noTracksBody() {
@@ -3140,7 +3168,10 @@ class _EditScreenState extends State<EditScreen>
   /// Arrange view: double-click / Enter on a track = edit that track.
   void _openTrackEditor(String id) {
     if (!_desktop || _viewLocked || _guided) return;
-    setState(() => _activeId = id);
+    setState(() {
+      _activeId = id;
+      _firstTrackHint = false;
+    });
     _setDesktopView(LoopPrefs.kDesktopViewEdit);
   }
 
@@ -6841,9 +6872,15 @@ class _EditScreenState extends State<EditScreen>
                       // 화면 커질 때 조금 더 자라도록 1:2 → 2:3 으로 조정 (40% / 60%).
                       if (_desktop)
                         Expanded(
-                          child: _editView
-                              ? _desktopEditWorkspace(pitched)
-                              : _desktopWorkspace(pitched),
+                          // ui-006 D: a click anywhere puts the first-track
+                          // bubble away (it never takes the click itself)
+                          child: Listener(
+                            behavior: HitTestBehavior.translucent,
+                            onPointerDown: _firstTrackHint ? (_) => _dismissFirstTrackHint() : null,
+                            child: _editView
+                                ? _desktopEditWorkspace(pitched)
+                                : _desktopWorkspace(pitched),
+                          ),
                         )
                       else ...[
                       if (_timelineFolded)
