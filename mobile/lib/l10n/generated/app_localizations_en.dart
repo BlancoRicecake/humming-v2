@@ -3290,11 +3290,6 @@ class L10nEn extends L10n {
   String get topBarBackToSongs => 'Back to songs';
 
   @override
-  String topBarAutoSaved(String time) {
-    return 'Auto-saved $time';
-  }
-
-  @override
   String get topBarBpmTap => 'Click to type a BPM';
 
   @override
@@ -3694,19 +3689,9 @@ class L10nEn extends L10n {
   String get shortcutDrumVelocityBig => 'Velocity up/down (big steps)';
 
   @override
-  String get bandAddSection => 'Add section';
-
-  @override
-  String get bandChipTooltip =>
-      'Click: select · Double-click / F2: rename · Right-click / Shift+F10: menu · Wheel: repeats';
-
-  @override
   String bandLinkedNotice(int count) {
     return 'Edits apply to $count linked sections';
   }
-
-  @override
-  String get bandRenameTitle => 'Section name';
 
   @override
   String get bandRepeats => 'Repeats';
@@ -4361,9 +4346,6 @@ class L10nEn extends L10n {
 
   @override
   String get padSoundMine => 'My sounds';
-
-  @override
-  String get padSoundSoon => 'Coming later';
 
   @override
   String get padSoundUsed => 'Another pad has this sound';
@@ -5264,9 +5246,6 @@ class L10nEn extends L10n {
   String get gridQuantize => 'Quantize';
 
   @override
-  String get gridChordBelow => 'Chord below';
-
-  @override
   String get gridGuitarStroke => 'Guitar stroke';
 
   @override
@@ -5277,9 +5256,6 @@ class L10nEn extends L10n {
 
   @override
   String get gridChance => 'Chance';
-
-  @override
-  String get gridVariation => 'Variation';
 
   @override
   String get gridUnlockNotes => 'Unlock';
@@ -5569,9 +5545,6 @@ class L10nEn extends L10n {
   String get strokeApplyUp => 'Apply ↑';
 
   @override
-  String get strokeApplyPattern => 'Apply pattern';
-
-  @override
   String get strokeTechnique => 'Technique';
 
   @override
@@ -5769,22 +5742,7 @@ class L10nEn extends L10n {
   String get guitarDetailDamping => 'Damping';
 
   @override
-  String get guitarBoardTurnOff => 'Turn off';
-
-  @override
-  String get guitarBoardTurnOn => 'Turn on';
-
-  @override
-  String get guitarBoardControls => 'controls';
-
-  @override
   String get guitarBoardPedalLibrary => 'Pedal library';
-
-  @override
-  String get guitarBoardRemoveFromBoard => 'Remove from board';
-
-  @override
-  String get guitarBoardAddToBoard => 'Add to board';
 
   @override
   String get guitarBoardOn => 'On';
@@ -5836,9 +5794,6 @@ class L10nEn extends L10n {
   String guitarPedalAdd(String pedal) {
     return '$pedal · Add to board';
   }
-
-  @override
-  String get midiImportCouldNotOpenMidi => 'Could not open MIDI';
 
   @override
   String get midiImportNewTrack => 'New track';

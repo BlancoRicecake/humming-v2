@@ -3172,11 +3172,6 @@ class L10nKo extends L10n {
   String get topBarBackToSongs => '곡 목록으로';
 
   @override
-  String topBarAutoSaved(String time) {
-    return '자동 저장됨 $time';
-  }
-
-  @override
   String get topBarBpmTap => '눌러서 BPM 입력';
 
   @override
@@ -3569,19 +3564,9 @@ class L10nKo extends L10n {
   String get shortcutDrumVelocityBig => '세기 크게 올리기/내리기';
 
   @override
-  String get bandAddSection => '섹션 추가';
-
-  @override
-  String get bandChipTooltip =>
-      '클릭: 선택 · 두 번 클릭 / F2: 이름 · 우클릭 / Shift+F10: 메뉴 · 휠: 반복 수';
-
-  @override
   String bandLinkedNotice(int count) {
     return '연결된 구간 $count개에 함께 적용';
   }
-
-  @override
-  String get bandRenameTitle => '섹션 이름';
 
   @override
   String get bandRepeats => '반복';
@@ -4191,9 +4176,6 @@ class L10nKo extends L10n {
 
   @override
   String get padSoundMine => '내 소리';
-
-  @override
-  String get padSoundSoon => '준비 중';
 
   @override
   String get padSoundUsed => '다른 패드가 쓰는 소리예요';
@@ -5032,9 +5014,6 @@ class L10nKo extends L10n {
   String get gridQuantize => '퀀타이즈';
 
   @override
-  String get gridChordBelow => '코드 깔기';
-
-  @override
   String get gridGuitarStroke => '기타 스트로크';
 
   @override
@@ -5045,9 +5024,6 @@ class L10nKo extends L10n {
 
   @override
   String get gridChance => '확률';
-
-  @override
-  String get gridVariation => '세기 변화';
 
   @override
   String get gridUnlockNotes => '잠금 해제';
@@ -5304,9 +5280,6 @@ class L10nKo extends L10n {
   String get strokeApplyUp => '↑ 적용';
 
   @override
-  String get strokeApplyPattern => '패턴 적용';
-
-  @override
   String get strokeTechnique => '연주법';
 
   @override
@@ -5503,22 +5476,7 @@ class L10nKo extends L10n {
   String get guitarDetailDamping => '고음 감쇠';
 
   @override
-  String get guitarBoardTurnOff => '끄기';
-
-  @override
-  String get guitarBoardTurnOn => '켜기';
-
-  @override
-  String get guitarBoardControls => '조절';
-
-  @override
   String get guitarBoardPedalLibrary => '페달 보관함';
-
-  @override
-  String get guitarBoardRemoveFromBoard => '보드에서 빼기';
-
-  @override
-  String get guitarBoardAddToBoard => '보드에 추가';
 
   @override
   String get guitarBoardOn => '켜짐';
@@ -5569,9 +5527,6 @@ class L10nKo extends L10n {
   String guitarPedalAdd(String pedal) {
     return '$pedal · 보드에 추가';
   }
-
-  @override
-  String get midiImportCouldNotOpenMidi => 'MIDI를 열지 못했습니다';
 
   @override
   String get midiImportNewTrack => '새 트랙';

@@ -5772,12 +5772,6 @@ abstract class L10n {
   /// **'곡 목록으로'**
   String get topBarBackToSongs;
 
-  /// No description provided for @topBarAutoSaved.
-  ///
-  /// In ko, this message translates to:
-  /// **'자동 저장됨 {time}'**
-  String topBarAutoSaved(String time);
-
   /// No description provided for @topBarBpmTap.
   ///
   /// In ko, this message translates to:
@@ -6516,29 +6510,11 @@ abstract class L10n {
   /// **'세기 크게 올리기/내리기'**
   String get shortcutDrumVelocityBig;
 
-  /// No description provided for @bandAddSection.
-  ///
-  /// In ko, this message translates to:
-  /// **'섹션 추가'**
-  String get bandAddSection;
-
-  /// No description provided for @bandChipTooltip.
-  ///
-  /// In ko, this message translates to:
-  /// **'클릭: 선택 · 두 번 클릭 / F2: 이름 · 우클릭 / Shift+F10: 메뉴 · 휠: 반복 수'**
-  String get bandChipTooltip;
-
   /// No description provided for @bandLinkedNotice.
   ///
   /// In ko, this message translates to:
   /// **'연결된 구간 {count}개에 함께 적용'**
   String bandLinkedNotice(int count);
-
-  /// No description provided for @bandRenameTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'섹션 이름'**
-  String get bandRenameTitle;
 
   /// No description provided for @bandRepeats.
   ///
@@ -7679,12 +7655,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'내 소리'**
   String get padSoundMine;
-
-  /// No description provided for @padSoundSoon.
-  ///
-  /// In ko, this message translates to:
-  /// **'준비 중'**
-  String get padSoundSoon;
 
   /// No description provided for @padSoundUsed.
   ///
@@ -9228,12 +9198,6 @@ abstract class L10n {
   /// **'퀀타이즈'**
   String get gridQuantize;
 
-  /// No description provided for @gridChordBelow.
-  ///
-  /// In ko, this message translates to:
-  /// **'코드 깔기'**
-  String get gridChordBelow;
-
   /// No description provided for @gridGuitarStroke.
   ///
   /// In ko, this message translates to:
@@ -9257,12 +9221,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'확률'**
   String get gridChance;
-
-  /// No description provided for @gridVariation.
-  ///
-  /// In ko, this message translates to:
-  /// **'세기 변화'**
-  String get gridVariation;
 
   /// No description provided for @gridUnlockNotes.
   ///
@@ -9690,12 +9648,6 @@ abstract class L10n {
   /// **'↑ 적용'**
   String get strokeApplyUp;
 
-  /// No description provided for @strokeApplyPattern.
-  ///
-  /// In ko, this message translates to:
-  /// **'패턴 적용'**
-  String get strokeApplyPattern;
-
   /// No description provided for @strokeTechnique.
   ///
   /// In ko, this message translates to:
@@ -10050,41 +10002,11 @@ abstract class L10n {
   /// **'고음 감쇠'**
   String get guitarDetailDamping;
 
-  /// No description provided for @guitarBoardTurnOff.
-  ///
-  /// In ko, this message translates to:
-  /// **'끄기'**
-  String get guitarBoardTurnOff;
-
-  /// No description provided for @guitarBoardTurnOn.
-  ///
-  /// In ko, this message translates to:
-  /// **'켜기'**
-  String get guitarBoardTurnOn;
-
-  /// No description provided for @guitarBoardControls.
-  ///
-  /// In ko, this message translates to:
-  /// **'조절'**
-  String get guitarBoardControls;
-
   /// No description provided for @guitarBoardPedalLibrary.
   ///
   /// In ko, this message translates to:
   /// **'페달 보관함'**
   String get guitarBoardPedalLibrary;
-
-  /// No description provided for @guitarBoardRemoveFromBoard.
-  ///
-  /// In ko, this message translates to:
-  /// **'보드에서 빼기'**
-  String get guitarBoardRemoveFromBoard;
-
-  /// No description provided for @guitarBoardAddToBoard.
-  ///
-  /// In ko, this message translates to:
-  /// **'보드에 추가'**
-  String get guitarBoardAddToBoard;
 
   /// No description provided for @guitarBoardOn.
   ///
@@ -10163,12 +10085,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'{pedal} · 보드에 추가'**
   String guitarPedalAdd(String pedal);
-
-  /// No description provided for @midiImportCouldNotOpenMidi.
-  ///
-  /// In ko, this message translates to:
-  /// **'MIDI를 열지 못했습니다'**
-  String get midiImportCouldNotOpenMidi;
 
   /// No description provided for @midiImportNewTrack.
   ///
