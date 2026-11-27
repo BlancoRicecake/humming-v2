@@ -155,6 +155,11 @@ class EditScreen extends StatefulWidget {
   @visibleForTesting
   static bool? debugDesktopOverride;
 
+  /// Test seam for the instrument recording screen's audio engine (ui-010
+  /// E-3); null = the real one (humtrack_guitar.dll).
+  @visibleForTesting
+  static GuitarEngine Function()? debugGuitarEngine;
+
   /// Test seam for the vocal sound screen's rendering (ui-010 E-2); null =
   /// the real renderer (local effects, the server for autotune).
   @visibleForTesting
@@ -192,6 +197,25 @@ class _EditScreenState extends State<EditScreen>
   });
 
   final _guitarSettingsRequest = ValueNotifier<int>(0);
+
+  // ── ui-010 E-3: the desktop instrument recording screen ──
+  bool get _guitarDesk => _desktop && _guitarInput;
+  final _guitarRecordRequest = ValueNotifier<int>(0);
+  final _guitarListenRequest = ValueNotifier<int>(0);
+  final _guitarStatus = ValueNotifier<GuitarStatus>(const GuitarStatus());
+
+  /// 'sound' | 'record': the side that is up (for as long as the song is
+  /// open). The board comes first, as it always did.
+  String _guitarView = 'sound';
+
+  /// A take is running on the board (count-in to saved).
+  bool _guitarTaking = false;
+  bool get _guitarSoundView =>
+      _guitarDesk && _guitarView == 'sound' && !_guitarTaking;
+
+  /// A take (vocal or instrument) is running: Space, undo and the play
+  /// buttons leave it alone.
+  bool get _takeRunning => _vocalTake != null || _guitarTaking;
   late final _guitarPedals = {
     for (final e in widget.song.guitarBoards.entries)
       e.key: GuitarPedalSettings.fromJson(e.value),
@@ -233,7 +257,8 @@ class _EditScreenState extends State<EditScreen>
   bool get _editView => _desktop && !_arrangeView;
 
   /// No view switch while recording / counting in.
-  bool get _viewLocked => _recording || _countDown > 0 || _vocalTake != null;
+  bool get _viewLocked =>
+      _recording || _countDown > 0 || _vocalTake != null || _guitarTaking;
 
   // ── ui-010 E-1: the desktop vocal screen records in place ──
   /// A vocal track (an old song's Audio track too) on desktop; the
@@ -270,9 +295,9 @@ class _EditScreenState extends State<EditScreen>
   /// The sound screen folds the track list; its own fold, not the saved one.
   bool _soundTracksFolded = true;
   bool get _tracksFolded =>
-      _vocalSoundView ? _soundTracksFolded : LoopPrefs.instance.editTracksFolded.value;
+      _vocalSoundView || _guitarSoundView ? _soundTracksFolded : LoopPrefs.instance.editTracksFolded.value;
   void _setTracksFolded(bool folded) {
-    if (_vocalSoundView) {
+    if (_vocalSoundView || _guitarSoundView) {
       setState(() => _soundTracksFolded = folded);
     } else {
       LoopPrefs.instance.setEditTracksFolded(folded);
@@ -1400,6 +1425,9 @@ class _EditScreenState extends State<EditScreen>
   @override
   void dispose() {
     _guitarSettingsRequest.dispose();
+    _guitarRecordRequest.dispose();
+    _guitarListenRequest.dispose();
+    _guitarStatus.dispose();
     _desktopClosing = true;
     _takePlayer?.dispose();
     for (final take in _guidedTakeFiles) {
@@ -2859,6 +2887,21 @@ class _EditScreenState extends State<EditScreen>
     final pitchedGrid = _isPitched && _inputMode == 'grid';
     final hasKey = _keyHighlight != null;
     final outside = pitchedGrid && hasKey && prefs.gridInKeyOnly.value ? _outOfKeyCount : 0;
+    if (_guitarDesk) {
+      // ui-010 E-3: the device settings on the sound side, "delete" on the
+      // record side
+      if (_guitarSoundView) {
+        return [
+          const SizedBox(width: 8),
+          _vocalTool('guitar-device', LtIcons.settings, l.guitarDevice, () => _guitarSettingsRequest.value++),
+        ];
+      }
+      final can = _activeTrack.effectiveClips.isNotEmpty && !_guitarTaking && _songSection == null;
+      return [
+        const SizedBox(width: 8),
+        _vocalTool('guitar-clear', LtIcons.delete, l.ltVocalClear, can ? _clearVocalTake : null, color: LT.danger),
+      ];
+    }
     if (_vocalSoundView) {
       // ui-010 E-2: the device settings (the microphone, the backing)
       return [
@@ -3414,6 +3457,8 @@ class _EditScreenState extends State<EditScreen>
                   final items = <Widget>[
                     if (_vocalDesk)
                       ..._vocalTools()
+                    else if (_guitarDesk)
+                      ..._guitarTools()
                     else if (grid != null)
                       ...grid.tools()
                     else ...[
@@ -5852,6 +5897,31 @@ class _EditScreenState extends State<EditScreen>
         .round().clamp(1, GuitarEngine.rate * 240);
     return GuitarBoard(
         key: ValueKey((track, section.id)),
+        createEngine: EditScreen.debugGuitarEngine ?? GuitarEngine.new,
+        // ui-010 E-3: two sides, the take from the record side
+        desk:
+            !_guitarDesk
+                ? null
+                : GuitarDesk(
+                  view: _guitarView,
+                  status: _guitarStatus,
+                  recordSurface: _guitarRecordSurface,
+                  onGoRecord: () => setState(() => _guitarView = 'record'),
+                  recordRequest: _guitarRecordRequest,
+                  listenRequest: _guitarListenRequest,
+                  beatMs: (60000 / bpm).round(),
+                  onClick: (accent) => _audio.click(accent),
+                  startBacking: _startHumBacking,
+                  stopBacking: _stopHumBacking,
+                  onTaking: (on) {
+                    if (!mounted) return;
+                    if (on && (_playing || _songSection != null)) _stopAll();
+                    setState(() {
+                      _guitarTaking = on;
+                      if (on) _guitarView = 'record';
+                    });
+                  },
+                ),
         pedals: _guitarPedals.putIfAbsent(track, GuitarPedalSettings.new),
         onBoardChanged: () {
           _editedGuitarTracks.add(track);
@@ -5875,8 +5945,10 @@ class _EditScreenState extends State<EditScreen>
             return false;
           }
           final steps = wet.length * bpm * kStepsPerBeat / (60 * GuitarEngine.rate);
+          // (the desk: "record again" replaces the take, as on the vocal
+          // screen; the board as it was stacks them)
           _appendAudioTake(processed, peaksFromPcm(wet), dryTake: original,
-              durationSteps: steps.ceil().clamp(1, stepsForBars(_bars)));
+              durationSteps: steps.ceil().clamp(1, stepsForBars(_bars)), replace: _guitarDesk);
           return true;
         },
     );
@@ -6293,7 +6365,7 @@ class _EditScreenState extends State<EditScreen>
         if (mounted && route != _vocalRoute) setState(() => _vocalRoute = route);
       });
     }
-    Widget surface(VocalTakeState? state) => ValueListenableBuilder<double>(
+    Widget surface(RecordTakeView? state) => ValueListenableBuilder<double>(
       valueListenable: _playStep,
       builder: (context, step, _) {
         // the line follows playback of what the box shows
@@ -6331,7 +6403,7 @@ class _EditScreenState extends State<EditScreen>
       startBacking: backing ? (take.song ? _startSongBacking : _startHumBacking) : null,
       stopBacking: backing ? (take.song ? _stopSongBacking : _stopHumBacking) : null,
       onDone: take.song ? _commitSongVocal : _commitVocalDeskTake,
-      screen: (context, state) => surface(state),
+      screen: (context, state) => surface(RecordTakeView.vocal(state, L10n.of(context))),
       onExit: _vocalTakeOver,
     );
   }
@@ -6462,6 +6534,164 @@ class _EditScreenState extends State<EditScreen>
       const SizedBox(width: 6),
       // what is on the take: a click goes to the sound side
       _vocalTool('vocal-sound-chip', LtIcons.graphicEq, _vocalSoundLabel(l), !song && !locked ? () => _setVocalView('sound') : null, color: _meta.color),
+    ];
+  }
+
+  // ── ui-010 E-3: the instrument recording screen's record side and tools ──
+  Widget _guitarRecordSurface(BuildContext context, RecordTakeView? take, VoidCallback onRecord) {
+    final clip = _trackIn(_sec.tracks, _activeId).clip;
+    final accent = _meta.color;
+    final marks = _vocalRulerMarks(false);
+    return ValueListenableBuilder<double>(
+      valueListenable: _playStep,
+      builder:
+          (context, step, _) => VocalRecordSurface(
+            accent: accent,
+            peaks: clip != null && clip.isNotEmpty ? clip : null,
+            marks: marks,
+            take: take,
+            onRecord: onRecord,
+            playhead: take != null || !_playing || _songSection != null ? null : step / math.max(1, _steps),
+          ),
+    );
+  }
+
+  /// A two-part switch of the tool row (the lime one is on).
+  Widget _toolSwitch(List<({String key, String label, bool on, VoidCallback? onTap, String? tooltip})> parts) => Container(
+    padding: const EdgeInsets.all(2),
+    decoration: BoxDecoration(
+      color: LT.surface2,
+      borderRadius: BorderRadius.circular(LTRadius.pill),
+      border: Border.all(color: LT.border),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final p in parts)
+          () {
+            final chip = Opacity(
+              opacity: p.onTap == null && !p.on ? .4 : 1,
+              child: Semantics(
+                button: true,
+                selected: p.on,
+                enabled: p.onTap != null,
+                child: GestureDetector(
+                  key: ValueKey(p.key),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: p.onTap,
+                  child: Container(
+                    height: 24,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: p.on ? LT.lime : Colors.transparent,
+                      borderRadius: BorderRadius.circular(LTRadius.pill),
+                    ),
+                    child: Text(p.label, style: LTType.inter(size: 11, weight: FontWeight.w700, color: p.on ? LT.bg : LT.t2)),
+                  ),
+                ),
+              ),
+            );
+            return p.tooltip == null ? chip : Tooltip(message: p.tooltip!, child: chip);
+          }(),
+      ],
+    ),
+  );
+
+  List<Widget> _guitarTools() {
+    final l = L10n.of(context);
+    final locked = _guitarTaking;
+    final sound = _guitarSoundView;
+    final divider = Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 8), color: LT.border);
+    final views = _toolSwitch([
+      (key: 'guitar-view-sound', label: l.guitarViewSound, on: sound, onTap: locked ? null : () => setState(() => _guitarView = 'sound'), tooltip: null),
+      (key: 'guitar-view-record', label: l.guitarViewRecord, on: !sound, onTap: locked ? null : () => setState(() => _guitarView = 'record'), tooltip: null),
+    ]);
+    if (sound) {
+      return [
+        views,
+        divider,
+        Text(l.guitarConnected, style: LTType.inter(size: 11, color: LT.t3)),
+        const SizedBox(width: 8),
+        ValueListenableBuilder<GuitarStatus>(
+          valueListenable: _guitarStatus,
+          builder:
+              (context, status, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    height: 30,
+                    constraints: const BoxConstraints(maxWidth: 240),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: LT.surface2,
+                      borderRadius: BorderRadius.circular(LTRadius.pill),
+                      border: Border.all(color: LT.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Ms(LtIcons.cable, size: 16, color: _meta.color),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            status.input ?? l.guitarNoDevice,
+                            key: const ValueKey('guitar-device-name'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: LTType.inter(size: 12, weight: FontWeight.w700, color: status.input == null ? LT.t2 : LT.t1),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // the input level: it moves while the engine listens
+                  ExcludeSemantics(
+                    child: Container(
+                      key: const ValueKey('guitar-input-level'),
+                      width: 96,
+                      height: 8,
+                      alignment: Alignment.centerLeft,
+                      decoration: BoxDecoration(color: LT.surface3, borderRadius: BorderRadius.circular(4)),
+                      child: FractionallySizedBox(
+                        widthFactor: status.active ? math.sqrt(status.peak.clamp(0.0, 1.0)) : 0,
+                        heightFactor: 1,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: status.peak >= .99 ? LT.danger : LT.lime,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _vocalTool(
+                    'guitar-listen',
+                    status.active ? LtIcons.volumeUp : LtIcons.volumeOff,
+                    status.active ? l.guitarListenOn : l.guitarListen,
+                    () => _guitarListenRequest.value++,
+                    color: status.active ? LT.lime : null,
+                  ),
+                ],
+              ),
+        ),
+      ];
+    }
+    final has = _activeTrack.effectiveClips.isNotEmpty;
+    final pedals = _guitarPedals[_activeId]?.enabled.where((e) => e != GuitarEffect.amp).length ?? 0;
+    return [
+      views,
+      divider,
+      _toolSwitch([
+        (key: 'guitar-range-section', label: l.vocalRangeSection, on: true, onTap: null, tooltip: null),
+        (key: 'guitar-range-song', label: l.vocalRangeSong, on: false, onTap: null, tooltip: l.guitarSongRangeOff),
+      ]),
+      divider,
+      _vocalTool('guitar-edit', LtIcons.cut, l.ltVocalEdit, has && !locked && _songSection == null ? _openVocalEditor : null),
+      const SizedBox(width: 6),
+      _vocalTool('guitar-sound-chip', LtIcons.graphicEq, l.guitarSoundChip(pedals), locked ? null : () => setState(() => _guitarView = 'sound'), color: _meta.color),
     ];
   }
 
@@ -7823,14 +8053,16 @@ class _EditScreenState extends State<EditScreen>
           ? () {
             _humStartKey.currentState?.space();
           }
-          : _vocalTake != null
+          : _takeRunning
           ? () {} // a take is running: Space does not stop its backing
           : _desktopPlaySection,
-      playAll: _guided || _vocalTake != null ? null : _playSong,
+      playAll: _guided || _takeRunning ? null : _playSong,
       record: () {
         if (_guided) return;
         if (_vocalDesk) {
           _toggleVocalTake(); // ui-010 E-1
+        } else if (_guitarDesk) {
+          _guitarRecordRequest.value++; // ui-010 E-3
         } else if (_meta.kind != TrackKind.vocal) {
           _armRecord();
         }
@@ -8165,13 +8397,24 @@ class _EditScreenState extends State<EditScreen>
       onLoop: () => _changeLoop(enabled: !_rangeLoop),
       playing: _playing && _songSection == null,
       songPlaying: _songSection != null,
-      recording: _recording || _vocalTake != null,
-      // ui-010 E-1: on a vocal track the button is the screen's own record
-      showRecord: trackById(_activeType).kind != TrackKind.vocal || _vocalDesk,
-      onPlay: _vocalTake != null ? () {} : _desktopPlaySection,
-      onPlayAll: _vocalTake != null ? () {} : _playSong,
-      onStop: _vocalTake != null ? _stopVocalTake : _stopAll,
-      onRec: _vocalDesk ? _toggleVocalTake : _armRecord,
+      recording: _recording || _takeRunning,
+      // ui-010 E-1, E-3: on a vocal / instrument track the button is the
+      // screen's own record
+      showRecord: trackById(_activeType).kind != TrackKind.vocal || _vocalDesk || _guitarDesk,
+      onPlay: _takeRunning ? () {} : _desktopPlaySection,
+      onPlayAll: _takeRunning ? () {} : _playSong,
+      onStop:
+          _vocalTake != null
+              ? _stopVocalTake
+              : _guitarTaking
+              ? () => _guitarRecordRequest.value++
+              : _stopAll,
+      onRec:
+          _vocalDesk
+              ? _toggleVocalTake
+              : _guitarDesk
+              ? () => _guitarRecordRequest.value++
+              : _armRecord,
       bpm: _bpm,
       onBpm: _setBpm,
       keyLabel: '$_keyRoot ${ltScaleLabelDesktop(l, _scale)}',
@@ -8856,7 +9099,10 @@ class _EditScreenState extends State<EditScreen>
       // sound side
       if (_vocalSoundView) return _vocalSoundSurface();
       if (_vocalDesk) return _vocalDeskSurface();
-      final guitar = _guitarInput && _songSection == null;
+      // (the desk keeps its board, and the engine with it, through a song
+      // preview too)
+      final guitar = _guitarInput && (_songSection == null || _guitarDesk);
+      if (_guitarDesk) return _guitarEditor(null);
       final clips = VocalSurface(
         clip: vt.clip,
         onRecord: _openVocalRecord,
@@ -9088,7 +9334,7 @@ class _EditScreenState extends State<EditScreen>
 
   void _undoAction() {
     if (_humStart) return; // the listen screen has no history
-    if (_vocalTake != null) return; // not under a running take
+    if (_takeRunning) return; // not under a running take
     if (_humApplied) _dismissHumApplied();
     if (_undo.isEmpty) return;
     // A new gesture after undo must not coalesce into the preceding edit.
@@ -9098,7 +9344,7 @@ class _EditScreenState extends State<EditScreen>
   }
 
   void _redoAction() {
-    if (_humStart || _vocalTake != null) return;
+    if (_humStart || _takeRunning) return;
     if (_redo.isEmpty) return;
     _lastUndoMs = 0;
     _undo.add(_capture());

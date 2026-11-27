@@ -162,6 +162,16 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-010 E-3: the instrument recording screen's devices, by name (the
+  /// last ones chosen; picked again when they are connected).
+  String guitarInputName = '', guitarOutputName = '';
+
+  Future<void> setGuitarDevices({String? input, String? output}) async {
+    if (input != null) guitarInputName = input;
+    if (output != null) guitarOutputName = output;
+    await _persist();
+  }
+
   /// ui-010 E-2: "I am listening on headphones" (device settings). On: a
   /// vocal take plays the backing and the click also where the program
   /// cannot tell whether headphones are on (Windows).
@@ -437,6 +447,8 @@ class LoopPrefs {
       if (m['firstTrackHintSeen'] is bool) {
         firstTrackHintSeen.value = m['firstTrackHintSeen'] as bool;
       }
+      if (m['guitarInputName'] is String) guitarInputName = m['guitarInputName'] as String;
+      if (m['guitarOutputName'] is String) guitarOutputName = m['guitarOutputName'] as String;
       if (m['vocalBackingOn'] is bool) {
         vocalBackingOn.value = m['vocalBackingOn'] as bool;
       }
@@ -571,6 +583,8 @@ class LoopPrefs {
           'notesAdvancedOpen': notesAdvancedOpen.value,
           'firstTrackHintSeen': firstTrackHintSeen.value,
           if (vocalBackingOn.value) 'vocalBackingOn': true,
+          if (guitarInputName.isNotEmpty) 'guitarInputName': guitarInputName,
+          if (guitarOutputName.isNotEmpty) 'guitarOutputName': guitarOutputName,
           if (humMicId.value.isNotEmpty) ...{
             'humMicId': humMicId.value,
             'humMicLabel': humMicLabel.value,

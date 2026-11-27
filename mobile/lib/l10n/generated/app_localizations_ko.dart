@@ -4315,4 +4315,69 @@ class L10nKo extends L10n {
   @override
   String get vocalDeviceBackingHint =>
       '켜면 녹음할 때 반주와 박자 소리가 나요. 스피커로 들으면 그 소리가 녹음에 섞여요.';
+
+  @override
+  String get guitarViewSound => '소리';
+
+  @override
+  String get guitarViewRecord => '녹음';
+
+  @override
+  String get guitarConnected => '연결한 악기';
+
+  @override
+  String get guitarNoDevice => '악기를 골라 주세요';
+
+  @override
+  String get guitarListen => '듣기';
+
+  @override
+  String get guitarListenOn => '듣는 중';
+
+  @override
+  String get guitarDevice => '장치 설정';
+
+  @override
+  String get guitarPickFirst => '연결한 악기를 먼저 골라 주세요.';
+
+  @override
+  String get guitarNothingRecorded => '녹음된 소리가 없어요';
+
+  @override
+  String get guitarAudioLost => '오디오 연결이 끊겨서 녹음을 멈췄어요';
+
+  @override
+  String get guitarOutputSound => '나올 소리';
+
+  @override
+  String get guitarOutputAmp => '기타 앰프';
+
+  @override
+  String get guitarOutputAmpSub => '페달보드를 거친 소리';
+
+  @override
+  String get guitarOutputHint => '치는 동안 이 소리로 들리고, 이 소리로 녹음돼요.';
+
+  @override
+  String get guitarOutputBass => '베이스';
+
+  @override
+  String get guitarOutputViolin => '바이올린';
+
+  @override
+  String get guitarOutputCello => '첼로';
+
+  @override
+  String get guitarOutputSoon => '준비 중';
+
+  @override
+  String get guitarGoRecord => '녹음하러 가기';
+
+  @override
+  String guitarSoundChip(int n) {
+    return '기타 앰프 · 페달 $n개';
+  }
+
+  @override
+  String get guitarSongRangeOff => '악기 녹음은 아직 섹션마다 해요';
 }

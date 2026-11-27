@@ -4,9 +4,66 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../audio/guitar_engine.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../state/loop_prefs.dart';
+import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
+import '../surfaces/vocal_record_surface.dart' show RecordTakeView;
 import 'guitar_amp_face.dart';
+
+/// ui-010 E-3: what the tool row shows of the board (the connected
+/// instrument, whether it is being listened to, the input level 0..1).
+class GuitarStatus {
+  const GuitarStatus({this.input, this.active = false, this.peak = 0});
+  final String? input;
+  final bool active;
+  final double peak;
+}
+
+/// ui-010 E-3: the desktop instrument recording screen. With it the board
+/// has two sides ("sound": the pedals, the selected one's controls and the
+/// amp, with the library and the output sound on the right; "record": the
+/// same frame as the vocal screen, drawn by [recordSurface]), the take is
+/// started from the record side (a count-in, then one section with the
+/// backing, then into the song without asking), and the settings window has
+/// the devices only.
+class GuitarDesk {
+  const GuitarDesk({
+    required this.view,
+    required this.status,
+    required this.recordSurface,
+    required this.onGoRecord,
+    required this.beatMs,
+    this.countInBeats = 4,
+    this.recordRequest,
+    this.listenRequest,
+    this.onClick,
+    this.startBacking,
+    this.stopBacking,
+    this.onTaking,
+  });
+
+  /// 'sound' | 'record'
+  final String view;
+  final ValueNotifier<GuitarStatus> status;
+
+  /// The record side: the running take (null: none) and "start a take".
+  final Widget Function(BuildContext context, RecordTakeView? take, VoidCallback onRecord) recordSurface;
+  final VoidCallback onGoRecord;
+
+  /// A change = the record button elsewhere (the top bar, R): start, or
+  /// cancel / stop the take that is running.
+  final Listenable? recordRequest;
+
+  /// A change = the tool row's "listen": the engine on / off.
+  final Listenable? listenRequest;
+  final int beatMs, countInBeats;
+  final void Function(bool accent)? onClick;
+  final VoidCallback? startBacking, stopBacking;
+
+  /// A take started (true: the count-in began) / is over.
+  final ValueChanged<bool>? onTaking;
+}
 
 class GuitarPedalSettings {
   final installed = <GuitarEffect>{
@@ -75,7 +132,11 @@ class GuitarBoard extends StatefulWidget {
     this.onBoardChanged,
     this.clipEditor,
     this.createEngine = GuitarEngine.new,
+    this.desk,
   });
+
+  /// ui-010 E-3 (see [GuitarDesk]); null: the board as it was.
+  final GuitarDesk? desk;
   final ValueNotifier<int>? settingsRequest;
   final VoidCallback? onInstrument;
   final GuitarPedalSettings? pedals;
@@ -124,16 +185,215 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.settingsRequest?.addListener(showSettings);
+    final desk = widget.desk;
+    if (desk != null) {
+      desk.recordRequest?.addListener(toggleTake);
+      desk.listenRequest?.addListener(toggleListen);
+      // the devices (their names only: nothing is opened) for the tool row
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && engine == null) refresh();
+      });
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.settingsRequest?.removeListener(showSettings);
+    widget.desk?.recordRequest?.removeListener(toggleTake);
+    widget.desk?.listenRequest?.removeListener(toggleListen);
+    countTimer?.cancel();
+    if (backingOn) widget.desk?.stopBacking?.call();
     settingsFocus.dispose();
     meter?.cancel();
     engine?.close();
     super.dispose();
+  }
+
+  // ── ui-010 E-3: the desk ─────────────────────────────────────────────
+  /// countin | listen | saving | error; null: no take is running.
+  String? takePhase;
+  int takeCount = 0;
+  List<double> takeHistory = const [];
+  String takeError = '';
+  Timer? countTimer;
+  bool backingOn = false;
+  static const tickMs = 80;
+
+  void publish() {
+    final desk = widget.desk;
+    if (desk == null) return;
+    final next = GuitarStatus(
+      input: input == null || input! >= inputs.length ? null : inputs[input!],
+      active: active,
+      peak: peak,
+    );
+    final now = desk.status.value;
+    if (now.input != next.input || now.active != next.active || now.peak != next.peak) desk.status.value = next;
+  }
+
+  void stopBacking() {
+    if (!backingOn) return;
+    backingOn = false;
+    widget.desk?.stopBacking?.call();
+  }
+
+  /// The tool row's "listen": the engine on (to the output, when one is
+  /// chosen) or off.
+  void toggleListen() {
+    if (!mounted || takePhase != null || saving) return;
+    if (active) {
+      finish();
+      publish();
+      return;
+    }
+    if (engine == null) refresh();
+    if (input == null) {
+      showSettings();
+      return;
+    }
+    open(listen: output != null);
+    publish();
+  }
+
+  void toggleTake() {
+    switch (takePhase) {
+      case null || 'error':
+        startTake();
+      case 'countin':
+        cancelTake();
+      case 'listen':
+        finishTake();
+    }
+  }
+
+  void failTake(String message) {
+    countTimer?.cancel();
+    stopBacking();
+    if (!mounted) return;
+    setState(() {
+      takePhase = 'error';
+      takeError = message;
+      dry = wet = null;
+      frames = 0;
+    });
+    widget.desk?.onTaking?.call(false);
+  }
+
+  /// The record button: the engine on, a count-in, then the take.
+  void startTake() {
+    final desk = widget.desk;
+    if (desk == null || saving || (takePhase != null && takePhase != 'error')) return;
+    if (engine == null) refresh();
+    if (input == null) {
+      setState(() {
+        takePhase = null;
+        error = L10n.of(context).guitarPickFirst;
+      });
+      showSettings();
+      return;
+    }
+    if (settingsPanel.isShowing) returnToBoard();
+    if (!active) {
+      open(listen: output != null);
+      if (!active) {
+        failTake(error);
+        return;
+      }
+    }
+    setState(() {
+      takePhase = 'countin';
+      takeCount = desk.countInBeats;
+      takeHistory = const [];
+      takeError = '';
+      dry = wet = null;
+      frames = 0;
+    });
+    desk.onTaking?.call(true);
+    desk.onClick?.call(true);
+    void beat() {
+      countTimer = Timer(Duration(milliseconds: desk.beatMs), () {
+        if (!mounted || takePhase != 'countin') return;
+        takeCount -= 1;
+        if (takeCount <= 0) {
+          beginTake();
+        } else {
+          setState(() {});
+          desk.onClick?.call(false);
+          beat();
+        }
+      });
+    }
+
+    beat();
+  }
+
+  void beginTake() {
+    try {
+      engine!.record(widget.maxFrames);
+    } catch (e) {
+      failTake(e.toString());
+      return;
+    }
+    // the backing starts with the take: its first beat is the take's start
+    widget.desk?.startBacking?.call();
+    backingOn = widget.desk?.startBacking != null;
+    setState(() {
+      recording = true;
+      frames = 0;
+      error = '';
+      takePhase = 'listen';
+    });
+  }
+
+  void cancelTake() {
+    if (takePhase != 'countin' && takePhase != 'error') return;
+    countTimer?.cancel();
+    setState(() => takePhase = null);
+    widget.desk?.onTaking?.call(false);
+  }
+
+  /// "Stop" (or the section's end): the take goes into the song at once,
+  /// and what was being listened to plays on.
+  Future<void> finishTake() async {
+    if (takePhase != 'listen') return;
+    final listened = listening;
+    stopBacking();
+    finish();
+    if (dry == null) {
+      failTake(L10n.of(context).guitarNothingRecorded);
+      return;
+    }
+    setState(() => takePhase = 'saving');
+    await save();
+    if (!mounted) return;
+    if (dry != null) {
+      // not saved: the board's own message says why
+      failTake(error);
+      setState(() => error = '');
+      return;
+    }
+    setState(() => takePhase = null);
+    widget.desk?.onTaking?.call(false);
+    if (input != null && !active) open(listen: listened && output != null);
+    publish();
+  }
+
+  RecordTakeView? takeView() {
+    final phase = takePhase;
+    if (phase == null) return null;
+    return RecordTakeView(
+      phase: phase,
+      count: takeCount,
+      recordedMs: (frames * 1000 / GuitarEngine.rate).round(),
+      loopMs: math.max(1, (widget.maxFrames * 1000 / GuitarEngine.rate).round()),
+      history: takeHistory,
+      everyMs: tickMs,
+      errorText: takeError,
+      stop: finishTake,
+      leave: cancelTake,
+      retry: startTake,
+    );
   }
 
   @override
@@ -141,7 +401,10 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
+      final taking = takePhase == 'countin' || takePhase == 'listen';
       if (active) finish(interrupt: true);
+      if (taking) failTake(L10n.of(context).guitarAudioLost);
+      publish();
     }
   }
 
@@ -214,10 +477,18 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
         e.refresh();
         inputs = e.devices(output: false);
         outputs = e.devices(output: true);
+        if (widget.desk != null) {
+          // ui-010 E-3: the devices chosen last time, when they are there
+          final prefs = LoopPrefs.instance;
+          final i = inputs.indexOf(prefs.guitarInputName), o = outputs.indexOf(prefs.guitarOutputName);
+          if (i >= 0) input = i;
+          if (o >= 0) output = o;
+        }
       } catch (e) {
         error = e.toString();
       }
     });
+    publish();
   }
 
   void open({required bool listen}) {
@@ -243,28 +514,41 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
           volumeDb = LoopPrefs.instance.guitarMonitorDb(outputs[output!]);
           e.volume(monitorGain);
         }
-        meter = Timer.periodic(const Duration(milliseconds: 80), (_) => tick());
+        meter = Timer.periodic(const Duration(milliseconds: tickMs), (_) => tick());
       } catch (e) {
         error = e.toString();
       }
     });
+    publish();
   }
 
   void tick() {
     final e = engine!;
     if (e.lost() != 0) {
+      final taking = takePhase == 'countin' || takePhase == 'listen';
       finish(interrupt: true);
+      if (taking) failTake(L10n.of(context).guitarAudioLost);
+      publish();
       return;
     }
     if (recording && e.frames() >= widget.maxFrames) {
-      finish();
+      if (takePhase == 'listen') {
+        finishTake();
+      } else {
+        finish();
+      }
       return;
     }
     setState(() {
       peak = math.max(e.peak(), peak * .85);
       outputPeak = listening ? math.max(e.outputPeak(), outputPeak * .85) : 0;
-      if (recording) frames = e.frames();
+      if (recording) {
+        frames = e.frames();
+        // (the amplitude's root: quiet playing still shows)
+        if (takePhase == 'listen') takeHistory = [...takeHistory, math.sqrt(e.peak().clamp(0.0, 1.0)).clamp(0.03, 1.0)];
+      }
     });
+    publish();
   }
 
   void finish({bool interrupt = false}) {
@@ -369,35 +653,50 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
       onChanged:
           (isOutput ? listening || recording : active) || dry != null
               ? null
-              : (v) => setState(() {
-                if (isOutput) {
-                  output = v;
-                } else {
-                  input = v;
+              : (v) {
+                setState(() {
+                  if (isOutput) {
+                    output = v;
+                  } else {
+                    input = v;
+                  }
+                });
+                if (widget.desk != null && v != null) {
+                  // ui-010 E-3: remembered for the next time
+                  LoopPrefs.instance.setGuitarDevices(
+                    input: isOutput ? null : inputs[v],
+                    output: isOutput ? outputs[v] : null,
+                  );
                 }
-              }),
+                publish();
+              },
     );
   }
 
   Widget buildSettings() {
-    final ready = dry != null;
+    // ui-010 E-3: on the desk this is "device settings": the devices,
+    // listening, the levels and the monitor gain. The take is the record
+    // side's.
+    final deskMode = widget.desk != null;
+    final ready = dry != null && !deskMode;
     final seconds = (frames / GuitarEngine.rate).toStringAsFixed(1);
     return Column(
+      key: const ValueKey('guitar-settings'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
             Expanded(
               child: Text(
-                tr('악기', 'Instrument'),
+                deskMode ? L10n.of(context).guitarDevice : tr('악기', 'Instrument'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
             TextButton.icon(
               key: const ValueKey('return-guitar-board'),
               onPressed: canLeaveSettings ? returnToBoard : null,
-              icon: const Icon(Icons.arrow_back),
-              label: Text(tr('페달보드로 돌아가기', 'Back to pedalboard')),
+              icon: Icon(deskMode ? Icons.close : Icons.arrow_back),
+              label: Text(deskMode ? L10n.of(context).close : tr('페달보드로 돌아가기', 'Back to pedalboard')),
             ),
           ],
         ),
@@ -450,7 +749,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
         if (error.isNotEmpty)
           Text(error, style: const TextStyle(color: LT.danger)),
         const SizedBox(height: 12),
-        if (!ready)
+        if (!ready && !deskMode)
           FilledButton(
             onPressed:
                 recording
@@ -1095,6 +1394,203 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
   Widget rig(double pedalHeight) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      pedalRow(pedalHeight),
+      const SizedBox(height: 8),
+      if (pedals.selected != GuitarEffect.amp) selectedControls(),
+      const SizedBox(height: 8),
+      ampFace(),
+      if (pedals.selected == GuitarEffect.amp) selectedControls(),
+    ],
+  );
+
+  Widget ampFace() => Semantics(
+    button: true,
+    selected: pedals.selected == GuitarEffect.amp,
+    label: tr('앰프 조절', 'Amp controls'),
+    child: InkWell(
+      key: const ValueKey('select-amp'),
+      onTap: () => select(GuitarEffect.amp),
+      child: GuitarAmpFace(
+        enabled: pedals.enabled.contains(GuitarEffect.amp),
+        values: pedals.details,
+        onToggle: () => togglePedal(GuitarEffect.amp),
+        onChanged: (p, v) {
+          pedals.selected = GuitarEffect.amp;
+          changeDetail(p, v);
+        },
+        powerLabel: tr('앰프 전원', 'Amp power'),
+      ),
+    ),
+  );
+
+  // ── ui-010 E-3: the sound side of the desk ──
+  /// The pedals, the selected one's controls and the amp on the left (the
+  /// amp takes the height that is left); the library, the output sound and
+  /// "go and record" on the right. Too low a window: the left side scrolls.
+  Widget deskSound(GuitarDesk desk) {
+    final l = L10n.of(context);
+    Widget soon(String name) => Opacity(
+      opacity: .45,
+      child: SizedBox(
+        height: 34,
+        child: Row(
+          children: [
+            const Icon(Icons.music_note, size: 16, color: LT.t2),
+            const SizedBox(width: 8),
+            Expanded(child: Text(name, style: LTType.inter(size: 13, weight: FontWeight.w700, color: LT.t1))),
+            Text(l.guitarOutputSoon, style: LTType.inter(size: 11, color: LT.t2)),
+          ],
+        ),
+      ),
+    );
+    final output = Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: LT.surface,
+        border: Border.all(color: LT.border),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(l.guitarOutputSound, style: const TextStyle(fontWeight: FontWeight.w700, color: LT.t1)),
+          ),
+          MenuAnchor(
+            alignmentOffset: const Offset(0, 4),
+            style: const MenuStyle(
+              backgroundColor: WidgetStatePropertyAll(LT.surface),
+              side: WidgetStatePropertyAll(BorderSide(color: LT.border)),
+              padding: WidgetStatePropertyAll(EdgeInsets.fromLTRB(12, 10, 12, 10)),
+            ),
+            menuChildren: [
+              SizedBox(
+                key: const ValueKey('guitar-output-list'),
+                width: 300,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.guitarOutputSound, style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.t1)),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 36,
+                      child: Row(
+                        children: [
+                          const Ms(LtIcons.check, size: 16, color: LT.lime),
+                          const SizedBox(width: 8),
+                          Text(l.guitarOutputAmp, style: LTType.inter(size: 13, weight: FontWeight.w800, color: LT.t1)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(l.guitarOutputAmpSub, maxLines: 1, overflow: TextOverflow.ellipsis, style: LTType.inter(size: 11, color: LT.t2)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    soon(l.guitarOutputBass),
+                    soon(l.guitarOutputViolin),
+                    soon(l.guitarOutputCello),
+                  ],
+                ),
+              ),
+            ],
+            builder:
+                (context, menu, _) => Semantics(
+                  button: true,
+                  child: InkWell(
+                    key: const ValueKey('guitar-output-sound'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => menu.isOpen ? menu.close() : menu.open(),
+                    child: Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: LT.border),
+                      ),
+                      child: Row(
+                        children: [
+                          const Ms(LtIcons.graphicEq, size: 16, color: LT.t2),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(l.guitarOutputAmp, maxLines: 1, overflow: TextOverflow.ellipsis, style: LTType.inter(size: 13, weight: FontWeight.w800, color: LT.t1)),
+                          ),
+                          const Ms(LtIcons.expandMore, size: 16, color: LT.t2),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+          ),
+          const SizedBox(height: 8),
+          Text(l.guitarOutputHint, style: LTType.inter(size: 11, color: LT.t2, height: 1.4)),
+        ],
+      ),
+    );
+    return Padding(
+      key: const ValueKey('guitar-sound'),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (_, box) {
+                final pedalHeight = (box.maxHeight * .34).clamp(90.0, 180.0).toDouble();
+                // the pedals, the controls and at least a strip of the amp
+                if (box.maxHeight < pedalHeight + 250) {
+                  return SingleChildScrollView(child: rig(pedalHeight));
+                }
+                return Column(
+                  key: const ValueKey('guitar-rig'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    pedalRow(pedalHeight),
+                    const SizedBox(height: 8),
+                    selectedControls(),
+                    const SizedBox(height: 8),
+                    Expanded(child: Align(alignment: Alignment.topCenter, child: ampFace())),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 200,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(child: SingleChildScrollView(child: library())),
+                const SizedBox(height: 10),
+                output,
+                const Spacer(),
+                FilledButton.icon(
+                  key: const ValueKey('guitar-go-record'),
+                  onPressed: desk.onGoRecord,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: LT.danger,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 40),
+                    shape: const StadiumBorder(),
+                  ),
+                  icon: const Icon(Icons.radio_button_unchecked, size: 16),
+                  label: Text(l.guitarGoRecord, style: LTType.inter(size: 13, weight: FontWeight.w800, color: Colors.white)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget pedalRow(double pedalHeight) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
       DragTarget<GuitarEffect>(
         key: const ValueKey('board-drop'),
         onWillAcceptWithDetails:
@@ -1147,34 +1643,28 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
               ),
             ),
       ),
-      const SizedBox(height: 8),
-      if (pedals.selected != GuitarEffect.amp) selectedControls(),
-      const SizedBox(height: 8),
-      Semantics(
-        button: true,
-        selected: pedals.selected == GuitarEffect.amp,
-        label: tr('앰프 조절', 'Amp controls'),
-        child: InkWell(
-          key: const ValueKey('select-amp'),
-          onTap: () => select(GuitarEffect.amp),
-          child: GuitarAmpFace(
-            enabled: pedals.enabled.contains(GuitarEffect.amp),
-            values: pedals.details,
-            onToggle: () => togglePedal(GuitarEffect.amp),
-            onChanged: (p, v) {
-              pedals.selected = GuitarEffect.amp;
-              changeDetail(p, v);
-            },
-            powerLabel: tr('앰프 전원', 'Amp power'),
-          ),
-        ),
-      ),
-      if (pedals.selected == GuitarEffect.amp) selectedControls(),
     ],
   );
 
   @override
   Widget build(BuildContext context) {
+    final desk = widget.desk;
+    if (desk != null) {
+      return PopScope(
+        canPop: !settingsPanel.isShowing,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped && settingsPanel.isShowing) returnToBoard();
+        },
+        child: OverlayPortal(
+          controller: settingsPanel,
+          overlayChildBuilder: settingsOverlay,
+          child:
+              desk.view == 'sound' && takePhase == null
+                  ? deskSound(desk)
+                  : desk.recordSurface(context, takeView(), startTake),
+        ),
+      );
+    }
     return PopScope(
       canPop: !settingsPanel.isShowing,
       onPopInvokedWithResult: (popped, _) {

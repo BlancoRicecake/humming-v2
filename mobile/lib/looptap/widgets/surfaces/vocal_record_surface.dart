@@ -18,6 +18,58 @@ import '../sheets/vocal_record_modal.dart';
 /// says, and whether it is a bar / section line (brighter).
 typedef VocalRulerMark = ({double at, String label, bool strong});
 
+/// A take that is running, as the surface draws it: the vocal take's own
+/// state ([RecordTakeView.vocal]) or the instrument board's (ui-010 E-3).
+class RecordTakeView {
+  const RecordTakeView({
+    required this.phase,
+    required this.stop,
+    required this.leave,
+    required this.retry,
+    this.count = 0,
+    this.recordedMs = 0,
+    this.loopMs = 1,
+    this.history = const [],
+    this.everyMs = 70,
+    this.errorText = '',
+    this.permissionDenied = false,
+  });
+
+  factory RecordTakeView.vocal(VocalTakeState take, L10n l) => RecordTakeView(
+    phase: take.phase,
+    count: take.count,
+    recordedMs: take.recordedMs,
+    loopMs: take.loopMs,
+    history: take.history,
+    everyMs: VocalTakeState.levelEvery.inMilliseconds,
+    errorText: take.errorText(l),
+    permissionDenied: take.permissionDenied,
+    stop: take.stop,
+    leave: take.leave,
+    retry: take.retry,
+  );
+
+  /// countin | listen | saving | done | error
+  final String phase;
+
+  /// Count-in beats still to come.
+  final int count;
+
+  /// How long the take is, and one pass of what is being recorded.
+  final int recordedMs, loopMs;
+
+  /// The level readings so far (0..1), one each [everyMs], oldest first.
+  final List<double> history;
+  final int everyMs;
+  final String errorText;
+
+  /// The error is "no microphone permission" ("open settings" is offered).
+  final bool permissionDenied;
+
+  /// Recording: stop here / give the take up / the error's "try again".
+  final VoidCallback stop, leave, retry;
+}
+
 class VocalRecordSurface extends StatelessWidget {
   const VocalRecordSurface({
     super.key,
@@ -38,7 +90,7 @@ class VocalRecordSurface extends StatelessWidget {
   final List<VocalRulerMark> marks;
 
   /// The take that is running; null when none is.
-  final VocalTakeState? take;
+  final RecordTakeView? take;
 
   /// Start a take (the count-in comes first).
   final VoidCallback onRecord;
@@ -214,7 +266,7 @@ class VocalRecordSurface extends StatelessWidget {
           size: Size.infinite,
           painter: _LivePainter(
             levels: t!.history,
-            everyMs: VocalTakeState.levelEvery.inMilliseconds,
+            everyMs: t.everyMs,
             ms: t.recordedMs,
             loopMs: math.max(1, t.loopMs),
           ),
@@ -264,7 +316,7 @@ class VocalRecordSurface extends StatelessWidget {
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    t!.errorText(l),
+                    t!.errorText,
                     key: const ValueKey('vocal-error-text'),
                     textAlign: TextAlign.center,
                     style: LTType.inter(size: 14, weight: FontWeight.w700, color: LT.t1),

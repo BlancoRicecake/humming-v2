@@ -4498,4 +4498,78 @@ class L10nEn extends L10n {
   @override
   String get vocalDeviceBackingHint =>
       'On: the backing and the click play while you record. Through speakers they get into the recording.';
+
+  @override
+  String get guitarViewSound => 'Sound';
+
+  @override
+  String get guitarViewRecord => 'Record';
+
+  @override
+  String get guitarConnected => 'Instrument';
+
+  @override
+  String get guitarNoDevice => 'Choose your instrument';
+
+  @override
+  String get guitarListen => 'Listen';
+
+  @override
+  String get guitarListenOn => 'Listening';
+
+  @override
+  String get guitarDevice => 'Device settings';
+
+  @override
+  String get guitarPickFirst => 'Choose your instrument first.';
+
+  @override
+  String get guitarNothingRecorded => 'Nothing was recorded';
+
+  @override
+  String get guitarAudioLost =>
+      'The audio connection was lost; the recording stopped';
+
+  @override
+  String get guitarOutputSound => 'Output sound';
+
+  @override
+  String get guitarOutputAmp => 'Guitar amp';
+
+  @override
+  String get guitarOutputAmpSub => 'Through the pedalboard';
+
+  @override
+  String get guitarOutputHint =>
+      'You hear this sound while you play, and it is what gets recorded.';
+
+  @override
+  String get guitarOutputBass => 'Bass';
+
+  @override
+  String get guitarOutputViolin => 'Violin';
+
+  @override
+  String get guitarOutputCello => 'Cello';
+
+  @override
+  String get guitarOutputSoon => 'Coming later';
+
+  @override
+  String get guitarGoRecord => 'Go and record';
+
+  @override
+  String guitarSoundChip(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Guitar amp · $n pedals',
+      one: 'Guitar amp · 1 pedal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guitarSongRangeOff =>
+      'Instrument takes are a section each for now';
 }

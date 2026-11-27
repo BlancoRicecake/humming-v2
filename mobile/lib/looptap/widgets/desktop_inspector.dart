@@ -99,9 +99,13 @@ class DesktopInspector extends StatelessWidget {
               child: Row(
                 children: [
                   tabButton('inspector-tab-track', l.inspectorTrack, InspectorTab.track),
+                  // (it gives way first when the three tabs do not fit:
+                  // English, a larger text size)
                   if (onInstrument != null)
-                    TextButton(key: const ValueKey('inspector-tab-instrument'), onPressed: onInstrument,
-                      child: Text(l.inspectorInstrument)),
+                    Flexible(
+                      child: TextButton(key: const ValueKey('inspector-tab-instrument'), onPressed: onInstrument,
+                        child: Text(l.inspectorInstrument, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    ),
                   if (notesAvailable)
                     ListenableBuilder(
                       listenable: chrome,

@@ -7913,6 +7913,132 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'켜면 녹음할 때 반주와 박자 소리가 나요. 스피커로 들으면 그 소리가 녹음에 섞여요.'**
   String get vocalDeviceBackingHint;
+
+  /// No description provided for @guitarViewSound.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리'**
+  String get guitarViewSound;
+
+  /// No description provided for @guitarViewRecord.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음'**
+  String get guitarViewRecord;
+
+  /// No description provided for @guitarConnected.
+  ///
+  /// In ko, this message translates to:
+  /// **'연결한 악기'**
+  String get guitarConnected;
+
+  /// No description provided for @guitarNoDevice.
+  ///
+  /// In ko, this message translates to:
+  /// **'악기를 골라 주세요'**
+  String get guitarNoDevice;
+
+  /// No description provided for @guitarListen.
+  ///
+  /// In ko, this message translates to:
+  /// **'듣기'**
+  String get guitarListen;
+
+  /// No description provided for @guitarListenOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'듣는 중'**
+  String get guitarListenOn;
+
+  /// No description provided for @guitarDevice.
+  ///
+  /// In ko, this message translates to:
+  /// **'장치 설정'**
+  String get guitarDevice;
+
+  /// No description provided for @guitarPickFirst.
+  ///
+  /// In ko, this message translates to:
+  /// **'연결한 악기를 먼저 골라 주세요.'**
+  String get guitarPickFirst;
+
+  /// No description provided for @guitarNothingRecorded.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음된 소리가 없어요'**
+  String get guitarNothingRecorded;
+
+  /// No description provided for @guitarAudioLost.
+  ///
+  /// In ko, this message translates to:
+  /// **'오디오 연결이 끊겨서 녹음을 멈췄어요'**
+  String get guitarAudioLost;
+
+  /// No description provided for @guitarOutputSound.
+  ///
+  /// In ko, this message translates to:
+  /// **'나올 소리'**
+  String get guitarOutputSound;
+
+  /// No description provided for @guitarOutputAmp.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 앰프'**
+  String get guitarOutputAmp;
+
+  /// No description provided for @guitarOutputAmpSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'페달보드를 거친 소리'**
+  String get guitarOutputAmpSub;
+
+  /// No description provided for @guitarOutputHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'치는 동안 이 소리로 들리고, 이 소리로 녹음돼요.'**
+  String get guitarOutputHint;
+
+  /// No description provided for @guitarOutputBass.
+  ///
+  /// In ko, this message translates to:
+  /// **'베이스'**
+  String get guitarOutputBass;
+
+  /// No description provided for @guitarOutputViolin.
+  ///
+  /// In ko, this message translates to:
+  /// **'바이올린'**
+  String get guitarOutputViolin;
+
+  /// No description provided for @guitarOutputCello.
+  ///
+  /// In ko, this message translates to:
+  /// **'첼로'**
+  String get guitarOutputCello;
+
+  /// No description provided for @guitarOutputSoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 중'**
+  String get guitarOutputSoon;
+
+  /// No description provided for @guitarGoRecord.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음하러 가기'**
+  String get guitarGoRecord;
+
+  /// No description provided for @guitarSoundChip.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 앰프 · 페달 {n}개'**
+  String guitarSoundChip(int n);
+
+  /// No description provided for @guitarSongRangeOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'악기 녹음은 아직 섹션마다 해요'**
+  String get guitarSongRangeOff;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
