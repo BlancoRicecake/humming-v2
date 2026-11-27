@@ -7061,6 +7061,30 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'삭제'**
   String get noteDelete;
+
+  /// No description provided for @drumToolAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'넣기'**
+  String get drumToolAdd;
+
+  /// No description provided for @drumToolPick.
+  ///
+  /// In ko, this message translates to:
+  /// **'고르기'**
+  String get drumToolPick;
+
+  /// No description provided for @drumHandLeft.
+  ///
+  /// In ko, this message translates to:
+  /// **'왼손'**
+  String get drumHandLeft;
+
+  /// No description provided for @drumHandRight.
+  ///
+  /// In ko, this message translates to:
+  /// **'오른손'**
+  String get drumHandRight;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

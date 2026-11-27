@@ -3866,4 +3866,16 @@ class L10nKo extends L10n {
 
   @override
   String get noteDelete => '삭제';
+
+  @override
+  String get drumToolAdd => '넣기';
+
+  @override
+  String get drumToolPick => '고르기';
+
+  @override
+  String get drumHandLeft => '왼손';
+
+  @override
+  String get drumHandRight => '오른손';
 }

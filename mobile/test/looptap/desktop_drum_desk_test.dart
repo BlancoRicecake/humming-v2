@@ -1,0 +1,240 @@
+// ui-010 B (docs/specs/ui/ui-010-track-kinds-and-surfaces.md): the desktop
+// drum screen. Left-hand pads, the editing grid and right-hand pads on one
+// screen (no Pads | Grid switch), two tools as icons.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/l10n/generated/app_localizations.dart';
+import 'package:humming/looptap/models/loop_models.dart';
+import 'package:humming/looptap/music/theory.dart';
+import 'package:humming/looptap/screens/edit_screen.dart';
+import 'package:humming/looptap/state/loop_prefs.dart';
+import 'package:humming/looptap/state/loop_storage.dart';
+import 'package:humming/looptap/state/loop_store.dart';
+import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
+import 'package:provider/provider.dart';
+
+import '../support/desktop_view.dart';
+import '../support/offline_fonts.dart';
+
+class _Store extends LoopStore {
+  @override
+  Future<void> upsert(Song song) async {}
+  @override
+  bool get loaded => true;
+}
+
+const eightRows = ['crash', 'ride', 'hihat', 'rimshot', 'snare', 'cowbell', 'kick', 'clap'];
+
+void main() {
+  late Directory root;
+  final errors = <String>[];
+
+  setUp(() async {
+    useOfflineTestFonts();
+    root = await Directory.systemTemp.createTemp('humtrack_drum_desk_');
+    LoopStorage.rootOverride = root;
+    await LoopStorage.ensureDirs();
+    LoopPrefs.instance.metro.value = false;
+    LoopPrefs.instance.resetGridLayout();
+  });
+  tearDown(() async {
+    LoopPrefs.instance.resetGridLayout();
+    EditScreen.debugDesktopOverride = null;
+    LoopStorage.rootOverride = null;
+    await root.delete(recursive: true);
+  });
+
+  Future<void> open(
+    WidgetTester tester, {
+    String locale = 'en',
+    Size size = const Size(1280, 720),
+    bool desktop = true,
+    List<String>? kinds,
+    List<DrumNote>? notes,
+  }) async {
+    EditScreen.debugDesktopOverride = desktop;
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sec = Section(id: 'A', name: 'A', bars: 2)
+      ..tracks['drums'] = TrackData(
+        drums: notes ?? [DrumNote(kind: 'kick', step: 0, velocity: 100), DrumNote(kind: 'snare', step: 4, velocity: 90), DrumNote(kind: 'hihat', step: 2, velocity: 70)],
+        drumKinds: kinds,
+      );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<LoopStore>.value(
+        value: _Store(),
+        child: MaterialApp(
+          locale: Locale(locale),
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          home: EditScreen(song: Song(id: 'desk', title: 'Desk', bpm: 120, bars: 2, key: 'C', scale: 'major', sections: [sec])),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    if (desktop) {
+      await editTrack(tester, 'drums');
+      await tester.pumpAndSettle();
+    }
+  }
+
+  void editorTest(String description, WidgetTesterCallback body) {
+    testWidgets(description, (tester) async {
+      errors.clear();
+      final onError = FlutterError.onError;
+      FlutterError.onError = (d) {
+        final text = d.toString();
+        if (text.contains('drum_surface.dart') && text.contains('overflowed')) errors.add(text);
+        if (!d.exceptionAsString().contains('overflowed')) onError?.call(d);
+      };
+      try {
+        await body(tester);
+      } finally {
+        FlutterError.onError = onError;
+      }
+    });
+  }
+
+  Finder k(String key) => find.byKey(ValueKey(key));
+  DrumGrid grid(WidgetTester tester) => tester.widget<DrumGrid>(find.byType(DrumGrid));
+  bool tooltip(String key, String message) =>
+      find.ancestor(of: k(key), matching: find.byWidgetPredicate((w) => w is Tooltip && w.message == message)).evaluate().isNotEmpty;
+
+  group('DrumHands', () {
+    test('up to four rows: both hands have every row', () {
+      for (final rows in [
+        ['kick'],
+        ['hihat', 'snare', 'kick'],
+        ['crash', 'hihat', 'snare', 'kick'],
+      ]) {
+        final hands = DrumHands.of(rows);
+        expect(hands.left, rows);
+        expect(hands.right, rows);
+        expect(hands.mirrored, isTrue);
+      }
+    });
+
+    test('from five rows: the lower half to the left, the upper half to the right, an odd row to the left', () {
+      final five = DrumHands.of(['crash', 'hihat', 'rimshot', 'snare', 'kick']);
+      expect(five.right, ['crash', 'hihat']);
+      expect(five.left, ['rimshot', 'snare', 'kick']);
+      expect(five.mirrored, isFalse);
+      final eight = DrumHands.of(eightRows);
+      expect(eight.right, ['crash', 'ride', 'hihat', 'rimshot']);
+      expect(eight.left, ['snare', 'cowbell', 'kick', 'clap']);
+      for (var n = 5; n <= 8; n++) {
+        final h = DrumHands.of(eightRows.sublist(0, n));
+        expect(h.left.length, lessThanOrEqualTo(4));
+        expect(h.right.length, lessThanOrEqualTo(4));
+        expect({...h.left, ...h.right}, eightRows.sublist(0, n).toSet(), reason: 'every sound on one hand');
+      }
+    });
+  });
+
+  for (final locale in const ['ko', 'en']) {
+    editorTest('$locale 1280x720, three rows: pads · the editing grid · pads on one screen; a pad stands beside its row', (tester) async {
+      await open(tester, locale: locale);
+      final ko = locale == 'ko';
+      expect(grid(tester).desk, isTrue);
+      expect(find.text(ko ? '그리드' : 'Grid'), findsNothing, reason: 'no Pads | Grid switch');
+      expect(find.text(ko ? '패드' : 'Pads'), findsNothing);
+      expect(find.byType(DrumSurface), findsNothing, reason: 'not the read-only grid of the pad screen');
+      final box = tester.getRect(k('drum-desk-grid'));
+      for (final kind in const ['hihat', 'snare', 'kick']) {
+        final left = tester.getRect(k('drum-pad-L-$kind'));
+        final right = tester.getRect(k('drum-pad-R-$kind'));
+        final row = tester.getRect(k('drum-row-$kind'));
+        expect(left.width, 160);
+        expect(right.width, 160);
+        expect(left.right, lessThan(box.left));
+        expect(right.left, greaterThan(box.right));
+        expect(left.center.dy, closeTo(row.center.dy, 1), reason: '$kind: the pad beside its row');
+        expect(right.center.dy, closeTo(row.center.dy, 1));
+        expect(left.height, closeTo(row.height - 6, 1), reason: 'as tall as the row (3 px apart)');
+      }
+      expect(find.text(ko ? '왼손' : 'Left hand'), findsOneWidget);
+      expect(find.text(ko ? '오른손' : 'Right hand'), findsOneWidget);
+      // the row's name under its code
+      expect(find.descendant(of: k('drum-row-kick'), matching: find.text('KK')), findsOneWidget);
+      expect(find.descendant(of: k('drum-row-kick'), matching: find.text(lookupL10n(Locale(locale)).ltDrumKick)), findsOneWidget);
+      // the lanes fill the box: nothing scrolls
+      final lanes = tester.getRect(k('drum-grid-lanes'));
+      expect(lanes.height, closeTo(box.height - 2, 1));
+      expect(lanes.bottom, lessThanOrEqualTo(720));
+      // two tools, icons, one on
+      for (final key in const ['drum-draw-mode', 'drum-select-mode']) {
+        expect(tester.getSize(k(key)), const Size(36, 30));
+        expect(find.descendant(of: k(key), matching: find.byType(Text)), findsNothing, reason: 'an icon');
+        expect(find.descendant(of: k('desktop-tool-row'), matching: k(key)), findsOneWidget);
+      }
+      expect(tooltip('drum-draw-mode', ko ? '넣기' : 'Add'), isTrue);
+      expect(tooltip('drum-select-mode', ko ? '고르기' : 'Select'), isTrue);
+      bool on(String key) => tester.widget<TextButton>(k(key)).style?.backgroundColor?.resolve({}) != null;
+      expect([on('drum-draw-mode'), on('drum-select-mode')], [true, false]);
+      await tester.tap(k('drum-select-mode'));
+      await tester.pumpAndSettle();
+      expect([on('drum-draw-mode'), on('drum-select-mode')], [false, true]);
+      expect(errors, isEmpty);
+    });
+  }
+
+  editorTest('1280x720, eight rows: everything fits without scrolling; four pads a hand', (tester) async {
+    await open(tester, kinds: eightRows);
+    expect(grid(tester).specs, hasLength(8));
+    final box = tester.getRect(k('drum-desk-grid'));
+    final lanes = tester.getRect(k('drum-grid-lanes'));
+    expect(lanes.height, closeTo(box.height - 2, 1), reason: 'no scrolling');
+    final rowH = lanes.height / 8;
+    debugPrint('[ui-010] 1280x720, 8 rows: row ${rowH.toStringAsFixed(1)} px, grid box ${box.height.toStringAsFixed(1)} px');
+    expect(rowH, greaterThanOrEqualTo(18));
+    expect(find.descendant(of: k('drum-desk-grid'), matching: find.byType(SingleChildScrollView)), findsNothing);
+    final hands = DrumHands.of(eightRows);
+    for (final kind in hands.left) {
+      expect(k('drum-pad-L-$kind'), findsOneWidget);
+      expect(k('drum-pad-R-$kind'), findsNothing);
+    }
+    for (final kind in hands.right) {
+      expect(k('drum-pad-R-$kind'), findsOneWidget);
+      expect(k('drum-pad-L-$kind'), findsNothing);
+    }
+    // the four pads of a hand share the pad area evenly
+    final heights = {for (final kind in hands.left) tester.getSize(k('drum-pad-L-$kind')).height.round()};
+    expect(heights, hasLength(1));
+    expect(tester.getRect(k('drum-pad-L-${hands.left.last}')).bottom, lessThanOrEqualTo(box.bottom + 1));
+    expect(errors, isEmpty);
+  });
+
+  editorTest('960x600, eight rows: still no overflow', (tester) async {
+    await open(tester, kinds: eightRows, size: const Size(960, 600));
+    expect(k('drum-desk-grid'), findsOneWidget);
+    expect(tester.getRect(k('drum-pad-R-crash')).right, lessThanOrEqualTo(960));
+    expect(errors, isEmpty);
+  });
+
+  editorTest('a click on the grid still puts a hit there; the sample pad track keeps its switch', (tester) async {
+    await open(tester, notes: []);
+    final lanes = tester.getRect(k('drum-grid-lanes'));
+    // row 2 of 3 (snare), step 4 of 32
+    await tester.tapAt(Offset(lanes.left + lanes.width * 4.5 / 32, lanes.top + lanes.height * .5));
+    await tester.pumpAndSettle();
+    expect([for (final n in grid(tester).notes) '${n.kind}@${n.step}'], ['snare@4']);
+    final tracks = tester.widget<Arrangement>(find.byType(Arrangement));
+    tracks.onSelect(tracks.tracks.where((m) => m.kind == TrackKind.drums).elementAt(1).id);
+    await tester.pumpAndSettle();
+    expect(find.text('Grid'), findsOneWidget, reason: 'the sample pad is not changed yet');
+    expect(k('drum-desk-grid'), findsNothing);
+  });
+
+  editorTest('phone: the pad screen and the Pads | Grid switch as they were', (tester) async {
+    await open(tester, desktop: false, size: const Size(844, 390));
+    tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('drums');
+    await tester.pumpAndSettle();
+    expect(find.byType(DrumSurface), findsOneWidget);
+    expect(find.text('Grid'), findsWidgets);
+    expect(k('drum-desk-grid'), findsNothing);
+  });
+}

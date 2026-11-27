@@ -234,6 +234,90 @@ class _DrumPad extends StatelessWidget {
   }
 }
 
+/// A pad of the desktop drum screen: the code large, the sound's name under
+/// it in its colour (the play key goes in the top left corner).
+class _DeskPad extends StatelessWidget {
+  const _DeskPad({super.key, required this.spec, required this.onHit, this.keyLabel});
+  final DrumSpec spec;
+  final ValueChanged<String> onHit;
+  final String? keyLabel;
+
+  @override
+  Widget build(BuildContext context) => PadFx(
+    accent: spec.color,
+    borderRadius: LTRadius.card,
+    idle: LT.surface2,
+    onDown: () => onHit(spec.kind),
+    builder:
+        (active) => LayoutBuilder(
+          builder: (context, c) {
+            // short pads (eight rows, a low window): the two lines side by side
+            final stacked = c.maxHeight >= 56;
+            final code = Text(
+              spec.short,
+              style: LTType.inter(
+                size: stacked ? 22 : 15,
+                weight: FontWeight.w900,
+                color: active ? LT.bg : LT.t1,
+                height: 1.1,
+              ),
+            );
+            final name = Text(
+              drumLabel(L10n.of(context), spec.kind),
+              maxLines: 1,
+              style: LTType.inter(
+                size: 11,
+                weight: FontWeight.w800,
+                color: active ? LT.bg.withValues(alpha: .67) : spec.color,
+              ),
+            );
+            return Stack(
+              children: [
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child:
+                          stacked
+                              ? Column(mainAxisSize: MainAxisSize.min, children: [code, const SizedBox(height: 2), name])
+                              : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [code, const SizedBox(width: 6), name],
+                              ),
+                    ),
+                  ),
+                ),
+                if (keyLabel != null)
+                  Positioned(
+                    left: 8,
+                    top: 6,
+                    child: Container(
+                      key: ValueKey('drum-pad-key-${spec.kind}'),
+                      constraints: const BoxConstraints(minWidth: 20),
+                      height: 18,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: active ? LT.bg.withValues(alpha: .2) : LT.bg,
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(color: LT.borderStrong),
+                      ),
+                      child: Text(
+                        keyLabel!,
+                        style: LTType.mono(size: 10, weight: FontWeight.w700, color: active ? LT.bg : LT.t2),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+  );
+}
+
 class _BeatGrid extends StatelessWidget {
   const _BeatGrid({
     required this.notes,
@@ -356,6 +440,26 @@ class _Cell extends StatelessWidget {
   }
 }
 
+/// ui-010 B.3 (desktop drum screen): the pads of the two hands, top to
+/// bottom. Up to four rows: both hands have every row's pad, beside its row.
+/// From five rows the sounds are shared out: the lower half (the kick's side)
+/// to the left hand, the upper half (the cymbals' side) to the right; an odd
+/// row goes to the left. Never more than four pads a hand (eight rows).
+class DrumHands {
+  const DrumHands(this.left, this.right);
+  final List<String> left, right;
+
+  /// [rows] are the drum kinds, top row first.
+  factory DrumHands.of(List<String> rows) {
+    if (rows.length <= 4) return DrumHands(rows, rows);
+    final upper = rows.length ~/ 2;
+    return DrumHands(rows.sublist(upper), rows.sublist(0, upper));
+  }
+
+  /// Every hand has the same pads, each beside its row.
+  bool get mirrored => identical(left, right);
+}
+
 /// Drums Grid mode (README §5 variant): the beat grid ONLY, full-area and
 /// editable. Draw mode (default): tap a cell to toggle a hit at (kind, step).
 /// Select mode (drums-001): tap / Shift-tap / drag a box to select hits, then
@@ -376,7 +480,20 @@ class DrumGrid extends StatefulWidget {
     this.chrome,
     this.showChance = true,
     this.showModeButtons = true,
+    this.onHit,
+    this.padKeys = const {},
   });
+
+  /// ui-010 B.3: the play key written in a pad's corner, by "L:kick" /
+  /// "R:kick" (side and drum kind). Empty: no keys shown.
+  final Map<String, String> padKeys;
+
+  /// ui-010 B.1 (desktop drum screen): the pads of both hands stand left and
+  /// right of the grid, on one screen ("치는 패드와 누르는 그리드를 한 화면에").
+  /// A pad press plays [onHit] (and records while recording), as the pad
+  /// screen's pads do. Null: the grid alone.
+  final ValueChanged<String>? onHit;
+  bool get desk => onHit != null;
 
   /// The Draw / Select buttons. The phone has none (2026-11-02): a tap on
   /// the grid toggles the hit there, as it first did.
@@ -856,8 +973,57 @@ class _DrumGridState extends State<DrumGrid> {
   );
 
   // ── ui-001 stage 4: the desktop tool row and Notes tab (same widgets) ──
-  List<Widget> _desktopToolItems() =>
-      widget.onEdit == null ? const [] : [_drawButton(), _selectButton()];
+  List<Widget> _desktopToolItems() {
+    if (widget.onEdit == null) return const [];
+    if (!widget.desk) return [_drawButton(), _selectButton()];
+    // ui-010 B.2: two tools as icons, one on, named by their tooltips
+    final l = L10n.of(context);
+    Widget tool(String key, IconData icon, String name, bool active, VoidCallback onTap) => Tooltip(
+      message: name,
+      child: Semantics(
+        selected: active,
+        child: TextButton(
+          key: ValueKey(key),
+          onPressed: widget.enabled ? onTap : null,
+          style: TextButton.styleFrom(
+            fixedSize: const Size(36, 30),
+            minimumSize: const Size(36, 30),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.standard,
+            padding: EdgeInsets.zero,
+            foregroundColor: active ? LT.bg : LT.t2,
+            backgroundColor: active ? LT.lime : null,
+          ),
+          child: Ms(icon, size: 18, color: active ? LT.bg : LT.t2),
+        ),
+      ),
+    );
+    return [
+      Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: LT.surface2,
+          borderRadius: BorderRadius.circular(LTRadius.pill),
+          border: Border.all(color: LT.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            tool('drum-draw-mode', LtIcons.edit, l.drumToolAdd, !_select, () => _setSelectMode(false)),
+            tool('drum-select-mode', LtIcons.selectTool, l.drumToolPick, _select, () => _setSelectMode(true)),
+          ],
+        ),
+      ),
+      if (_select && _selected.isNotEmpty) ...[
+        const SizedBox(width: 10),
+        Text(
+          l.gridPickedCount(_selected.length),
+          key: const ValueKey('grid-picked-count'),
+          style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.t2),
+        ),
+      ],
+    ];
+  }
 
   /// Notes tab (desktop inspector) for the select mode's hits (ui-011 C):
   /// the title and the drum names, velocity on one line, "fix timing" (left
@@ -1161,7 +1327,7 @@ class _DrumGridState extends State<DrumGrid> {
                 if (_selected.contains(_base![i])) display[i],
             };
     final editable = widget.onEdit != null;
-    final body = Container(
+    final body = widget.desk ? _desk(display, selected, cur) : Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: LT.bg,
@@ -1258,6 +1424,123 @@ class _DrumGridState extends State<DrumGrid> {
     );
   }
 
+  // ── ui-010 B.1: the desktop drum screen ──
+  static const double _padColumn = 160, _deskLabel = 64, _deskGap = 8;
+
+  /// Left-hand pads · the grid (ruler, rows, in Select the velocity lane) ·
+  /// right-hand pads. The pad columns span the rows only, so with up to four
+  /// rows a pad is as tall as the row it stands beside.
+  Widget _desk(List<DrumNote> display, Set<DrumNote> selected, int cur) {
+    final l = L10n.of(context);
+    final hands = DrumHands.of([for (final d in widget.specs) d.kind]);
+    Widget caption(String text) => SizedBox(
+      width: _padColumn,
+      child: Center(
+        child: Text(text, style: LTType.inter(size: 10, weight: FontWeight.w700, color: LT.t3)),
+      ),
+    );
+    Widget pads(String side, List<String> kinds) => SizedBox(
+      width: _padColumn,
+      child: Column(
+        children: [
+          for (final kind in kinds)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: _DeskPad(
+                  key: ValueKey('drum-pad-$side-$kind'),
+                  spec: widget.specs.firstWhere((d) => d.kind == kind),
+                  onHit: widget.onHit!,
+                  keyLabel: widget.padKeys['$side:$kind'],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    final laneKind = _laneKind;
+    final laneSpec = widget.specs.firstWhere((d) => d.kind == laneKind);
+    return LayoutBuilder(
+      builder: (context, outer) {
+        final roomy = outer.maxHeight >= 220;
+        return Column(
+          children: [
+            SizedBox(
+              height: 22,
+              child: Row(
+                children: [
+                  caption(l.drumHandLeft),
+                  const SizedBox(width: _deskGap + _deskLabel),
+                  Expanded(
+                    child: CustomPaint(
+                      key: const ValueKey('drum-grid-ruler'),
+                      size: Size.infinite,
+                      painter: _DrumRulerPainter(steps: widget.steps),
+                    ),
+                  ),
+                  const SizedBox(width: _deskGap),
+                  caption(l.drumHandRight),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  pads('L', hands.left),
+                  const SizedBox(width: _deskGap),
+                  Expanded(
+                    child: Container(
+                      key: const ValueKey('drum-desk-grid'),
+                      decoration: BoxDecoration(
+                        color: LT.bg,
+                        borderRadius: BorderRadius.circular(LTRadius.chip),
+                        border: Border.all(color: LT.border),
+                      ),
+                      child: _laneRows(display, selected, cur),
+                    ),
+                  ),
+                  const SizedBox(width: _deskGap),
+                  pads('R', hands.right),
+                ],
+              ),
+            ),
+            if (widget.onEdit != null && _select && roomy)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _padColumn + _deskGap),
+                child: DrumVelocityLane(
+                  height: 64,
+                  notes: [
+                    for (final n in display)
+                      if (n.kind == laneKind) n,
+                  ],
+                  selected: selected,
+                  steps: widget.steps,
+                  accent: laneSpec.color,
+                  leftInset: _deskLabel,
+                  rowLabel: drumLabel(l, laneKind),
+                  enabled: widget.enabled,
+                  chanceMode: _chanceLane,
+                  heading: l.inspectorVelocity,
+                  onModeChanged:
+                      !widget.showChance
+                          ? null
+                          : (chance) => setState(() {
+                            _chanceLane = chance;
+                            _resetGesture();
+                          }),
+                  onStart: _startVelocity,
+                  onDelta: _moveVelocity,
+                  onEnd: _finish,
+                  onCancel: _cancel,
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   // 2026-11-02: a bar ruler over the lanes, like the piano roll's
   Widget _lanes(List<DrumNote> display, Set<DrumNote> selected, int cur) =>
       Column(
@@ -1288,7 +1571,14 @@ class _DrumGridState extends State<DrumGrid> {
           // are too many lanes to stay legible (6-lane Beat Fill), they take a
           // min height and the grid scrolls instead of squishing the labels.
           final n = widget.specs.length;
-          final minRow = n <= 3 ? 24.0 : 40.0;
+          // (the desk: rows down to 18 px before the grid scrolls, so eight
+          // rows fit a 1280x720 window)
+          final minRow =
+              widget.desk
+                  ? 18.0
+                  : n <= 3
+                  ? 24.0
+                  : 40.0;
           final fits = n * minRow <= c.maxHeight;
           final rowHeight = fits ? c.maxHeight / n : minRow;
           final grid = SizedBox(
@@ -1296,7 +1586,7 @@ class _DrumGridState extends State<DrumGrid> {
             child: Row(
               children: [
                 SizedBox(
-                  width: 52,
+                  width: widget.desk ? _deskLabel : 52,
                   child: Column(
                     children: [
                       for (final d in widget.specs)
@@ -1354,6 +1644,35 @@ class _DrumGridState extends State<DrumGrid> {
         builder: (context, c) {
           final size = (c.maxHeight * 0.7).clamp(10.0, 18.0);
           final focused = _select && d.kind == _laneKind;
+          if (widget.desk) {
+            final tall = c.maxHeight >= 34;
+            return Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    focused ? '${d.short} •' : d.short,
+                    maxLines: 1,
+                    style: LTType.inter(
+                      size: tall ? 15 : size.clamp(10.0, 13.0),
+                      weight: FontWeight.w900,
+                      color: d.color,
+                      height: 1.1,
+                    ),
+                  ),
+                  if (tall)
+                    Text(
+                      drumLabel(L10n.of(context), d.kind),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: LTType.inter(size: 10, color: LT.t3, height: 1.2),
+                    ),
+                ],
+              ),
+            );
+          }
           return Align(
             alignment: Alignment.centerLeft,
             child: FittedBox(

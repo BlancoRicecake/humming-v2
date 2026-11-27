@@ -306,8 +306,7 @@ void main() {
 
   group('drum grid (C)', () {
     Future<void> pickAll(WidgetTester tester) async {
-      await tester.tap(find.text('Grid').evaluate().isNotEmpty ? find.text('Grid') : find.text('그리드'));
-      await tester.pumpAndSettle();
+      // (ui-010: a drum track is always on its grid)
       await tester.tap(k('drum-select-mode'));
       await tester.pumpAndSettle();
       await tester.tap(k('drum-grid-lanes'), warnIfMissed: false);

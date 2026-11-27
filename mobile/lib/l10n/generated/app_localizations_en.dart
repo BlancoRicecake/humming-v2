@@ -4007,4 +4007,16 @@ class L10nEn extends L10n {
 
   @override
   String get noteDelete => 'Delete';
+
+  @override
+  String get drumToolAdd => 'Add';
+
+  @override
+  String get drumToolPick => 'Select';
+
+  @override
+  String get drumHandLeft => 'Left hand';
+
+  @override
+  String get drumHandRight => 'Right hand';
 }

@@ -1316,5 +1316,9 @@
   "noteUnmute": "Unmute",
   "noteLock": "Lock",
   "noteUnlock": "Unlock",
-  "noteDelete": "Delete"
+  "noteDelete": "Delete",
+  "drumToolAdd": "Add",
+  "drumToolPick": "Select",
+  "drumHandLeft": "Left hand",
+  "drumHandRight": "Right hand"
 }

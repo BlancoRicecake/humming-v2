@@ -1539,5 +1539,9 @@
   "noteUnmute": "소리 켜기",
   "noteLock": "잠금",
   "noteUnlock": "잠금 풀기",
-  "noteDelete": "삭제"
+  "noteDelete": "삭제",
+  "drumToolAdd": "넣기",
+  "drumToolPick": "고르기",
+  "drumHandLeft": "왼손",
+  "drumHandRight": "오른손"
 }

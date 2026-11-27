@@ -743,7 +743,14 @@ class _EditScreenState extends State<EditScreen>
   late final Map<String, int> _instruments = Map.of(widget.song.instruments);
   int _countDown = 0; // count-in overlay (0 = none)
 
-  bool get _hasInputToggle => _meta.kind != TrackKind.vocal;
+  /// ui-010 B.1: on desktop a drum track is one screen (pads · the editing
+  /// grid · pads), with no Pads | Grid switch. The sample pad (Beat Fill)
+  /// keeps its own screens until its turn.
+  bool get _drumDesk =>
+      _desktop &&
+      _meta.kind == TrackKind.drums &&
+      trackNameKind(_meta) == TrackNameKind.drums;
+  bool get _hasInputToggle => _meta.kind != TrackKind.vocal && !_drumDesk;
   // ui-009 C: on desktop every pitched track opens on the side the user
   // chose last (LoopPrefs.editSurface). A track keeps a side of its own only
   // while the program opened its grid by itself (after humming, "see the
@@ -751,6 +758,7 @@ class _EditScreenState extends State<EditScreen>
   // Drums, and every track on phone / tablet, keep their own side.
   bool get _sharedSurface => _desktop && _isPitched;
   String get _inputMode {
+    if (_drumDesk) return 'grid'; // the grid is always there (ui-010 B.1)
     final own = _inputModes[_activeId];
     if (_sharedSurface) {
       return own == 'grid' ? 'grid' : LoopPrefs.instance.editSurface.value;
@@ -7291,6 +7299,8 @@ class _EditScreenState extends State<EditScreen>
                 // chance still plays)
                 showChance: false,
                 showModeButtons: _desktop,
+                // ui-010 B.1: the pads of both hands beside the grid
+                onHit: _drumDesk ? _hitDrum : null,
                 notes: src.drumNotes,
                 onToggle: _toggleDrumCell,
                 onEdit: _drumEditNotes,

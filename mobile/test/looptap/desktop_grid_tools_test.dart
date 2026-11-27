@@ -316,8 +316,8 @@ void main() {
       final lanes = tester.widget<Arrangement>(find.byType(Arrangement));
       lanes.onSelect(lanes.tracks.firstWhere((m) => m.kind == TrackKind.drums).id);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Grid'));
-      await tester.pumpAndSettle();
+      // (ui-010: a drum track is always on its grid)
+      expect(k('drum-grid-lanes'), findsOneWidget);
       expect(k('grid-key'), findsNothing);
     });
   });

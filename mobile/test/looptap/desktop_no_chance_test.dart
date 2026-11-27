@@ -125,8 +125,7 @@ void main() {
     testWidgets('$locale drum grid: no chance, "강약" for the lane and the Notes tab, never "세기"', (tester) async {
       await open(tester, locale: locale, track: 'drums');
       final ko = locale == 'ko';
-      await tester.tap(find.text(ko ? '그리드' : 'Grid'));
-      await tester.pumpAndSettle();
+      // (ui-010: a drum track is always on its grid)
       expect(tester.widget<DrumGrid>(find.byType(DrumGrid)).showChance, isFalse);
       await tester.tap(k('drum-select-mode'));
       await tester.pumpAndSettle();
