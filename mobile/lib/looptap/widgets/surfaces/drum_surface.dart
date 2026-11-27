@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../models/loop_models.dart';
 import '../../music/drum_note_edit.dart';
+import '../../music/pad_sounds.dart';
 import '../../music/percussion.dart';
 import '../../music/pitch_note_edit.dart' show QuantizeGrid;
 import '../../music/theory.dart' show kBeatsPerBar, kStepsPerBeat;
@@ -27,13 +28,21 @@ import 'grid_chrome.dart';
 import 'notes_tab_parts.dart';
 
 class DrumSpec {
-  const DrumSpec(this.kind, this.short, this.color);
+  const DrumSpec(this.kind, this.short, this.color, {this.name});
   final String kind;
 
   /// 2-letter lane/pad code (HH, SN, KK…). A glyph, not prose — never translated.
   final String short;
   final Color color;
+
+  /// ui-010 D: the name of a recorded sound (`my_<id>` kinds). Pads and rows
+  /// show it in place of the code, with "my sound" under it.
+  final String? name;
 }
+
+/// The colour of a recorded sound on pads and rows (the audio track's
+/// violet: no new colour).
+const Color kMySoundColor = Color(0xFFA78BFA);
 
 /// Localized display name for a drum kind. The specs below are `const` (no
 /// BuildContext), so the spoken name lives in the ARB and is resolved here from
@@ -54,6 +63,7 @@ String drumLabel(L10n l, String kind) => switch (kind) {
   'ride' => l.ltDrumRide,
   'crash' => l.ltDrumCrash,
   'triangle' => l.ltDrumTriangle,
+  _ when isMySoundKind(kind) => PadSoundNames.of(kind) ?? l.padSoundMine,
   _ =>
     percussionMidi(kind) != null
         ? 'MIDI ${percussionMidi(kind)}'
@@ -98,8 +108,23 @@ List<DrumSpec> drumSpecsFor(List<String>? kinds) =>
         : [
           for (final k in kinds)
             kDrumSpecs[k] ??
-                DrumSpec(k, '${percussionMidi(k) ?? "?"}', LT.amber),
+                (isMySoundKind(k)
+                    ? mySoundSpec(k)
+                    : DrumSpec(k, '${percussionMidi(k) ?? "?"}', LT.amber)),
         ];
+
+/// The spec of a recorded sound: its name (a sound the screen was never told
+/// about reads as "?"), cut to three characters where only a code fits.
+DrumSpec mySoundSpec(String kind) {
+  final name = PadSoundNames.of(kind) ?? '?';
+  final chars = name.characters;
+  return DrumSpec(
+    kind,
+    chars.length > 3 ? chars.take(3).toString() : name,
+    kMySoundColor,
+    name: name,
+  );
+}
 
 class DrumSurface extends StatelessWidget {
   const DrumSurface({
@@ -256,17 +281,23 @@ class _DeskPad extends StatelessWidget {
           builder: (context, c) {
             // short pads (eight rows, a low window): the two lines side by side
             final stacked = c.maxHeight >= 56;
+            // a recorded sound: its name large (a long one is cut), "my
+            // sound" under it
+            final own = spec.name;
             final code = Text(
-              spec.short,
+              own == null
+                  ? spec.short
+                  : (own.characters.length > 9 ? '${own.characters.take(8)}…' : own),
+              maxLines: 1,
               style: LTType.inter(
-                size: stacked ? 22 : 15,
+                size: stacked ? (own == null ? 22 : 18) : 15,
                 weight: FontWeight.w900,
                 color: active ? LT.bg : LT.t1,
                 height: 1.1,
               ),
             );
             final name = Text(
-              drumLabel(L10n.of(context), spec.kind),
+              own == null ? drumLabel(L10n.of(context), spec.kind) : L10n.of(context).padSoundMine,
               maxLines: 1,
               style: LTType.inter(
                 size: 11,
@@ -2076,10 +2107,11 @@ class _DrumGridState extends State<DrumGrid> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    focused ? '${d.short} •' : d.short,
+                    focused ? '${d.name ?? d.short} •' : d.name ?? d.short,
                     maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: LTType.inter(
-                      size: tall ? 15 : size.clamp(10.0, 13.0),
+                      size: tall ? (d.name == null ? 15 : 13) : size.clamp(10.0, 13.0),
                       weight: FontWeight.w900,
                       color: d.color,
                       height: 1.1,
@@ -2087,7 +2119,7 @@ class _DrumGridState extends State<DrumGrid> {
                   ),
                   if (tall)
                     Text(
-                      drumLabel(L10n.of(context), d.kind),
+                      d.name == null ? drumLabel(L10n.of(context), d.kind) : L10n.of(context).padSoundMine,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: LTType.inter(size: 10, color: LT.t3, height: 1.2),

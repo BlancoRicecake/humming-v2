@@ -49,6 +49,7 @@ import '../../api/engine_api.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/models.dart' as eng;
 import '../audio/loop_audio.dart';
+import '../audio/my_sound_kit.dart';
 import '../audio/vocal_fx_processor.dart';
 import '../models/loop_models.dart';
 import '../music/hum_map.dart';
@@ -59,6 +60,7 @@ import '../music/drum_note_edit.dart';
 import '../music/groove.dart';
 import '../music/guitar_stroke.dart';
 import '../music/note_random.dart';
+import '../music/pad_sounds.dart';
 import '../music/pan.dart';
 import '../music/section_links.dart';
 import '../music/section_names.dart';
@@ -79,6 +81,7 @@ import '../music/wav_export.dart' show bounceVocalClipsStereo, vocalTrackIds;
 import '../state/loop_prefs.dart';
 import '../state/loop_storage.dart';
 import '../state/loop_store.dart';
+import '../state/my_sound_library.dart';
 import '../theme/atoms.dart';
 import '../theme/pad_scale.dart';
 import '../theme/tokens.dart';
@@ -1388,6 +1391,8 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.gridInKeyOnly.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.editTracksFolded.addListener(_layoutPrefsChanged);
     _gridChrome.addListener(_gridChromeChanged);
+    MySoundLibrary.instance.addListener(_padLibraryChanged);
+    _syncPadSounds();
     _ensureActiveIdValid();
     // ui-006 D: a song without tracks opens in the arrange view (and stays
     // there when its first track is made)
@@ -1448,6 +1453,7 @@ class _EditScreenState extends State<EditScreen>
       _deleteQuietly(take);
     }
     WidgetsBinding.instance.removeObserver(this);
+    MySoundLibrary.instance.removeListener(_padLibraryChanged);
     LoopPrefs.instance.gridFocus.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.phoneTimelineShare.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.timelineCollapsed.removeListener(_layoutPrefsChanged);
@@ -2840,8 +2846,22 @@ class _EditScreenState extends State<EditScreen>
           if (k != kind) k,
       },
       canRemove: rows.length > 1,
+      songSounds: _usedPadSounds,
+      onListen: (sound) {
+        if (!mounted || track != _activeId) return;
+        _audio.playDrum(sound, channel: _meta.channel, vol: _vol[_activeId] ?? 1);
+      },
+      onBeforeRecord: () {
+        if (_playing) _stopAll();
+      },
       onPick: (next) {
         if (!mounted || track != _activeId || _viewLocked) return;
+        if (isMySoundKind(next)) {
+          // the song remembers the sound by name, whatever the library does
+          final id = mySoundIdOf(next);
+          _padSounds[id] = MySoundLibrary.instance.byId(id)?.name ?? _padSounds[id] ?? '?';
+          _syncPadSounds();
+        }
         _audio.playDrum(next, channel: _meta.channel, vol: _vol[_activeId] ?? 1);
         if (next == now) return;
         if (!pushed) {
@@ -3683,6 +3703,47 @@ class _EditScreenState extends State<EditScreen>
 
   /// The track being renamed in place on its row.
   final ValueNotifier<String?> _trackRenaming = ValueNotifier<String?>(null);
+
+  // ── ui-010 D: the recorded sounds this song's sample pads play ────
+  /// Sound id -> name (saved as `Song.padSounds`). An entry stays for the
+  /// whole editing session (an undo may bring its pad back); only the
+  /// sounds a track still uses are saved.
+  late final Map<String, String> _padSounds = Map.of(widget.song.padSounds);
+
+  bool _usesPadSound(String id) {
+    final kind = mySoundKind(id);
+    for (final s in _sections) {
+      for (final t in s.tracks.values) {
+        if ((t.drumKinds?.contains(kind) ?? false) || t.drumNotes.any((n) => n.kind == kind)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// The recorded sounds this song uses (id -> name).
+  Map<String, String> get _usedPadSounds => {
+    for (final e in _padSounds.entries)
+      if (_usesPadSound(e.key)) e.key: e.value,
+  };
+
+  /// Tell the screen the names and the live kit the sounds it may have to
+  /// play: this song's and the library's.
+  void _syncPadSounds() {
+    PadSoundNames.learn({
+      for (final e in _padSounds.entries) mySoundKind(e.key): e.value,
+    });
+    MySoundKit.instance.setSounds([
+      ..._padSounds.keys,
+      for (final s in MySoundLibrary.instance.sounds) s.id,
+    ]);
+  }
+
+  void _padLibraryChanged() {
+    _syncPadSounds();
+    if (mounted) setState(() {});
+  }
 
   /// Track id -> the shown name, numbered in track-list order.
   Map<String, String> get _trackDisplayNames {
@@ -7808,6 +7869,7 @@ class _EditScreenState extends State<EditScreen>
         for (final e in _trackNames.entries)
           if (_sections.any((s) => s.tracks.containsKey(e.key))) e.key: e.value,
       },
+      padSounds: _usedPadSounds,
       guitarBoards: {
         for (final e in _guitarPedals.entries)
           if (_sections.any((s) => s.extras.any((t) => t.id == e.key)))

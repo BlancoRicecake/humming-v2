@@ -302,7 +302,7 @@ Future<void> main() async {
       await tap('pad-sound-L-clap', 900);
       c['window'] = has('pad-sound-dialog') && textsUnder('pad-sound-title') == (ko ? '패드 소리 · A' : 'Pad sound · A');
       c['fifteenSounds'] = const ['kick', 'snare', 'hihat', 'crash', 'ride', 'rimshot', 'clap', 'shaker', 'tambourine', 'cowbell', 'maracas', 'claves', 'woodhi', 'woodlo', 'triangle'].every((kind) => has('pad-sound-$kind'));
-      c['tabs'] = textsUnder('pad-sound-dialog').contains(ko ? '기본 소리' : 'Built-in sounds') && textsUnder('pad-sound-mine') == (ko ? '내 소리|준비 중' : 'My sounds|Coming later');
+      c['tabs'] = textsUnder('pad-sound-dialog').contains(ko ? '기본 소리' : 'Built-in sounds') && textsUnder('pad-sound-mine') == (ko ? '내 소리' : 'My sounds');
       c['windowInWindow'] = inWindow('pad-sound-dialog') && inWindow('pad-remove');
       await capture('$lang-p2-pad-sound');
       await tap('pad-sound-kick', 700);

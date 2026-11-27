@@ -4734,4 +4734,86 @@ class L10nEn extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mySoundEmpty => 'Nothing here yet. Record a clap or your voice.';
+
+  @override
+  String get mySoundRecord => 'Record';
+
+  @override
+  String get mySoundFromFile => 'From a file';
+
+  @override
+  String get mySoundExportKit => 'Export my sounds (.sf2)';
+
+  @override
+  String mySoundSeconds(String seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get mySoundPlay => 'Listen';
+
+  @override
+  String get mySoundOnlyInSong => 'Only in this song';
+
+  @override
+  String get mySoundAdopt => 'Add to my sounds';
+
+  @override
+  String get mySoundMissing => 'The sound is missing';
+
+  @override
+  String mySoundFull(int count) {
+    return 'My sounds are full ($count)';
+  }
+
+  @override
+  String get mySoundRecording => 'Recording';
+
+  @override
+  String get mySoundStarting => 'Getting the microphone ready';
+
+  @override
+  String get mySoundRecordHint =>
+      'Make the sound for the pad. It records up to 5 seconds.';
+
+  @override
+  String get mySoundStop => 'Stop';
+
+  @override
+  String get mySoundMicDenied =>
+      'The microphone can\'t be used. Allow microphone access in Windows settings.';
+
+  @override
+  String get mySoundMicFailed =>
+      'The recording failed. Check that a microphone is connected.';
+
+  @override
+  String get mySoundReviewTitle => 'Listen, then put it on the pad';
+
+  @override
+  String mySoundTrimmed(String seconds) {
+    return 'The quiet ends were cut off · $seconds s';
+  }
+
+  @override
+  String get mySoundTooQuiet => 'That was too quiet. Please record it again.';
+
+  @override
+  String get mySoundName => 'Name';
+
+  @override
+  String get mySoundDefaultName => 'My sound';
+
+  @override
+  String get mySoundAgain => 'Record again';
+
+  @override
+  String get mySoundKeep => 'Put on the pad';
+
+  @override
+  String get mySoundSaveFailed =>
+      'The sound could not be saved. Check the free space.';
 }

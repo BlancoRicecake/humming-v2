@@ -213,7 +213,7 @@ void main() {
       expect(k('pad-sound-dialog'), findsOneWidget);
       expect(tester.widget<Text>(k('pad-sound-title')).data, ko ? '패드 소리 · A' : 'Pad sound · A');
       expect(find.descendant(of: k('pad-sound-dialog'), matching: find.text(ko ? '기본 소리' : 'Built-in sounds')), findsOneWidget);
-      expect(find.descendant(of: k('pad-sound-mine'), matching: find.text(ko ? '준비 중' : 'Coming later')), findsOneWidget);
+      expect(find.descendant(of: k('pad-sound-mine'), matching: find.text(ko ? '내 소리' : 'My sounds')), findsOneWidget);
       for (final kind in kPadSoundKinds) {
         expect(k('pad-sound-$kind'), findsOneWidget);
       }

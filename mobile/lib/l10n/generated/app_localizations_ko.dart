@@ -4528,4 +4528,82 @@ class L10nKo extends L10n {
   String backupMadeCount(int count) {
     return '백업 파일 $count개를 만들었어요';
   }
+
+  @override
+  String get mySoundEmpty => '아직 없어요. 박수나 목소리를 녹음해 보세요.';
+
+  @override
+  String get mySoundRecord => '녹음하기';
+
+  @override
+  String get mySoundFromFile => '파일에서';
+
+  @override
+  String get mySoundExportKit => '내 소리 묶음 내보내기 (.sf2)';
+
+  @override
+  String mySoundSeconds(String seconds) {
+    return '$seconds초';
+  }
+
+  @override
+  String get mySoundPlay => '들어 보기';
+
+  @override
+  String get mySoundOnlyInSong => '이 곡에만 있어요';
+
+  @override
+  String get mySoundAdopt => '보관함에 넣기';
+
+  @override
+  String get mySoundMissing => '소리를 찾을 수 없어요';
+
+  @override
+  String mySoundFull(int count) {
+    return '보관함이 가득 찼어요 ($count개)';
+  }
+
+  @override
+  String get mySoundRecording => '녹음 중';
+
+  @override
+  String get mySoundStarting => '마이크를 준비하고 있어요';
+
+  @override
+  String get mySoundRecordHint => '패드에 올릴 소리를 내세요. 5초까지 녹음돼요.';
+
+  @override
+  String get mySoundStop => '그만';
+
+  @override
+  String get mySoundMicDenied => '마이크를 쓸 수 없어요. Windows 설정에서 마이크 사용을 허용해 주세요.';
+
+  @override
+  String get mySoundMicFailed => '녹음하지 못했어요. 마이크가 연결되어 있는지 확인해 주세요.';
+
+  @override
+  String get mySoundReviewTitle => '들어 보고 패드에 올리기';
+
+  @override
+  String mySoundTrimmed(String seconds) {
+    return '앞뒤 조용한 부분을 잘랐어요 · $seconds초';
+  }
+
+  @override
+  String get mySoundTooQuiet => '소리가 너무 작아요. 다시 녹음해 주세요.';
+
+  @override
+  String get mySoundName => '이름';
+
+  @override
+  String get mySoundDefaultName => '내 소리';
+
+  @override
+  String get mySoundAgain => '다시 녹음';
+
+  @override
+  String get mySoundKeep => '패드에 올리기';
+
+  @override
+  String get mySoundSaveFailed => '소리를 저장하지 못했어요. 저장 공간을 확인해 주세요.';
 }

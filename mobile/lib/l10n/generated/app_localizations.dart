@@ -8303,6 +8303,150 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'백업 파일 {count}개를 만들었어요'**
   String backupMadeCount(int count);
+
+  /// No description provided for @mySoundEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 없어요. 박수나 목소리를 녹음해 보세요.'**
+  String get mySoundEmpty;
+
+  /// No description provided for @mySoundRecord.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음하기'**
+  String get mySoundRecord;
+
+  /// No description provided for @mySoundFromFile.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일에서'**
+  String get mySoundFromFile;
+
+  /// No description provided for @mySoundExportKit.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 소리 묶음 내보내기 (.sf2)'**
+  String get mySoundExportKit;
+
+  /// No description provided for @mySoundSeconds.
+  ///
+  /// In ko, this message translates to:
+  /// **'{seconds}초'**
+  String mySoundSeconds(String seconds);
+
+  /// No description provided for @mySoundPlay.
+  ///
+  /// In ko, this message translates to:
+  /// **'들어 보기'**
+  String get mySoundPlay;
+
+  /// No description provided for @mySoundOnlyInSong.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 곡에만 있어요'**
+  String get mySoundOnlyInSong;
+
+  /// No description provided for @mySoundAdopt.
+  ///
+  /// In ko, this message translates to:
+  /// **'보관함에 넣기'**
+  String get mySoundAdopt;
+
+  /// No description provided for @mySoundMissing.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리를 찾을 수 없어요'**
+  String get mySoundMissing;
+
+  /// No description provided for @mySoundFull.
+  ///
+  /// In ko, this message translates to:
+  /// **'보관함이 가득 찼어요 ({count}개)'**
+  String mySoundFull(int count);
+
+  /// No description provided for @mySoundRecording.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 중'**
+  String get mySoundRecording;
+
+  /// No description provided for @mySoundStarting.
+  ///
+  /// In ko, this message translates to:
+  /// **'마이크를 준비하고 있어요'**
+  String get mySoundStarting;
+
+  /// No description provided for @mySoundRecordHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'패드에 올릴 소리를 내세요. 5초까지 녹음돼요.'**
+  String get mySoundRecordHint;
+
+  /// No description provided for @mySoundStop.
+  ///
+  /// In ko, this message translates to:
+  /// **'그만'**
+  String get mySoundStop;
+
+  /// No description provided for @mySoundMicDenied.
+  ///
+  /// In ko, this message translates to:
+  /// **'마이크를 쓸 수 없어요. Windows 설정에서 마이크 사용을 허용해 주세요.'**
+  String get mySoundMicDenied;
+
+  /// No description provided for @mySoundMicFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음하지 못했어요. 마이크가 연결되어 있는지 확인해 주세요.'**
+  String get mySoundMicFailed;
+
+  /// No description provided for @mySoundReviewTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'들어 보고 패드에 올리기'**
+  String get mySoundReviewTitle;
+
+  /// No description provided for @mySoundTrimmed.
+  ///
+  /// In ko, this message translates to:
+  /// **'앞뒤 조용한 부분을 잘랐어요 · {seconds}초'**
+  String mySoundTrimmed(String seconds);
+
+  /// No description provided for @mySoundTooQuiet.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리가 너무 작아요. 다시 녹음해 주세요.'**
+  String get mySoundTooQuiet;
+
+  /// No description provided for @mySoundName.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름'**
+  String get mySoundName;
+
+  /// No description provided for @mySoundDefaultName.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 소리'**
+  String get mySoundDefaultName;
+
+  /// No description provided for @mySoundAgain.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 녹음'**
+  String get mySoundAgain;
+
+  /// No description provided for @mySoundKeep.
+  ///
+  /// In ko, this message translates to:
+  /// **'패드에 올리기'**
+  String get mySoundKeep;
+
+  /// No description provided for @mySoundSaveFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리를 저장하지 못했어요. 저장 공간을 확인해 주세요.'**
+  String get mySoundSaveFailed;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
