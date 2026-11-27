@@ -262,4 +262,9 @@ class LtIcons {
   static const autoFix = Symbols.auto_fix_high; // vocal autotune
   static const star = Symbols.star;
   static const starBorder = Symbols.star_border;
+  static const wifi = Symbols.wifi; // needs a connection
+  static const check = Symbols.check;
+  static const refresh = Symbols.refresh; // try again
+  static const restart = Symbols.restart_alt; // start over
+  static const error = Symbols.error; // could not
 }

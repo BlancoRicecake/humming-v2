@@ -458,7 +458,7 @@ class HumTakeState extends State<HumTake> with WidgetsBindingObserver {
   Future<void> _stopMonitor() async {
     _monitorTimer?.cancel();
     _monitorTimer = null;
-    await _monitorSub?.cancel();
+    _monitorSub?.cancel();
     _monitorSub = null;
     if (!_monitorOn) return;
     _monitorOn = false;

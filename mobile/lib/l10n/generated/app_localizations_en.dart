@@ -4192,4 +4192,156 @@ class L10nEn extends L10n {
 
   @override
   String get midiFailEmpty => 'The file has no notes';
+
+  @override
+  String get humStartTitle => 'Start with a hum';
+
+  @override
+  String get humReviewSteps1 => 'Record';
+
+  @override
+  String get humReviewSteps2 => 'Listen';
+
+  @override
+  String get humReviewSteps3 => 'Editor';
+
+  @override
+  String get humReadyTitle => 'Hum your melody';
+
+  @override
+  String get humReadyTip1 =>
+      'In a quiet place: it starts after four count-in beats';
+
+  @override
+  String get humReadyTip2 => 'Up to 20 seconds are recorded';
+
+  @override
+  String get humReadyTip3 =>
+      'Turning it into notes needs an internet connection';
+
+  @override
+  String get humReadyMicOk => 'Sound is coming in';
+
+  @override
+  String get humReadyMicSilent => 'No sound is coming in';
+
+  @override
+  String get humReadyStart => 'Start recording';
+
+  @override
+  String humReadyTempo(int bpm) {
+    return 'Tempo $bpm BPM · sing along with the metronome';
+  }
+
+  @override
+  String get humMicDefault => 'Default microphone';
+
+  @override
+  String get humMicPick => 'Choose a microphone';
+
+  @override
+  String get humCountInHint => 'Count-in · starting soon';
+
+  @override
+  String get humRecording => 'Recording';
+
+  @override
+  String get humRecRestart => 'Start over';
+
+  @override
+  String get humRecDone => 'I\'m done';
+
+  @override
+  String get humConvertingTitle => 'Turning it into notes';
+
+  @override
+  String get humConvertingHint =>
+      'It usually takes a few seconds. Your recording is safe.';
+
+  @override
+  String get humFailTitle => 'Could not turn the hum into notes';
+
+  @override
+  String get humFailKept =>
+      'The recording is still here, so you do not have to sing again.';
+
+  @override
+  String get humFailRetry => 'Try again with the same recording';
+
+  @override
+  String get humLeave => 'Leave';
+
+  @override
+  String get humReviewTitle => 'This is how your hum sounds';
+
+  @override
+  String get humReviewHint =>
+      'Listen with different instruments and add it to the song when you like it. You can still undo it afterwards.';
+
+  @override
+  String humReviewPlay(String instrument) {
+    return 'Listen with $instrument';
+  }
+
+  @override
+  String humReviewPlaying(String instrument) {
+    return 'Playing with $instrument';
+  }
+
+  @override
+  String get humReviewPlayTake => 'Hear my original hum';
+
+  @override
+  String humReviewKey(String key) {
+    return 'Key $key';
+  }
+
+  @override
+  String get humReviewPickInstrument => 'Which instrument?';
+
+  @override
+  String get humInstPiano => 'Piano';
+
+  @override
+  String get humInstAcoustic => 'Acoustic guitar';
+
+  @override
+  String get humInstElectric => 'Electric guitar';
+
+  @override
+  String get humInstSynth => 'Synth';
+
+  @override
+  String get humInstOrgan => 'Organ';
+
+  @override
+  String get humInstStrings => 'Strings';
+
+  @override
+  String get humReviewDiscard => 'Don\'t add';
+
+  @override
+  String get humReviewRetake => 'Record again';
+
+  @override
+  String get humReviewApply => 'Add this melody';
+
+  @override
+  String get humDiscardTitle => 'Discard this recording?';
+
+  @override
+  String get humDiscardBody =>
+      'No song is made, and you go back to the song list.';
+
+  @override
+  String get humDiscardStay => 'Keep listening';
+
+  @override
+  String get humDiscardLeave => 'Discard and leave';
+
+  @override
+  String get humAppliedToast => 'Melody added';
+
+  @override
+  String get humAppliedUndo => 'Undo';
 }

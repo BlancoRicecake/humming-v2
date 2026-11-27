@@ -4027,4 +4027,151 @@ class L10nKo extends L10n {
 
   @override
   String get midiFailEmpty => '음이 하나도 없는 파일이에요';
+
+  @override
+  String get humStartTitle => '허밍으로 시작';
+
+  @override
+  String get humReviewSteps1 => '녹음';
+
+  @override
+  String get humReviewSteps2 => '들어 보기';
+
+  @override
+  String get humReviewSteps3 => '편집기';
+
+  @override
+  String get humReadyTitle => '멜로디를 흥얼거려 주세요';
+
+  @override
+  String get humReadyTip1 => '조용한 곳에서, 준비 박자 네 번 뒤에 시작해요';
+
+  @override
+  String get humReadyTip2 => '최대 20초까지 녹음돼요';
+
+  @override
+  String get humReadyTip3 => '노트로 바꿀 때 인터넷 연결이 필요해요';
+
+  @override
+  String get humReadyMicOk => '소리가 잘 들어와요';
+
+  @override
+  String get humReadyMicSilent => '소리가 들어오지 않아요';
+
+  @override
+  String get humReadyStart => '녹음 시작';
+
+  @override
+  String humReadyTempo(int bpm) {
+    return '빠르기 $bpm BPM · 메트로놈 소리에 맞춰 불러요';
+  }
+
+  @override
+  String get humMicDefault => '기본 마이크';
+
+  @override
+  String get humMicPick => '마이크 고르기';
+
+  @override
+  String get humCountInHint => '준비 박자 · 곧 시작해요';
+
+  @override
+  String get humRecording => '녹음 중';
+
+  @override
+  String get humRecRestart => '처음부터 다시';
+
+  @override
+  String get humRecDone => '다 불렀어요';
+
+  @override
+  String get humConvertingTitle => '노트로 바꾸는 중이에요';
+
+  @override
+  String get humConvertingHint => '보통 몇 초면 끝나요. 녹음은 안전하게 남아 있어요.';
+
+  @override
+  String get humFailTitle => '허밍을 노트로 바꾸지 못했어요';
+
+  @override
+  String get humFailKept => '녹음은 그대로 남아 있어서 다시 부르지 않아도 돼요.';
+
+  @override
+  String get humFailRetry => '같은 녹음으로 다시 시도';
+
+  @override
+  String get humLeave => '나가기';
+
+  @override
+  String get humReviewTitle => '허밍이 이렇게 들려요';
+
+  @override
+  String get humReviewHint =>
+      '악기를 바꿔 가며 들어 보고, 마음에 들면 곡에 넣으세요. 넣은 뒤에도 되돌릴 수 있어요.';
+
+  @override
+  String humReviewPlay(String instrument) {
+    return '$instrument 듣기';
+  }
+
+  @override
+  String humReviewPlaying(String instrument) {
+    return '$instrument 듣는 중';
+  }
+
+  @override
+  String get humReviewPlayTake => '내 허밍 원래 소리 듣기';
+
+  @override
+  String humReviewKey(String key) {
+    return '키 $key';
+  }
+
+  @override
+  String get humReviewPickInstrument => '어떤 악기로 들을까요?';
+
+  @override
+  String get humInstPiano => '피아노';
+
+  @override
+  String get humInstAcoustic => '어쿠스틱 기타';
+
+  @override
+  String get humInstElectric => '일렉 기타';
+
+  @override
+  String get humInstSynth => '신스';
+
+  @override
+  String get humInstOrgan => '오르간';
+
+  @override
+  String get humInstStrings => '스트링';
+
+  @override
+  String get humReviewDiscard => '넣지 않기';
+
+  @override
+  String get humReviewRetake => '다시 녹음';
+
+  @override
+  String get humReviewApply => '이 멜로디 넣기';
+
+  @override
+  String get humDiscardTitle => '이 녹음을 버릴까요?';
+
+  @override
+  String get humDiscardBody => '버리면 곡이 만들어지지 않고 곡 목록으로 돌아가요.';
+
+  @override
+  String get humDiscardStay => '계속 들어 보기';
+
+  @override
+  String get humDiscardLeave => '버리고 나가기';
+
+  @override
+  String get humAppliedToast => '멜로디를 넣었어요';
+
+  @override
+  String get humAppliedUndo => '실행 취소';
 }

@@ -7373,6 +7373,282 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'음이 하나도 없는 파일이에요'**
   String get midiFailEmpty;
+
+  /// No description provided for @humStartTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'허밍으로 시작'**
+  String get humStartTitle;
+
+  /// No description provided for @humReviewSteps1.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음'**
+  String get humReviewSteps1;
+
+  /// No description provided for @humReviewSteps2.
+  ///
+  /// In ko, this message translates to:
+  /// **'들어 보기'**
+  String get humReviewSteps2;
+
+  /// No description provided for @humReviewSteps3.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집기'**
+  String get humReviewSteps3;
+
+  /// No description provided for @humReadyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'멜로디를 흥얼거려 주세요'**
+  String get humReadyTitle;
+
+  /// No description provided for @humReadyTip1.
+  ///
+  /// In ko, this message translates to:
+  /// **'조용한 곳에서, 준비 박자 네 번 뒤에 시작해요'**
+  String get humReadyTip1;
+
+  /// No description provided for @humReadyTip2.
+  ///
+  /// In ko, this message translates to:
+  /// **'최대 20초까지 녹음돼요'**
+  String get humReadyTip2;
+
+  /// No description provided for @humReadyTip3.
+  ///
+  /// In ko, this message translates to:
+  /// **'노트로 바꿀 때 인터넷 연결이 필요해요'**
+  String get humReadyTip3;
+
+  /// No description provided for @humReadyMicOk.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리가 잘 들어와요'**
+  String get humReadyMicOk;
+
+  /// No description provided for @humReadyMicSilent.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리가 들어오지 않아요'**
+  String get humReadyMicSilent;
+
+  /// No description provided for @humReadyStart.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 시작'**
+  String get humReadyStart;
+
+  /// No description provided for @humReadyTempo.
+  ///
+  /// In ko, this message translates to:
+  /// **'빠르기 {bpm} BPM · 메트로놈 소리에 맞춰 불러요'**
+  String humReadyTempo(int bpm);
+
+  /// No description provided for @humMicDefault.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본 마이크'**
+  String get humMicDefault;
+
+  /// No description provided for @humMicPick.
+  ///
+  /// In ko, this message translates to:
+  /// **'마이크 고르기'**
+  String get humMicPick;
+
+  /// No description provided for @humCountInHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 박자 · 곧 시작해요'**
+  String get humCountInHint;
+
+  /// No description provided for @humRecording.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 중'**
+  String get humRecording;
+
+  /// No description provided for @humRecRestart.
+  ///
+  /// In ko, this message translates to:
+  /// **'처음부터 다시'**
+  String get humRecRestart;
+
+  /// No description provided for @humRecDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'다 불렀어요'**
+  String get humRecDone;
+
+  /// No description provided for @humConvertingTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'노트로 바꾸는 중이에요'**
+  String get humConvertingTitle;
+
+  /// No description provided for @humConvertingHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'보통 몇 초면 끝나요. 녹음은 안전하게 남아 있어요.'**
+  String get humConvertingHint;
+
+  /// No description provided for @humFailTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'허밍을 노트로 바꾸지 못했어요'**
+  String get humFailTitle;
+
+  /// No description provided for @humFailKept.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음은 그대로 남아 있어서 다시 부르지 않아도 돼요.'**
+  String get humFailKept;
+
+  /// No description provided for @humFailRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 녹음으로 다시 시도'**
+  String get humFailRetry;
+
+  /// No description provided for @humLeave.
+  ///
+  /// In ko, this message translates to:
+  /// **'나가기'**
+  String get humLeave;
+
+  /// No description provided for @humReviewTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'허밍이 이렇게 들려요'**
+  String get humReviewTitle;
+
+  /// No description provided for @humReviewHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'악기를 바꿔 가며 들어 보고, 마음에 들면 곡에 넣으세요. 넣은 뒤에도 되돌릴 수 있어요.'**
+  String get humReviewHint;
+
+  /// instrument: the chip name; in Korean with its particle (피아노로, 오르간으로)
+  ///
+  /// In ko, this message translates to:
+  /// **'{instrument} 듣기'**
+  String humReviewPlay(String instrument);
+
+  /// No description provided for @humReviewPlaying.
+  ///
+  /// In ko, this message translates to:
+  /// **'{instrument} 듣는 중'**
+  String humReviewPlaying(String instrument);
+
+  /// No description provided for @humReviewPlayTake.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 허밍 원래 소리 듣기'**
+  String get humReviewPlayTake;
+
+  /// No description provided for @humReviewKey.
+  ///
+  /// In ko, this message translates to:
+  /// **'키 {key}'**
+  String humReviewKey(String key);
+
+  /// No description provided for @humReviewPickInstrument.
+  ///
+  /// In ko, this message translates to:
+  /// **'어떤 악기로 들을까요?'**
+  String get humReviewPickInstrument;
+
+  /// No description provided for @humInstPiano.
+  ///
+  /// In ko, this message translates to:
+  /// **'피아노'**
+  String get humInstPiano;
+
+  /// No description provided for @humInstAcoustic.
+  ///
+  /// In ko, this message translates to:
+  /// **'어쿠스틱 기타'**
+  String get humInstAcoustic;
+
+  /// No description provided for @humInstElectric.
+  ///
+  /// In ko, this message translates to:
+  /// **'일렉 기타'**
+  String get humInstElectric;
+
+  /// No description provided for @humInstSynth.
+  ///
+  /// In ko, this message translates to:
+  /// **'신스'**
+  String get humInstSynth;
+
+  /// No description provided for @humInstOrgan.
+  ///
+  /// In ko, this message translates to:
+  /// **'오르간'**
+  String get humInstOrgan;
+
+  /// No description provided for @humInstStrings.
+  ///
+  /// In ko, this message translates to:
+  /// **'스트링'**
+  String get humInstStrings;
+
+  /// No description provided for @humReviewDiscard.
+  ///
+  /// In ko, this message translates to:
+  /// **'넣지 않기'**
+  String get humReviewDiscard;
+
+  /// No description provided for @humReviewRetake.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 녹음'**
+  String get humReviewRetake;
+
+  /// No description provided for @humReviewApply.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 멜로디 넣기'**
+  String get humReviewApply;
+
+  /// No description provided for @humDiscardTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 녹음을 버릴까요?'**
+  String get humDiscardTitle;
+
+  /// No description provided for @humDiscardBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'버리면 곡이 만들어지지 않고 곡 목록으로 돌아가요.'**
+  String get humDiscardBody;
+
+  /// No description provided for @humDiscardStay.
+  ///
+  /// In ko, this message translates to:
+  /// **'계속 들어 보기'**
+  String get humDiscardStay;
+
+  /// No description provided for @humDiscardLeave.
+  ///
+  /// In ko, this message translates to:
+  /// **'버리고 나가기'**
+  String get humDiscardLeave;
+
+  /// No description provided for @humAppliedToast.
+  ///
+  /// In ko, this message translates to:
+  /// **'멜로디를 넣었어요'**
+  String get humAppliedToast;
+
+  /// No description provided for @humAppliedUndo.
+  ///
+  /// In ko, this message translates to:
+  /// **'실행 취소'**
+  String get humAppliedUndo;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

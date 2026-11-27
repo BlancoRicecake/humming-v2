@@ -198,7 +198,7 @@ class GuidedHumPanel extends StatelessWidget {
             ),
             child: CustomPaint(
               size: Size.infinite,
-              painter: _MelodyRollPainter(
+              painter: MelodyRollPainter(
                 notes: notes,
                 steps: steps,
                 playhead: playing ? playhead : null,
@@ -552,8 +552,8 @@ class _SettingButton extends StatelessWidget {
 
 /// The melody as a MIDI clip: lime note bars over beat / bar lines and
 /// darker black-key rows, with the playhead while it plays.
-class _MelodyRollPainter extends CustomPainter {
-  _MelodyRollPainter({required this.notes, required this.steps, this.playhead})
+class MelodyRollPainter extends CustomPainter {
+  MelodyRollPainter({required this.notes, required this.steps, this.playhead})
     : super(repaint: playhead);
   final List<PitchNote> notes;
   final int steps;
@@ -643,7 +643,7 @@ class _MelodyRollPainter extends CustomPainter {
 
   // the notes list is edited in place (a key change): always repaint
   @override
-  bool shouldRepaint(_MelodyRollPainter old) => true;
+  bool shouldRepaint(MelodyRollPainter old) => true;
 }
 
 /// One way to start: a title saying what to do and one line saying what you
