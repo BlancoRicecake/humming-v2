@@ -243,6 +243,10 @@ class LtIcons {
   static const arpeggio = Symbols.stairs; // notes: arpeggio
   static const copy = Symbols.content_copy; // notes: duplicate
   static const lockOpen = Symbols.lock_open;
+  static const drums = Symbols.adjust; // track kind: drums
+  static const samplePad = Symbols.apps; // track kind: sample pad
+  static const cable = Symbols.cable; // track kind: instrument recording
+  static const keyboard = Symbols.keyboard; // play keys
   static const checkCircle = Symbols.check_circle;
   static const delete = Symbols.delete;
   static const undo = Symbols.undo;

@@ -24,6 +24,22 @@ String trackKindLabel(L10n l, TrackNameKind kind) => switch (kind) {
   TrackNameKind.instrument => l.trackKindInstrument,
 };
 
+/// ui-010 A: the icon of a track kind (desktop track rows, the minimap chip,
+/// the inspector and the add-track cards all show the same one).
+IconData trackKindIcon(TrackNameKind kind) => switch (kind) {
+  TrackNameKind.melody => LtIcons.piano,
+  TrackNameKind.bass => LtIcons.audiotrack,
+  TrackNameKind.drums => LtIcons.drums,
+  TrackNameKind.samplePad => LtIcons.samplePad,
+  TrackNameKind.vocal => LtIcons.mic,
+  TrackNameKind.instrument => LtIcons.cable,
+};
+
+/// The colour of a track kind when it is not the stored type's own: the
+/// instrument recording is violet (its stored type is lime).
+Color? trackKindColor(TrackNameKind kind) =>
+    kind == TrackNameKind.instrument ? kAudioTrack.color : null;
+
 /// One card: [type] is what the editor's add-track takes.
 class TrackKindChoice {
   const TrackKindChoice(this.kind, this.type, this.icon, this.color, this.description);
@@ -39,13 +55,28 @@ class TrackKindChoice {
 List<TrackKindChoice> trackKindChoices(L10n l, {bool? instrument}) {
   TrackMeta base(String id) => kTracks.firstWhere((t) => t.id == id);
   return [
-    TrackKindChoice(TrackNameKind.melody, 'melody', base('melody').icon, base('melody').color, l.addTrackDescMelody),
-    TrackKindChoice(TrackNameKind.bass, 'bass', base('bass').icon, base('bass').color, l.addTrackDescBass),
-    TrackKindChoice(TrackNameKind.drums, 'drums', base('drums').icon, base('drums').color, l.addTrackDescDrums),
-    TrackKindChoice(TrackNameKind.samplePad, 'beatDec', Icons.apps, base('beatDec').color, l.addTrackDescSamplePad),
-    TrackKindChoice(TrackNameKind.vocal, 'vocal', base('vocal').icon, base('vocal').color, l.addTrackDescVocal),
+    for (final (kind, type) in const [
+      (TrackNameKind.melody, 'melody'),
+      (TrackNameKind.bass, 'bass'),
+      (TrackNameKind.drums, 'drums'),
+      (TrackNameKind.samplePad, 'beatDec'),
+      (TrackNameKind.vocal, 'vocal'),
+    ])
+      TrackKindChoice(kind, type, trackKindIcon(kind), base(type).color, switch (kind) {
+        TrackNameKind.melody => l.addTrackDescMelody,
+        TrackNameKind.bass => l.addTrackDescBass,
+        TrackNameKind.drums => l.addTrackDescDrums,
+        TrackNameKind.samplePad => l.addTrackDescSamplePad,
+        _ => l.addTrackDescVocal,
+      }),
     if (instrument ?? Platform.isWindows)
-      TrackKindChoice(TrackNameKind.instrument, kGuitarInputTrack.id, Icons.cable, kAudioTrack.color, l.addTrackDescInstrument),
+      TrackKindChoice(
+        TrackNameKind.instrument,
+        kGuitarInputTrack.id,
+        trackKindIcon(TrackNameKind.instrument),
+        trackKindColor(TrackNameKind.instrument)!,
+        l.addTrackDescInstrument,
+      ),
   ];
 }
 
