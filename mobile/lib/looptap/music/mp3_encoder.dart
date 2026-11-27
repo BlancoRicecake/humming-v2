@@ -78,7 +78,7 @@ class Mp3Encoder {
       job?.report(lib.progress() / 1000, from: from, to: to);
     });
     try {
-      final code = await Isolate.run(() => _encodeBlocking(dll, wavPath, mp3Path, kMp3Kbps));
+      final code = await _encodeInBackground(dll, wavPath, mp3Path, kMp3Kbps);
       switch (code) {
         case 0:
           job?.report(1, from: from, to: to);
@@ -107,6 +107,13 @@ class Mp3Encoder {
     }
   }
 }
+
+/// The blocking encode on another isolate. A function of its own on purpose:
+/// the closure sent over must hold only these strings (a closure made inside
+/// [Mp3Encoder.encodeFile] would drag the open library along, which cannot
+/// be sent).
+Future<int> _encodeInBackground(String dll, String wavPath, String mp3Path, int kbps) =>
+    Isolate.run(() => _encodeBlocking(dll, wavPath, mp3Path, kbps));
 
 String _hex(int hr) => (hr & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0');
 

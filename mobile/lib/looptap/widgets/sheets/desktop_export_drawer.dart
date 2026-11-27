@@ -787,27 +787,30 @@ class _Segments extends StatelessWidget {
                       duration: LTMotion.state,
                       height: 28,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: i == index ? LT.lime : Colors.transparent,
                         borderRadius: BorderRadius.circular(LTRadius.pill),
                       ),
-                      child: Text(
-                        labels[i],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            mono
-                                ? LTType.mono(
-                                  size: 11.5,
-                                  weight: FontWeight.w700,
-                                  color: i == index ? LT.bg : LT.t2,
-                                )
-                                : LTType.inter(
-                                  size: 12,
-                                  weight: FontWeight.w700,
-                                  color: i == index ? LT.bg : LT.t2,
-                                ),
+                      // as wide as its words (not the whole row)
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          labels[i],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              mono
+                                  ? LTType.mono(
+                                    size: 11.5,
+                                    weight: FontWeight.w700,
+                                    color: i == index ? LT.bg : LT.t2,
+                                  )
+                                  : LTType.inter(
+                                    size: 12,
+                                    weight: FontWeight.w700,
+                                    color: i == index ? LT.bg : LT.t2,
+                                  ),
+                        ),
                       ),
                     ),
                   ),
