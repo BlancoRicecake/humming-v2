@@ -4039,4 +4039,24 @@ class L10nEn extends L10n {
 
   @override
   String get drumKeysReset => 'Defaults';
+
+  @override
+  String get drumSoundsAdd => 'Sound';
+
+  @override
+  String get drumSoundsTitle => 'Drum sounds';
+
+  @override
+  String get drumSoundsSoon => 'Coming later';
+
+  @override
+  String drumSoundsRemoveAsk(int count) {
+    return 'This also deletes the $count notes on the row';
+  }
+
+  @override
+  String get drumOpenHihat => 'Open hi-hat';
+
+  @override
+  String get drumTomHigh => 'Tom (high)';
 }

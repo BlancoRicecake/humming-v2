@@ -3896,4 +3896,24 @@ class L10nKo extends L10n {
 
   @override
   String get drumKeysReset => '기본값';
+
+  @override
+  String get drumSoundsAdd => '소리';
+
+  @override
+  String get drumSoundsTitle => '드럼 소리 고르기';
+
+  @override
+  String get drumSoundsSoon => '추가 예정';
+
+  @override
+  String drumSoundsRemoveAsk(int count) {
+    return '이 줄의 음 $count개도 지워요';
+  }
+
+  @override
+  String get drumOpenHihat => '열린 하이햇';
+
+  @override
+  String get drumTomHigh => '탐 (높은)';
 }

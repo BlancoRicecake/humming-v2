@@ -443,6 +443,30 @@ class _Cell extends StatelessWidget {
   }
 }
 
+/// ui-010 B.4: the sounds of the drum kit a drum track can have as rows, in
+/// the order the picker lists them. ("Open hi-hat" and "Tom" are listed as
+/// coming later: the kit has no sound for them yet.)
+const List<String> kDrumKitKinds = ['kick', 'snare', 'hihat', 'crash', 'ride', 'rimshot', 'cowbell'];
+
+/// The rows of a drum track, top to bottom: cymbals above, the kick at the
+/// bottom, whatever order they were added in.
+const List<String> kDrumRowOrder = ['crash', 'ride', 'hihat', 'rimshot', 'snare', 'cowbell', 'kick'];
+
+/// The most rows a drum track can have (four pads a hand).
+const int kDrumRowsMax = 8;
+
+/// [kinds] in row order. A sound from outside the kit (an old song, a MIDI
+/// import) keeps its place above the kit's rows.
+List<String> drumRowsSorted(Iterable<String> kinds) {
+  final all = kinds.toList();
+  return [
+    for (final k in all)
+      if (!kDrumRowOrder.contains(k)) k,
+    for (final k in kDrumRowOrder)
+      if (all.contains(k)) k,
+  ];
+}
+
 /// ui-010 B.3 (desktop drum screen): the pads of the two hands, top to
 /// bottom. Up to four rows: both hands have every row's pad, beside its row.
 /// From five rows the sounds are shared out: the lower half (the kick's side)
@@ -510,7 +534,12 @@ class DrumGrid extends StatefulWidget {
     this.showModeButtons = true,
     this.onHit,
     this.onAudition,
+    this.onKinds,
   });
+
+  /// ui-010 B.4 (the desk): the "+ sound" list. Called with the rows the
+  /// track should have (already in row order). Null: no button.
+  final ValueChanged<List<String>>? onKinds;
 
   /// ui-010 B.2: a cell lit while painting sounds (the editor plays the kind
   /// on this track's channel).
@@ -1602,7 +1631,8 @@ class _DrumGridState extends State<DrumGrid> {
               child: Row(
                 children: [
                   caption(l.drumHandLeft),
-                  const SizedBox(width: _deskGap + _deskLabel),
+                  const SizedBox(width: _deskGap),
+                  SizedBox(width: _deskLabel, child: _soundsButton()),
                   Expanded(
                     child: CustomPaint(
                       key: const ValueKey('drum-grid-ruler'),
@@ -1670,6 +1700,148 @@ class _DrumGridState extends State<DrumGrid> {
           ],
         );
       },
+    );
+  }
+
+  // ── ui-010 B.4: which sounds the track has as rows ──
+  final MenuController _soundsMenu = MenuController();
+
+  Widget _soundsButton() {
+    final onKinds = widget.onKinds;
+    if (onKinds == null) return const SizedBox.shrink();
+    final l = L10n.of(context);
+    final rows = [for (final d in widget.specs) d.kind];
+    void toggle(String kind) {
+      final next = rows.contains(kind) ? (List.of(rows)..remove(kind)) : [...rows, kind];
+      // taking a row away may ask first: the list steps aside for that
+      if (rows.contains(kind)) _soundsMenu.close();
+      onKinds(drumRowsSorted(next));
+    }
+
+    Widget item(String key, String code, Color color, String name, {bool? checked, VoidCallback? onTap}) => Opacity(
+      opacity: onTap == null ? .4 : 1,
+      child: MergeSemantics(
+        child: Semantics(
+          checked: checked,
+          enabled: onTap != null,
+          child: GestureDetector(
+            key: ValueKey(key),
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: SizedBox(
+              height: 32,
+              child: Row(
+                children: [
+                  Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: checked == true ? LT.amber : null,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: checked == true ? LT.amber : LT.borderStrong),
+                    ),
+                    child: checked == true ? const Icon(Icons.check, size: 14, color: LT.bg) : null,
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 28,
+                    child: Text(code, style: LTType.inter(size: 11, weight: FontWeight.w800, color: color)),
+                  ),
+                  Expanded(
+                    child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: LTType.inter(size: 13, color: LT.t1)),
+                  ),
+                  if (checked == null) Text(l.drumSoundsSoon, style: LTType.inter(size: 10, color: LT.t3)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Widget sound(String kind) {
+      final on = rows.contains(kind);
+      final spec = kDrumSpecs[kind] ?? drumSpecsFor([kind]).single;
+      // never fewer than one row, never more than eight
+      final can = on ? rows.length > 1 : rows.length < kDrumRowsMax;
+      return item('drum-sound-$kind', spec.short, spec.color, drumLabel(l, kind), checked: on, onTap: can ? () => toggle(kind) : null);
+    }
+
+    return MenuAnchor(
+      controller: _soundsMenu,
+      alignmentOffset: const Offset(0, 4),
+      style: const MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(LT.surface),
+        side: WidgetStatePropertyAll(BorderSide(color: LT.border)),
+        padding: WidgetStatePropertyAll(EdgeInsets.fromLTRB(14, 10, 14, 10)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(LTRadius.card))),
+        ),
+      ),
+      menuChildren: [
+        SizedBox(
+          key: const ValueKey('drum-sounds-popover'),
+          width: 250,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l.drumSoundsTitle, style: LTType.inter(size: 13, weight: FontWeight.w800, color: LT.t1)),
+                  ),
+                  Text(
+                    '${rows.length} / $kDrumRowsMax',
+                    key: const ValueKey('drum-sounds-count'),
+                    style: LTType.mono(size: 11, color: LT.t2),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              for (final kind in kDrumKitKinds) ...[
+                sound(kind),
+                // listed where they will go once the kit has them
+                if (kind == 'hihat') item('drum-sound-soon-openhihat', 'OH', LT.blue, l.drumOpenHihat),
+              ],
+              item('drum-sound-soon-tom', 'T1', LT.lime, l.drumTomHigh),
+              // rows from outside the kit (an old song): they can go, not come back
+              for (final kind in rows)
+                if (!kDrumKitKinds.contains(kind)) sound(kind),
+            ],
+          ),
+        ),
+      ],
+      // (scaled down when a longer word or a larger text size would not fit
+      // the 64 px column)
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Semantics(
+          button: true,
+          child: GestureDetector(
+            key: const ValueKey('drum-sounds'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _soundsMenu.isOpen ? _soundsMenu.close() : _soundsMenu.open(),
+            child: Container(
+              height: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              decoration: BoxDecoration(
+                color: LT.surface2,
+                borderRadius: BorderRadius.circular(LTRadius.pill),
+                border: Border.all(color: LT.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.add, size: 12, color: LT.t2),
+                  const SizedBox(width: 2),
+                  Text(l.drumSoundsAdd, maxLines: 1, style: LTType.inter(size: 10, weight: FontWeight.w700, color: LT.t2)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

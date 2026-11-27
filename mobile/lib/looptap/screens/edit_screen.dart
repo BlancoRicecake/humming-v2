@@ -2491,6 +2491,46 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
+  /// ui-010 B.4: the rows of the active drum track, in every section. A row
+  /// taken away that holds notes asks first; its notes go with it. One undo
+  /// step.
+  Future<void> _setDrumKinds(List<String> next) async {
+    if (_songSection != null || _viewLocked || next.isEmpty) return;
+    final id = _activeId;
+    final now = [
+      for (final s in drumSpecsFor(_activeTrack.drumKinds ?? _meta.drumKinds)) s.kind,
+    ];
+    if (listEquals(now, next)) return;
+    final gone = {
+      for (final k in now)
+        if (!next.contains(k)) k,
+    };
+    // linked sections share one track: count each list of notes once
+    final lists = <List<DrumNote>>{};
+    for (final s in _sections) {
+      final notes = s.tracks[id]?.drumNotes;
+      if (notes != null && !lists.any((l) => identical(l, notes))) lists.add(notes);
+    }
+    final lost = [
+      for (final notes in lists)
+        for (final n in notes)
+          if (gone.contains(n.kind)) n,
+    ].length;
+    if (lost > 0 && !await _confirmDelete(L10n.of(context).drumSoundsRemoveAsk(lost))) {
+      return;
+    }
+    if (!mounted) return;
+    _pushUndo();
+    setState(() {
+      for (final s in _sections) {
+        final t = s.tracks[id];
+        if (t == null) continue;
+        t.drumKinds = List.of(next);
+        t.drumNotes.removeWhere((n) => gone.contains(n.kind));
+      }
+    });
+  }
+
   /// ui-010 B.3: the drum screen's play keys, for the pads that are there.
   void _openDrumKeys() {
     final l = L10n.of(context);
@@ -7376,6 +7416,8 @@ class _EditScreenState extends State<EditScreen>
                 showModeButtons: _desktop,
                 // ui-010 B.1: the pads of both hands beside the grid
                 onHit: _drumDesk ? _hitDrum : null,
+                // ui-010 B.4: "+ sound" (not while recording)
+                onKinds: _drumDesk && !_viewLocked ? _setDrumKinds : null,
                 // ui-010 B.2: a cell lit while painting sounds
                 onAudition:
                     (kind) => _audio.playDrum(

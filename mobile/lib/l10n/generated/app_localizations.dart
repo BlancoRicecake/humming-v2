@@ -7121,6 +7121,42 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'기본값'**
   String get drumKeysReset;
+
+  /// No description provided for @drumSoundsAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리'**
+  String get drumSoundsAdd;
+
+  /// No description provided for @drumSoundsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'드럼 소리 고르기'**
+  String get drumSoundsTitle;
+
+  /// No description provided for @drumSoundsSoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'추가 예정'**
+  String get drumSoundsSoon;
+
+  /// No description provided for @drumSoundsRemoveAsk.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 줄의 음 {count}개도 지워요'**
+  String drumSoundsRemoveAsk(int count);
+
+  /// No description provided for @drumOpenHihat.
+  ///
+  /// In ko, this message translates to:
+  /// **'열린 하이햇'**
+  String get drumOpenHihat;
+
+  /// No description provided for @drumTomHigh.
+  ///
+  /// In ko, this message translates to:
+  /// **'탐 (높은)'**
+  String get drumTomHigh;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -5,6 +5,8 @@
 // off, a drag lights every cell passed); the right button turns cells off.
 // B.3: the play key is written in each pad (left hand A S D F, right hand
 // J K L ;), the keys play the pads, and the "play keys" window changes them.
+// B.4: "+ sound" adds and removes the kit's sounds as rows (one to eight, in
+// a fixed order, in every section); a row with notes asks before it goes.
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -20,6 +22,7 @@ import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/desktop_instrument.dart';
+import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
 import 'package:provider/provider.dart';
@@ -62,6 +65,7 @@ void main() {
     bool desktop = true,
     List<String>? kinds,
     List<DrumNote>? notes,
+    bool twoSections = false,
   }) async {
     EditScreen.debugDesktopOverride = desktop;
     tester.view.physicalSize = size;
@@ -79,7 +83,22 @@ void main() {
           locale: Locale(locale),
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
-          home: EditScreen(song: Song(id: 'desk', title: 'Desk', bpm: 120, bars: 2, key: 'C', scale: 'major', sections: [sec])),
+          home: EditScreen(
+            song: Song(
+              id: 'desk',
+              title: 'Desk',
+              bpm: 120,
+              bars: 2,
+              key: 'C',
+              scale: 'major',
+              sections: [
+                sec,
+                if (twoSections)
+                  Section(id: 'B', name: 'B', bars: 2)
+                    ..tracks['drums'] = TrackData(drums: [DrumNote(kind: 'hihat', step: 0, velocity: 70), DrumNote(kind: 'kick', step: 8, velocity: 100)], drumKinds: kinds),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -478,6 +497,133 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA, physicalKey: PhysicalKeyboardKey.keyA);
       // (the text field takes the key; the pad's handler must not have)
       expect(tester.widget<DesktopInstrument>(find.byType(DesktopInstrument)).group, kDrumHandsGroup);
+    });
+  });
+
+  group('B.4 sounds', () {
+    List<String> rows(WidgetTester tester) => [for (final d in grid(tester).specs) d.kind];
+    Future<void> openList(WidgetTester tester) async {
+      await tester.tap(k('drum-sounds'));
+      await tester.pumpAndSettle();
+      expect(k('drum-sounds-popover'), findsOneWidget);
+    }
+
+    Future<void> toggle(WidgetTester tester, String kind) async {
+      if (k('drum-sounds-popover').evaluate().isEmpty) await openList(tester);
+      await tester.tap(k('drum-sound-$kind'));
+      await tester.pumpAndSettle();
+    }
+
+    bool? checked(WidgetTester tester, String kind) =>
+        tester.widget<Semantics>(find.descendant(of: find.ancestor(of: k('drum-sound-$kind'), matching: find.byType(MergeSemantics)).first, matching: find.byType(Semantics)).first).properties.checked;
+    bool enabled(WidgetTester tester, String key) => tester.widget<GestureDetector>(k(key)).onTap != null;
+
+    test('row order: cymbals above, the kick at the bottom; sounds from outside the kit stay on top', () {
+      expect(drumRowsSorted(['kick', 'snare', 'hihat', 'crash']), ['crash', 'hihat', 'snare', 'kick']);
+      expect(drumRowsSorted(['cowbell', 'kick', 'rimshot', 'ride']), ['ride', 'rimshot', 'cowbell', 'kick']);
+      expect(drumRowsSorted(['kick', 'clap', 'hihat']), ['clap', 'hihat', 'kick']);
+      expect(drumRowsSorted(kDrumKitKinds), kDrumRowOrder);
+    });
+
+    for (final locale in const ['ko', 'en']) {
+      editorTest('$locale: the list shows the kit, what is on and "3 / 8"; a sound added becomes a row in its place', (tester) async {
+        await open(tester, locale: locale);
+        final ko = locale == 'ko';
+        expect(find.descendant(of: k('drum-sounds'), matching: find.text(ko ? '소리' : 'Sound')), findsOneWidget);
+        await openList(tester);
+        expect(find.text(ko ? '드럼 소리 고르기' : 'Drum sounds'), findsOneWidget);
+        expect(tester.widget<Text>(k('drum-sounds-count')).data, '3 / 8');
+        for (final kind in kDrumKitKinds) {
+          expect(k('drum-sound-$kind'), findsOneWidget, reason: kind);
+          expect(checked(tester, kind), const {'kick', 'snare', 'hihat'}.contains(kind), reason: kind);
+        }
+        // not in the kit yet: listed, off
+        for (final soon in const ['drum-sound-soon-openhihat', 'drum-sound-soon-tom']) {
+          expect(enabled(tester, soon), isFalse, reason: soon);
+          expect(find.descendant(of: k(soon), matching: find.text(ko ? '추가 예정' : 'Coming later')), findsOneWidget);
+        }
+        // sample-pad sounds are not offered to a drum track
+        expect(k('drum-sound-clap'), findsNothing);
+
+        await toggle(tester, 'crash');
+        expect(rows(tester), ['crash', 'hihat', 'snare', 'kick']);
+        expect(k('drum-sounds-popover'), findsOneWidget, reason: 'adding keeps the list open');
+        expect(tester.widget<Text>(k('drum-sounds-count')).data, '4 / 8');
+        await toggle(tester, 'cowbell');
+        expect(rows(tester), ['crash', 'hihat', 'snare', 'cowbell', 'kick']);
+        // five rows: the hands are shared out
+        expect(k('drum-pad-R-crash'), findsOneWidget);
+        expect(k('drum-pad-L-crash'), findsNothing);
+        expect(k('drum-pad-L-kick'), findsOneWidget);
+        expect(errors, isEmpty);
+      });
+    }
+
+    editorTest('an empty row goes at once; a row with notes asks, its notes go with it, one undo brings both back', (tester) async {
+      await open(tester, locale: 'ko');
+      await toggle(tester, 'crash');
+      await toggle(tester, 'crash'); // no notes on it: no question
+      expect(find.byKey(const ValueKey('confirm-delete')), findsNothing);
+      expect(rows(tester), ['hihat', 'snare', 'kick']);
+
+      await toggle(tester, 'hihat'); // one hi-hat note
+      expect(find.byKey(const ValueKey('confirm-delete')), findsOneWidget);
+      expect(find.text('이 줄의 음 1개도 지워요'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('confirm-delete-cancel')));
+      await tester.pumpAndSettle();
+      expect(rows(tester), ['hihat', 'snare', 'kick'], reason: 'cancelled');
+      expect(grid(tester).notes, hasLength(3));
+
+      await toggle(tester, 'hihat');
+      await tester.tap(find.byKey(const ValueKey('confirm-delete-ok')));
+      await tester.pumpAndSettle();
+      expect(rows(tester), ['snare', 'kick']);
+      expect([for (final n in grid(tester).notes) n.kind]..sort(), ['kick', 'snare']);
+      tester.widget<DesktopCommands>(find.byType(DesktopCommands)).undo();
+      await tester.pumpAndSettle();
+      expect(rows(tester), ['hihat', 'snare', 'kick']);
+      expect(grid(tester).notes, hasLength(3));
+    });
+
+    editorTest('never fewer than one row, never more than eight', (tester) async {
+      await open(tester, kinds: ['kick'], notes: []);
+      await openList(tester);
+      expect(enabled(tester, 'drum-sound-kick'), isFalse, reason: 'the last row stays');
+      for (final kind in const ['snare', 'hihat', 'crash', 'ride', 'rimshot', 'cowbell']) {
+        await toggle(tester, kind);
+      }
+      expect(rows(tester), kDrumRowOrder);
+      expect(tester.widget<Text>(k('drum-sounds-count')).data, '7 / 8');
+      await tester.pumpWidget(const SizedBox());
+      // eight rows (two from outside the kit): what is off cannot be added
+      await open(tester, kinds: ['clap', 'shaker', 'crash', 'ride', 'hihat', 'rimshot', 'snare', 'kick'], notes: []);
+      await openList(tester);
+      expect(tester.widget<Text>(k('drum-sounds-count')).data, '8 / 8');
+      expect(enabled(tester, 'drum-sound-cowbell'), isFalse, reason: 'full');
+      // the outside sounds are listed (they can go, and then are not offered again)
+      expect(checked(tester, 'clap'), isTrue);
+      await toggle(tester, 'clap');
+      expect(rows(tester), ['shaker', 'crash', 'ride', 'hihat', 'rimshot', 'snare', 'kick']);
+      await openList(tester);
+      expect(k('drum-sound-clap'), findsNothing);
+      expect(enabled(tester, 'drum-sound-cowbell'), isTrue);
+    });
+
+    editorTest('the rows are the track\'s in every section; notes of a removed row go from every section', (tester) async {
+      await open(tester, twoSections: true);
+      await toggle(tester, 'ride');
+      await toggle(tester, 'hihat'); // 1 note in A, 1 in B
+      expect(find.text('This also deletes the 2 notes on the row'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('confirm-delete-ok')));
+      await tester.pumpAndSettle();
+      expect(rows(tester), ['ride', 'snare', 'kick']);
+      await showArrange(tester);
+      tester.widget<SongSectionBand>(find.byType(SongSectionBand)).onSwitch(1);
+      await tester.pumpAndSettle();
+      await editTrack(tester, 'drums');
+      await tester.pumpAndSettle();
+      expect(rows(tester), ['ride', 'snare', 'kick'], reason: 'section B has the same rows');
+      expect([for (final n in grid(tester).notes) n.kind], ['kick'], reason: 'B\'s hi-hat note went too');
     });
   });
 }

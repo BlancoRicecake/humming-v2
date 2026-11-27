@@ -1549,5 +1549,12 @@
   "drumKeysHint": "한 손에 네 개까지. 상자를 고르고 새 키를 누르세요.",
   "drumKeysTaken": "이미 쓰는 키예요",
   "drumKeysNotAllowed": "글자, 숫자, 문장 부호 키만 쓸 수 있어요",
-  "drumKeysReset": "기본값"
+  "drumKeysReset": "기본값",
+  "drumSoundsAdd": "소리",
+  "drumSoundsTitle": "드럼 소리 고르기",
+  "drumSoundsSoon": "추가 예정",
+  "drumSoundsRemoveAsk": "이 줄의 음 {count}개도 지워요",
+  "@drumSoundsRemoveAsk": {"placeholders": {"count": {"type": "int"}}},
+  "drumOpenHihat": "열린 하이햇",
+  "drumTomHigh": "탐 (높은)"
 }
