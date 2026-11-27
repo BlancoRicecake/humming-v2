@@ -67,13 +67,14 @@ void main() {
     String locale = 'ko',
     bool desktop = true,
     bool inLibrary = true,
+    Song? song,
     Size size = const Size(1280, 720),
   }) async {
     EditScreen.debugDesktopOverride = desktop;
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final song = store.createBlank();
+    song ??= store.createBlank();
     if (inLibrary) store._all.add(song);
     await tester.pumpWidget(
       ChangeNotifierProvider<LoopStore>.value(
@@ -245,6 +246,21 @@ void main() {
     await tester.pump();
     expect(store.saves, 0, reason: 'an untouched new song earns no library slot (as before)');
     expect(line(tester), '저장됨');
+  });
+
+  editorTest('a new song that already has notes (a MIDI file) is "Not saved" until its first save', (tester) async {
+    final song = store.createBlank();
+    song.sections.first.tracks['melody'] = TrackData(
+      notes: [PitchNote(midi: 60, freq: 261.63, step: 0, dur: 4, velocity: 96)],
+    );
+    await open(tester, inLibrary: false, song: song);
+    expect(line(tester), '저장 안 됨', reason: 'nothing of it is in the library yet');
+    expect(dot(tester), LT.t2);
+    await tester.pump(const Duration(seconds: 13));
+    await tester.pump();
+    expect(store.saves, 1);
+    expect(line(tester), startsWith('자동 저장됨 · '));
+    expect(dot(tester), LT.lime);
   });
 
   editorTest('phone: the save line is the old one (no dot)', (tester) async {

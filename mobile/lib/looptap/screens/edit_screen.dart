@@ -8381,6 +8381,16 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
+  /// ui-013 A: a song that is not in the library yet and has something in it
+  /// (opened from a MIDI file, or named in the new-song window) is "not
+  /// saved" until its first save lands, even before the first edit. An
+  /// untouched blank one has nothing to save ("Saved").
+  bool _unsavedNewSong() {
+    final store = context.read<LoopStore>();
+    if (store.songs.any((s) => s.id == widget.song.id)) return false;
+    return !_isPristineNew(store);
+  }
+
   /// ui-001 stage 1: the desktop top bar. Same handlers as [_topBar] and the
   /// phone [TransportBar]; the save button is gone (12 s autosave + Ctrl+S),
   /// mixer and guided start moved to the more menu.
@@ -8394,7 +8404,7 @@ class _EditScreenState extends State<EditScreen>
         _title = v;
         if (!wasDirty) setState(() {});
       },
-      dirty: _dirty,
+      dirty: _dirty || _unsavedNewSong(),
       savedAt: _savedAt,
       savedByHand: _savedByHand,
       saveFailed: _saveFailed,
