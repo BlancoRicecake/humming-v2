@@ -584,7 +584,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Skip').last);
       await tester.pumpAndSettle();
-      expect(scale().data, startsWith('1 notes are outside'));
+      expect(scale().data, startsWith('1 note is outside'), reason: 'ui-014: the English count is a plural now');
 
       // melody is taken by the piano: disabled for the bass lane
       await tester.tap(find.byKey(const ValueKey('midi-map-$bassLane')));

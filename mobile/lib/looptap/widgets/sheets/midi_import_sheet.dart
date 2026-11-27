@@ -13,8 +13,6 @@ import '../../music/theory.dart';
 import '../../theme/tokens.dart';
 import 'lt_modal.dart';
 
-String _text(BuildContext c, String ko, String en) =>
-    Localizations.localeOf(c).languageCode == 'ko' ? ko : en;
 
 /// A chosen MIDI file: display name and bytes (null = cancelled).
 typedef MidiFilePicker = Future<({String name, Uint8List bytes})?> Function();
@@ -79,7 +77,7 @@ void _openFailed(BuildContext context, Object error) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text(
-        '${_text(context, "MIDI를 열지 못했습니다", "Could not open MIDI")}: $error',
+        L10n.of(context).midiImportOpenFailed('$error'),
       ),
     ),
   );
@@ -406,11 +404,11 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
               DropdownMenuItem(
                 value: kMidiNewTrack,
                 enabled: canNew || value == kMidiNewTrack,
-                child: Text(_text(context, '새 트랙', 'New track')),
+                child: Text(L10n.of(context).midiImportNewTrack),
               ),
               DropdownMenuItem(
                 value: kMidiSkip,
-                child: Text(_text(context, '건너뛰기', 'Skip')),
+                child: Text(L10n.of(context).midiImportSkipPart),
               ),
             ],
             onChanged:
@@ -428,21 +426,9 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
     final channels = newChannels;
     if (channels == null || channels.channels.isNotEmpty) return null;
     return switch (channels.block) {
-      MidiNewTrackBlock.articulation => _text(
-        context,
-        '새 트랙 불가: 남은 채널을 기타 주법 소리가 쓰고 있습니다.',
-        'New track unavailable: the free channel is used by a guitar articulation voice.',
-      ),
-      MidiNewTrackBlock.layout => _text(
-        context,
-        '새 트랙 불가: 섹션마다 추가 트랙 구성이 달라 채널을 정할 수 없습니다.',
-        'New track unavailable: sections have different added tracks.',
-      ),
-      _ => _text(
-        context,
-        '새 트랙 불가: 독립 악기 채널을 모두 쓰고 있습니다.',
-        'New track unavailable: every independent instrument channel is in use.',
-      ),
+      MidiNewTrackBlock.articulation => L10n.of(context).midiImportNoTrackArticulation,
+      MidiNewTrackBlock.layout => L10n.of(context).midiImportNoTrackSections,
+      _ => L10n.of(context).midiImportNoTrackChannels,
     };
   }
 
@@ -457,22 +443,14 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
     );
     if (!midi.constantTempo || !midi.fourFour) {
       notice(
-        _text(
-          context,
-          '템포가 바뀌거나 4/4가 아닌 파일은 섹션으로 넣을 수 없습니다(참고용).',
-          'Files with tempo changes or non-4/4 meter cannot be added (inspection only).',
-        ),
+        L10n.of(context).midiImportNotInsertable,
         key: const ValueKey('midi-section-rejected'),
         color: LT.amber,
       );
     }
     if (midi.bpm.round() != t.bpm) {
       notice(
-        _text(
-          context,
-          '곡 템포(${t.bpm})를 유지합니다. 마디 단위 위치는 같고 빠르기만 곡을 따릅니다.',
-          'The song tempo (${t.bpm}) is kept. Bar positions stay the same; only the speed follows the song.',
-        ),
+        L10n.of(context).midiImportTempoKept(t.bpm),
         key: const ValueKey('midi-section-bpm'),
       );
     }
@@ -482,24 +460,12 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
             : 0;
     notice(
       outside == 0
-          ? _text(
-            context,
-            '모든 음이 곡 키(${t.keyRoot} ${t.scale}) 안에 있습니다.',
-            'Every note fits the song key (${t.keyRoot} ${t.scale}).',
-          )
-          : _text(
-            context,
-            '곡 키(${t.keyRoot} ${t.scale}) 밖 음 $outside개 — 자동으로 바꾸지 않습니다. 필요하면 그리드의 [스케일에 맞추기]를 쓰세요.',
-            '$outside notes are outside the song key (${t.keyRoot} ${t.scale}) — not changed automatically. Use [Fit to scale] in the grid if needed.',
-          ),
+          ? L10n.of(context).midiImportAllInKey(t.keyRoot, t.scale)
+          : L10n.of(context).midiImportOutsideKey(t.keyRoot, t.scale, outside),
       key: const ValueKey('midi-section-scale'),
     );
     notice(
-      _text(
-        context,
-        '기존 트랙의 악기는 바뀌지 않습니다. 파일의 악기(GM)는 참고용입니다.',
-        "Existing track instruments are not changed. The file's GM instruments are for reference.",
-      ),
+      L10n.of(context).midiImportInstrumentsNote,
       key: const ValueKey('midi-section-instruments'),
     );
     if (mapping.values.contains(kMidiNewTrack)) {
@@ -509,11 +475,7 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: Text(
-            _text(
-              context,
-              '새 트랙에 파일 악기 사용',
-              'Use the file instrument for new tracks',
-            ),
+            L10n.of(context).midiImportUseFileInstrument,
           ),
           value: useFileProgram,
           onChanged: (v) => setState(() => useFileProgram = v ?? true),
@@ -544,8 +506,8 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
       backgroundColor: LT.surface2,
       title: Text(
         sectionMode
-            ? _text(context, 'MIDI 구간을 새 섹션으로', 'MIDI passage as new section')
-            : _text(context, 'MIDI 참고 구간 가져오기', 'Import MIDI passage'),
+            ? L10n.of(context).midiImportTitleSection
+            : L10n.of(context).midiImportTitlePassage,
       ),
       content: SizedBox(
         width: 540,
@@ -566,11 +528,7 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
                       key: const ValueKey('midi-start-bar'),
                       initialValue: '$start',
                       decoration: InputDecoration(
-                        labelText: _text(
-                          context,
-                          '시작 마디 (1부터)',
-                          'Start bar (1-based)',
-                        ),
+                        labelText: L10n.of(context).midiImportStartBar,
                       ),
                       keyboardType: TextInputType.number,
                       onChanged:
@@ -588,7 +546,7 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
                       for (final n in [1, 2, 4, 8])
                         DropdownMenuItem(
                           value: n,
-                          child: Text(_text(context, '$n마디', '$n bars')),
+                          child: Text(L10n.of(context).midiImportBars(n)),
                         ),
                     ],
                     onChanged:
@@ -601,11 +559,11 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
               ),
               const SizedBox(height: 12),
               if (sectionMode) ...[
-                Text(_text(context, '파트 → 트랙', 'Part → track')),
+                Text(L10n.of(context).midiImportPartToTrack),
                 for (final lane in active) _mappingRow(lane, notesIn(lane)),
                 ..._sectionNotices(midi),
               ] else ...[
-                Text(_text(context, '가져올 파트', 'Parts to import')),
+                Text(L10n.of(context).midiImportPartsToImport),
                 for (final lane in active)
                   CheckboxListTile(
                     dense: true,
@@ -627,15 +585,11 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
               if (midi.warnings.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  _text(
-                    context,
-                    '음정·강약·타이밍을 가져옵니다. 원본의 자동화·효과·음색은 동일하게 재현되지 않습니다.',
-                    'Imports pitch, velocity and timing. Source automation, effects and timbres are not reproduced exactly.',
-                  ),
+                  L10n.of(context).midiImportWhatComes,
                 ),
                 ExpansionTile(
                   title: Text(
-                    _text(context, '원본과 다른 부분 확인', 'View differences'),
+                    L10n.of(context).midiImportViewDifferences,
                   ),
                   children: [
                     for (final w in midi.warnings)
@@ -655,15 +609,15 @@ class _MidiPassageDialogState extends State<_MidiPassageDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(_text(context, '취소', 'Cancel')),
+          child: Text(L10n.of(context).cancel),
         ),
         FilledButton(
           key: const ValueKey('midi-import-confirm'),
           onPressed: midi.constantTempo && midi.fourFour ? import : null,
           child: Text(
             sectionMode
-                ? _text(context, '새 섹션으로 추가', 'Add as new section')
-                : _text(context, '새 작업으로 가져오기', 'Import as new song'),
+                ? L10n.of(context).midiImportAddAsNewSection
+                : L10n.of(context).midiImportImportAsNewSong,
           ),
         ),
       ],

@@ -5525,4 +5525,465 @@ class L10nEn extends L10n {
   String gridVariationValue(String value) {
     return 'Variation $value';
   }
+
+  @override
+  String strokeScopeSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Applies to $count selected notes',
+      one: 'Applies to 1 selected note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get strokeScopeTrack => 'Nothing selected = whole track';
+
+  @override
+  String get strokeSpreadDown => '↓ Spread';
+
+  @override
+  String get strokeSpreadUp => '↑ Spread';
+
+  @override
+  String get strokeFalloff => 'Falloff';
+
+  @override
+  String get strokeAccentDown => '↓ Accent';
+
+  @override
+  String get strokeAccentUp => '↑ Accent';
+
+  @override
+  String get strokeSpreadNote =>
+      'Spread is stored in beats at the current BPM. Re-apply after a tempo change to recompute it.';
+
+  @override
+  String get strokeBackToNormal => 'Back to normal';
+
+  @override
+  String get strokeApplyDown => 'Apply ↓';
+
+  @override
+  String get strokeApplyUp => 'Apply ↑';
+
+  @override
+  String get strokeApplyPattern => 'Apply pattern';
+
+  @override
+  String get strokeTechnique => 'Technique';
+
+  @override
+  String get strokeTechniqueNormal => 'Normal';
+
+  @override
+  String get strokeTechniqueShort => 'Short';
+
+  @override
+  String get strokeTechniquePalmTone => 'Palm-mute tone (approx.)';
+
+  @override
+  String get strokeTechniqueHarmonicTone => 'Harmonic tone (approx.)';
+
+  @override
+  String strokeTechniqueNote(
+    int ms,
+    int palmLo,
+    int palmHi,
+    int harmonicLo,
+    int harmonicHi,
+  ) {
+    return 'Short: the same guitar sound, cut to $ms ms (not palm mute).\nPalm-mute tone: approximation with the GM muted (electric) guitar tone, not a recorded nylon palm mute. Range MIDI $palmLo–$palmHi.\nHarmonic tone: approximation with the GM harmonics tone, sounding pitch MIDI $harmonicLo–$harmonicHi only (others are not changed).';
+  }
+
+  @override
+  String get strokeStringsTitle =>
+      'Guitar strings (standard tuning, 1 = high E)';
+
+  @override
+  String get strokeKeepStringsRinging => 'Keep strings ringing';
+
+  @override
+  String get strokeUndoRinging => 'Undo ringing';
+
+  @override
+  String get strokeHideStringNumbers => 'Hide string numbers';
+
+  @override
+  String get strokeShowStringNumbers => 'Show string numbers';
+
+  @override
+  String get strokeKeepRingingNote =>
+      'Keep strings ringing: each string rings until the same chord is struck again. Chord changes and rests are left as they are.';
+
+  @override
+  String get strokeSetString => 'Set string';
+
+  @override
+  String get strokeStringAuto => 'Auto';
+
+  @override
+  String get strokeStringRulesNote =>
+      'Striking a string again stops its previous note; other strings keep ringing. The same pitch on two strings (unison) cannot overlap on one MIDI channel, so the earlier note ends where the later one starts. Notes that do not fit are marked, never moved.';
+
+  @override
+  String get strokeGrooveNote =>
+      'This track has a groove. Ring and string stops are computed on the note data, and the groove moves onsets at playback and export, so a stop can shift by up to the groove\'s offset.';
+
+  @override
+  String strokeToneUnavailable(String techniques) {
+    return 'Tone approximation unavailable (no free channel): those notes play as normal.';
+  }
+
+  @override
+  String strokeTechniqueJoin(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String strokeApplyPatternNamed(String pattern) {
+    return 'Apply pattern $pattern';
+  }
+
+  @override
+  String get guitarBoardCouldNotSaveTryAgain => 'Could not save. Try again.';
+
+  @override
+  String get guitarBoardOutputDevice => 'Output device';
+
+  @override
+  String get guitarBoardGuitarInput => 'Guitar input';
+
+  @override
+  String get guitarBoardNoDevices => 'No devices';
+
+  @override
+  String get guitarBoardSelectDevice => 'Select device';
+
+  @override
+  String get guitarBoardBackToPedalboard => 'Back to pedalboard';
+
+  @override
+  String get guitarBoardRefreshDevices => 'Refresh devices';
+
+  @override
+  String get guitarBoardCheckInput => 'Check input';
+
+  @override
+  String get guitarBoardListenOnSelectedOutput => 'Listen on selected output';
+
+  @override
+  String get guitarBoardStopAudio => 'Stop audio';
+
+  @override
+  String get guitarBoardGuitarInputLevel => 'Guitar input level';
+
+  @override
+  String get guitarBoardAppOutputLevel => 'App output level';
+
+  @override
+  String get guitarBoardAudioStoppedCheckYourDevicesBefore =>
+      'Audio stopped. Check your devices before listening again.';
+
+  @override
+  String guitarBoardFinishRecording(String seconds) {
+    return 'Finish recording  ${seconds}s';
+  }
+
+  @override
+  String get guitarBoardRecordThisSection => 'Record this section';
+
+  @override
+  String guitarBoardSaveTake(String seconds) {
+    return 'Save to song  ${seconds}s';
+  }
+
+  @override
+  String get guitarBoardDiscardTake => 'Discard take';
+
+  @override
+  String get guitarBoardMonitorGain => 'Monitor gain';
+
+  @override
+  String get guitarPedalOverdrive => 'Overdrive';
+
+  @override
+  String get guitarPedalDistortion => 'Distortion';
+
+  @override
+  String get guitarPedalAmp => 'Amp';
+
+  @override
+  String get guitarDetailEchoMix => 'Echo mix';
+
+  @override
+  String get guitarDetailDrive => 'Drive';
+
+  @override
+  String get guitarDetailLevel => 'Level';
+
+  @override
+  String get guitarDetailDelayTime => 'Delay time';
+
+  @override
+  String get guitarDetailFeedback => 'Feedback';
+
+  @override
+  String get guitarDetailThreshold => 'Threshold';
+
+  @override
+  String get guitarDetailRelease => 'Release';
+
+  @override
+  String get guitarDetailGain => 'Gain';
+
+  @override
+  String get guitarDetailBass => 'Bass';
+
+  @override
+  String get guitarDetailMiddle => 'Middle';
+
+  @override
+  String get guitarDetailTreble => 'Treble';
+
+  @override
+  String get guitarDetailMaster => 'Master';
+
+  @override
+  String get guitarDetailHold => 'Hold';
+
+  @override
+  String get guitarDetailRate => 'Rate';
+
+  @override
+  String get guitarDetailDepth => 'Depth';
+
+  @override
+  String get guitarDetailMix => 'Mix';
+
+  @override
+  String get guitarDetailDecay => 'Decay';
+
+  @override
+  String get guitarDetailDamping => 'Damping';
+
+  @override
+  String get guitarBoardTurnOff => 'Turn off';
+
+  @override
+  String get guitarBoardTurnOn => 'Turn on';
+
+  @override
+  String get guitarBoardControls => 'controls';
+
+  @override
+  String get guitarBoardPedalLibrary => 'Pedal library';
+
+  @override
+  String get guitarBoardRemoveFromBoard => 'Remove from board';
+
+  @override
+  String get guitarBoardAddToBoard => 'Add to board';
+
+  @override
+  String get guitarBoardOn => 'On';
+
+  @override
+  String get guitarBoardOff => 'Off';
+
+  @override
+  String get guitarBoardAmpControls => 'Amp controls';
+
+  @override
+  String get guitarBoardAmpPower => 'Amp power';
+
+  @override
+  String get guitarBoardAddAPedalFromTheLibrary =>
+      'Add a pedal from the library.';
+
+  @override
+  String get guitarBoardGuitarPedalboard => 'Guitar pedalboard';
+
+  @override
+  String get guitarBoardLibrary => 'Library';
+
+  @override
+  String get guitarBoardAudioStoppedCheckDevicesInInstrument =>
+      'Audio stopped. Check devices in Instrument.';
+
+  @override
+  String guitarPedalTurnOff(String pedal) {
+    return '$pedal · Turn off';
+  }
+
+  @override
+  String guitarPedalTurnOn(String pedal) {
+    return '$pedal · Turn on';
+  }
+
+  @override
+  String guitarPedalControls(String pedal) {
+    return '$pedal controls';
+  }
+
+  @override
+  String guitarPedalRemove(String pedal) {
+    return '$pedal · Remove from board';
+  }
+
+  @override
+  String guitarPedalAdd(String pedal) {
+    return '$pedal · Add to board';
+  }
+
+  @override
+  String get midiImportCouldNotOpenMidi => 'Could not open MIDI';
+
+  @override
+  String get midiImportNewTrack => 'New track';
+
+  @override
+  String get midiImportSkipPart => 'Skip';
+
+  @override
+  String get midiImportNoTrackArticulation =>
+      'New track unavailable: the free channel is used by a guitar articulation voice.';
+
+  @override
+  String get midiImportNoTrackSections =>
+      'New track unavailable: sections have different added tracks.';
+
+  @override
+  String get midiImportNoTrackChannels =>
+      'New track unavailable: every independent instrument channel is in use.';
+
+  @override
+  String get midiImportNotInsertable =>
+      'Files with tempo changes or non-4/4 meter cannot be added (inspection only).';
+
+  @override
+  String midiImportTempoKept(int bpm) {
+    return 'The song tempo ($bpm) is kept. Bar positions stay the same; only the speed follows the song.';
+  }
+
+  @override
+  String midiImportAllInKey(String root, String scale) {
+    return 'Every note fits the song key ($root $scale).';
+  }
+
+  @override
+  String midiImportOutsideKey(String root, String scale, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count notes are outside the song key ($root $scale) — not changed automatically. Use [Fit to scale] in the grid if needed.',
+      one:
+          '1 note is outside the song key ($root $scale) — not changed automatically. Use [Fit to scale] in the grid if needed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get midiImportInstrumentsNote =>
+      'Existing track instruments are not changed. The file\'s GM instruments are for reference.';
+
+  @override
+  String get midiImportUseFileInstrument =>
+      'Use the file instrument for new tracks';
+
+  @override
+  String get midiImportTitleSection => 'MIDI passage as new section';
+
+  @override
+  String get midiImportTitlePassage => 'Import MIDI passage';
+
+  @override
+  String get midiImportStartBar => 'Start bar (1-based)';
+
+  @override
+  String midiImportBars(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bars',
+      one: '1 bar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get midiImportPartToTrack => 'Part → track';
+
+  @override
+  String get midiImportPartsToImport => 'Parts to import';
+
+  @override
+  String get midiImportWhatComes =>
+      'Imports pitch, velocity and timing. Source automation, effects and timbres are not reproduced exactly.';
+
+  @override
+  String get midiImportViewDifferences => 'View differences';
+
+  @override
+  String get midiImportAddAsNewSection => 'Add as new section';
+
+  @override
+  String get midiImportImportAsNewSong => 'Import as new song';
+
+  @override
+  String midiImportOpenFailed(String error) {
+    return 'Could not open MIDI: $error';
+  }
+
+  @override
+  String grooveTitleFor(String track) {
+    return 'Groove — $track';
+  }
+
+  @override
+  String grooveAmountValue(int percent) {
+    return 'Amount $percent%';
+  }
+
+  @override
+  String grooveTimingValue(int percent) {
+    return 'Timing $percent%';
+  }
+
+  @override
+  String grooveVelocityValue(int percent) {
+    return 'Velocity $percent%';
+  }
+
+  @override
+  String grooveQuantizeValue(int percent) {
+    return 'Quantize $percent%';
+  }
+
+  @override
+  String get grooveSwingNote =>
+      'The Swing knob applies to tracks without a groove. Grooves change playback only; notes stay as written.';
+
+  @override
+  String get grooveGrooveName => 'Groove name';
+
+  @override
+  String get grooveScopeSection => 'This section';
+
+  @override
+  String get grooveNone => 'None (Swing)';
+
+  @override
+  String get grooveClearOverride => 'Use the song groove here';
+
+  @override
+  String get grooveMakeLength => 'Length';
+
+  @override
+  String get grooveFromLastTake => 'From the last take';
+
+  @override
+  String get grooveFromTrack => 'From this track';
 }

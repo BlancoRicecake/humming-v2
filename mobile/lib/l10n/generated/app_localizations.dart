@@ -9623,6 +9623,762 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'세기 변화 {value}'**
   String gridVariationValue(String value);
+
+  /// No description provided for @strokeScopeSelected.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택한 노트 {count}개에 적용'**
+  String strokeScopeSelected(int count);
+
+  /// No description provided for @strokeScopeTrack.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택 없음 = 트랙 전체에 적용'**
+  String get strokeScopeTrack;
+
+  /// No description provided for @strokeSpreadDown.
+  ///
+  /// In ko, this message translates to:
+  /// **'↓ 간격'**
+  String get strokeSpreadDown;
+
+  /// No description provided for @strokeSpreadUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'↑ 간격'**
+  String get strokeSpreadUp;
+
+  /// No description provided for @strokeFalloff.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄별 감쇠'**
+  String get strokeFalloff;
+
+  /// No description provided for @strokeAccentDown.
+  ///
+  /// In ko, this message translates to:
+  /// **'↓ 세기'**
+  String get strokeAccentDown;
+
+  /// No description provided for @strokeAccentUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'↑ 세기'**
+  String get strokeAccentUp;
+
+  /// No description provided for @strokeSpreadNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'간격은 현재 BPM에서 박자 단위로 저장됩니다. BPM을 바꾼 뒤 다시 적용하면 다시 계산됩니다.'**
+  String get strokeSpreadNote;
+
+  /// No description provided for @strokeBackToNormal.
+  ///
+  /// In ko, this message translates to:
+  /// **'일반으로 되돌리기'**
+  String get strokeBackToNormal;
+
+  /// No description provided for @strokeApplyDown.
+  ///
+  /// In ko, this message translates to:
+  /// **'↓ 적용'**
+  String get strokeApplyDown;
+
+  /// No description provided for @strokeApplyUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'↑ 적용'**
+  String get strokeApplyUp;
+
+  /// No description provided for @strokeApplyPattern.
+  ///
+  /// In ko, this message translates to:
+  /// **'패턴 적용'**
+  String get strokeApplyPattern;
+
+  /// No description provided for @strokeTechnique.
+  ///
+  /// In ko, this message translates to:
+  /// **'연주법'**
+  String get strokeTechnique;
+
+  /// No description provided for @strokeTechniqueNormal.
+  ///
+  /// In ko, this message translates to:
+  /// **'일반'**
+  String get strokeTechniqueNormal;
+
+  /// No description provided for @strokeTechniqueShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'짧게'**
+  String get strokeTechniqueShort;
+
+  /// No description provided for @strokeTechniquePalmTone.
+  ///
+  /// In ko, this message translates to:
+  /// **'팜뮤트 근사'**
+  String get strokeTechniquePalmTone;
+
+  /// No description provided for @strokeTechniqueHarmonicTone.
+  ///
+  /// In ko, this message translates to:
+  /// **'하모닉스 근사'**
+  String get strokeTechniqueHarmonicTone;
+
+  /// Three lines explaining the three guitar playing techniques; the numbers are milliseconds and MIDI note numbers.
+  ///
+  /// In ko, this message translates to:
+  /// **'짧게: 같은 기타 소리를 {ms} ms로 짧게 (팜뮤트 아님).\n팜뮤트 근사: GM 뮤트 기타 음색(일렉) — 실제 나일론 팜뮤트 녹음 아님. 음역 MIDI {palmLo}–{palmHi}.\n하모닉스 근사: GM 하모닉스 음색. 소리 나는 음 MIDI {harmonicLo}–{harmonicHi}만 지원 (범위 밖은 바꾸지 않음).'**
+  String strokeTechniqueNote(
+    int ms,
+    int palmLo,
+    int palmHi,
+    int harmonicLo,
+    int harmonicHi,
+  );
+
+  /// No description provided for @strokeStringsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 줄 (표준 튜닝, 1번 = 높은 E)'**
+  String get strokeStringsTitle;
+
+  /// No description provided for @strokeKeepStringsRinging.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄별 울림 유지'**
+  String get strokeKeepStringsRinging;
+
+  /// No description provided for @strokeUndoRinging.
+  ///
+  /// In ko, this message translates to:
+  /// **'울림 되돌리기'**
+  String get strokeUndoRinging;
+
+  /// No description provided for @strokeHideStringNumbers.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 번호 숨기기'**
+  String get strokeHideStringNumbers;
+
+  /// No description provided for @strokeShowStringNumbers.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 번호 보기'**
+  String get strokeShowStringNumbers;
+
+  /// No description provided for @strokeKeepRingingNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄별 울림 유지: 같은 화음을 다시 칠 때까지 각 줄을 자연스럽게 이어 줍니다. 화음이 바뀌거나 쉼이 있으면 그대로 둡니다.'**
+  String get strokeKeepRingingNote;
+
+  /// No description provided for @strokeSetString.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 직접 지정'**
+  String get strokeSetString;
+
+  /// No description provided for @strokeStringAuto.
+  ///
+  /// In ko, this message translates to:
+  /// **'자동'**
+  String get strokeStringAuto;
+
+  /// No description provided for @strokeStringRulesNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 줄을 다시 치면 앞 음이 끊기고, 다른 줄은 계속 울립니다. 같은 음 높이를 두 줄에서 겹쳐 치면(유니즌) 한 MIDI 채널에서 함께 울릴 수 없어 앞 음이 뒤 음의 시작에서 끝납니다. 놓을 수 없는 음은 옮기지 않고 표시만 합니다.'**
+  String get strokeStringRulesNote;
+
+  /// No description provided for @strokeGrooveNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 트랙에는 그루브가 있습니다. 울림과 줄 끊김은 노트 데이터로 계산되고 그루브는 재생·내보내기 때 시작점을 옮기므로, 끊기는 지점이 그루브 이동량만큼 어긋날 수 있습니다.'**
+  String get strokeGrooveNote;
+
+  /// {techniques}: "Palm mute", "Harmonics" or both joined with strokeTechniqueJoin. English does not name them.
+  ///
+  /// In ko, this message translates to:
+  /// **'음색 근사 불가 (채널 부족): 이 트랙의 {techniques} 노트는 일반 음으로 재생됩니다.'**
+  String strokeToneUnavailable(String techniques);
+
+  /// Joins two technique names.
+  ///
+  /// In ko, this message translates to:
+  /// **'{first}·{second}'**
+  String strokeTechniqueJoin(String first, String second);
+
+  /// Button: apply the strum pattern; {pattern} is arrows such as ↓↑ (not translated).
+  ///
+  /// In ko, this message translates to:
+  /// **'패턴 적용 {pattern}'**
+  String strokeApplyPatternNamed(String pattern);
+
+  /// No description provided for @guitarBoardCouldNotSaveTryAgain.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장에 실패했습니다. 다시 시도하세요.'**
+  String get guitarBoardCouldNotSaveTryAgain;
+
+  /// No description provided for @guitarBoardOutputDevice.
+  ///
+  /// In ko, this message translates to:
+  /// **'출력 장치'**
+  String get guitarBoardOutputDevice;
+
+  /// No description provided for @guitarBoardGuitarInput.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 입력'**
+  String get guitarBoardGuitarInput;
+
+  /// No description provided for @guitarBoardNoDevices.
+  ///
+  /// In ko, this message translates to:
+  /// **'장치 없음'**
+  String get guitarBoardNoDevices;
+
+  /// No description provided for @guitarBoardSelectDevice.
+  ///
+  /// In ko, this message translates to:
+  /// **'장치 선택'**
+  String get guitarBoardSelectDevice;
+
+  /// No description provided for @guitarBoardBackToPedalboard.
+  ///
+  /// In ko, this message translates to:
+  /// **'페달보드로 돌아가기'**
+  String get guitarBoardBackToPedalboard;
+
+  /// No description provided for @guitarBoardRefreshDevices.
+  ///
+  /// In ko, this message translates to:
+  /// **'장치 새로고침'**
+  String get guitarBoardRefreshDevices;
+
+  /// No description provided for @guitarBoardCheckInput.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력 확인'**
+  String get guitarBoardCheckInput;
+
+  /// No description provided for @guitarBoardListenOnSelectedOutput.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택한 출력으로 듣기'**
+  String get guitarBoardListenOnSelectedOutput;
+
+  /// No description provided for @guitarBoardStopAudio.
+  ///
+  /// In ko, this message translates to:
+  /// **'입출력 정지'**
+  String get guitarBoardStopAudio;
+
+  /// No description provided for @guitarBoardGuitarInputLevel.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 입력 레벨'**
+  String get guitarBoardGuitarInputLevel;
+
+  /// No description provided for @guitarBoardAppOutputLevel.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 출력 레벨'**
+  String get guitarBoardAppOutputLevel;
+
+  /// No description provided for @guitarBoardAudioStoppedCheckYourDevicesBefore.
+  ///
+  /// In ko, this message translates to:
+  /// **'오디오 연결이 중단됐습니다. 다시 들으려면 장치를 확인하세요.'**
+  String get guitarBoardAudioStoppedCheckYourDevicesBefore;
+
+  /// Button while recording; {seconds} is the elapsed time.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 마치기  {seconds}s'**
+  String guitarBoardFinishRecording(String seconds);
+
+  /// No description provided for @guitarBoardRecordThisSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 구간 녹음'**
+  String get guitarBoardRecordThisSection;
+
+  /// No description provided for @guitarBoardSaveTake.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡에 저장  {seconds}s'**
+  String guitarBoardSaveTake(String seconds);
+
+  /// No description provided for @guitarBoardDiscardTake.
+  ///
+  /// In ko, this message translates to:
+  /// **'테이크 버리기'**
+  String get guitarBoardDiscardTake;
+
+  /// No description provided for @guitarBoardMonitorGain.
+  ///
+  /// In ko, this message translates to:
+  /// **'출력 음량'**
+  String get guitarBoardMonitorGain;
+
+  /// No description provided for @guitarPedalOverdrive.
+  ///
+  /// In ko, this message translates to:
+  /// **'오버드라이브'**
+  String get guitarPedalOverdrive;
+
+  /// No description provided for @guitarPedalDistortion.
+  ///
+  /// In ko, this message translates to:
+  /// **'디스토션'**
+  String get guitarPedalDistortion;
+
+  /// No description provided for @guitarPedalAmp.
+  ///
+  /// In ko, this message translates to:
+  /// **'앰프'**
+  String get guitarPedalAmp;
+
+  /// No description provided for @guitarDetailEchoMix.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복음 비율'**
+  String get guitarDetailEchoMix;
+
+  /// No description provided for @guitarDetailDrive.
+  ///
+  /// In ko, this message translates to:
+  /// **'강도'**
+  String get guitarDetailDrive;
+
+  /// No description provided for @guitarDetailLevel.
+  ///
+  /// In ko, this message translates to:
+  /// **'페달 음량'**
+  String get guitarDetailLevel;
+
+  /// No description provided for @guitarDetailDelayTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 간격'**
+  String get guitarDetailDelayTime;
+
+  /// No description provided for @guitarDetailFeedback.
+  ///
+  /// In ko, this message translates to:
+  /// **'피드백'**
+  String get guitarDetailFeedback;
+
+  /// No description provided for @guitarDetailThreshold.
+  ///
+  /// In ko, this message translates to:
+  /// **'문턱값'**
+  String get guitarDetailThreshold;
+
+  /// No description provided for @guitarDetailRelease.
+  ///
+  /// In ko, this message translates to:
+  /// **'닫히는 시간'**
+  String get guitarDetailRelease;
+
+  /// No description provided for @guitarDetailGain.
+  ///
+  /// In ko, this message translates to:
+  /// **'게인'**
+  String get guitarDetailGain;
+
+  /// No description provided for @guitarDetailBass.
+  ///
+  /// In ko, this message translates to:
+  /// **'저음'**
+  String get guitarDetailBass;
+
+  /// No description provided for @guitarDetailMiddle.
+  ///
+  /// In ko, this message translates to:
+  /// **'중음'**
+  String get guitarDetailMiddle;
+
+  /// No description provided for @guitarDetailTreble.
+  ///
+  /// In ko, this message translates to:
+  /// **'고음'**
+  String get guitarDetailTreble;
+
+  /// No description provided for @guitarDetailMaster.
+  ///
+  /// In ko, this message translates to:
+  /// **'마스터'**
+  String get guitarDetailMaster;
+
+  /// No description provided for @guitarDetailHold.
+  ///
+  /// In ko, this message translates to:
+  /// **'유지 시간'**
+  String get guitarDetailHold;
+
+  /// No description provided for @guitarDetailRate.
+  ///
+  /// In ko, this message translates to:
+  /// **'흔들림 속도'**
+  String get guitarDetailRate;
+
+  /// No description provided for @guitarDetailDepth.
+  ///
+  /// In ko, this message translates to:
+  /// **'흔들림 깊이'**
+  String get guitarDetailDepth;
+
+  /// No description provided for @guitarDetailMix.
+  ///
+  /// In ko, this message translates to:
+  /// **'효과음 비율'**
+  String get guitarDetailMix;
+
+  /// No description provided for @guitarDetailDecay.
+  ///
+  /// In ko, this message translates to:
+  /// **'잔향 길이'**
+  String get guitarDetailDecay;
+
+  /// No description provided for @guitarDetailDamping.
+  ///
+  /// In ko, this message translates to:
+  /// **'고음 감쇠'**
+  String get guitarDetailDamping;
+
+  /// No description provided for @guitarBoardTurnOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'끄기'**
+  String get guitarBoardTurnOff;
+
+  /// No description provided for @guitarBoardTurnOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜기'**
+  String get guitarBoardTurnOn;
+
+  /// No description provided for @guitarBoardControls.
+  ///
+  /// In ko, this message translates to:
+  /// **'조절'**
+  String get guitarBoardControls;
+
+  /// No description provided for @guitarBoardPedalLibrary.
+  ///
+  /// In ko, this message translates to:
+  /// **'페달 보관함'**
+  String get guitarBoardPedalLibrary;
+
+  /// No description provided for @guitarBoardRemoveFromBoard.
+  ///
+  /// In ko, this message translates to:
+  /// **'보드에서 빼기'**
+  String get guitarBoardRemoveFromBoard;
+
+  /// No description provided for @guitarBoardAddToBoard.
+  ///
+  /// In ko, this message translates to:
+  /// **'보드에 추가'**
+  String get guitarBoardAddToBoard;
+
+  /// No description provided for @guitarBoardOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜짐'**
+  String get guitarBoardOn;
+
+  /// No description provided for @guitarBoardOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'꺼짐'**
+  String get guitarBoardOff;
+
+  /// No description provided for @guitarBoardAmpControls.
+  ///
+  /// In ko, this message translates to:
+  /// **'앰프 조절'**
+  String get guitarBoardAmpControls;
+
+  /// No description provided for @guitarBoardAmpPower.
+  ///
+  /// In ko, this message translates to:
+  /// **'앰프 전원'**
+  String get guitarBoardAmpPower;
+
+  /// No description provided for @guitarBoardAddAPedalFromTheLibrary.
+  ///
+  /// In ko, this message translates to:
+  /// **'보관함에서 페달을 추가하세요.'**
+  String get guitarBoardAddAPedalFromTheLibrary;
+
+  /// No description provided for @guitarBoardGuitarPedalboard.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 페달보드'**
+  String get guitarBoardGuitarPedalboard;
+
+  /// No description provided for @guitarBoardLibrary.
+  ///
+  /// In ko, this message translates to:
+  /// **'보관함'**
+  String get guitarBoardLibrary;
+
+  /// No description provided for @guitarBoardAudioStoppedCheckDevicesInInstrument.
+  ///
+  /// In ko, this message translates to:
+  /// **'오디오 연결이 중단됐습니다. 악기에서 장치를 확인하세요.'**
+  String get guitarBoardAudioStoppedCheckDevicesInInstrument;
+
+  /// Tooltip of a pedal's switch; {pedal} is the pedal name.
+  ///
+  /// In ko, this message translates to:
+  /// **'{pedal} · 끄기'**
+  String guitarPedalTurnOff(String pedal);
+
+  /// No description provided for @guitarPedalTurnOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'{pedal} · 켜기'**
+  String guitarPedalTurnOn(String pedal);
+
+  /// Screen-reader label of a pedal's knobs.
+  ///
+  /// In ko, this message translates to:
+  /// **'{pedal} 조절'**
+  String guitarPedalControls(String pedal);
+
+  /// No description provided for @guitarPedalRemove.
+  ///
+  /// In ko, this message translates to:
+  /// **'{pedal} · 보드에서 빼기'**
+  String guitarPedalRemove(String pedal);
+
+  /// No description provided for @guitarPedalAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'{pedal} · 보드에 추가'**
+  String guitarPedalAdd(String pedal);
+
+  /// No description provided for @midiImportCouldNotOpenMidi.
+  ///
+  /// In ko, this message translates to:
+  /// **'MIDI를 열지 못했습니다'**
+  String get midiImportCouldNotOpenMidi;
+
+  /// No description provided for @midiImportNewTrack.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 트랙'**
+  String get midiImportNewTrack;
+
+  /// No description provided for @midiImportSkipPart.
+  ///
+  /// In ko, this message translates to:
+  /// **'건너뛰기'**
+  String get midiImportSkipPart;
+
+  /// No description provided for @midiImportNoTrackArticulation.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 트랙 불가: 남은 채널을 기타 주법 소리가 쓰고 있습니다.'**
+  String get midiImportNoTrackArticulation;
+
+  /// No description provided for @midiImportNoTrackSections.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 트랙 불가: 섹션마다 추가 트랙 구성이 달라 채널을 정할 수 없습니다.'**
+  String get midiImportNoTrackSections;
+
+  /// No description provided for @midiImportNoTrackChannels.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 트랙 불가: 독립 악기 채널을 모두 쓰고 있습니다.'**
+  String get midiImportNoTrackChannels;
+
+  /// No description provided for @midiImportNotInsertable.
+  ///
+  /// In ko, this message translates to:
+  /// **'템포가 바뀌거나 4/4가 아닌 파일은 섹션으로 넣을 수 없습니다(참고용).'**
+  String get midiImportNotInsertable;
+
+  /// No description provided for @midiImportTempoKept.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡 템포({bpm})를 유지합니다. 마디 단위 위치는 같고 빠르기만 곡을 따릅니다.'**
+  String midiImportTempoKept(int bpm);
+
+  /// {root} is a note name such as C, {scale} the scale id (not translated).
+  ///
+  /// In ko, this message translates to:
+  /// **'모든 음이 곡 키({root} {scale}) 안에 있습니다.'**
+  String midiImportAllInKey(String root, String scale);
+
+  /// No description provided for @midiImportOutsideKey.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡 키({root} {scale}) 밖 음 {count}개 — 자동으로 바꾸지 않습니다. 필요하면 그리드의 [스케일에 맞추기]를 쓰세요.'**
+  String midiImportOutsideKey(String root, String scale, int count);
+
+  /// No description provided for @midiImportInstrumentsNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'기존 트랙의 악기는 바뀌지 않습니다. 파일의 악기(GM)는 참고용입니다.'**
+  String get midiImportInstrumentsNote;
+
+  /// No description provided for @midiImportUseFileInstrument.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 트랙에 파일 악기 사용'**
+  String get midiImportUseFileInstrument;
+
+  /// No description provided for @midiImportTitleSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'MIDI 구간을 새 섹션으로'**
+  String get midiImportTitleSection;
+
+  /// No description provided for @midiImportTitlePassage.
+  ///
+  /// In ko, this message translates to:
+  /// **'MIDI 참고 구간 가져오기'**
+  String get midiImportTitlePassage;
+
+  /// No description provided for @midiImportStartBar.
+  ///
+  /// In ko, this message translates to:
+  /// **'시작 마디 (1부터)'**
+  String get midiImportStartBar;
+
+  /// No description provided for @midiImportBars.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}마디'**
+  String midiImportBars(int count);
+
+  /// No description provided for @midiImportPartToTrack.
+  ///
+  /// In ko, this message translates to:
+  /// **'파트 → 트랙'**
+  String get midiImportPartToTrack;
+
+  /// No description provided for @midiImportPartsToImport.
+  ///
+  /// In ko, this message translates to:
+  /// **'가져올 파트'**
+  String get midiImportPartsToImport;
+
+  /// No description provided for @midiImportWhatComes.
+  ///
+  /// In ko, this message translates to:
+  /// **'음정·강약·타이밍을 가져옵니다. 원본의 자동화·효과·음색은 동일하게 재현되지 않습니다.'**
+  String get midiImportWhatComes;
+
+  /// No description provided for @midiImportViewDifferences.
+  ///
+  /// In ko, this message translates to:
+  /// **'원본과 다른 부분 확인'**
+  String get midiImportViewDifferences;
+
+  /// No description provided for @midiImportAddAsNewSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 섹션으로 추가'**
+  String get midiImportAddAsNewSection;
+
+  /// No description provided for @midiImportImportAsNewSong.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 작업으로 가져오기'**
+  String get midiImportImportAsNewSong;
+
+  /// {error}: the technical reason (not translated).
+  ///
+  /// In ko, this message translates to:
+  /// **'MIDI를 열지 못했습니다: {error}'**
+  String midiImportOpenFailed(String error);
+
+  /// Title of the groove settings; {track} is the track name. Groove = a timing feel applied at playback.
+  ///
+  /// In ko, this message translates to:
+  /// **'그루브 — {track}'**
+  String grooveTitleFor(String track);
+
+  /// A slider label with its value: how strongly grooves apply to the whole song.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 양 {percent}%'**
+  String grooveAmountValue(int percent);
+
+  /// No description provided for @grooveTimingValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'타이밍 {percent}%'**
+  String grooveTimingValue(int percent);
+
+  /// No description provided for @grooveVelocityValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'세기 {percent}%'**
+  String grooveVelocityValue(int percent);
+
+  /// No description provided for @grooveQuantizeValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'퀀타이즈 {percent}%'**
+  String grooveQuantizeValue(int percent);
+
+  /// No description provided for @grooveSwingNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'Swing 노브는 그루브가 없는 트랙에 적용됩니다. 그루브는 재생할 때만 적용되고 노트는 바뀌지 않습니다.'**
+  String get grooveSwingNote;
+
+  /// No description provided for @grooveGrooveName.
+  ///
+  /// In ko, this message translates to:
+  /// **'그루브 이름'**
+  String get grooveGrooveName;
+
+  /// No description provided for @grooveScopeSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 섹션만'**
+  String get grooveScopeSection;
+
+  /// No description provided for @grooveNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'그루브 없음 (Swing)'**
+  String get grooveNone;
+
+  /// No description provided for @grooveClearOverride.
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션 덮어쓰기 해제'**
+  String get grooveClearOverride;
+
+  /// No description provided for @grooveMakeLength.
+  ///
+  /// In ko, this message translates to:
+  /// **'만들기 길이'**
+  String get grooveMakeLength;
+
+  /// No description provided for @grooveFromLastTake.
+  ///
+  /// In ko, this message translates to:
+  /// **'마지막 녹음에서 만들기'**
+  String get grooveFromLastTake;
+
+  /// No description provided for @grooveFromTrack.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 트랙에서 만들기'**
+  String get grooveFromTrack;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

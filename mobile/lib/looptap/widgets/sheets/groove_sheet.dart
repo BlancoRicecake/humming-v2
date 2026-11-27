@@ -2,6 +2,8 @@
 // renaming all go through [GrooveSheetHost], which records undo steps and
 // keeps playback in sync; the sheet only renders the host's current state.
 import 'package:flutter/material.dart';
+
+import '../../../l10n/generated/app_localizations.dart';
 import '../../theme/tokens.dart';
 
 import '../../music/groove.dart';
@@ -56,7 +58,7 @@ class _GrooveSheetState extends State<_GrooveSheet> {
   String? _error;
 
   GrooveSheetHost get h => widget.host;
-  bool get _ko => Localizations.localeOf(context).languageCode == 'ko';
+  L10n get _l => L10n.of(context);
   GrooveAssign? get _current => _section ? h.sectionGroove : h.trackGroove;
 
   void _pick(String? id) {
@@ -83,7 +85,7 @@ class _GrooveSheetState extends State<_GrooveSheet> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Text(_ko ? '그루브 이름' : 'Groove name'),
+            title: Text(_l.grooveGrooveName),
             content: TextField(
               key: const ValueKey('groove-name-field'),
               controller: ctl,
@@ -92,12 +94,12 @@ class _GrooveSheetState extends State<_GrooveSheet> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text(_ko ? '취소' : 'Cancel'),
+                child: Text(_l.cancel),
               ),
               FilledButton(
                 key: const ValueKey('groove-name-save'),
                 onPressed: () => Navigator.pop(context, ctl.text.trim()),
-                child: Text(_ko ? '저장' : 'Save'),
+                child: Text(_l.save),
               ),
             ],
           ),
@@ -146,12 +148,12 @@ class _GrooveSheetState extends State<_GrooveSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${_ko ? '그루브' : 'Groove'} — ${h.trackLabel}',
+              _l.grooveTitleFor(h.trackLabel),
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             _slider(
               'groove-amount',
-              '${_ko ? '전체 양' : 'Amount'} ${(h.amount * 100).round()}%',
+              _l.grooveAmountValue((h.amount * 100).round()),
               0,
               130,
               h.amount * 100,
@@ -162,11 +164,11 @@ class _GrooveSheetState extends State<_GrooveSheet> {
               segments: [
                 ButtonSegment(
                   value: false,
-                  label: Text(_ko ? '곡 전체' : 'Whole song'),
+                  label: Text(_l.vocalRangeSong),
                 ),
                 ButtonSegment(
                   value: true,
-                  label: Text(_ko ? '이 섹션만' : 'This section'),
+                  label: Text(_l.grooveScopeSection),
                 ),
               ],
               selected: {_section},
@@ -179,7 +181,7 @@ class _GrooveSheetState extends State<_GrooveSheet> {
               children: [
                 ChoiceChip(
                   key: const ValueKey('groove-none'),
-                  label: Text(_ko ? '그루브 없음 (Swing)' : 'None (Swing)'),
+                  label: Text(_l.grooveNone),
                   selected:
                       now == null && (!_section || h.hasSectionOverride),
                   onSelected: (_) => _pick(null),
@@ -198,13 +200,13 @@ class _GrooveSheetState extends State<_GrooveSheet> {
                 key: const ValueKey('groove-section-clear'),
                 onPressed: () => setState(h.clearSectionOverride),
                 child: Text(
-                  _ko ? '섹션 덮어쓰기 해제' : 'Use the song groove here',
+                  _l.grooveClearOverride,
                 ),
               ),
             if (now != null) ...[
               _slider(
                 'groove-timing',
-                '${_ko ? '타이밍' : 'Timing'} ${(now.timing * 100).round()}%',
+                _l.grooveTimingValue((now.timing * 100).round()),
                 0,
                 100,
                 now.timing * 100,
@@ -212,7 +214,7 @@ class _GrooveSheetState extends State<_GrooveSheet> {
               ),
               _slider(
                 'groove-velocity',
-                '${_ko ? '세기' : 'Velocity'} ${(now.velocity * 100).round()}%',
+                _l.grooveVelocityValue((now.velocity * 100).round()),
                 -100,
                 100,
                 now.velocity * 100,
@@ -220,8 +222,7 @@ class _GrooveSheetState extends State<_GrooveSheet> {
               ),
               _slider(
                 'groove-quantize',
-                '${_ko ? '퀀타이즈' : 'Quantize'} '
-                    '${(now.quantize * 100).round()}%',
+                _l.grooveQuantizeValue((now.quantize * 100).round()),
                 0,
                 100,
                 now.quantize * 100,
@@ -231,7 +232,7 @@ class _GrooveSheetState extends State<_GrooveSheet> {
             const Divider(),
             Row(
               children: [
-                Text(_ko ? '만들기 길이' : 'Length'),
+                Text(_l.grooveMakeLength),
                 const SizedBox(width: 8),
                 for (final l in const [16, 32])
                   Padding(
@@ -257,14 +258,14 @@ class _GrooveSheetState extends State<_GrooveSheet> {
                           )
                           : null,
                   child: Text(
-                    _ko ? '마지막 녹음에서 만들기' : 'From the last take',
+                    _l.grooveFromLastTake,
                   ),
                 ),
                 OutlinedButton(
                   key: const ValueKey('groove-extract-track'),
                   onPressed:
                       () => setState(() => _error = h.extractFromTrack(_length)),
-                  child: Text(_ko ? '이 트랙에서 만들기' : 'From this track'),
+                  child: Text(_l.grooveFromTrack),
                 ),
               ],
             ),
@@ -283,10 +284,7 @@ class _GrooveSheetState extends State<_GrooveSheet> {
               ),
             const SizedBox(height: 4),
             Text(
-              _ko
-                  ? 'Swing 노브는 그루브가 없는 트랙에 적용됩니다. 그루브는 재생할 때만 적용되고 노트는 바뀌지 않습니다.'
-                  : 'The Swing knob applies to tracks without a groove. '
-                      'Grooves change playback only; notes stay as written.',
+              _l.grooveSwingNote,
               style: const TextStyle(fontSize: 11),
             ),
           ],

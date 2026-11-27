@@ -168,7 +168,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
       volumeDb == muteDb ? 0 : math.pow(10, volumeDb / 20).toDouble();
   String get levelLabel =>
       volumeDb == muteDb
-          ? tr('음소거', 'Mute')
+          ? _l.mixerMute
           : '${volumeDb > 0 ? '+' : ''}${volumeDb.round()} dB';
   int frames = 0;
   String error = '';
@@ -177,8 +177,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
   Float32List? dry, wet;
   Timer? meter;
 
-  String tr(String ko, String en) =>
-      Localizations.localeOf(context).languageCode == 'ko' ? ko : en;
+  L10n get _l => L10n.of(context);
 
   @override
   void initState() {
@@ -588,7 +587,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
     try {
       if (!await widget.save(dry!, wet!)) {
         throw StateError(
-          tr('저장에 실패했습니다. 다시 시도하세요.', 'Could not save. Try again.'),
+          _l.guitarBoardCouldNotSaveTryAgain,
         );
       }
       if (mounted) {
@@ -632,7 +631,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
   Widget devicePicker(bool isOutput) {
     final names = isOutput ? outputs : inputs;
     final label =
-        isOutput ? tr('출력 장치', 'Output device') : tr('기타 입력', 'Guitar input');
+        isOutput ? _l.guitarBoardOutputDevice : _l.guitarBoardGuitarInput;
     return DropdownButtonFormField<int>(
       key: ValueKey((isOutput, isOutput ? output : input)),
       initialValue: isOutput ? output : input,
@@ -640,8 +639,8 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
       decoration: InputDecoration(labelText: label),
       hint: Text(
         names.isEmpty
-            ? tr('장치 없음', 'No devices')
-            : tr('장치 선택', 'Select device'),
+            ? _l.guitarBoardNoDevices
+            : _l.guitarBoardSelectDevice,
       ),
       items: [
         for (var i = 0; i < names.length; i++)
@@ -688,7 +687,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
           children: [
             Expanded(
               child: Text(
-                deskMode ? L10n.of(context).guitarDevice : tr('악기', 'Instrument'),
+                deskMode ? L10n.of(context).guitarDevice : _l.cardInstrumentFallback,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
@@ -696,7 +695,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
               key: const ValueKey('return-guitar-board'),
               onPressed: canLeaveSettings ? returnToBoard : null,
               icon: Icon(deskMode ? Icons.close : Icons.arrow_back),
-              label: Text(deskMode ? L10n.of(context).close : tr('페달보드로 돌아가기', 'Back to pedalboard')),
+              label: Text(deskMode ? L10n.of(context).close : _l.guitarBoardBackToPedalboard),
             ),
           ],
         ),
@@ -709,12 +708,12 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
             if (!active && !ready)
               TextButton(
                 onPressed: refresh,
-                child: Text(tr('장치 새로고침', 'Refresh devices')),
+                child: Text(_l.guitarBoardRefreshDevices),
               ),
             if (!active && !ready)
               OutlinedButton(
                 onPressed: input == null ? null : () => open(listen: false),
-                child: Text(tr('입력 확인', 'Check input')),
+                child: Text(_l.guitarBoardCheckInput),
               ),
             if (!listening && !recording && !ready)
               FilledButton(
@@ -722,29 +721,26 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                     input == null || output == null
                         ? null
                         : () => open(listen: true),
-                child: Text(tr('선택한 출력으로 듣기', 'Listen on selected output')),
+                child: Text(_l.guitarBoardListenOnSelectedOutput),
               ),
             if (active && !recording)
               OutlinedButton(
                 onPressed: finish,
-                child: Text(tr('입출력 정지', 'Stop audio')),
+                child: Text(_l.guitarBoardStopAudio),
               ),
           ],
         ),
         const SizedBox(height: 12),
-        levelMeter(tr('기타 입력 레벨', 'Guitar input level'), peak),
+        levelMeter(_l.guitarBoardGuitarInputLevel, peak),
         if (listening) ...[
           const SizedBox(height: 8),
-          levelMeter(tr('앱 출력 레벨', 'App output level'), outputPeak),
+          levelMeter(_l.guitarBoardAppOutputLevel, outputPeak),
         ],
         const SizedBox(height: 8),
         if (listening) monitorVolume(),
         if (interrupted)
           Text(
-            tr(
-              '오디오 연결이 중단됐습니다. 다시 들으려면 장치를 확인하세요.',
-              'Audio stopped. Check your devices before listening again.',
-            ),
+            _l.guitarBoardAudioStoppedCheckYourDevicesBefore,
           ),
         if (error.isNotEmpty)
           Text(error, style: const TextStyle(color: LT.danger)),
@@ -759,8 +755,8 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                     : null,
             child: Text(
               recording
-                  ? tr('녹음 마치기  ${seconds}s', 'Finish recording  ${seconds}s')
-                  : tr('이 구간 녹음', 'Record this section'),
+                  ? _l.guitarBoardFinishRecording(seconds)
+                  : _l.guitarBoardRecordThisSection,
             ),
           ),
         if (ready)
@@ -770,7 +766,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
               FilledButton(
                 onPressed: saving ? null : save,
                 child: Text(
-                  tr('곡에 저장  ${seconds}s', 'Save to song  ${seconds}s'),
+                  _l.guitarBoardSaveTake(seconds),
                 ),
               ),
               TextButton(
@@ -781,7 +777,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                           dry = wet = null;
                           frames = 0;
                         }),
-                child: Text(tr('테이크 버리기', 'Discard take')),
+                child: Text(_l.guitarBoardDiscardTake),
               ),
             ],
           ),
@@ -791,7 +787,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
 
   Widget monitorVolume() => Row(
     children: [
-      Text(tr('출력 음량', 'Monitor gain')),
+      Text(_l.guitarBoardMonitorGain),
       Expanded(
         child: Slider(
           min: muteDb,
@@ -816,19 +812,19 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
   );
 
   String pedalName(GuitarEffect effect) => switch (effect) {
-    GuitarEffect.overdrive => tr('오버드라이브', 'Overdrive'),
-    GuitarEffect.distortion => tr('디스토션', 'Distortion'),
-    GuitarEffect.delay => tr('딜레이', 'Delay'),
-    GuitarEffect.noiseGate => tr('노이즈 게이트', 'Noise gate'),
-    GuitarEffect.amp => tr('앰프', 'Amp'),
-    GuitarEffect.chorus => tr('코러스', 'Chorus'),
-    GuitarEffect.reverb => tr('리버브', 'Reverb'),
+    GuitarEffect.overdrive => _l.guitarPedalOverdrive,
+    GuitarEffect.distortion => _l.guitarPedalDistortion,
+    GuitarEffect.delay => _l.ltFxDelay,
+    GuitarEffect.noiseGate => _l.vocalFxGate,
+    GuitarEffect.amp => _l.guitarPedalAmp,
+    GuitarEffect.chorus => _l.vocalFxChorus,
+    GuitarEffect.reverb => _l.ltFxReverb,
   };
 
   String parameterName(GuitarEffect effect) =>
       effect == GuitarEffect.delay
-          ? tr('반복음 비율', 'Echo mix')
-          : tr('강도', 'Drive');
+          ? _l.guitarDetailEchoMix
+          : _l.guitarDetailDrive;
 
   void changeAmount(GuitarEffect effect, double amount) => setState(() {
     pedals.selected = effect;
@@ -866,24 +862,24 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
   });
 
   String detailLabel(GuitarDetail p) => switch (p) {
-    GuitarDetail.driveTone || GuitarDetail.distortionTone => tr('톤', 'Tone'),
+    GuitarDetail.driveTone || GuitarDetail.distortionTone => _l.mySoundTone,
     GuitarDetail.driveLevel ||
-    GuitarDetail.distortionLevel => tr('페달 음량', 'Level'),
-    GuitarDetail.delayTime => tr('반복 간격', 'Delay time'),
-    GuitarDetail.feedback => tr('피드백', 'Feedback'),
-    GuitarDetail.gateThreshold => tr('문턱값', 'Threshold'),
-    GuitarDetail.gateRelease => tr('닫히는 시간', 'Release'),
-    GuitarDetail.ampGain => tr('게인', 'Gain'),
-    GuitarDetail.bass => tr('저음', 'Bass'),
-    GuitarDetail.middle => tr('중음', 'Middle'),
-    GuitarDetail.treble => tr('고음', 'Treble'),
-    GuitarDetail.master => tr('마스터', 'Master'),
-    GuitarDetail.gateHold => tr('유지 시간', 'Hold'),
-    GuitarDetail.chorusRate => tr('흔들림 속도', 'Rate'),
-    GuitarDetail.chorusDepth => tr('흔들림 깊이', 'Depth'),
-    GuitarDetail.chorusMix || GuitarDetail.reverbMix => tr('효과음 비율', 'Mix'),
-    GuitarDetail.reverbDecay => tr('잔향 길이', 'Decay'),
-    GuitarDetail.reverbDamping => tr('고음 감쇠', 'Damping'),
+    GuitarDetail.distortionLevel => _l.guitarDetailLevel,
+    GuitarDetail.delayTime => _l.guitarDetailDelayTime,
+    GuitarDetail.feedback => _l.guitarDetailFeedback,
+    GuitarDetail.gateThreshold => _l.guitarDetailThreshold,
+    GuitarDetail.gateRelease => _l.guitarDetailRelease,
+    GuitarDetail.ampGain => _l.guitarDetailGain,
+    GuitarDetail.bass => _l.guitarDetailBass,
+    GuitarDetail.middle => _l.guitarDetailMiddle,
+    GuitarDetail.treble => _l.guitarDetailTreble,
+    GuitarDetail.master => _l.guitarDetailMaster,
+    GuitarDetail.gateHold => _l.guitarDetailHold,
+    GuitarDetail.chorusRate => _l.guitarDetailRate,
+    GuitarDetail.chorusDepth => _l.guitarDetailDepth,
+    GuitarDetail.chorusMix || GuitarDetail.reverbMix => _l.guitarDetailMix,
+    GuitarDetail.reverbDecay => _l.guitarDetailDecay,
+    GuitarDetail.reverbDamping => _l.guitarDetailDamping,
   };
 
   String detailValue(GuitarDetail p, double v) => switch (p) {
@@ -1024,7 +1020,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
             key: ValueKey('pedal-${effect.name}'),
             isSelected: enabled,
             tooltip:
-                '${pedalName(effect)} · ${enabled ? tr('끄기', 'Turn off') : tr('켜기', 'Turn on')}',
+                enabled ? _l.guitarPedalTurnOff(pedalName(effect)) : _l.guitarPedalTurnOn(pedalName(effect)),
             style: IconButton.styleFrom(
               padding: EdgeInsets.zero,
               focusColor: LT.lime.withValues(alpha: .4),
@@ -1138,7 +1134,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
               onPressed: () => select(e),
               child: Semantics(
                 selected: selected,
-                label: '${pedalName(e)} ${tr('조절', 'controls')}',
+                label: _l.guitarPedalControls(pedalName(e)),
                 child: const SizedBox.expand(),
               ),
             ),
@@ -1232,7 +1228,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                 key: ValueKey('pedal-${e.name}'),
                 isSelected: enabled,
                 tooltip:
-                    '${pedalName(e)} · ${enabled ? tr('끄기', 'Turn off') : tr('켜기', 'Turn on')}',
+                    enabled ? _l.guitarPedalTurnOff(pedalName(e)) : _l.guitarPedalTurnOn(pedalName(e)),
                 style: IconButton.styleFrom(
                   fixedSize: Size.square(math.max(36, height * .29)),
                 ),
@@ -1260,7 +1256,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(
-              tr('페달 보관함', 'Pedal library'),
+              _l.guitarBoardPedalLibrary,
               style: const TextStyle(fontWeight: FontWeight.w700, color: LT.t1),
             ),
           ),
@@ -1284,7 +1280,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                 IconButton(
                   key: ValueKey('library-${e.name}'),
                   tooltip:
-                      '${pedalName(e)} · ${pedals.installed.contains(e) ? tr('보드에서 빼기', 'Remove from board') : tr('보드에 추가', 'Add to board')}',
+                      pedals.installed.contains(e) ? _l.guitarPedalRemove(pedalName(e)) : _l.guitarPedalAdd(pedalName(e)),
                   iconSize: 18,
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
@@ -1362,7 +1358,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 icon: const Icon(Icons.power_settings_new, size: 15),
-                label: Text(enabled ? tr('켜짐', 'On') : tr('꺼짐', 'Off')),
+                label: Text(enabled ? _l.guitarBoardOn : _l.guitarBoardOff),
               ),
             ],
           ),
@@ -1406,7 +1402,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
   Widget ampFace() => Semantics(
     button: true,
     selected: pedals.selected == GuitarEffect.amp,
-    label: tr('앰프 조절', 'Amp controls'),
+    label: _l.guitarBoardAmpControls,
     child: InkWell(
       key: const ValueKey('select-amp'),
       onTap: () => select(GuitarEffect.amp),
@@ -1418,7 +1414,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
           pedals.selected = GuitarEffect.amp;
           changeDetail(p, v);
         },
-        powerLabel: tr('앰프 전원', 'Amp power'),
+        powerLabel: _l.guitarBoardAmpPower,
       ),
     ),
   );
@@ -1640,10 +1636,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                         Padding(
                           padding: const EdgeInsets.all(12),
                           child: Text(
-                            tr(
-                              '보관함에서 페달을 추가하세요.',
-                              'Add a pedal from the library.',
-                            ),
+                            _l.guitarBoardAddAPedalFromTheLibrary,
                           ),
                         ),
                       for (final e in catalog.where(pedals.installed.contains))
@@ -1702,7 +1695,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                     spacing: 12,
                     children: [
                       Text(
-                        tr('기타 페달보드', 'Guitar pedalboard'),
+                        _l.guitarBoardGuitarPedalboard,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       if (!wide)
@@ -1712,7 +1705,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                             Icons.inventory_2_outlined,
                             size: 17,
                           ),
-                          label: Text(tr('보관함', 'Library')),
+                          label: Text(_l.guitarBoardLibrary),
                           onPressed:
                               () => setState(() => libraryOpen = !libraryOpen),
                         ),
@@ -1720,7 +1713,7 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                         key: const ValueKey('guitar-instrument'),
                         onPressed: widget.onInstrument ?? showSettings,
                         icon: const Icon(Icons.tune),
-                        label: Text(tr('악기', 'Instrument')),
+                        label: Text(_l.cardInstrumentFallback),
                       ),
                     ],
                   ),
@@ -1741,22 +1734,19 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
                   if (listening) ...[
                     const SizedBox(height: 12),
                     monitorVolume(),
-                    levelMeter(tr('앱 출력 레벨', 'App output level'), outputPeak),
+                    levelMeter(_l.guitarBoardAppOutputLevel, outputPeak),
                   ],
                   if (active)
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: OutlinedButton(
                         onPressed: finish,
-                        child: Text(tr('입출력 정지', 'Stop audio')),
+                        child: Text(_l.guitarBoardStopAudio),
                       ),
                     ),
                   if (interrupted)
                     Text(
-                      tr(
-                        '오디오 연결이 중단됐습니다. 악기에서 장치를 확인하세요.',
-                        'Audio stopped. Check devices in Instrument.',
-                      ),
+                      _l.guitarBoardAudioStoppedCheckDevicesInInstrument,
                     ),
                   if (widget.clipEditor != null) widget.clipEditor!,
                 ],

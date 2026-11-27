@@ -5266,4 +5266,441 @@ class L10nKo extends L10n {
   String gridVariationValue(String value) {
     return '세기 변화 $value';
   }
+
+  @override
+  String strokeScopeSelected(int count) {
+    return '선택한 노트 $count개에 적용';
+  }
+
+  @override
+  String get strokeScopeTrack => '선택 없음 = 트랙 전체에 적용';
+
+  @override
+  String get strokeSpreadDown => '↓ 간격';
+
+  @override
+  String get strokeSpreadUp => '↑ 간격';
+
+  @override
+  String get strokeFalloff => '줄별 감쇠';
+
+  @override
+  String get strokeAccentDown => '↓ 세기';
+
+  @override
+  String get strokeAccentUp => '↑ 세기';
+
+  @override
+  String get strokeSpreadNote =>
+      '간격은 현재 BPM에서 박자 단위로 저장됩니다. BPM을 바꾼 뒤 다시 적용하면 다시 계산됩니다.';
+
+  @override
+  String get strokeBackToNormal => '일반으로 되돌리기';
+
+  @override
+  String get strokeApplyDown => '↓ 적용';
+
+  @override
+  String get strokeApplyUp => '↑ 적용';
+
+  @override
+  String get strokeApplyPattern => '패턴 적용';
+
+  @override
+  String get strokeTechnique => '연주법';
+
+  @override
+  String get strokeTechniqueNormal => '일반';
+
+  @override
+  String get strokeTechniqueShort => '짧게';
+
+  @override
+  String get strokeTechniquePalmTone => '팜뮤트 근사';
+
+  @override
+  String get strokeTechniqueHarmonicTone => '하모닉스 근사';
+
+  @override
+  String strokeTechniqueNote(
+    int ms,
+    int palmLo,
+    int palmHi,
+    int harmonicLo,
+    int harmonicHi,
+  ) {
+    return '짧게: 같은 기타 소리를 $ms ms로 짧게 (팜뮤트 아님).\n팜뮤트 근사: GM 뮤트 기타 음색(일렉) — 실제 나일론 팜뮤트 녹음 아님. 음역 MIDI $palmLo–$palmHi.\n하모닉스 근사: GM 하모닉스 음색. 소리 나는 음 MIDI $harmonicLo–$harmonicHi만 지원 (범위 밖은 바꾸지 않음).';
+  }
+
+  @override
+  String get strokeStringsTitle => '기타 줄 (표준 튜닝, 1번 = 높은 E)';
+
+  @override
+  String get strokeKeepStringsRinging => '줄별 울림 유지';
+
+  @override
+  String get strokeUndoRinging => '울림 되돌리기';
+
+  @override
+  String get strokeHideStringNumbers => '줄 번호 숨기기';
+
+  @override
+  String get strokeShowStringNumbers => '줄 번호 보기';
+
+  @override
+  String get strokeKeepRingingNote =>
+      '줄별 울림 유지: 같은 화음을 다시 칠 때까지 각 줄을 자연스럽게 이어 줍니다. 화음이 바뀌거나 쉼이 있으면 그대로 둡니다.';
+
+  @override
+  String get strokeSetString => '줄 직접 지정';
+
+  @override
+  String get strokeStringAuto => '자동';
+
+  @override
+  String get strokeStringRulesNote =>
+      '같은 줄을 다시 치면 앞 음이 끊기고, 다른 줄은 계속 울립니다. 같은 음 높이를 두 줄에서 겹쳐 치면(유니즌) 한 MIDI 채널에서 함께 울릴 수 없어 앞 음이 뒤 음의 시작에서 끝납니다. 놓을 수 없는 음은 옮기지 않고 표시만 합니다.';
+
+  @override
+  String get strokeGrooveNote =>
+      '이 트랙에는 그루브가 있습니다. 울림과 줄 끊김은 노트 데이터로 계산되고 그루브는 재생·내보내기 때 시작점을 옮기므로, 끊기는 지점이 그루브 이동량만큼 어긋날 수 있습니다.';
+
+  @override
+  String strokeToneUnavailable(String techniques) {
+    return '음색 근사 불가 (채널 부족): 이 트랙의 $techniques 노트는 일반 음으로 재생됩니다.';
+  }
+
+  @override
+  String strokeTechniqueJoin(String first, String second) {
+    return '$first·$second';
+  }
+
+  @override
+  String strokeApplyPatternNamed(String pattern) {
+    return '패턴 적용 $pattern';
+  }
+
+  @override
+  String get guitarBoardCouldNotSaveTryAgain => '저장에 실패했습니다. 다시 시도하세요.';
+
+  @override
+  String get guitarBoardOutputDevice => '출력 장치';
+
+  @override
+  String get guitarBoardGuitarInput => '기타 입력';
+
+  @override
+  String get guitarBoardNoDevices => '장치 없음';
+
+  @override
+  String get guitarBoardSelectDevice => '장치 선택';
+
+  @override
+  String get guitarBoardBackToPedalboard => '페달보드로 돌아가기';
+
+  @override
+  String get guitarBoardRefreshDevices => '장치 새로고침';
+
+  @override
+  String get guitarBoardCheckInput => '입력 확인';
+
+  @override
+  String get guitarBoardListenOnSelectedOutput => '선택한 출력으로 듣기';
+
+  @override
+  String get guitarBoardStopAudio => '입출력 정지';
+
+  @override
+  String get guitarBoardGuitarInputLevel => '기타 입력 레벨';
+
+  @override
+  String get guitarBoardAppOutputLevel => '앱 출력 레벨';
+
+  @override
+  String get guitarBoardAudioStoppedCheckYourDevicesBefore =>
+      '오디오 연결이 중단됐습니다. 다시 들으려면 장치를 확인하세요.';
+
+  @override
+  String guitarBoardFinishRecording(String seconds) {
+    return '녹음 마치기  ${seconds}s';
+  }
+
+  @override
+  String get guitarBoardRecordThisSection => '이 구간 녹음';
+
+  @override
+  String guitarBoardSaveTake(String seconds) {
+    return '곡에 저장  ${seconds}s';
+  }
+
+  @override
+  String get guitarBoardDiscardTake => '테이크 버리기';
+
+  @override
+  String get guitarBoardMonitorGain => '출력 음량';
+
+  @override
+  String get guitarPedalOverdrive => '오버드라이브';
+
+  @override
+  String get guitarPedalDistortion => '디스토션';
+
+  @override
+  String get guitarPedalAmp => '앰프';
+
+  @override
+  String get guitarDetailEchoMix => '반복음 비율';
+
+  @override
+  String get guitarDetailDrive => '강도';
+
+  @override
+  String get guitarDetailLevel => '페달 음량';
+
+  @override
+  String get guitarDetailDelayTime => '반복 간격';
+
+  @override
+  String get guitarDetailFeedback => '피드백';
+
+  @override
+  String get guitarDetailThreshold => '문턱값';
+
+  @override
+  String get guitarDetailRelease => '닫히는 시간';
+
+  @override
+  String get guitarDetailGain => '게인';
+
+  @override
+  String get guitarDetailBass => '저음';
+
+  @override
+  String get guitarDetailMiddle => '중음';
+
+  @override
+  String get guitarDetailTreble => '고음';
+
+  @override
+  String get guitarDetailMaster => '마스터';
+
+  @override
+  String get guitarDetailHold => '유지 시간';
+
+  @override
+  String get guitarDetailRate => '흔들림 속도';
+
+  @override
+  String get guitarDetailDepth => '흔들림 깊이';
+
+  @override
+  String get guitarDetailMix => '효과음 비율';
+
+  @override
+  String get guitarDetailDecay => '잔향 길이';
+
+  @override
+  String get guitarDetailDamping => '고음 감쇠';
+
+  @override
+  String get guitarBoardTurnOff => '끄기';
+
+  @override
+  String get guitarBoardTurnOn => '켜기';
+
+  @override
+  String get guitarBoardControls => '조절';
+
+  @override
+  String get guitarBoardPedalLibrary => '페달 보관함';
+
+  @override
+  String get guitarBoardRemoveFromBoard => '보드에서 빼기';
+
+  @override
+  String get guitarBoardAddToBoard => '보드에 추가';
+
+  @override
+  String get guitarBoardOn => '켜짐';
+
+  @override
+  String get guitarBoardOff => '꺼짐';
+
+  @override
+  String get guitarBoardAmpControls => '앰프 조절';
+
+  @override
+  String get guitarBoardAmpPower => '앰프 전원';
+
+  @override
+  String get guitarBoardAddAPedalFromTheLibrary => '보관함에서 페달을 추가하세요.';
+
+  @override
+  String get guitarBoardGuitarPedalboard => '기타 페달보드';
+
+  @override
+  String get guitarBoardLibrary => '보관함';
+
+  @override
+  String get guitarBoardAudioStoppedCheckDevicesInInstrument =>
+      '오디오 연결이 중단됐습니다. 악기에서 장치를 확인하세요.';
+
+  @override
+  String guitarPedalTurnOff(String pedal) {
+    return '$pedal · 끄기';
+  }
+
+  @override
+  String guitarPedalTurnOn(String pedal) {
+    return '$pedal · 켜기';
+  }
+
+  @override
+  String guitarPedalControls(String pedal) {
+    return '$pedal 조절';
+  }
+
+  @override
+  String guitarPedalRemove(String pedal) {
+    return '$pedal · 보드에서 빼기';
+  }
+
+  @override
+  String guitarPedalAdd(String pedal) {
+    return '$pedal · 보드에 추가';
+  }
+
+  @override
+  String get midiImportCouldNotOpenMidi => 'MIDI를 열지 못했습니다';
+
+  @override
+  String get midiImportNewTrack => '새 트랙';
+
+  @override
+  String get midiImportSkipPart => '건너뛰기';
+
+  @override
+  String get midiImportNoTrackArticulation =>
+      '새 트랙 불가: 남은 채널을 기타 주법 소리가 쓰고 있습니다.';
+
+  @override
+  String get midiImportNoTrackSections =>
+      '새 트랙 불가: 섹션마다 추가 트랙 구성이 달라 채널을 정할 수 없습니다.';
+
+  @override
+  String get midiImportNoTrackChannels => '새 트랙 불가: 독립 악기 채널을 모두 쓰고 있습니다.';
+
+  @override
+  String get midiImportNotInsertable =>
+      '템포가 바뀌거나 4/4가 아닌 파일은 섹션으로 넣을 수 없습니다(참고용).';
+
+  @override
+  String midiImportTempoKept(int bpm) {
+    return '곡 템포($bpm)를 유지합니다. 마디 단위 위치는 같고 빠르기만 곡을 따릅니다.';
+  }
+
+  @override
+  String midiImportAllInKey(String root, String scale) {
+    return '모든 음이 곡 키($root $scale) 안에 있습니다.';
+  }
+
+  @override
+  String midiImportOutsideKey(String root, String scale, int count) {
+    return '곡 키($root $scale) 밖 음 $count개 — 자동으로 바꾸지 않습니다. 필요하면 그리드의 [스케일에 맞추기]를 쓰세요.';
+  }
+
+  @override
+  String get midiImportInstrumentsNote =>
+      '기존 트랙의 악기는 바뀌지 않습니다. 파일의 악기(GM)는 참고용입니다.';
+
+  @override
+  String get midiImportUseFileInstrument => '새 트랙에 파일 악기 사용';
+
+  @override
+  String get midiImportTitleSection => 'MIDI 구간을 새 섹션으로';
+
+  @override
+  String get midiImportTitlePassage => 'MIDI 참고 구간 가져오기';
+
+  @override
+  String get midiImportStartBar => '시작 마디 (1부터)';
+
+  @override
+  String midiImportBars(int count) {
+    return '$count마디';
+  }
+
+  @override
+  String get midiImportPartToTrack => '파트 → 트랙';
+
+  @override
+  String get midiImportPartsToImport => '가져올 파트';
+
+  @override
+  String get midiImportWhatComes =>
+      '음정·강약·타이밍을 가져옵니다. 원본의 자동화·효과·음색은 동일하게 재현되지 않습니다.';
+
+  @override
+  String get midiImportViewDifferences => '원본과 다른 부분 확인';
+
+  @override
+  String get midiImportAddAsNewSection => '새 섹션으로 추가';
+
+  @override
+  String get midiImportImportAsNewSong => '새 작업으로 가져오기';
+
+  @override
+  String midiImportOpenFailed(String error) {
+    return 'MIDI를 열지 못했습니다: $error';
+  }
+
+  @override
+  String grooveTitleFor(String track) {
+    return '그루브 — $track';
+  }
+
+  @override
+  String grooveAmountValue(int percent) {
+    return '전체 양 $percent%';
+  }
+
+  @override
+  String grooveTimingValue(int percent) {
+    return '타이밍 $percent%';
+  }
+
+  @override
+  String grooveVelocityValue(int percent) {
+    return '세기 $percent%';
+  }
+
+  @override
+  String grooveQuantizeValue(int percent) {
+    return '퀀타이즈 $percent%';
+  }
+
+  @override
+  String get grooveSwingNote =>
+      'Swing 노브는 그루브가 없는 트랙에 적용됩니다. 그루브는 재생할 때만 적용되고 노트는 바뀌지 않습니다.';
+
+  @override
+  String get grooveGrooveName => '그루브 이름';
+
+  @override
+  String get grooveScopeSection => '이 섹션만';
+
+  @override
+  String get grooveNone => '그루브 없음 (Swing)';
+
+  @override
+  String get grooveClearOverride => '섹션 덮어쓰기 해제';
+
+  @override
+  String get grooveMakeLength => '만들기 길이';
+
+  @override
+  String get grooveFromLastTake => '마지막 녹음에서 만들기';
+
+  @override
+  String get grooveFromTrack => '이 트랙에서 만들기';
 }
