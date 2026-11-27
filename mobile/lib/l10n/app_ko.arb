@@ -1581,5 +1581,17 @@
   "newSongMidiDesc": "만들어 둔 .mid 파일을 골라서 그 곡이 들어간 편집기를 열어요.",
   "newSongBlank": "빈 편집기로 시작",
   "newSongBlankDesc": "트랙이 하나도 없는 편집기를 바로 열어요.",
-  "firstSongCardCta": "새 곡 시작하기"
+  "firstSongCardCta": "새 곡 시작하기",
+  "midiPickFilter": "MIDI 파일",
+  "midiOpenedToast": "{name}을 열었어요 · 트랙 {tracks}개 · {bars}마디",
+  "@midiOpenedToast": {"placeholders": {"name": {"type": "String"}, "tracks": {"type": "int"}, "bars": {"type": "int"}}},
+  "midiOpenFailedTitle": "이 MIDI 파일을 읽지 못했어요",
+  "midiOpenFailedBody": "파일이 손상됐거나 지원하지 않는 형식일 수 있어요. 다른 파일로 다시 해 보세요.",
+  "midiPickAnother": "다른 파일 고르기",
+  "midiFailTempo": "템포가 중간에 바뀌는 파일은 아직 열 수 없어요",
+  "midiFailMeter": "4/4 박자가 아닌 파일은 아직 열 수 없어요",
+  "midiFailBpm": "빠르기가 40~240 BPM의 정수가 아닌 파일은 아직 열 수 없어요",
+  "midiFailLong": "128마디보다 긴 파일은 아직 열 수 없어요",
+  "midiFailLanes": "악기 줄이 너무 많은 파일은 아직 열 수 없어요",
+  "midiFailEmpty": "음이 하나도 없는 파일이에요"
 }

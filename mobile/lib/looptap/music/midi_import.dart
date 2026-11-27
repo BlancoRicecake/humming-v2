@@ -32,6 +32,16 @@ class ReferenceLane {
   bool get drums => channel == 9;
 }
 
+/// ui-006 C.4: why a whole MIDI file cannot be opened as a new song (the
+/// "could not read this file" window says it in one line).
+enum MidiFailReason { tempo, meter, bpm, tooLong, tooManyParts, empty }
+
+/// A [FormatException] that knows its [reason].
+class MidiOpenFailure extends FormatException {
+  const MidiOpenFailure(this.reason, String message) : super(message);
+  final MidiFailReason reason;
+}
+
 class MidiReference {
   MidiReference._(
     this.ppq,
@@ -56,6 +66,149 @@ class MidiReference {
           : lanes.expand((l) => l.notes).map((n) => n.tick).reduce(math.min) ~/
                   (ppq * 4) +
               1;
+
+  /// ui-006 C: sections of a whole-file song, and the longest file taken.
+  static const int kWholeSongSectionBars = 8, kWholeSongMaxBars = 128;
+
+  /// Bars up to the end of the last note (trailing silence is not a bar).
+  int get noteBars {
+    final end = lanes.expand((l) => l.notes).map((n) => n.endTick).fold(0, math.max);
+    return math.max(1, (end / (ppq * 4)).ceil());
+  }
+
+  /// ui-006 C (docs/specs/ui/ui-006-new-song-start.md): the whole file as a
+  /// new song. Sections of 8 bars named A, B, C… (the last one the smallest
+  /// of 1 / 2 / 4 / 8 bars the rest fits in); the empty bars before the first
+  /// note stay. A part is given its track once, for the whole file, and the
+  /// base tracks no part uses are removed (hidden) in every section.
+  ///
+  /// A pitched note that runs over a section's end is cut there and goes on
+  /// in the next section, unless what is left is shorter than a sixteenth
+  /// (a legato overlap would otherwise leave a blip on the first step). A
+  /// drum hit belongs to the section it starts in.
+  ///
+  /// The limits are the passage import's own (constant tempo, 4/4, a whole
+  /// BPM from 40 to 240, the independent instrument limit) and 128 bars.
+  Song wholeSong({required String title}) {
+    if (!constantTempo) {
+      throw const MidiOpenFailure(MidiFailReason.tempo, 'This MIDI needs tempo map support.');
+    }
+    if (!fourFour) {
+      throw const MidiOpenFailure(MidiFailReason.meter, 'This MIDI needs time-signature map support.');
+    }
+    if (bpm < 40 || bpm > 240 || (bpm - bpm.round()).abs() > 0.001) {
+      throw const MidiOpenFailure(MidiFailReason.bpm, 'This MIDI needs fractional or extended tempo support.');
+    }
+    if (lanes.isEmpty) {
+      throw const MidiOpenFailure(MidiFailReason.empty, 'This MIDI contains no notes.');
+    }
+    final total = noteBars;
+    if (total > kWholeSongMaxBars) {
+      throw const MidiOpenFailure(MidiFailReason.tooLong, 'This MIDI is longer than 128 bars.');
+    }
+    final pitched = lanes.where((l) => !l.drums).length;
+    final drums = lanes.length - pitched;
+    if (math.max(0, pitched - 3) + math.max(0, drums - 2) > kExtraPitchChannels.length) {
+      throw MidiOpenFailure(
+        MidiFailReason.tooManyParts,
+        '$pitched pitched + $drums drum lanes exceed the independent instrument limit.',
+      );
+    }
+    // part → track, once (the passage import's order: the base tracks first)
+    final ids = <String>[];
+    final extras = <TrackRef>[];
+    var pi = 0, di = 0;
+    for (final lane in lanes) {
+      if (lane.drums && di < 2) {
+        ids.add(const ['drums', 'beatDec'][di++]);
+      } else if (!lane.drums && pi < 3) {
+        ids.add(const ['melody', 'melodyDec', 'bass'][pi++]);
+      } else {
+        final id = 'midi_lane_${extras.length}';
+        extras.add(TrackRef(id, lane.drums ? 'drums' : 'melody'));
+        ids.add(id);
+      }
+    }
+    final unused = {
+      for (final t in kTracks)
+        if (!ids.contains(t.id)) t.id,
+    };
+    // a drum track shows the same rows in every section
+    final kinds = [
+      for (final lane in lanes)
+        lane.drums ? lane.notes.map((n) => percussionKind(n.pitch)).toSet().toList() : const <String>[],
+    ];
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final bar = ppq * 4;
+    final sections = <Section>[];
+    for (var s = 0; s * kWholeSongSectionBars < total; s++) {
+      final left = total - s * kWholeSongSectionBars;
+      final bars = left >= kWholeSongSectionBars ? kWholeSongSectionBars : const [1, 2, 4, 8].firstWhere((b) => b >= left);
+      final start = s * kWholeSongSectionBars * bar, end = start + bars * bar;
+      final section = Section(
+        id: 'midi_${stamp}_$s',
+        name: String.fromCharCode(65 + s),
+        bars: bars,
+        extras: [for (final e in extras) TrackRef(e.id, e.type)],
+        removedBaseTracks: unused,
+      );
+      for (var i = 0; i < lanes.length; i++) {
+        final lane = lanes[i];
+        final data = TrackData(label: lane.name);
+        for (final n in lane.notes) {
+          if (lane.drums) {
+            if (n.tick < start || n.tick >= end) continue;
+            final position = (n.tick - start) * 4 / ppq;
+            final step = position.floor();
+            data.drumNotes.add(
+              DrumNote(
+                kind: percussionKind(n.pitch),
+                step: step,
+                velocity: n.velocity,
+                offsetSteps: position - step,
+                durationSteps: (math.min(n.endTick, end) - n.tick) * 4 / ppq,
+              ),
+            );
+            continue;
+          }
+          if (n.tick >= end || n.endTick <= start) continue;
+          final from = math.max(n.tick, start), to = math.min(n.endTick, end);
+          final duration = (to - from) * 4 / ppq;
+          // the rest of a note from the section before: only if it lasts
+          if (from > n.tick && duration < 1) continue;
+          final position = (from - start) * 4 / ppq;
+          final step = position.floor();
+          data.pitchNotes.add(
+            PitchNote(
+              midi: n.pitch,
+              freq: midiToFreq(n.pitch),
+              step: step,
+              dur: math.max(1, duration.ceil()),
+              velocity: n.velocity,
+              offsetSteps: position - step,
+              durationSteps: duration,
+            ),
+          );
+        }
+        if (lane.drums) data.drumKinds = List.of(kinds[i]);
+        section.tracks[ids[i]] = data;
+      }
+      sections.add(section);
+    }
+    return Song(
+      id: 'lt_midi_$stamp',
+      title: title,
+      key: 'C',
+      scale: 'chromatic',
+      bpm: bpm.round(),
+      bars: sections.first.bars,
+      sections: sections,
+      instruments: {for (var i = 0; i < lanes.length; i++) ids[i]: lanes[i].program},
+      vol: {for (final id in ids) id: 1},
+      generationLocks: {},
+      updatedAt: DateTime.now(),
+    );
+  }
 
   /// 4/4, constant-tempo passages only. Explicit limits prevent channel aliasing.
   /// Notes cut by the selected window are trimmed at its edges, never stretched.
@@ -329,7 +482,7 @@ class MidiReference {
       }
     }
     if (notes.isEmpty) {
-      throw const FormatException('This MIDI contains no notes.');
+      throw const MidiOpenFailure(MidiFailReason.empty, 'This MIDI contains no notes.');
     }
     final grouped = <String, List<ReferenceNote>>{};
     for (final n in notes) {

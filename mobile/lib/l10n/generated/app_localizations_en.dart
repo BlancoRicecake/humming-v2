@@ -4142,4 +4142,54 @@ class L10nEn extends L10n {
 
   @override
   String get firstSongCardCta => 'Start a new song';
+
+  @override
+  String get midiPickFilter => 'MIDI files';
+
+  @override
+  String midiOpenedToast(String name, int tracks, int bars) {
+    String _temp0 = intl.Intl.pluralLogic(
+      tracks,
+      locale: localeName,
+      other: '$tracks tracks',
+      one: '1 track',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bars,
+      locale: localeName,
+      other: '$bars bars',
+      one: '1 bar',
+    );
+    return 'Opened $name · $_temp0 · $_temp1';
+  }
+
+  @override
+  String get midiOpenFailedTitle => 'Could not read this MIDI file';
+
+  @override
+  String get midiOpenFailedBody =>
+      'The file may be damaged or in a format that is not supported. Try again with another file.';
+
+  @override
+  String get midiPickAnother => 'Pick another file';
+
+  @override
+  String get midiFailTempo => 'Files whose tempo changes cannot be opened yet';
+
+  @override
+  String get midiFailMeter => 'Files that are not in 4/4 cannot be opened yet';
+
+  @override
+  String get midiFailBpm =>
+      'Files whose tempo is not a whole number from 40 to 240 BPM cannot be opened yet';
+
+  @override
+  String get midiFailLong => 'Files longer than 128 bars cannot be opened yet';
+
+  @override
+  String get midiFailLanes =>
+      'Files with too many instrument parts cannot be opened yet';
+
+  @override
+  String get midiFailEmpty => 'The file has no notes';
 }

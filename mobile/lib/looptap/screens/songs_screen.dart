@@ -47,6 +47,10 @@ class SongsScreen extends StatefulWidget {
   @visibleForTesting
   static bool? debugDesktopOverride;
 
+  /// Test seam for "start from a MIDI file"; null = the platform picker.
+  @visibleForTesting
+  static MidiFilePicker? debugMidiPicker;
+
   @override
   State<SongsScreen> createState() => _SongsScreenState();
 }
@@ -188,9 +192,24 @@ class _SongsScreenState extends State<SongsScreen> {
             ),
           );
         case NewSongStart.midi:
-          final song = await pickMidiPassage(context);
-          if (song == null || !context.mounted) return;
-          _open(context, song);
+          // ui-006 C: the whole file, no passage window; the editor opens
+          // in the arrange view and says what it opened
+          final picked = await pickMidiSong(context, picker: SongsScreen.debugMidiPicker);
+          if (picked == null || !context.mounted) return;
+          final song = picked.song;
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder:
+                  (_) => EditScreen(
+                    song: song,
+                    midiOpenedNote: l.midiOpenedToast(
+                      picked.fileName,
+                      song.sections.first.trackMetas.length,
+                      song.sections.fold(0, (n, s) => n + s.bars),
+                    ),
+                  ),
+            ),
+          );
         case NewSongStart.blank:
           _open(context, store.createBlank());
       }

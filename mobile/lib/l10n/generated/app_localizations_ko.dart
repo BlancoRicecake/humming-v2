@@ -3991,4 +3991,40 @@ class L10nKo extends L10n {
 
   @override
   String get firstSongCardCta => '새 곡 시작하기';
+
+  @override
+  String get midiPickFilter => 'MIDI 파일';
+
+  @override
+  String midiOpenedToast(String name, int tracks, int bars) {
+    return '$name을 열었어요 · 트랙 $tracks개 · $bars마디';
+  }
+
+  @override
+  String get midiOpenFailedTitle => '이 MIDI 파일을 읽지 못했어요';
+
+  @override
+  String get midiOpenFailedBody =>
+      '파일이 손상됐거나 지원하지 않는 형식일 수 있어요. 다른 파일로 다시 해 보세요.';
+
+  @override
+  String get midiPickAnother => '다른 파일 고르기';
+
+  @override
+  String get midiFailTempo => '템포가 중간에 바뀌는 파일은 아직 열 수 없어요';
+
+  @override
+  String get midiFailMeter => '4/4 박자가 아닌 파일은 아직 열 수 없어요';
+
+  @override
+  String get midiFailBpm => '빠르기가 40~240 BPM의 정수가 아닌 파일은 아직 열 수 없어요';
+
+  @override
+  String get midiFailLong => '128마디보다 긴 파일은 아직 열 수 없어요';
+
+  @override
+  String get midiFailLanes => '악기 줄이 너무 많은 파일은 아직 열 수 없어요';
+
+  @override
+  String get midiFailEmpty => '음이 하나도 없는 파일이에요';
 }

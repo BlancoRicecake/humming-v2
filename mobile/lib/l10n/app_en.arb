@@ -1358,5 +1358,17 @@
   "newSongMidiDesc": "Pick a .mid file you have and open the editor with that song in it.",
   "newSongBlank": "Start with an empty editor",
   "newSongBlankDesc": "Open the editor right away, with no tracks in it.",
-  "firstSongCardCta": "Start a new song"
+  "firstSongCardCta": "Start a new song",
+  "midiPickFilter": "MIDI files",
+  "midiOpenedToast": "Opened {name} · {tracks, plural, one{1 track} other{{tracks} tracks}} · {bars, plural, one{1 bar} other{{bars} bars}}",
+  "@midiOpenedToast": {"placeholders": {"name": {"type": "String"}, "tracks": {"type": "int"}, "bars": {"type": "int"}}},
+  "midiOpenFailedTitle": "Could not read this MIDI file",
+  "midiOpenFailedBody": "The file may be damaged or in a format that is not supported. Try again with another file.",
+  "midiPickAnother": "Pick another file",
+  "midiFailTempo": "Files whose tempo changes cannot be opened yet",
+  "midiFailMeter": "Files that are not in 4/4 cannot be opened yet",
+  "midiFailBpm": "Files whose tempo is not a whole number from 40 to 240 BPM cannot be opened yet",
+  "midiFailLong": "Files longer than 128 bars cannot be opened yet",
+  "midiFailLanes": "Files with too many instrument parts cannot be opened yet",
+  "midiFailEmpty": "The file has no notes"
 }

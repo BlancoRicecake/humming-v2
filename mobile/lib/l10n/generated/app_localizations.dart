@@ -7307,6 +7307,72 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'새 곡 시작하기'**
   String get firstSongCardCta;
+
+  /// No description provided for @midiPickFilter.
+  ///
+  /// In ko, this message translates to:
+  /// **'MIDI 파일'**
+  String get midiPickFilter;
+
+  /// No description provided for @midiOpenedToast.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}을 열었어요 · 트랙 {tracks}개 · {bars}마디'**
+  String midiOpenedToast(String name, int tracks, int bars);
+
+  /// No description provided for @midiOpenFailedTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 MIDI 파일을 읽지 못했어요'**
+  String get midiOpenFailedTitle;
+
+  /// No description provided for @midiOpenFailedBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일이 손상됐거나 지원하지 않는 형식일 수 있어요. 다른 파일로 다시 해 보세요.'**
+  String get midiOpenFailedBody;
+
+  /// No description provided for @midiPickAnother.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 파일 고르기'**
+  String get midiPickAnother;
+
+  /// No description provided for @midiFailTempo.
+  ///
+  /// In ko, this message translates to:
+  /// **'템포가 중간에 바뀌는 파일은 아직 열 수 없어요'**
+  String get midiFailTempo;
+
+  /// No description provided for @midiFailMeter.
+  ///
+  /// In ko, this message translates to:
+  /// **'4/4 박자가 아닌 파일은 아직 열 수 없어요'**
+  String get midiFailMeter;
+
+  /// No description provided for @midiFailBpm.
+  ///
+  /// In ko, this message translates to:
+  /// **'빠르기가 40~240 BPM의 정수가 아닌 파일은 아직 열 수 없어요'**
+  String get midiFailBpm;
+
+  /// No description provided for @midiFailLong.
+  ///
+  /// In ko, this message translates to:
+  /// **'128마디보다 긴 파일은 아직 열 수 없어요'**
+  String get midiFailLong;
+
+  /// No description provided for @midiFailLanes.
+  ///
+  /// In ko, this message translates to:
+  /// **'악기 줄이 너무 많은 파일은 아직 열 수 없어요'**
+  String get midiFailLanes;
+
+  /// No description provided for @midiFailEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'음이 하나도 없는 파일이에요'**
+  String get midiFailEmpty;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

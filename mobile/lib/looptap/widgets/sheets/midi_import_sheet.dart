@@ -4,12 +4,14 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
 import '../../models/loop_models.dart';
 import '../../music/instruments.dart';
 import '../../music/midi_import.dart';
 import '../../music/midi_section_import.dart';
 import '../../music/theory.dart';
 import '../../theme/tokens.dart';
+import 'lt_modal.dart';
 
 String _text(BuildContext c, String ko, String en) =>
     Localizations.localeOf(c).languageCode == 'ko' ? ko : en;
@@ -42,17 +44,19 @@ String? get debugLastMidiDirectory => _lastMidiDirectory;
 @visibleForTesting
 set debugLastMidiDirectory(String? dir) => _lastMidiDirectory = dir;
 
-Future<({String name, Uint8List bytes})?> openMidiFile() async {
+/// [label] names the file type in the window's filter ("MIDI files"; the
+/// system adds the patterns, *.mid and *.midi).
+Future<({String name, Uint8List bytes})?> openMidiFile({String label = 'MIDI'}) async {
   final file = await openFile(
     initialDirectory: midiInitialDirectory(
       _lastMidiDirectory,
       (d) => Directory(d).existsSync(),
     ),
     acceptedTypeGroups: [
-      const XTypeGroup(
-        label: 'MIDI',
-        extensions: ['mid', 'midi'],
-        uniformTypeIdentifiers: ['public.midi-audio'],
+      XTypeGroup(
+        label: label,
+        extensions: const ['mid', 'midi'],
+        uniformTypeIdentifiers: const ['public.midi-audio'],
       ),
     ],
   );
@@ -79,6 +83,109 @@ void _openFailed(BuildContext context, Object error) {
       ),
     ),
   );
+}
+
+/// ui-006 C: pick a MIDI file and make a new, unsaved song of the whole file
+/// (no passage window). A file that cannot be read gets the "could not read
+/// this MIDI file" window, with the reason when it is known, and "pick
+/// another file" opens the file window again. Null = cancelled or closed.
+/// [picker] is a test seam.
+Future<({Song song, String fileName})?> pickMidiSong(
+  BuildContext context, {
+  MidiFilePicker? picker,
+}) async {
+  while (true) {
+    if (!context.mounted) return null;
+    final label = L10n.of(context).midiPickFilter;
+    MidiFailReason? reason;
+    try {
+      final file = await (picker ?? () => openMidiFile(label: label))();
+      if (file == null || !context.mounted) return null;
+      final midi = await compute(MidiReference.parse, file.bytes);
+      return (
+        song: midi.wholeSong(title: _baseName(file.name)),
+        fileName: file.name,
+      );
+    } on MidiOpenFailure catch (e) {
+      reason = e.reason;
+    } catch (_) {
+      // damaged, not a MIDI file, too big…: no reason line
+    }
+    if (!context.mounted) return null;
+    if (!await showMidiOpenFailedDialog(context, reason)) return null;
+  }
+}
+
+/// The line under the body of the "could not read" window.
+String midiFailReasonText(L10n l, MidiFailReason reason) => switch (reason) {
+  MidiFailReason.tempo => l.midiFailTempo,
+  MidiFailReason.meter => l.midiFailMeter,
+  MidiFailReason.bpm => l.midiFailBpm,
+  MidiFailReason.tooLong => l.midiFailLong,
+  MidiFailReason.tooManyParts => l.midiFailLanes,
+  MidiFailReason.empty => l.midiFailEmpty,
+};
+
+/// ui-006 C.4. True = "pick another file".
+Future<bool> showMidiOpenFailedDialog(
+  BuildContext context,
+  MidiFailReason? reason,
+) async {
+  final again = await showLtModal<bool>(
+    context,
+    width: 440,
+    child: Builder(
+      builder: (context) {
+        final l = L10n.of(context);
+        return Column(
+          key: const ValueKey('midi-open-failed'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.midiOpenFailedTitle,
+              style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l.midiOpenFailedBody,
+              style: LTType.inter(size: 13, color: LT.t2, height: 1.45),
+            ),
+            if (reason != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                midiFailReasonText(l, reason),
+                key: const ValueKey('midi-open-failed-reason'),
+                style: LTType.inter(size: 13, weight: FontWeight.w600, color: LT.t1, height: 1.45),
+              ),
+            ],
+            const SizedBox(height: 18),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                TextButton(
+                  key: const ValueKey('midi-open-failed-close'),
+                  onPressed: () => Navigator.of(context).pop(false),
+                  style: TextButton.styleFrom(minimumSize: const Size(64, 40)),
+                  child: Text(l.close),
+                ),
+                FilledButton(
+                  key: const ValueKey('midi-open-failed-again'),
+                  autofocus: true,
+                  onPressed: () => Navigator.of(context).pop(true),
+                  style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
+                  child: Text(l.midiPickAnother),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  return again ?? false;
 }
 
 /// Returns a new, unsaved song. The caller keeps the library/quota/save policy.

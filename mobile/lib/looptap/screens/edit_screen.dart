@@ -115,7 +115,13 @@ class EditScreen extends StatefulWidget {
     this.midiFilePicker,
     this.humEngine,
     this.exportOnOpen = false,
+    this.midiOpenedNote,
   });
+
+  /// ui-006 C: the song was just made from a MIDI file. The desktop editor
+  /// opens in the arrange view and shows this line under the top bar for a
+  /// few seconds ("opened song.mid · 3 tracks · 16 bars").
+  final String? midiOpenedNote;
   final String guidedEntrySource;
 
   /// The song list's card "Export" (2026-11-02): open the export drawer at
@@ -1253,8 +1259,11 @@ class _EditScreenState extends State<EditScreen>
     _ensureActiveIdValid();
     // ui-006 D: a song without tracks opens in the arrange view (and stays
     // there when its first track is made)
-    if (_desktop && _noTracks && !widget.guidedStart) {
+    if (_desktop && (_noTracks || widget.midiOpenedNote != null) && !widget.guidedStart) {
       LoopPrefs.instance.desktopView.value = LoopPrefs.kDesktopViewArrange;
+    }
+    if (_midiNote != null) {
+      _midiNoteTimer = Timer(const Duration(seconds: 5), _dismissMidiNote);
     }
     if (widget.guidedStart) {
       _trackGuidedStart(widget.guidedEntrySource);
@@ -1329,6 +1338,7 @@ class _EditScreenState extends State<EditScreen>
     _vocalRequest++;
     _playStep.dispose();
     _litMidis.dispose();
+    _midiNoteTimer?.cancel();
     _audio.stopAll();
     super.dispose();
   }
@@ -2034,6 +2044,50 @@ class _EditScreenState extends State<EditScreen>
   // ── add-track ─────────────────────────────────────────────────────
   /// Append a new instance of [type] (one of the base track ids) to EVERY
   /// section so the track set stays consistent across the song, then select it.
+  // ui-006 C.3: "opened song.mid · 3 tracks · 16 bars" under the top bar,
+  // for a few seconds (a click on it puts it away sooner).
+  late String? _midiNote = widget.midiOpenedNote;
+  Timer? _midiNoteTimer;
+  void _dismissMidiNote() {
+    _midiNoteTimer?.cancel();
+    _midiNoteTimer = null;
+    if (_midiNote != null && mounted) setState(() => _midiNote = null);
+  }
+
+  Widget _midiNoteBar() => Semantics(
+    liveRegion: true,
+    child: Material(
+      key: const ValueKey('midi-opened'),
+      color: LT.surface3,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(LTRadius.control),
+        side: const BorderSide(color: LT.borderStrong),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _dismissMidiNote,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Ms(LtIcons.checkCircle, size: 16, color: LT.lime),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  _midiNote ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: LTType.inter(size: 13, weight: FontWeight.w600, color: LT.t1),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
   // ui-006 D: the bubble under the first track of an empty editor (once).
   bool _firstTrackHint = false;
   void _dismissFirstTrackHint() {
@@ -6878,12 +6932,27 @@ class _EditScreenState extends State<EditScreen>
                         Expanded(
                           // ui-006 D: a click anywhere puts the first-track
                           // bubble away (it never takes the click itself)
-                          child: Listener(
-                            behavior: HitTestBehavior.translucent,
-                            onPointerDown: _firstTrackHint ? (_) => _dismissFirstTrackHint() : null,
-                            child: _editView
-                                ? _desktopEditWorkspace(pitched)
-                                : _desktopWorkspace(pitched),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: Listener(
+                                  behavior: HitTestBehavior.translucent,
+                                  onPointerDown: _firstTrackHint ? (_) => _dismissFirstTrackHint() : null,
+                                  child: _editView
+                                      ? _desktopEditWorkspace(pitched)
+                                      : _desktopWorkspace(pitched),
+                                ),
+                              ),
+                              // ui-006 C.3: what the MIDI file gave, for a
+                              // few seconds, under the top bar
+                              if (_midiNote != null)
+                                Positioned(
+                                  top: 10,
+                                  left: 16,
+                                  right: 16,
+                                  child: Center(child: _midiNoteBar()),
+                                ),
+                            ],
                           ),
                         )
                       else ...[
