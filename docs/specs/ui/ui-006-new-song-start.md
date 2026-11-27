@@ -1,7 +1,7 @@
 # 새 곡 시작하기 (WO-01의 첫 회차: 새 곡 창 · 트랙 없는 편집기 · MIDI 파일로 시작)
 
 - **ID:** ui-006
-- **Status:** draft (2026-11-27. Heo의 확인을 기다린다. 확인 전에는 코드를 시작하지 않는다)
+- **Status:** approved (Heo, 2026-11-27: 두 회차로 나누기, 이미 있는 `removedBaseTracks` 쓰기, MIDI는 8마디 섹션, 열 수 없는 파일은 이유 한 줄, 빈 편집기의 첫 트랙은 그리드로. 다섯 가지에 "ㅇㅋ")
 - **결정:** Heo, 2026-11-26 (작업 지시서 WO-01의 "결정" 4개, Q1 · Q2의 답)
 - **원본 지시서:** `docs/work-orders/humtrack-code-work-orders.md` › WO-01
 - **화면 그림:** `docs/work-orders/screens/WO-01_new-song/0.png`, `B1` ~ `B3`, `M1` ~ `M3`, `H1` ~ `H6` (이 작업 폴더에만 있다). 그림은 배치와 크기의 방향이다. 그림과 이 문서가 다르면 이 문서를 따른다.

@@ -569,6 +569,25 @@ class LoopStore extends ChangeNotifier {
     return s;
   }
 
+  /// ui-006 D: a new song with no tracks at all ("start with an empty
+  /// editor"). Every base track is taken away in its one section, the way a
+  /// deleted base track is; adding a track of a kind brings that one back.
+  Song createBlank() {
+    final s = createNew();
+    return Song(
+      id: s.id,
+      title: s.title,
+      updatedAt: s.updatedAt,
+      sections: [
+        Section(
+          id: 'A',
+          name: 'A',
+          removedBaseTracks: {for (final t in kTracks) t.id},
+        ),
+      ],
+    );
+  }
+
   /// "Untitled loop N" with the next free N (2026-11-02: new songs used to
   /// all be "Untitled loop" and couldn't be told apart).
   static String nextUntitledTitle(Iterable<String> titles) {
