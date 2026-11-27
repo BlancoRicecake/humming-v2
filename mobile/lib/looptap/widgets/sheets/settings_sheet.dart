@@ -33,12 +33,16 @@ import 'export_library_screen.dart';
 /// Support contact — same address published in the legal docs.
 const String _kSupportEmail = 'humtrack@gmail.com';
 
-Future<void> showSettingsSheet(BuildContext context) {
-  return showLtModal(context, width: 400, child: const _SettingsSheet());
+/// [desktop] (ui-013 C): no haptics, no "Exported files", no "Open backup"
+/// (that one is on the song list), and the five legal documents sit behind
+/// one "Terms and policies" row.
+Future<void> showSettingsSheet(BuildContext context, {bool desktop = false}) {
+  return showLtModal(context, width: 400, child: _SettingsSheet(desktop: desktop));
 }
 
 class _SettingsSheet extends StatefulWidget {
-  const _SettingsSheet();
+  const _SettingsSheet({this.desktop = false});
+  final bool desktop;
 
   @override
   State<_SettingsSheet> createState() => _SettingsSheetState();
@@ -49,6 +53,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   late bool _haptics = LoopPrefs.instance.haptics.value;
   late bool _analytics = LoopPrefs.instance.analyticsEnabled.value;
   late int _vocalLatencyMs = LoopPrefs.instance.vocalLatencyMs.value;
+
+  /// ui-013 C (desktop): the list shows the legal documents.
+  bool _legal = false;
 
   void _setMetro(bool v) {
     setState(() => _metro = v);
@@ -109,147 +116,207 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    final desktop = widget.desktop;
     // null (system default) falls back to the Korean segment.
     final langIdx =
         LocaleService.instance.selected.value?.languageCode == 'en' ? 1 : 0;
+    Widget heading(String text) => Expanded(
+      child: Text(
+        text,
+        style: LTType.inter(size: 17, weight: FontWeight.w800, color: LT.t1),
+      ),
+    );
+    final close = IconBtn(
+      icon: LtIcons.close,
+      tooltip: desktop ? l.close : 'Close',
+      onTap: () => Navigator.of(context).pop(),
+    );
+    final metro = _Row(
+      icon: LtIcons.straighten,
+      title: l.ltSettingsMetronome,
+      sub: l.ltSettingsMetronomeSub,
+      right: _MiniSwitch(on: _metro, onChanged: _setMetro),
+    );
+    final haptics = _Row(
+      icon: LtIcons.vibration,
+      title: l.ltSettingsHaptics,
+      sub: l.ltSettingsHapticsSub,
+      right: _MiniSwitch(on: _haptics, onChanged: _setHaptics),
+    );
+    final analytics = _Row(
+      icon: LtIcons.privacyTip,
+      title: l.ltSettingsAnalytics,
+      sub: l.ltSettingsAnalyticsSub,
+      right: _MiniSwitch(on: _analytics, onChanged: _setAnalytics),
+    );
+    final vocalSync = _Row(
+      icon: LtIcons.timer,
+      title: l.ltSettingsVocalSync,
+      sub: l.ltSettingsVocalSyncSub,
+      right: _LatencyStepper(
+        value: _vocalLatencyMs,
+        onChanged: _setVocalLatencyMs,
+      ),
+    );
+    final announcements = _Row(
+      key: const ValueKey('settings-announcements'),
+      icon: Icons.campaign_outlined,
+      title: l.annTitle,
+      sub: l.annSettingsSub,
+      onTap: () => AnnouncementCenterScreen.open(context),
+    );
+    final files = _Row(
+      icon: LtIcons.iosShare,
+      title: l.ltFilesTitle,
+      onTap: () => showExportLibrary(context),
+    );
+    final cloud =
+        kCloudBackupEnabled
+            ? _Row(
+              key: const ValueKey('settings-cloud-backup'),
+              icon: Icons.cloud_outlined,
+              title: l.ltCloudTitle,
+              sub: l.ltCloudSettingsSub,
+              onTap: () => CloudBackupScreen.open(context),
+            )
+            : null;
+    final openBackup = _Row(
+      key: const ValueKey('settings-open-backup'),
+      icon: LtIcons.openBackup,
+      title: l.ltBackupOpen,
+      sub: l.ltBackupOpenSub,
+      onTap: () {
+        // the sheet closes; the picker and its message belong to the
+        // screen below (the navigator's context outlives the sheet)
+        final host = Navigator.of(context).context;
+        Navigator.of(context).pop();
+        openBackupAsNewSong(host);
+      },
+    );
+    final language = _Row(
+      icon: LtIcons.translate,
+      title: l.menuLanguage,
+      right: _Segmented(
+        options: const ['한국어', 'EN'],
+        index: langIdx,
+        onChanged: _setLang,
+      ),
+    );
+    final legalDocs = <Widget>[
+      _Row(
+        key: const ValueKey('settings-legal-notice'),
+        icon: LtIcons.info,
+        title: l.policyNoticeTitle,
+        sub: l.policyNoticeEffective(policyEffectiveDate),
+        onTap: () => showPolicyNotice(context),
+      ),
+      _Row(
+        key: const ValueKey('settings-legal-privacy'),
+        icon: LtIcons.privacyTip,
+        title: l.privacyTitle,
+        onTap: () => LegalDocScreen.open(context, LegalDoc.privacy),
+      ),
+      _Row(
+        key: const ValueKey('settings-legal-terms'),
+        icon: LtIcons.description,
+        title: l.termsTitle,
+        onTap: () => LegalDocScreen.open(context, LegalDoc.terms),
+      ),
+      _Row(
+        key: const ValueKey('settings-legal-refund'),
+        icon: LtIcons.receiptLong,
+        title: l.refundScreenTitle,
+        onTap: () => LegalDocScreen.open(context, LegalDoc.refund),
+      ),
+      _Row(
+        key: const ValueKey('settings-legal-licenses'),
+        icon: LtIcons.code,
+        title: l.ltSettingsOpenSource,
+        onTap:
+            () => showLicensePage(
+              context: context,
+              applicationName: 'HumTrack',
+            ),
+      ),
+    ];
+    final contact = _Row(
+      icon: LtIcons.mail,
+      title: l.ltSettingsContact,
+      sub: _kSupportEmail,
+      onTap: _contact,
+    );
+    final about = _Row(
+      icon: LtIcons.info,
+      title: l.ltSettingsAbout,
+      sub: l.ltSettingsAboutSub,
+    );
+
+    // ui-013 C: "Terms and policies" swaps the list for the five documents
+    // (the same window; ← goes back)
+    if (desktop && _legal) {
+      return Column(
+        key: const ValueKey('settings-legal-list'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              IconBtn(
+                key: const ValueKey('settings-legal-back'),
+                icon: LtIcons.arrowBack,
+                tooltip: l.ltEditorBack,
+                onTap: () => setState(() => _legal = false),
+              ),
+              const SizedBox(width: 8),
+              heading(l.settingsLegal),
+              close,
+            ],
+          ),
+          const SizedBox(height: 16),
+          ...legalDocs,
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Text(
-                l.ltSettingsTitle,
-                style: LTType.inter(
-                  size: 17,
-                  weight: FontWeight.w800,
-                  color: LT.t1,
-                ),
-              ),
-            ),
-            IconBtn(
-              icon: LtIcons.close,
-              tooltip: 'Close',
-              onTap: () => Navigator.of(context).pop(),
-            ),
-          ],
+          children: [heading(l.ltSettingsTitle), close],
         ),
         const SizedBox(height: 16),
-        _Row(
-          icon: LtIcons.straighten,
-          title: l.ltSettingsMetronome,
-          sub: l.ltSettingsMetronomeSub,
-          right: _MiniSwitch(on: _metro, onChanged: _setMetro),
-        ),
-        _Row(
-          icon: LtIcons.vibration,
-          title: l.ltSettingsHaptics,
-          sub: l.ltSettingsHapticsSub,
-          right: _MiniSwitch(on: _haptics, onChanged: _setHaptics),
-        ),
-        _Row(
-          icon: LtIcons.privacyTip,
-          title: l.ltSettingsAnalytics,
-          sub: l.ltSettingsAnalyticsSub,
-          right: _MiniSwitch(on: _analytics, onChanged: _setAnalytics),
-        ),
-        _Row(
-          icon: LtIcons.timer,
-          title: l.ltSettingsVocalSync,
-          sub: l.ltSettingsVocalSyncSub,
-          right: _LatencyStepper(
-            value: _vocalLatencyMs,
-            onChanged: _setVocalLatencyMs,
-          ),
-        ),
-        _Row(
-          key: const ValueKey('settings-announcements'),
-          icon: Icons.campaign_outlined,
-          title: l.annTitle,
-          sub: l.annSettingsSub,
-          onTap: () => AnnouncementCenterScreen.open(context),
-        ),
-        _Row(
-          icon: LtIcons.iosShare,
-          title: l.ltFilesTitle,
-          onTap: () => showExportLibrary(context),
-        ),
-        if (kCloudBackupEnabled)
+        if (desktop) ...[
+          metro,
+          vocalSync,
+          language,
+          announcements,
+          analytics,
+          if (cloud != null) cloud,
           _Row(
-            key: const ValueKey('settings-cloud-backup'),
-            icon: Icons.cloud_outlined,
-            title: l.ltCloudTitle,
-            sub: l.ltCloudSettingsSub,
-            onTap: () => CloudBackupScreen.open(context),
+            key: const ValueKey('settings-legal'),
+            icon: LtIcons.description,
+            title: l.settingsLegal,
+            onTap: () => setState(() => _legal = true),
           ),
-        _Row(
-          key: const ValueKey('settings-open-backup'),
-          icon: LtIcons.openBackup,
-          title: l.ltBackupOpen,
-          sub: l.ltBackupOpenSub,
-          onTap: () {
-            // the sheet closes; the picker and its message belong to the
-            // screen below (the navigator's context outlives the sheet)
-            final host = Navigator.of(context).context;
-            Navigator.of(context).pop();
-            openBackupAsNewSong(host);
-          },
-        ),
-        _Row(
-          icon: LtIcons.translate,
-          title: l.menuLanguage,
-          right: _Segmented(
-            options: const ['한국어', 'EN'],
-            index: langIdx,
-            onChanged: _setLang,
-          ),
-        ),
+          contact,
+        ] else ...[
+          metro,
+          haptics,
+          analytics,
+          vocalSync,
+          announcements,
+          files,
+          if (cloud != null) cloud,
+          openBackup,
+          language,
+          const SizedBox(height: 6),
+          _SectionLabel(l.ltSettingsLegalSection),
+          ...legalDocs,
+          contact,
+        ],
         const SizedBox(height: 6),
-        _SectionLabel(l.ltSettingsLegalSection),
-        _Row(
-          icon: LtIcons.info,
-          title: l.policyNoticeTitle,
-          sub: l.policyNoticeEffective(policyEffectiveDate),
-          onTap: () => showPolicyNotice(context),
-        ),
-        _Row(
-          icon: LtIcons.privacyTip,
-          title: l.privacyTitle,
-          onTap: () => LegalDocScreen.open(context, LegalDoc.privacy),
-        ),
-        _Row(
-          icon: LtIcons.description,
-          title: l.termsTitle,
-          onTap: () => LegalDocScreen.open(context, LegalDoc.terms),
-        ),
-        _Row(
-          icon: LtIcons.receiptLong,
-          title: l.refundScreenTitle,
-          onTap: () => LegalDocScreen.open(context, LegalDoc.refund),
-        ),
-        _Row(
-          icon: LtIcons.code,
-          title: l.ltSettingsOpenSource,
-          onTap:
-              () => showLicensePage(
-                context: context,
-                applicationName: 'HumTrack',
-              ),
-        ),
-        _Row(
-          icon: LtIcons.mail,
-          title: l.ltSettingsContact,
-          sub: _kSupportEmail,
-          onTap: _contact,
-        ),
-        const SizedBox(height: 6),
-        _Row(
-          icon: LtIcons.info,
-          title: l.ltSettingsAbout,
-          sub: l.ltSettingsAboutSub,
-        ),
+        about,
         // 회원 탈퇴 — 로그인된 사용자에게만, 작게 + 차분하게 맨 아래.
         if (context.watch<LoopStore>().isSignedIn) ...[
           const SizedBox(height: 12),

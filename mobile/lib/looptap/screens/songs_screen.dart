@@ -266,6 +266,7 @@ class _SongsScreenState extends State<SongsScreen> {
             children: [
               if (_selecting)
                 _SelectBar(
+                  desktop: _desktop,
                   count: _picked.length,
                   allPicked:
                       store.songs.isNotEmpty &&
@@ -284,6 +285,9 @@ class _SongsScreenState extends State<SongsScreen> {
                 )
               else
                 _Header(
+                  desktop: _desktop,
+                  // ui-013 B: the one place a backup file is opened (desktop)
+                  onOpenBackup: _desktop ? () => openBackupAsNewSong(context) : null,
                   onNew: () => _new(context),
                   // ui-006 A: on desktop the MIDI file is one of the three
                   // ways in the "new song" window
@@ -325,10 +329,18 @@ class _SongsScreenState extends State<SongsScreen> {
 
 class _Header extends StatelessWidget {
   const _Header({
+    required this.desktop,
+    required this.onOpenBackup,
     required this.onNew,
     required this.onImportMidi,
     required this.onSelect,
   });
+
+  /// ui-013 B: desktop wording for the tooltips, and the desktop Settings.
+  final bool desktop;
+
+  /// "Open a backup file" (desktop; null on phones, where it is in Settings).
+  final VoidCallback? onOpenBackup;
   final VoidCallback onNew;
 
   /// Null: no import button (desktop).
@@ -424,8 +436,16 @@ class _Header extends StatelessWidget {
             );
           },
         ),
+        if (onOpenBackup != null)
+          IconBtn(
+            key: const ValueKey('songs-open-backup'),
+            icon: LtIcons.download,
+            size: 40,
+            tooltip: l.backupOpen,
+            onTap: onOpenBackup!,
+          ),
         // 2026-11-02: import (MIDI) as an icon; the check icon selects songs
-        // (delete / export together). Opening a backup is in Settings.
+        // (delete / export together). Opening a backup is in Settings (phones).
         if (onImportMidi != null)
           IconBtn(
             key: const ValueKey('songs-import-midi'),
@@ -439,7 +459,7 @@ class _Header extends StatelessWidget {
             key: const ValueKey('songs-select'),
             icon: Symbols.checklist,
             size: 40,
-            tooltip: l.ltSongsSelect,
+            tooltip: desktop ? l.songsSelectTip : l.ltSongsSelect,
             onTap: onSelect!,
           ),
         ],
@@ -447,12 +467,13 @@ class _Header extends StatelessWidget {
           _ProBadge(onTap: () => showAccountSheet(context)),
         ],
         IconBtn(
+          key: const ValueKey('songs-settings'),
           icon: LtIcons.settings,
           size: 40,
           tooltip: l.ltSettingsTitle,
-          onTap: () => showSettingsSheet(context),
+          onTap: () => showSettingsSheet(context, desktop: desktop),
         ),
-        _MyPageButton(),
+        _MyPageButton(desktop: desktop),
         Pill(
           key: const ValueKey('songs-new'),
           label: l.ltSongsNewSong,
@@ -475,6 +496,7 @@ class _Header extends StatelessWidget {
 /// Select mode header: done · "N selected" · select all · export · delete.
 class _SelectBar extends StatelessWidget {
   const _SelectBar({
+    required this.desktop,
     required this.count,
     required this.allPicked,
     required this.onSelectAll,
@@ -482,6 +504,8 @@ class _SelectBar extends StatelessWidget {
     required this.onDelete,
     required this.onDone,
   });
+  /// ui-013 B: on desktop a backup has one name ("Make a backup file").
+  final bool desktop;
   final int count;
   final bool allPicked;
   final VoidCallback onSelectAll, onExport, onDelete, onDone;
@@ -544,7 +568,7 @@ class _SelectBar extends StatelessWidget {
                   action(
                     'songs-export-picked',
                     Icons.archive_outlined,
-                    l.ltSongsExportPicked,
+                    desktop ? l.backupMake : l.ltSongsExportPicked,
                     count == 0 ? null : onExport,
                   ),
                   action(
@@ -603,8 +627,27 @@ class _ProBadge extends StatelessWidget {
 }
 
 class _MyPageButton extends StatelessWidget {
+  const _MyPageButton({required this.desktop});
+
+  /// ui-013 B: on desktop the button says what it is (a tooltip).
+  final bool desktop;
+
   @override
   Widget build(BuildContext context) {
+    final button = _button(context);
+    if (!desktop) return button;
+    final tip = L10n.of(context).songsAccountTip;
+    return Tooltip(
+      message: tip,
+      child: Semantics(
+        button: true,
+        label: tip,
+        child: MouseRegion(cursor: SystemMouseCursors.click, child: button),
+      ),
+    );
+  }
+
+  Widget _button(BuildContext context) {
     final user = context.watch<LoopStore>().user;
     final initial =
         user == null
@@ -613,6 +656,7 @@ class _MyPageButton extends StatelessWidget {
                 ? user['name']![0].toUpperCase()
                 : 'U');
     return GestureDetector(
+      key: const ValueKey('songs-account'),
       onTap: () => showAccountSheet(context),
       child: Container(
         width: 40,
@@ -695,6 +739,7 @@ class _Grid extends StatelessWidget {
         }
         final song = songs[firstSong ? i - 1 : i];
         return _SongCard(
+          desktop: desktop,
           song: song,
           selecting: selecting,
           picked: picked.contains(song.id),
@@ -804,6 +849,7 @@ class _Grid extends StatelessWidget {
 
 class _SongCard extends StatelessWidget {
   const _SongCard({
+    required this.desktop,
     required this.song,
     required this.selecting,
     required this.picked,
@@ -816,6 +862,7 @@ class _SongCard extends StatelessWidget {
     required this.onCloud,
     required this.onDelete,
   });
+  final bool desktop;
   final Song song;
   final bool selecting, picked;
   final VoidCallback onLongPress, onExport;
@@ -930,6 +977,7 @@ class _SongCard extends StatelessWidget {
           bottom: 6,
           right: 6,
           child: _CardMenu(
+            desktop: desktop,
             onExport: onExport,
             onRename: onRename,
             onDuplicate: onDuplicate,
@@ -945,6 +993,7 @@ class _SongCard extends StatelessWidget {
 
 class _CardMenu extends StatelessWidget {
   const _CardMenu({
+    required this.desktop,
     required this.onExport,
     required this.onRename,
     required this.onDuplicate,
@@ -952,6 +1001,9 @@ class _CardMenu extends StatelessWidget {
     required this.onCloud,
     required this.onDelete,
   });
+  /// ui-013 B: on desktop "Export" and "Make a backup file" come first, each
+  /// with a line that says what it makes.
+  final bool desktop;
   final VoidCallback onExport;
   final VoidCallback onRename;
   final VoidCallback onDuplicate;
@@ -962,6 +1014,72 @@ class _CardMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    PopupMenuItem<String> item(
+      String value,
+      Widget icon,
+      String label, {
+      String? hint,
+      Color color = LT.t1,
+      Key? key,
+    }) {
+      final name = Text(label, style: LTType.inter(size: 13, weight: FontWeight.w600, color: color));
+      return PopupMenuItem(
+        key: key,
+        value: value,
+        child: Row(
+          children: [
+            icon,
+            const SizedBox(width: 10),
+            Flexible(
+              child:
+                  hint == null
+                      ? name
+                      : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          name,
+                          const SizedBox(height: 2),
+                          Text(
+                            hint,
+                            key: ValueKey('card-$value-hint'),
+                            style: LTType.inter(size: 11, color: LT.t2),
+                          ),
+                        ],
+                      ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final export = item(
+      'export',
+      const Icon(Icons.ios_share_rounded, size: 16, color: LT.t1),
+      l.ltCardExport,
+      hint: desktop ? l.cardExportHint : null,
+      key: const ValueKey('card-export'),
+    );
+    final rename = item('rename', const Ms(LtIcons.edit, size: 16, color: LT.t1), l.projectOptionRename);
+    final duplicate = item('duplicate', const Ms(LtIcons.layers, size: 16, color: LT.t1), l.projectOptionDuplicate);
+    final backup = item(
+      'backup',
+      const Icon(Icons.archive_outlined, size: 16, color: LT.t1),
+      desktop ? l.backupMake : l.ltBackupMake,
+      hint: desktop ? l.backupMakeHint : null,
+      key: const ValueKey('card-backup'),
+    );
+    // cloud backup: built only with HUMTRACK_CLOUD_BACKUP (default off)
+    final cloud =
+        kCloudBackupEnabled
+            ? item('cloud', const Icon(Icons.cloud_upload_outlined, size: 16, color: LT.t1), l.ltCloudMenu)
+            : null;
+    final delete = item(
+      'delete',
+      const Ms(LtIcons.delete, size: 16, color: LT.danger),
+      l.projectOptionDelete,
+      color: LT.danger,
+    );
     return PopupMenuButton<String>(
       tooltip: l.ltCardMore,
       color: LT.surface2,
@@ -1003,113 +1121,10 @@ class _CardMenu extends StatelessWidget {
         }
       },
       itemBuilder:
-          (_) => [
-            PopupMenuItem(
-              key: const ValueKey('card-export'),
-              value: 'export',
-              child: Row(
-                children: [
-                  const Icon(Icons.ios_share_rounded, size: 16, color: LT.t1),
-                  const SizedBox(width: 10),
-                  Text(
-                    l.ltCardExport,
-                    style: LTType.inter(
-                      size: 13,
-                      weight: FontWeight.w600,
-                      color: LT.t1,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            PopupMenuItem(
-              value: 'rename',
-              child: Row(
-                children: [
-                  const Ms(LtIcons.edit, size: 16, color: LT.t1),
-                  const SizedBox(width: 10),
-                  Text(
-                    l.projectOptionRename,
-                    style: LTType.inter(
-                      size: 13,
-                      weight: FontWeight.w600,
-                      color: LT.t1,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            PopupMenuItem(
-              value: 'duplicate',
-              child: Row(
-                children: [
-                  const Ms(LtIcons.layers, size: 16, color: LT.t1),
-                  const SizedBox(width: 10),
-                  Text(
-                    l.projectOptionDuplicate,
-                    style: LTType.inter(
-                      size: 13,
-                      weight: FontWeight.w600,
-                      color: LT.t1,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            PopupMenuItem(
-              value: 'backup',
-              child: Row(
-                children: [
-                  const Icon(Icons.archive_outlined, size: 16, color: LT.t1),
-                  const SizedBox(width: 10),
-                  Text(
-                    l.ltBackupMake,
-                    style: LTType.inter(
-                      size: 13,
-                      weight: FontWeight.w600,
-                      color: LT.t1,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // cloud backup: built only with HUMTRACK_CLOUD_BACKUP (default off)
-            if (kCloudBackupEnabled)
-              PopupMenuItem(
-                value: 'cloud',
-                child: Row(
-                  children: [
-                    const Icon(Icons.cloud_upload_outlined, size: 16, color: LT.t1),
-                    const SizedBox(width: 10),
-                    Text(
-                      l.ltCloudMenu,
-                      style: LTType.inter(
-                        size: 13,
-                        weight: FontWeight.w600,
-                        color: LT.t1,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            PopupMenuItem(
-              value: 'delete',
-              child: Row(
-                children: [
-                  const Ms(LtIcons.delete, size: 16, color: LT.danger),
-                  const SizedBox(width: 10),
-                  Text(
-                    l.projectOptionDelete,
-                    style: LTType.inter(
-                      size: 13,
-                      weight: FontWeight.w600,
-                      color: LT.danger,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          (_) =>
+              desktop
+                  ? [export, backup, if (cloud != null) cloud, rename, duplicate, delete]
+                  : [export, rename, duplicate, backup, if (cloud != null) cloud, delete],
     );
   }
 }

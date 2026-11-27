@@ -249,7 +249,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
               ? l.saveStateSavedPlain
               : (widget.savedByHand ? l.saveStateSaved(time) : l.saveStateAuto(time));
       dot = LT.lime;
-      ink = LT.t2;
+      ink = Color.lerp(LT.lime, LT.t1, .5)!; // the design's pale lime
     }
     final line = Row(
       key: const ValueKey('top-save-state'),
@@ -267,7 +267,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: LTType.inter(size: 11, weight: FontWeight.w500, color: ink),
+            style: LTType.inter(size: 11, weight: FontWeight.w600, color: ink),
           ),
         ),
       ],
