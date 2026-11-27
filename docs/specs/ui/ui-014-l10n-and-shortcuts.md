@@ -1,7 +1,7 @@
 # 번역하기 좋게 문구 옮기기와 단축키 정리
 
 - **ID:** ui-014
-- **Status:** draft
+- **Status:** implemented (2026-11-28, 사람이 손으로 확인하기 전)
 - **Platforms:** 전부 (문구) · Windows / Mac (단축키)
 - **Owner:** Heo
 - **작업 지시서:** WO-10 (`docs/work-orders/humtrack-code-work-orders.md`)
@@ -49,11 +49,33 @@
 
 ### 글자가 바뀌는 곳
 
-(옮기면서 생기면 여기에 적는다.)
+글자는 그대로 두는 것이 원칙이지만 아래는 바뀌었다.
+
+1. **영어의 개수 표현(복수형).** 전에는 하나일 때도 복수로 나왔다.
+   - MIDI 가져오기: "1 notes are outside the song key …" → "1 note is outside the song key …"
+   - 마디 고르기: "1 bars" → "1 bar"
+   - 섹션 띠: "Edits apply to 1 linked sections" → "… 1 linked section"
+   - 기타 스트로크 창: "Applies to 1 selected notes" → "… 1 selected note"
+   - 알림: "1 notes left their technique range …", "1 notes could not be placed …", "1 hits now share …", "1 same-pitch notes now share …", "1 notes kept their string …"도 같은 식으로.
+   - 한국어는 그대로다.
+2. **영어로만 적혀 있던 것**(한국어 화면에서도 영어로 나오던 것)이 한국어로 나온다.
+   - 트랙을 더 만들 수 없을 때: "Independent instrument limit reached." → "독립 악기 채널을 모두 쓰고 있습니다."
+   - 편곡 보기와 옛 믹서의 Solo 버튼 설명: "Solo" → "솔로"
+   - 설정의 시간 맞추기 버튼 설명: "Earlier" / "Later" → "앞으로 당기기" / "뒤로 밀기"
+3. **단축키 도움말의 이름**(B의 표).
 
 ### 남긴 것
 
-(화면에 나오지 않아 코드에 남긴 한글. 옮기면서 적는다.)
+`inventory.py`가 세는 줄 가운데 21줄은 화면 문구가 아니어서 코드에 남겼다.
+
+| 파일 | 줄 | 까닭 |
+|---|---|---|
+| `announcements/announcement_image.dart`, `announcement_widgets.dart` | 2 | 서버가 준 공지의 한국어 / 영어 가운데 어느 쪽을 보일지 고르는 코드 |
+| `announcements/announcement_service.dart` | 4 | 개발용 빌드에서만 보이는 시험 공지(서버 공지와 같은 꼴의 자료) |
+| `music/midi_import.dart` | 1 | MIDI 파일의 트랙 이름에서 "베이스"를 알아보는 코드 |
+| `widgets/hum_start_screen.dart` | 4 | 한국어 조사("로 / 으로")를 고르는 코드. 다른 언어에서는 이름을 그대로 쓴다 |
+| `widgets/sheets/settings_sheet.dart` | 1 | 언어 이름("한국어", "EN")은 그 언어로 적는다 |
+| `models/models.dart` | 9 | 옛 화면의 악기 묶음 이름. 지금 프로그램 어디에서도 쓰지 않는다 |
 
 ### HumTrack design
 
@@ -63,18 +85,69 @@
 
 ### Acceptance tests
 
-- [ ] `inventory.py count`가 0(남긴 것은 이 문서에 적힌 것뿐).
-- [ ] `mobile/lib`에서 `_ko ?`와 `tr('` 검색 결과가 0.
-- [ ] `flutter analyze` 오류 · 경고 0, `flutter test` 전부 통과(글자가 그대로).
-- [ ] 1.5배 긴 가짜 문구에서 주요 화면이 넘치지 않는다.
-- [ ] 쓰지 않는 키가 번역 파일에 없다.
+- [x] `inventory.py count`가 21(전부 위 "남긴 것"). 시작할 때는 439였다.
+- [x] `mobile/lib`에서 `_ko ?`와 `tr('` 검색 결과가 0.
+- [x] `flutter analyze` 오류 · 경고 0, `flutter test` 전부 통과(글자가 그대로. 바뀐 곳은 위에 적은 것뿐).
+- [x] 1.5배 긴 가짜 문구에서 주요 화면 24개가 넘치지 않는다(실제 글꼴, 1264×681 창).
+- [x] 이 브랜치에서 쓰지 않게 된 키 14개를 지웠다. **옛 화면의 키 410개는 남겼다**(아래 구현 기록).
 
-## B. 단축키 정리 (A 다음. 표는 B를 시작할 때 이 절에 채운다)
+### 구현 기록 (A, 2026-11-28)
 
-- 없어진 기능의 단축키를 목록과 코드에서 뺀다: 그루브(Ctrl+G), 확률 조절(확률 모드의 Ctrl+위/아래).
-- 새로 생긴 것을 목록에 넣는다: 믹서(Ctrl+M), 곡 전체 재생(Shift+Space).
-- 드럼 · 샘플 패드의 패드 키(A S D F, J K L ;)와 그리드의 글자 단축키(M 소리 끄기, C 화음)가 같은 화면에서 부딪히지 않게 한다. 패드 키가 먼저다.
-- 도움말(F1)의 이름을 새 화면의 이름과 맞춘다(박자 맞추기, 화음 넣기, 아르페지오, 강약).
+- 커밋: `f171faeb`(그리드와 자료의 이름), `2595c817`(기타 · MIDI 가져오기 · 그루브), `8e31ab3c`(편집 화면 · 드럼 · 작은 창들), `579424f1`(긴 문구 확인 · 안 쓰는 키).
+- 옮긴 것: 29개 파일. 새 키 287개(나머지는 이미 있던 키를 다시 썼다). 그 가운데 자리표시가 든 키 55개, 영어 복수형 9개. 번역가용 설명은 헷갈릴 만한 키 54개에 달았다(자리표시가 무엇인지, 번역하지 않는 값, 한 낱말짜리 이름표). 정한 것 7의 "번역하지 않는다" 표시는 새로 만든 키에만 했고, 전부터 있던 키에는 달지 않았다.
+- 자료의 이름: `ChordType.label(l)`(다섯 가지만 번역, 나머지는 기호 `symbol`), `ArpStyle.label(l)`, `VocalEffectChoice.label(l)`, `VocalEffectPreset.label(l)`, `sustainReasonLabel(l, r)`, `StrokeSustainResult.summary(l)`.
+- **테스트의 화면 띄우기**: 번역 설정 없이 `MaterialApp`을 만들던 테스트 파일 19개에 번역 설정을 넣었다(`artifacts/ui-014/test_l10n.py`). 화면이 번역 파일을 읽게 되어서다. 글자 기대값은 위 "글자가 바뀌는 곳"의 세 줄만 고쳤다.
+- 긴 문구: `test/support/long_l10n.dart`(1,759개 문구, `artifacts/ui-014/make_long_l10n.py`가 만든다. **ARB를 고치면 다시 만들어야 하고**, `long_l10n_test.dart`가 개수가 안 맞으면 알려 준다). 확인 앱 `test/ui014_long_text_verify_app.dart`가 곡 목록 · 새 곡 창 · 설정 · 계정 · 구독 창 · 편집기(편곡 / 편집, 패드 / 그리드, 멜로디 · 베이스 · 드럼, 오른쪽 패널의 탭) · 트랙 더하기 · 믹서 · 단축키 · 키 · 내보내기 · 곡 정보를 돌았고 넘침은 0이었다. 그림은 `artifacts/ui-014/verify/captures/`.
+- 안 쓰는 키: 번역 파일의 1,773개 가운데 코드가 읽지 않는 키가 424개였다. 그 가운데 이 브랜치의 작업으로 안 쓰게 된 14개만 지웠다. **나머지 410개는 main에서도 이미 쓰지 않던 옛 화면의 키**라서 건드리지 않았다(다른 브랜치와 부딪힐 수 있고, 지시서가 말한 것은 "WO-01~09에서 쓰지 않게 된 키"다). 지우려면 `python artifacts/ui-014/unused_keys.py --apply` 한 번이면 된다. Heo가 정해 주면 된다.
+- 확인하지 못한 것
+  - 긴 문구 확인은 1264×681 창 하나에서만 했다(960×600은 하지 않았다). 넘침 "오류"가 없다는 것이지, 말줄임으로 잘린 글자가 읽을 만한지는 그림을 눈으로 본 몇 장뿐이다.
+  - 확인 앱이 돌지 않은 화면: 폰 화면 전부, 보컬 · 악기 녹음 화면, 내 소리 창, 기타 페달보드, MIDI 가져오기 창, 허밍 화면.
+  - 영어 화면을 실제 글꼴로 다시 찍어 보지는 않았다(글자가 같다는 것은 테스트로만 확인).
+
+## B. 단축키 정리
+
+### Claude가 정한 것 (B)
+
+1. **그루브(Ctrl+G)**: 목록과 코드에 이미 없었다(앞선 작업에서 빠졌다). 남아 있던 설명 글 한 줄만 고쳤다.
+2. **확률 조절(확률 줄의 Ctrl+↑/↓)**: 그리드와 드럼 그리드의 코드에서 뺐다. 목록에는 원래 없었다. 확률 줄 자체(막대를 끌어서 바꾸기)는 건드리지 않았다. 편집기는 ui-011부터 확률 도구를 보이지 않는다.
+3. **새로 생긴 것**: 믹서(Ctrl+M)와 곡 전체 재생(Shift+Space)은 이미 목록과 코드에 있었다. A 버튼의 단축키는 Shift+Space 그대로다.
+4. **패드 키가 먼저다.** 기본 배치에서는 겹치지 않는다(패드 A S D F J K L ;, 건반 A~\ 줄, 그리드 글자는 M과 C). 사용자가 "연주 키 설정"에서 키를 옮겨 M이나 C를 패드 · 건반 키로 쓰면 전에는 패드도 울리고 그리드의 단축키도 함께 먹었다. 이제 그 키는 패드 · 건반만 울린다(`DesktopInstrument.owns`). Ctrl / Cmd가 붙은 단축키는 그대로다.
+5. **도움말의 이름**을 화면의 이름과 맞췄다(아래 표). 영어도 같이 바꿨다.
+
+### 도움말 이름 (바뀐 것)
+
+| 전 | 지금 | 영어 (지금) |
+|---|---|---|
+| 피아노롤 (그리드 · 선택 편집) | 그리드 (넣기 · 고르기) | Grid (add · select) |
+| 기타 트랙 피아노롤 | 기타 트랙의 그리드 | Guitar track grid |
+| 펼치기 (아르페지오) | 아르페지오 | Arpeggio |
+| 붙여넣기 (입력 모드에서도) | 붙여넣기 (넣기 도구에서도) | Paste (also with the add tool) |
+| 재생 위치에서 자르기 | 재생 위치에서 분할 | Split at playhead |
+| 자르기 설정 | 분할 설정 | Split options |
+| 이어 붙이기 | 붙이기 | Glue |
+| 퀀타이즈 (선택, 없으면 트랙 전체) | 박자 맞추기 (선택, 없으면 트랙 전체) | Fix timing (selection, or the whole track) |
+| 퀀타이즈 설정 | 박자 맞추기 설정 | Fix timing options |
+| 코드 찍기 모드 켜기/끄기 (모든 도구) | 한 음 ⇄ 코드로 넣기 (모든 도구) | Add single notes ⇄ chords (any tool) |
+| 선택한 노트 아래에 코드 깔기 | 선택한 노트에 화음 넣기 | Add a chord to the selected notes |
+| 코드 종류 고르기 | 화음 종류 고르기 | Pick the chord kind |
+| 세기 올리기/내리기 (드럼) | 강약 올리기/내리기 | Velocity up/down |
+| 세기 크게 올리기/내리기 (드럼) | 강약 크게 올리기/내리기 | Velocity up/down (big steps) |
+
+목록 아래의 두 설명 글도 "피아노롤"을 "그리드"로 바꿨다. 키 자체는 하나도 바뀌지 않았다.
+
+### Acceptance tests
+
+- [x] 도움말에 그루브 · 확률이 없고, 믹서와 곡 전체 재생이 있다.
+- [x] 도움말의 이름이 새 화면의 이름이다(한국어 · 영어).
+- [x] 확률 줄에서 Ctrl+↓를 눌러도 확률이 바뀌지 않는다(그리드, 드럼 그리드).
+- [x] 패드 · 건반이 쓰는 키는 그리드의 글자 단축키로 먹지 않는다. 기본 배치에서는 M이 전처럼 소리를 끈다.
+- [ ] (사람이 확인) 실제 키보드로: 드럼 화면에서 패드 키와 M, 그리드에서 M · C, "연주 키 설정"에서 키를 옮긴 뒤.
+
+### 구현 기록 (B, 2026-11-28)
+
+- 테스트: `test/looptap/desktop_shortcut_cleanup_test.dart` 5개. 확률 단축키를 확인하던 테스트 3개(`note_chance_test`, `drum_edit_test`, `guitar_stroke_ui_test`)는 "이제 바뀌지 않는다"로 고쳤다. 전체 1,717개 통과, 21개 건너뜀.
+- 실행본: `artifacts/releases/windows-1.0.14-48-ui014-20261128-r1`(빌드만 했다. 켜 보지 않았다).
+- 확인하지 못한 것: 실제 키보드 입력 전부(테스트는 프로그램 안에서 키 이벤트를 만들어 보냈다), 한글 입력 상태에서의 단축키.
 
 ## Out of scope
 
