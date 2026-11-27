@@ -1,5 +1,6 @@
-// QA-only Windows verification entry point for ui-010 D-1 and D-2 ("내
-// 소리": recording a sound, changing it and putting it on a sample pad;
+// QA-only Windows verification entry point for ui-010 D-1, D-2 and D-3 ("내
+// 소리": recording a sound, changing it, putting it on a sample pad, the
+// library window and the exports;
 // docs/specs/ui/ui-010-track-kinds-and-surfaces.md). Never part of the
 // product build.
 //
@@ -372,8 +373,12 @@ Future<void> main() async {
 
   final plays = <String>[];
   MySoundKit.debugOnPlay = (what, channel, velocity) => plays.add(what);
-  String? folderAnswer;
-  ExportHost.pickFile = ({required suggestedName, required typeLabel, required extension, initialDirectory}) async => null;
+  String? folderAnswer, fileAnswer;
+  final fileAsks = <String>[];
+  ExportHost.pickFile = ({required suggestedName, required typeLabel, required extension, initialDirectory}) async {
+    fileAsks.add('$suggestedName.$extension ($typeLabel)');
+    return fileAnswer;
+  };
   ExportHost.pickFolder = ({initialDirectory}) async => folderAnswer;
   ExportHost.reveal = (path, {required isFolder}) async {};
   final library = MySoundLibrary.instance;
@@ -705,6 +710,45 @@ Future<void> main() async {
           textsUnder('my-sound-${changed.id}') == (ko ? '박수|이 곡에만 있어요|보관함에 넣기' : 'Clap|Only in this song|Add to my sounds');
       await capture('$lang-d11b-only-in-song');
       await tap('pad-sound-close', 800);
+
+      // 12. the Track tab's row and the library window; the library as a .sf2
+      final listed = library.sounds.length;
+      c['inspectorRow'] = textsUnder('inspector-my-sounds') == (ko ? '내 소리 보관함|$listed개' : 'My sounds|$listed') && inWindow('inspector-my-sounds') && has('inspector-instrument');
+      await tap('inspector-my-sounds', 900);
+      c['libraryWindow'] =
+          has('my-sound-library') &&
+          textsUnder('pad-sound-title') == (ko ? '내 소리 보관함' : 'My sounds') &&
+          !has('pad-sound-mine') &&
+          !has('pad-remove') &&
+          inWindow('my-sound-library') &&
+          inWindow('my-sound-export');
+      final kitFile = p.join(exports.path, lang, 'HumTrack kit.sf2');
+      fileAnswer = kitFile;
+      tapOf('my-sound-export')!();
+      c['kitExported'] = await waitUntil(() => has('my-sound-export-done') && File(kitFile).existsSync(), 10000);
+      c['kitAsk'] = fileAsks.last == (ko ? 'HumTrack 내 소리.sf2 (사운드 폰트)' : 'HumTrack my sounds.sf2 (SoundFont)');
+      c['kitNotice'] = textsUnder('my-sound-export-done') == (ko ? '내보냈어요 · HumTrack kit.sf2|폴더 열기' : 'Exported · HumTrack kit.sf2|Open folder');
+      final kitBytes = File(kitFile).readAsBytesSync();
+      m['kit'] = {'bytes': kitBytes.length, 'sounds': listed};
+      c['kitIsSoundFont'] = String.fromCharCodes(kitBytes.sublist(0, 4)) == 'RIFF' && String.fromCharCodes(kitBytes.sublist(8, 12)) == 'sfbk' && !File('$kitFile.part').existsSync();
+      await capture('$lang-d12-library');
+      await tap('pad-sound-close', 800);
+
+      // 13. a .mid goes out with the kit of the song's recorded sounds
+      final midiFile = p.join(exports.path, lang, 'with kit.mid');
+      fileAnswer = midiFile;
+      await LoopPrefs.instance.setExportChoice(format: 'midi', audioType: 'wav', folder: '');
+      await tap('top-export', 900);
+      tapOf('export-go')!();
+      c['midiWithKit'] = await waitUntil(() => !has('export-drawer') && File(midiFile).existsSync() && File(p.join(exports.path, lang, 'with kit.sf2')).existsSync(), 20000);
+      await settle(500);
+      c['midiNotice'] = textsUnder('export-done').contains(ko ? '내보냈어요 · with kit.mid, with kit.sf2' : 'Exported · with kit.mid, with kit.sf2');
+      m['midi'] = {
+        'mid': File(midiFile).existsSync() ? File(midiFile).lengthSync() : 0,
+        'sf2': File(p.join(exports.path, lang, 'with kit.sf2')).existsSync() ? File(p.join(exports.path, lang, 'with kit.sf2')).lengthSync() : 0,
+      };
+      await capture('$lang-d13-midi-with-kit', wait: 200);
+      fileAnswer = null;
       navigator!.pop();
       await settle(1200);
     }
