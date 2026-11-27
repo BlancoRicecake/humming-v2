@@ -1,7 +1,9 @@
-// QA-only Windows verification entry point for biz-001 A and C (WO-09: the
-// Windows subscription window, the PRO button, the account window, the
+// QA-only Windows verification entry point for biz-001 A, C and D (WO-09:
+// the Windows subscription window, the PRO button, the account window, the
 // "could not check your subscription" strip; the export panel's one free
-// export per account; docs/specs/biz/biz-001-desktop-subscription.md).
+// export per account; the automatic cloud backup's marks, window and switch
+// — its states are put on screen directly, nothing is uploaded;
+// docs/specs/biz/biz-001-desktop-subscription.md).
 // Never part of the product build.
 //
 // Starts the real app's services in a sandbox inside the repo (the user's
@@ -31,6 +33,8 @@ import 'package:humming/looptap/app.dart' show rootMessengerKey;
 import 'package:humming/looptap/audio/loop_audio.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/screens/songs_screen.dart';
+import 'package:humming/looptap/state/cloud_auto_backup.dart';
+import 'package:humming/looptap/state/cloud_backup.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
@@ -624,6 +628,93 @@ Future<void> main() async {
       await tap('paywall-close', 700);
       await tap('export-close', 700);
       c['exportClosed'] = !has('export-drawer') && !has('paywall-web');
+
+      // 6. automatic cloud backup (D): the marks on the cards, the "changed
+      // on another device" window, the account window's switch
+      final auto = CloudAutoBackup.instance;
+      CloudAutoBackup.debugBuilt = true;
+      LoopPrefs.instance.cloudAutoBackup.value = true;
+      account.set((a) => a
+        ..pro = true
+        ..status = 'active'
+        ..product = kProductYearly
+        ..storeName = 'app_store'
+        ..renews = DateTime(2027, 11, 26)
+        ..checked = DateTime(today.year, today.month, today.day, 20, 1));
+      auto.debugShow(states: {'lt1': CloudAutoState.done, 'lt2': CloudAutoState.done, 'lt3': CloudAutoState.uploading});
+      await settle(600);
+      bool inCard(String id) {
+        final card = rectOf('song-card-$id'), mark = rectOf('song-cloud-$id');
+        return card != null && mark != null && card.contains(mark.topLeft) && card.contains(mark.bottomRight);
+      }
+
+      c['cloudMarks'] =
+          inCard('lt1') && inCard('lt2') && inCard('lt3') && has('song-cloud-lt1-done') && has('song-cloud-lt2-done') && has('song-cloud-lt3-uploading');
+      m['cloudMark'] = box('song-cloud-lt1');
+      await capture('$lang-u6-cloud-marks');
+      auto.debugShow(
+        states: {'lt1': CloudAutoState.failed, 'lt2': CloudAutoState.changedElsewhere, 'lt3': CloudAutoState.waiting},
+        errors: {'lt1': const CloudQuotaExceeded(10, 10)},
+        conflicts: {
+          'lt2': CloudConflict(
+            cloud: CloudCopy(
+              projectId: 'lt2',
+              title: 'Untitled loop 2',
+              updatedAt: DateTime(2026, 11, 28, 9, 30),
+              sizeBytes: 1200,
+              key: 'k',
+              sha256: 's',
+              audioIncluded: true,
+              takes: 0,
+              rawUpdatedAt: '2026-11-28T09:30:00+00:00',
+            ),
+            upload: const CloudUpload(projectId: 'lt2', title: 'Untitled loop 2', meta: {}),
+          ),
+        },
+      );
+      await settle(600);
+      c['cloudProblems'] = has('song-cloud-lt1-failed') && has('song-cloud-lt2-changedElsewhere') && has('song-cloud-lt3-waiting');
+      await capture('$lang-u6b-cloud-problems');
+      await tap('song-cloud-lt2-tap', 900);
+      c['cloudElsewhere'] =
+          inWindow('cloud-elsewhere') &&
+          textsUnder('cloud-elsewhere-title') == (ko ? '다른 기기에서 바뀐 곡이 있어요' : 'This song was changed on another device') &&
+          textsUnder('cloud-elsewhere-body').startsWith(ko ? '이 PC의 곡은 그대로 두고,' : "This PC's song stays as it is,") &&
+          textsUnder('cloud-elsewhere-copy').startsWith('Untitled loop 2 · ') &&
+          textsUnder('cloud-elsewhere-get') == (ko ? '따로 받기' : 'Get it as a new song') &&
+          textsUnder('cloud-elsewhere-later') == (ko ? '나중에' : 'Later');
+      m['cloudElsewhere'] = box('cloud-elsewhere');
+      await capture('$lang-u6c-changed-elsewhere');
+      CloudAutoBackup.debugTake = (id) async => Song(id: 'lt9', title: 'Untitled loop 2');
+      await tap('cloud-elsewhere-get', 900);
+      c['cloudTaken'] = !has('cloud-elsewhere') && has('song-cloud-lt2-done');
+      rootMessengerKey.currentState?.clearSnackBars();
+      auto.debugShow(states: {'lt1': CloudAutoState.done, 'lt2': CloudAutoState.done, 'lt3': CloudAutoState.done});
+      await settle(500);
+      await tap('songs-pro', 900);
+      c['cloudSwitch'] =
+          inWindow('account-sheet') &&
+          inWindow('account-cloud') &&
+          inWindow('account-sign-out') &&
+          textsUnder('account-cloud').startsWith(ko ? '클라우드 자동 백업|' : 'Automatic cloud backup|') &&
+          textsUnder('account-cloud-status') == (ko ? '곡 3개가 모두 올라가 있어요' : 'All 3 songs are backed up') &&
+          textsUnder('account-cloud-open') == (ko ? '클라우드 곡 보기' : 'See cloud songs');
+      m['accountWithCloud'] = box('account-sheet');
+      await capture('$lang-u5e-account-cloud');
+      LoopPrefs.instance.cloudAutoBackup.value = false; // the switch, off
+      await settle(500);
+      c['cloudOff'] =
+          textsUnder('account-cloud-status') == (ko ? '꺼져 있어요. 곡 메뉴에서 하나씩 올릴 수 있어요.' : 'Off. You can back up songs one by one from the song menu.') &&
+          !has('song-cloud-lt1') &&
+          inWindow('account-sign-out');
+      await capture('$lang-u5f-account-cloud-off');
+      LoopPrefs.instance.cloudAutoBackup.value = true;
+      await rootNavigator().maybePop();
+      auto.debugShow(offered: false);
+      CloudAutoBackup.debugTake = null;
+      CloudAutoBackup.debugBuilt = null;
+      await settle(600);
+      c['cloudGone'] = !has('song-cloud-lt1') && !has('account-sheet');
     }
     await LocaleService.instance.setLocale(const Locale('ko'));
     report['flutterErrors'] = errors;
