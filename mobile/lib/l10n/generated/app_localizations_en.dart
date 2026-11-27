@@ -4615,4 +4615,123 @@ class L10nEn extends L10n {
 
   @override
   String get settingsLegal => 'Terms and policies';
+
+  @override
+  String get exportScope => 'Range';
+
+  @override
+  String get exportScopeSong => 'Whole song';
+
+  @override
+  String exportScopeSection(String name) {
+    return 'This section only ($name)';
+  }
+
+  @override
+  String get exportAudio => 'Audio';
+
+  @override
+  String get exportAudioDesc =>
+      'A music file you can play right away. Use it to send to a friend or to upload.';
+
+  @override
+  String get exportWavHint => 'WAV sounds best and makes a big file.';
+
+  @override
+  String get exportMp3Hint => 'MP3 makes a small file that is easy to send.';
+
+  @override
+  String get exportMidi => 'MIDI file';
+
+  @override
+  String get exportMidiDesc =>
+      'A file with the notes only, not the sound. Use it to carry on in another music program (DAW). Recorded sound is not included.';
+
+  @override
+  String get exportStems => 'Stems';
+
+  @override
+  String get exportStemsDesc =>
+      'One audio file for each track. Use them to shape each track\'s sound in another program.';
+
+  @override
+  String get exportGo => 'Export';
+
+  @override
+  String get exportRetry => 'Try again';
+
+  @override
+  String get exportCancel => 'Cancel';
+
+  @override
+  String get exportMakingAudio => 'Making the audio';
+
+  @override
+  String get exportMakingMp3 => 'Turning it into MP3';
+
+  @override
+  String get exportMakingMidi => 'Making the MIDI file';
+
+  @override
+  String get exportMakingStems => 'Making the stems';
+
+  @override
+  String exportDone(String name) {
+    return 'Exported · $name';
+  }
+
+  @override
+  String exportDoneStems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Exported · $count stems',
+      one: 'Exported · 1 stem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exportOpenFolder => 'Open folder';
+
+  @override
+  String get exportProOnly => 'Export is part of PRO';
+
+  @override
+  String get exportFailedWrite => 'Could not save there. Pick another folder.';
+
+  @override
+  String get exportFailedMp3 =>
+      'This PC cannot make MP3 files. Export as WAV instead.';
+
+  @override
+  String get exportFailedNothing => 'There is no track to export.';
+
+  @override
+  String get exportWavType => 'WAV audio';
+
+  @override
+  String get exportMp3Type => 'MP3 audio';
+
+  @override
+  String get exportMidiType => 'MIDI file';
+
+  @override
+  String get backupType => 'HumTrack backup file';
+
+  @override
+  String backupMadeAt(String name) {
+    return 'Backup file made · $name';
+  }
+
+  @override
+  String backupMadeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Made $count backup files',
+      one: 'Made 1 backup file',
+    );
+    return '$_temp0';
+  }
 }

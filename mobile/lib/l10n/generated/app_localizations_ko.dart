@@ -4423,4 +4423,109 @@ class L10nKo extends L10n {
 
   @override
   String get settingsLegal => '약관과 정책';
+
+  @override
+  String get exportScope => '범위';
+
+  @override
+  String get exportScopeSong => '곡 전체';
+
+  @override
+  String exportScopeSection(String name) {
+    return '이 섹션만 ($name)';
+  }
+
+  @override
+  String get exportAudio => '오디오';
+
+  @override
+  String get exportAudioDesc => '바로 들을 수 있는 음악 파일이에요. 친구에게 보내거나 올릴 때 써요.';
+
+  @override
+  String get exportWavHint => 'WAV는 소리가 가장 좋고 파일이 커요.';
+
+  @override
+  String get exportMp3Hint => 'MP3는 파일이 작아서 보내기 편해요.';
+
+  @override
+  String get exportMidi => 'MIDI 파일';
+
+  @override
+  String get exportMidiDesc =>
+      '소리가 아니라 음표 정보만 담긴 파일이에요. 다른 음악 프로그램(DAW)에서 열어 이어서 작업할 때 써요. 녹음한 소리는 들어가지 않아요.';
+
+  @override
+  String get exportStems => '스템';
+
+  @override
+  String get exportStemsDesc =>
+      '트랙마다 따로 저장한 오디오 파일 묶음이에요. 다른 프로그램에서 트랙별로 소리를 다듬을 때 써요.';
+
+  @override
+  String get exportGo => '내보내기';
+
+  @override
+  String get exportRetry => '다시 시도';
+
+  @override
+  String get exportCancel => '취소';
+
+  @override
+  String get exportMakingAudio => '오디오를 만드는 중이에요';
+
+  @override
+  String get exportMakingMp3 => 'MP3로 바꾸는 중이에요';
+
+  @override
+  String get exportMakingMidi => 'MIDI 파일을 만드는 중이에요';
+
+  @override
+  String get exportMakingStems => '스템을 만드는 중이에요';
+
+  @override
+  String exportDone(String name) {
+    return '내보냈어요 · $name';
+  }
+
+  @override
+  String exportDoneStems(int count) {
+    return '내보냈어요 · 스템 $count개';
+  }
+
+  @override
+  String get exportOpenFolder => '폴더 열기';
+
+  @override
+  String get exportProOnly => '내보내기는 PRO에서 쓸 수 있어요';
+
+  @override
+  String get exportFailedWrite => '그 자리에 저장하지 못했어요. 다른 폴더를 골라 주세요.';
+
+  @override
+  String get exportFailedMp3 => '이 PC에서는 MP3를 만들 수 없어요. WAV로 내보내 주세요.';
+
+  @override
+  String get exportFailedNothing => '내보낼 트랙이 없어요.';
+
+  @override
+  String get exportWavType => 'WAV 오디오';
+
+  @override
+  String get exportMp3Type => 'MP3 오디오';
+
+  @override
+  String get exportMidiType => 'MIDI 파일';
+
+  @override
+  String get backupType => 'HumTrack 백업 파일';
+
+  @override
+  String backupMadeAt(String name) {
+    return '백업 파일을 만들었어요 · $name';
+  }
+
+  @override
+  String backupMadeCount(int count) {
+    return '백업 파일 $count개를 만들었어요';
+  }
 }

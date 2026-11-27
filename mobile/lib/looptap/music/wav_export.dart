@@ -20,7 +20,9 @@
 // Legacy opus takes (.caf/.ogg) are converted once via the backend's
 // /process_vocal when online (cached as *.cnv.wav); otherwise they're skipped
 // and reported via the returned counter.
+import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:dart_melty_soundfont/dart_melty_soundfont.dart';
@@ -34,6 +36,7 @@ import '../../audio/backup_exclusion.dart';
 import '../../main.dart' show engineApi;
 import '../models/loop_models.dart';
 import '../state/loop_storage.dart';
+import 'export_job.dart';
 import 'groove.dart';
 import 'guitar_articulation.dart';
 import 'instruments.dart';
@@ -165,6 +168,9 @@ List<Uint8List> _renderIso(Map<String, dynamic> a) {
   final sampleRate = a['sampleRate'] as int;
   final tailSec = a['tail'] as double;
   final mix = a['mix'] as bool;
+  // ui-012: 0…1 while rendering (only when started through [_render] with a
+  // job; null on the compute() path)
+  final progress = a['progress'] as void Function(double)?;
   // decode each take once to SOURCE pcm + sr (mix only) — see _vocalJobs. Trim/
   // fade are non-destructive and clip-specific, so they're applied per scheduled
   // occurrence below (in source samples) before resampling to the render rate.
@@ -261,6 +267,11 @@ List<Uint8List> _renderIso(Map<String, dynamic> a) {
     // shared mix — no per-job full-length buffers (A8).
     const block = 4096;
     final bl = Float32List(block), br = Float32List(block);
+    var totalFrames = 0;
+    for (final m in midis) {
+      totalFrames += framesOf(m);
+    }
+    var doneFrames = 0, lastPct = -1;
     for (final i in order) {
       final synth = Synthesizer.load(fontFor(jobs[i]['sf2'] as int), settings);
       final seq = MidiFileSequencer(synth);
@@ -275,6 +286,14 @@ List<Uint8List> _renderIso(Map<String, dynamic> a) {
           right[pos + k] += br[k];
         }
         pos += cnt;
+        if (progress != null) {
+          doneFrames += cnt;
+          final pct = doneFrames * 100 ~/ math.max(1, totalFrames);
+          if (pct != lastPct) {
+            lastPct = pct;
+            progress(pct / 100 * .97); // the rest is the vocals and the encode
+          }
+        }
       }
       seq.stop(); // release the synth's voices before it goes out of scope
     }
@@ -308,7 +327,9 @@ List<Uint8List> _renderIso(Map<String, dynamic> a) {
   }
   final accL = <int, Float32List>{}, accR = <int, Float32List>{};
   final out = List<Uint8List?>.filled(nGroups, null);
+  var doneJobs = 0;
   for (final i in order) {
+    progress?.call(doneJobs++ / jobs.length * .97);
     final g = groups[i];
     final synth = Synthesizer.load(fontFor(jobs[i]['sf2'] as int), settings);
     final seq = MidiFileSequencer(synth);
@@ -405,6 +426,73 @@ void _logWavStats(String tag, String path, Uint8List wav) {
   debugPrint('[export] $tag ${path.split('/').last}: '
       '${(wav.length / 1024).toStringAsFixed(0)}KB, ${sec.toStringAsFixed(2)}s, '
       'peak=${(peak / 32768 * 100).toStringAsFixed(1)}% rms=${(rms / 32768 * 100).toStringAsFixed(1)}%');
+}
+
+// ── the render, with or without a job ───────────────────────────────
+/// Run the render. Without a [job] it is the plain `compute()` it always was
+/// (phones). With one (ui-012, desktop) the isolate is started by hand so it
+/// can say how far it is ([from]…[to] of the job) and be killed on cancel.
+Future<List<Uint8List>> _render(
+  Map<String, dynamic> args,
+  ExportJob? job, {
+  double from = 0,
+  double to = 1,
+}) async {
+  if (job == null) return compute(renderWavForExport, args);
+  job.check();
+  final port = ReceivePort();
+  final done = Completer<List<Uint8List>>();
+  final isolate = await Isolate.spawn(
+    _renderEntry,
+    [port.sendPort, args],
+    onError: port.sendPort,
+    onExit: port.sendPort,
+  );
+  void kill() {
+    isolate.kill(priority: Isolate.immediate);
+    if (!done.isCompleted) done.completeError(const ExportCancelled());
+  }
+
+  job.onCancel(kill);
+  final sub = port.listen((message) {
+    if (message is double) {
+      job.report(message, from: from, to: to);
+    } else if (message is Map) {
+      if (!done.isCompleted) {
+        done.complete([
+          for (final w in message['wavs'] as List)
+            (w as TransferableTypedData).materialize().asUint8List(),
+        ]);
+      }
+    } else if (message is List) {
+      // onError: [error, stack]
+      if (!done.isCompleted) done.completeError(StateError('render failed: ${message.first}'));
+    } else if (message == null) {
+      // onExit without a result
+      if (!done.isCompleted) done.completeError(StateError('render stopped'));
+    }
+  });
+  if (job.cancelled) kill();
+  try {
+    final wavs = await done.future;
+    job.report(1, from: from, to: to);
+    return wavs;
+  } finally {
+    job.removeOnCancel(kill);
+    await sub.cancel();
+    port.close();
+    isolate.kill(priority: Isolate.immediate);
+  }
+}
+
+void _renderEntry(List<Object?> message) {
+  final port = message[0]! as SendPort;
+  final args = Map<String, dynamic>.from(message[1]! as Map);
+  args['progress'] = (double f) => port.send(f);
+  final wavs = renderWavForExport(args);
+  port.send({
+    'wavs': [for (final w in wavs) TransferableTypedData.fromList([w])],
+  });
 }
 
 // ── public API ──────────────────────────────────────────────────────
@@ -692,6 +780,50 @@ Future<({File file, int skippedVocals})> exportWavSong(
   Map<String, double> pan = const {},
   ArticulationPlan? articulations,
 }) async {
+  final res = await renderWavSong(
+    sections,
+    bpm,
+    swing,
+    vol,
+    melodyProgram: melodyProgram,
+    bassProgram: bassProgram,
+    melodyDecProgram: melodyDecProgram,
+    drumProgram: drumProgram,
+    extras: extras,
+    instruments: instruments,
+    songVocalPath: songVocalPath,
+    variationSeed: variationSeed,
+    groove: groove,
+    pan: pan,
+    articulations: articulations,
+  );
+  final f = await _exportFile(title, 'wav', fallback: fallbackName);
+  await writeExportFile(f, res.wav);
+  _logWavStats('WAV mix', f.path, res.wav);
+  return (file: f, skippedVocals: res.skippedVocals);
+}
+
+/// The full mix as WAV bytes (44.1 kHz, stereo, 16 bit): what [exportWavSong]
+/// writes. ui-012: the desktop export saves them where the user chose, or
+/// turns them into an MP3; [job] gets the progress and can stop the render.
+Future<({Uint8List wav, int skippedVocals})> renderWavSong(
+  List<Section> sections,
+  int bpm,
+  double swing,
+  Map<String, double> vol, {
+  int melodyProgram = 0,
+  int bassProgram = 33,
+  int melodyDecProgram = 48,
+  int drumProgram = 0,
+  List<TrackRef> extras = const [],
+  Map<String, int> instruments = const {},
+  String? songVocalPath,
+  int? variationSeed,
+  GrooveContext? groove,
+  Map<String, double> pan = const {},
+  ArticulationPlan? articulations,
+  ExportJob? job,
+}) async {
   // Mix and stems roll the same variation, so stems sum to the mix. Grooved
   // lanes arrive self-timed (buildMidi then skips Swing for them).
   final flat = flattenSong(
@@ -835,7 +967,7 @@ Future<({File file, int skippedVocals})> exportWavSong(
       ? await _songVocalJob(songVocalPath, sections, bpm, vol['vocal'] ?? 0.85,
           pan: pan['vocal'] ?? 0)
       : await _vocalJobs(sections, bpm, vol, pan: pan);
-  final wavs = await compute(renderWavForExport, {
+  final wavs = await _render({
     'sf2s': pool.paths,
     'jobs': jobs,
     'vocals': vocal.schedule,
@@ -843,11 +975,8 @@ Future<({File file, int skippedVocals})> exportWavSong(
     'mix': true,
     'sampleRate': _sr,
     'tail': _tailSec,
-  });
-  final f = await _exportFile(title, 'wav', fallback: fallbackName);
-  await writeExportFile(f, wavs.first);
-  _logWavStats('WAV mix', f.path, wavs.first);
-  return (file: f, skippedVocals: vocal.skipped);
+  }, job);
+  return (wav: wavs.first, skippedVocals: vocal.skipped);
 }
 
 /// One WAV per non-empty instrument lane and per vocal-kind lane, all from the
@@ -872,6 +1001,12 @@ Future<List<File>> exportStems(
   Map<String, double> pan = const {},
   ArticulationPlan? articulations,
   void Function(int skipped)? onVocalsSkipped,
+  // ui-012 (desktop): write into [folder] (never over a file that is there),
+  // name the files after [labels] (track id → the name on screen), and
+  // report to / stop with [exportJob]
+  Directory? folder,
+  Map<String, String>? labels,
+  ExportJob? exportJob,
 }) async {
   // Mix and stems roll the same variation, so stems sum to the mix. Grooved
   // lanes arrive self-timed (buildMidi then skips Swing for them).
@@ -907,8 +1042,20 @@ Future<List<File>> exportStems(
         (id: e.id, label: labelOf[e.id] ?? e.id),
   ];
   final out = <File>[];
-  Future<File> stemFile(String label) =>
-      _exportFile('$title - $label', 'wav', fallback: '$fallbackName - $label');
+  String nameOf(String id, String label) => labels?[id] ?? label;
+  Future<File> stemFile(String label) async {
+    exportJob?.check();
+    final f =
+        folder == null
+            ? await _exportFile('$title - $label', 'wav', fallback: '$fallbackName - $label')
+            : await uniqueExportFile(
+              folder,
+              exportFileName('$title - $label', fallback: '$fallbackName - $label'),
+              'wav',
+            );
+    exportJob?.written.add(f);
+    return f;
+  }
 
   // One length for every stem: the song plus the release tail (B3); the
   // instrument render may only lengthen it (a MIDI running past the song).
@@ -978,18 +1125,18 @@ Future<List<File>> exportStems(
         jobs.add({...j, 'group': stem});
       }
     }
-    final wavs = await compute(renderWavForExport, {
+    final wavs = await _render({
       'sf2s': pool.paths,
       'jobs': jobs,
       'mix': false,
       'minFrames': stemFrames,
       'sampleRate': _sr,
       'tail': _tailSec,
-    });
+    }, exportJob, to: .85);
     // canonical 44-byte header, 4 bytes per stereo frame
     stemFrames = math.max(stemFrames, (wavs.first.length - 44) ~/ 4);
     for (var i = 0; i < present.length; i++) {
-      final f = await stemFile(present[i].label);
+      final f = await stemFile(nameOf(present[i].id, present[i].label));
       await writeExportFile(f, wavs[i]);
       _logWavStats('stem ${present[i].label}', f.path, wavs[i]);
       out.add(f);
@@ -1009,7 +1156,7 @@ Future<List<File>> exportStems(
     List<Map<String, Object>> schedule,
   ) async {
     if (schedule.isEmpty) return;
-    final wavs = await compute(renderWavForExport, {
+    final wavs = await _render({
       'sf2s': const <String>[],
       'jobs': const <Map<String, Object>>[],
       'vocals': schedule,
@@ -1019,7 +1166,7 @@ Future<List<File>> exportStems(
       'minFrames': stemFrames, // same start and end as the other stems
       'sampleRate': _sr,
       'tail': _tailSec,
-    });
+    }, exportJob, from: .85, to: .97);
     if (wavs.isEmpty) return;
     final f = await stemFile(label);
     await writeExportFile(f, wavs.first);
@@ -1037,7 +1184,7 @@ Future<List<File>> exportStems(
         pan: pan['vocal'] ?? 0,
       );
       skipped += job.skipped;
-      await vocalStem('vocal (song)', job.paths, job.schedule);
+      await vocalStem(nameOf('vocal', 'vocal (song)'), job.paths, job.schedule);
     }
   } else {
     final all = await _vocalJobs(sections, bpm, vol, pan: pan);
@@ -1055,7 +1202,7 @@ Future<List<File>> exportStems(
         lanePan: pan,
       );
       await vocalStem(
-        lane == 'vocal' ? 'vocal' : (labelOf[lane] ?? lane),
+        nameOf(lane, lane == 'vocal' ? 'vocal' : (labelOf[lane] ?? lane)),
         all.paths,
         schedule,
       );

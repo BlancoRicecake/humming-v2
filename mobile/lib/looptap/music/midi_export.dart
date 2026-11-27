@@ -539,6 +539,65 @@ Future<File> exportMidiSong(
   Map<String, double> pan = const {},
   ArticulationPlan? articulations,
 }) async {
+  final bytes = buildMidiSongBytes(
+    sections,
+    bpm,
+    melodyProgram: melodyProgram,
+    bassProgram: bassProgram,
+    melodyDecProgram: melodyDecProgram,
+    drumProgram: drumProgram,
+    extras: extras,
+    instruments: instruments,
+    variationSeed: variationSeed,
+    includeAllNotes: includeAllNotes,
+    groove: groove,
+    pan: pan,
+    articulations: articulations,
+  );
+  final folder = await exportsFolder(); // created + backup-excluded (C18)
+  // shared sanitiser (C11): non-ASCII titles survive; never overwrite (A20).
+  final file = await uniqueExportFile(
+    folder,
+    exportFileName(title, fallback: fallbackName),
+    'mid',
+  );
+  await writeExportFile(file, bytes);
+  if (kDebugMode) {
+    final hdrOk =
+        bytes.length > 14 &&
+        bytes[0] == 0x4D &&
+        bytes[1] == 0x54 &&
+        bytes[2] == 0x68 &&
+        bytes[3] == 0x64;
+    final eotOk =
+        bytes.length > 3 &&
+        bytes[bytes.length - 3] == 0xFF &&
+        bytes[bytes.length - 2] == 0x2F;
+    debugPrint(
+      '[export] MIDI ${file.path.split('/').last}: ${bytes.length}B '
+      'hdrOK=$hdrOk eotOK=$eotOk bpm=$bpm',
+    );
+  }
+  return file;
+}
+
+/// The song's `.mid` as bytes: what [exportMidiSong] writes. ui-012: the
+/// desktop export saves them where the user chose.
+Uint8List buildMidiSongBytes(
+  List<Section> sections,
+  int bpm, {
+  int melodyProgram = 0,
+  int bassProgram = 33,
+  int melodyDecProgram = 48,
+  int drumProgram = 0,
+  List<TrackRef> extras = const [],
+  Map<String, int> instruments = const {},
+  int? variationSeed,
+  bool includeAllNotes = false,
+  GrooveContext? groove,
+  Map<String, double> pan = const {},
+  ArticulationPlan? articulations,
+}) {
   // One fixed variation of chance/velocity variation (same as WAV/stems), or
   // every non-muted note as written when [includeAllNotes] is set. The .mid
   // has never carried Swing, so grooved lanes bake only their grooves.
@@ -580,29 +639,5 @@ Future<File> exportMidiSong(
         articulations ??
         ArticulationPlan.build(sections: sections, instruments: instruments),
   );
-  final folder = await exportsFolder(); // created + backup-excluded (C18)
-  // shared sanitiser (C11): non-ASCII titles survive; never overwrite (A20).
-  final file = await uniqueExportFile(
-    folder,
-    exportFileName(title, fallback: fallbackName),
-    'mid',
-  );
-  await writeExportFile(file, bytes);
-  if (kDebugMode) {
-    final hdrOk =
-        bytes.length > 14 &&
-        bytes[0] == 0x4D &&
-        bytes[1] == 0x54 &&
-        bytes[2] == 0x68 &&
-        bytes[3] == 0x64;
-    final eotOk =
-        bytes.length > 3 &&
-        bytes[bytes.length - 3] == 0xFF &&
-        bytes[bytes.length - 2] == 0x2F;
-    debugPrint(
-      '[export] MIDI ${file.path.split('/').last}: ${bytes.length}B '
-      'hdrOK=$hdrOk eotOK=$eotOk steps=${flat.steps} bpm=$bpm',
-    );
-  }
-  return file;
+  return bytes;
 }

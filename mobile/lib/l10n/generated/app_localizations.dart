@@ -8117,6 +8117,192 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'약관과 정책'**
   String get settingsLegal;
+
+  /// No description provided for @exportScope.
+  ///
+  /// In ko, this message translates to:
+  /// **'범위'**
+  String get exportScope;
+
+  /// No description provided for @exportScopeSong.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡 전체'**
+  String get exportScopeSong;
+
+  /// No description provided for @exportScopeSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 섹션만 ({name})'**
+  String exportScopeSection(String name);
+
+  /// No description provided for @exportAudio.
+  ///
+  /// In ko, this message translates to:
+  /// **'오디오'**
+  String get exportAudio;
+
+  /// No description provided for @exportAudioDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'바로 들을 수 있는 음악 파일이에요. 친구에게 보내거나 올릴 때 써요.'**
+  String get exportAudioDesc;
+
+  /// No description provided for @exportWavHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'WAV는 소리가 가장 좋고 파일이 커요.'**
+  String get exportWavHint;
+
+  /// No description provided for @exportMp3Hint.
+  ///
+  /// In ko, this message translates to:
+  /// **'MP3는 파일이 작아서 보내기 편해요.'**
+  String get exportMp3Hint;
+
+  /// No description provided for @exportMidi.
+  ///
+  /// In ko, this message translates to:
+  /// **'MIDI 파일'**
+  String get exportMidi;
+
+  /// No description provided for @exportMidiDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리가 아니라 음표 정보만 담긴 파일이에요. 다른 음악 프로그램(DAW)에서 열어 이어서 작업할 때 써요. 녹음한 소리는 들어가지 않아요.'**
+  String get exportMidiDesc;
+
+  /// No description provided for @exportStems.
+  ///
+  /// In ko, this message translates to:
+  /// **'스템'**
+  String get exportStems;
+
+  /// No description provided for @exportStemsDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙마다 따로 저장한 오디오 파일 묶음이에요. 다른 프로그램에서 트랙별로 소리를 다듬을 때 써요.'**
+  String get exportStemsDesc;
+
+  /// No description provided for @exportGo.
+  ///
+  /// In ko, this message translates to:
+  /// **'내보내기'**
+  String get exportGo;
+
+  /// No description provided for @exportRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 시도'**
+  String get exportRetry;
+
+  /// No description provided for @exportCancel.
+  ///
+  /// In ko, this message translates to:
+  /// **'취소'**
+  String get exportCancel;
+
+  /// No description provided for @exportMakingAudio.
+  ///
+  /// In ko, this message translates to:
+  /// **'오디오를 만드는 중이에요'**
+  String get exportMakingAudio;
+
+  /// No description provided for @exportMakingMp3.
+  ///
+  /// In ko, this message translates to:
+  /// **'MP3로 바꾸는 중이에요'**
+  String get exportMakingMp3;
+
+  /// No description provided for @exportMakingMidi.
+  ///
+  /// In ko, this message translates to:
+  /// **'MIDI 파일을 만드는 중이에요'**
+  String get exportMakingMidi;
+
+  /// No description provided for @exportMakingStems.
+  ///
+  /// In ko, this message translates to:
+  /// **'스템을 만드는 중이에요'**
+  String get exportMakingStems;
+
+  /// No description provided for @exportDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'내보냈어요 · {name}'**
+  String exportDone(String name);
+
+  /// No description provided for @exportDoneStems.
+  ///
+  /// In ko, this message translates to:
+  /// **'내보냈어요 · 스템 {count}개'**
+  String exportDoneStems(int count);
+
+  /// No description provided for @exportOpenFolder.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더 열기'**
+  String get exportOpenFolder;
+
+  /// No description provided for @exportProOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'내보내기는 PRO에서 쓸 수 있어요'**
+  String get exportProOnly;
+
+  /// No description provided for @exportFailedWrite.
+  ///
+  /// In ko, this message translates to:
+  /// **'그 자리에 저장하지 못했어요. 다른 폴더를 골라 주세요.'**
+  String get exportFailedWrite;
+
+  /// No description provided for @exportFailedMp3.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 PC에서는 MP3를 만들 수 없어요. WAV로 내보내 주세요.'**
+  String get exportFailedMp3;
+
+  /// No description provided for @exportFailedNothing.
+  ///
+  /// In ko, this message translates to:
+  /// **'내보낼 트랙이 없어요.'**
+  String get exportFailedNothing;
+
+  /// No description provided for @exportWavType.
+  ///
+  /// In ko, this message translates to:
+  /// **'WAV 오디오'**
+  String get exportWavType;
+
+  /// No description provided for @exportMp3Type.
+  ///
+  /// In ko, this message translates to:
+  /// **'MP3 오디오'**
+  String get exportMp3Type;
+
+  /// No description provided for @exportMidiType.
+  ///
+  /// In ko, this message translates to:
+  /// **'MIDI 파일'**
+  String get exportMidiType;
+
+  /// No description provided for @backupType.
+  ///
+  /// In ko, this message translates to:
+  /// **'HumTrack 백업 파일'**
+  String get backupType;
+
+  /// No description provided for @backupMadeAt.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 파일을 만들었어요 · {name}'**
+  String backupMadeAt(String name);
+
+  /// No description provided for @backupMadeCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 파일 {count}개를 만들었어요'**
+  String backupMadeCount(int count);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

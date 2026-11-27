@@ -172,6 +172,17 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-012: the desktop export panel's last choices — the format ('audio',
+  /// 'midi', 'stems'), WAV or MP3, and the folder the last export went to.
+  String exportFormat = 'audio', exportAudioType = 'wav', exportFolder = '';
+
+  Future<void> setExportChoice({String? format, String? audioType, String? folder}) async {
+    if (format != null) exportFormat = format;
+    if (audioType != null) exportAudioType = audioType;
+    if (folder != null) exportFolder = folder;
+    await _persist();
+  }
+
   /// ui-010 E-2: "I am listening on headphones" (device settings). On: a
   /// vocal take plays the backing and the click also where the program
   /// cannot tell whether headphones are on (Windows).
@@ -447,6 +458,9 @@ class LoopPrefs {
       if (m['firstTrackHintSeen'] is bool) {
         firstTrackHintSeen.value = m['firstTrackHintSeen'] as bool;
       }
+      if (m['exportFormat'] is String) exportFormat = m['exportFormat'] as String;
+      if (m['exportAudioType'] is String) exportAudioType = m['exportAudioType'] as String;
+      if (m['exportFolder'] is String) exportFolder = m['exportFolder'] as String;
       if (m['guitarInputName'] is String) guitarInputName = m['guitarInputName'] as String;
       if (m['guitarOutputName'] is String) guitarOutputName = m['guitarOutputName'] as String;
       if (m['vocalBackingOn'] is bool) {
@@ -583,6 +597,9 @@ class LoopPrefs {
           'notesAdvancedOpen': notesAdvancedOpen.value,
           'firstTrackHintSeen': firstTrackHintSeen.value,
           if (vocalBackingOn.value) 'vocalBackingOn': true,
+          if (exportFormat != 'audio') 'exportFormat': exportFormat,
+          if (exportAudioType != 'wav') 'exportAudioType': exportAudioType,
+          if (exportFolder.isNotEmpty) 'exportFolder': exportFolder,
           if (guitarInputName.isNotEmpty) 'guitarInputName': guitarInputName,
           if (guitarOutputName.isNotEmpty) 'guitarOutputName': guitarOutputName,
           if (humMicId.value.isNotEmpty) ...{

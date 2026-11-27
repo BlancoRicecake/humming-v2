@@ -91,6 +91,7 @@ import '../widgets/section_bar.dart';
 import '../widgets/sheets/groove_sheet.dart';
 import '../widgets/sheets/hum_modal.dart';
 import '../widgets/sheets/paywall_sheet.dart';
+import '../widgets/sheets/desktop_export_drawer.dart';
 import '../widgets/sheets/export_drawer.dart';
 import '../widgets/sheets/instrument_sheet.dart';
 import '../widgets/sheets/key_sheet.dart';
@@ -7952,7 +7953,9 @@ class _EditScreenState extends State<EditScreen>
   Future<void> _exportOrPaywall() async {
     final store = context.read<LoopStore>();
     debugPrint('[export] tap proActive=${store.proActive}');
-    if (!store.proActive) {
+    // ui-012: on desktop the panel opens for everyone; a free user meets the
+    // subscription window only on the panel's button
+    if (!_desktop && !store.proActive) {
       await showPaywallSheet(context, trigger: PaywallTrigger.export);
       if (!mounted) return;
       if (!context.read<LoopStore>().proActive) return; // 결제 안 한 채 닫힘.
@@ -7975,6 +7978,33 @@ class _EditScreenState extends State<EditScreen>
       if (e.value) exportVol[e.key] = 0.0;
     }
     _syncChannelRoles(); // gt-003: the plan live playback uses
+    if (_desktop) {
+      await showDesktopExportDrawer(
+        context,
+        ExportSong(
+          title: _title,
+          songId: widget.song.id,
+          sections: _sections,
+          activeSection: _activeIdx,
+          bpm: _bpm,
+          swing: _swing,
+          vol: exportVol,
+          pan: _savedPan(),
+          melodyProgram: _instruments['melody'] ?? 0,
+          bassProgram: _instruments['bass'] ?? 33,
+          melodyDecProgram: _instruments['melodyDec'] ?? 48,
+          drumProgram: _instruments['drums'] ?? kDefaultDrumKit,
+          extras: extras,
+          instruments: Map.of(_instruments),
+          trackNames: _trackDisplayNames,
+          songVocalPath: _songVocalPath,
+          variationSeed: _seed,
+          groove: _grooveCtx,
+          articulations: _artPlan,
+        ),
+      );
+      return;
+    }
     await showExportDrawer(
       context,
       title: _title,
