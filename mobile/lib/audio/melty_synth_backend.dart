@@ -162,6 +162,15 @@ class MeltyEngine with WidgetsBindingObserver {
   final Map<int, Synthesizer> _slots =
       <int, Synthesizer>{}; // catalog slot → synth
 
+  // ui-010 D ("내 소리"): the kit of the user's own recorded sounds, a
+  // SoundFont the app writes itself (music/sf2_writer.dart) and swaps in
+  // whenever a sound is added. Its notes are addressed by key, on the pad
+  // track's channel, beside whatever synth that channel is bound to.
+  Synthesizer? _pad;
+  // channels of [_pad] that were told the track's pan / "no room sound"
+  final Map<int, int> _padPan = <int, int>{};
+  final Set<int> _padDry = <int>{};
+
   Future<void>? _loading;
   final Map<int, Future<Synthesizer>?> _loadingSlot =
       <int, Future<Synthesizer>?>{};
@@ -484,6 +493,7 @@ class MeltyEngine with WidgetsBindingObserver {
     for (final s in _slots.values) {
       _mixSynth(s);
     }
+    if (_pad != null) _mixSynth(_pad!);
     for (var i = 0; i < _frames; i++) {
       // Boost, then soft-limit with tanh: small signals stay ~linear (×gain, so
       // louder), peaks saturate smoothly toward ±1 instead of clipping hard.
@@ -565,6 +575,59 @@ class MeltyEngine with WidgetsBindingObserver {
     );
   }
 
+  // ── the user's own sounds (ui-010 D) ──────────────────────────────────
+  /// Replace the kit of recorded sounds with the SoundFont [sf2] (null: no
+  /// kit). Notes of the previous kit stop. Throws when [sf2] is not a
+  /// SoundFont; the previous kit then stays.
+  void setPadKit(Uint8List? sf2) {
+    final next =
+        sf2 == null
+            ? null
+            : Synthesizer.loadByteData(
+              ByteData.sublistView(sf2),
+              SynthesizerSettings(
+                sampleRate: _sampleRate,
+                enableReverbAndChorus: true,
+              ),
+            );
+    _pad = next; // the render loop is on this isolate: the swap is atomic
+    _padPan.clear();
+    _padDry.clear();
+  }
+
+  @visibleForTesting
+  bool get debugHasPadKit => _pad != null;
+
+  /// Play [key] of the kit on [channel] (the pad track's: its pan applies).
+  /// The sound plays to its end whatever [padNoteOff] does.
+  Future<void> padNoteOn({
+    required int channel,
+    required int key,
+    int velocity = 100,
+  }) async {
+    final epoch = _channelEpoch[channel] ?? 0;
+    await ensureLoaded();
+    if ((_channelEpoch[channel] ?? 0) != epoch) return; // stopped meanwhile
+    _touchOutput();
+    final s = _pad;
+    if (s == null) return;
+    if (_padDry.add(channel)) {
+      // as recorded: the synth's default reverb / chorus send would add a
+      // room to it (the editor's "reverb" is baked into the sample instead)
+      s.processMidiMessage(channel: channel, command: 0xB0, data1: 0x5B, data2: 0);
+      s.processMidiMessage(channel: channel, command: 0xB0, data1: 0x5D, data2: 0);
+    }
+    final pan = _channelPan[channel] ?? 64;
+    if (_padPan[channel] != pan) {
+      _sendPan(s, channel, pan);
+      _padPan[channel] = pan;
+    }
+    s.noteOn(channel: channel, key: key.clamp(0, 127), velocity: velocity.clamp(1, 127));
+  }
+
+  void padNoteOff({required int channel, required int key}) =>
+      _pad?.noteOff(channel: channel, key: key.clamp(0, 127));
+
   /// Test hooks: install a (fake) main synth and bind a channel directly.
   @visibleForTesting
   void debugSetMain(Synthesizer? s) => _main = s;
@@ -576,6 +639,9 @@ class MeltyEngine with WidgetsBindingObserver {
   void debugReset() {
     _main = null;
     _loading = null;
+    _pad = null;
+    _padPan.clear();
+    _padDry.clear();
     _channelSynth.clear();
     _channelPan.clear();
     _channelProgram.clear();
@@ -616,7 +682,10 @@ class MeltyEngine with WidgetsBindingObserver {
     _channelProgram.remove(channel);
     _channelPan.remove(channel);
     _channelSynth.remove(channel);
-    for (final s in {_main, _s808, _hiphop, ..._slots.values}) {
+    // the reset below also resets the kit's sends and pan on this channel
+    _padPan.remove(channel);
+    _padDry.remove(channel);
+    for (final s in {_main, _s808, _hiphop, ..._slots.values, _pad}) {
       if (s == null) continue;
       s.noteOffAll(channel: channel, immediate: true);
       s.processMidiMessage(
@@ -889,7 +958,7 @@ class MeltyEngine with WidgetsBindingObserver {
     for (final timer in _activeReleases.remove(channel)?.values ?? <Timer>[]) {
       timer.cancel();
     }
-    for (final s in {_main, _s808, _hiphop, ..._slots.values}) {
+    for (final s in {_main, _s808, _hiphop, ..._slots.values, _pad}) {
       s?.noteOffAll(channel: channel, immediate: true);
     }
   }
@@ -909,6 +978,7 @@ class MeltyEngine with WidgetsBindingObserver {
       if (_s808 != null) _s808!,
       if (_hiphop != null) _hiphop!,
       ..._slots.values,
+      if (_pad != null) _pad!,
     ]) {
       s.noteOffAll(immediate: true);
     }

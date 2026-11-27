@@ -36,12 +36,15 @@ import '../../audio/backup_exclusion.dart';
 import '../../main.dart' show engineApi;
 import '../models/loop_models.dart';
 import '../state/loop_storage.dart';
+import '../state/my_sound_library.dart';
 import 'export_job.dart';
 import 'groove.dart';
 import 'guitar_articulation.dart';
 import 'instruments.dart';
 import 'midi_export.dart';
+import 'pad_sounds.dart';
 import 'pan.dart';
+import 'sf2_writer.dart';
 import 'song_util.dart';
 import 'soundfont_catalog.dart';
 import 'theory.dart';
@@ -138,6 +141,62 @@ class _Sf2Pool {
 @visibleForTesting
 Map<String, double> laneDrumPan(Map<String, double> pan, String lane) =>
     lane == 'drums' ? pan : {...pan, 'drums': pan[lane] ?? 0};
+
+// ── the user's recorded pad sounds (ui-010 D) ────────────────────────
+/// The drum lanes of [flat] that hit a recorded sound (`my_<id>` kinds),
+/// each with the kinds it uses.
+Map<String, Set<String>> _padSoundLanes(FlatSong flat) {
+  final out = <String, Set<String>>{};
+  void scan(String lane, List<DrumNote> notes) {
+    for (final n in notes) {
+      if (isMySoundKind(n.kind)) (out[lane] ??= <String>{}).add(n.kind);
+    }
+  }
+
+  scan('drums', flat.drums);
+  scan('beatDec', flat.beatDec);
+  for (final e in flat.extraDrums.entries) {
+    scan(e.key, e.value);
+  }
+  return out;
+}
+
+/// A kit SoundFont for one render: every recorded sound [kinds] name that
+/// can still be read, one key each. Null when none can. The caller deletes
+/// [file] after the render.
+@visibleForTesting
+Future<({File file, Map<String, int> keys, Map<String, double> seconds})?> padKitForRender(
+  Set<String> kinds,
+) async {
+  final keys = <String, int>{};
+  final seconds = <String, double>{};
+  final sounds = <Sf2Sound>[];
+  for (final kind in kinds.toList()..sort()) {
+    if (sounds.length > 127) break;
+    final pcm = MySoundLibrary.instance.read(mySoundIdOf(kind));
+    if (pcm == null) continue; // its file is gone: that pad is silent
+    keys[kind] = sounds.length;
+    seconds[kind] = pcm.length / kMySoundRate;
+    sounds.add(Sf2Sound(name: kind, pcm: pcm, key: sounds.length));
+  }
+  if (sounds.isEmpty) return null;
+  final dir = await getApplicationSupportDirectory();
+  final folder = Directory('${dir.path}/looptap/sf2');
+  if (!await folder.exists()) await folder.create(recursive: true);
+  final file = File(
+    '${folder.path}/padkit_${DateTime.now().microsecondsSinceEpoch}.sf2',
+  );
+  await file.writeAsBytes(buildSf2Kit(name: 'HumTrack', sounds: sounds), flush: true);
+  return (file: file, keys: keys, seconds: seconds);
+}
+
+Future<void> _deleteQuietly(File? f) async {
+  try {
+    if (f != null && await f.exists()) await f.delete();
+  } catch (_) {
+    /* a leftover kit is a few hundred KB in the app's own cache folder */
+  }
+}
 
 // ── isolate render ──────────────────────────────────────────────────
 // Input: a['sf2s'] = SoundFont file paths; a['jobs'] = list of {sf2:int(index
@@ -942,6 +1001,32 @@ Future<({Uint8List wav, int skippedVocals})> renderWavSong(
     });
   }
 
+  // ui-010 D: the hits on recorded sounds, lane by lane, through a kit made
+  // for this render (same volume / pan swap as the per-kit lanes above).
+  final padLanes = _padSoundLanes(flat);
+  final padKit =
+      padLanes.isEmpty
+          ? null
+          : await padKitForRender({for (final k in padLanes.values) ...k});
+  if (padKit != null) {
+    final kitIdx = pool.file(padKit.file.path);
+    for (final lane in padLanes.keys) {
+      if (silent(lane)) continue;
+      jobs.add({
+        'sf2': kitIdx,
+        'midi': buildMidi(flat, bpm,
+            swing: swing,
+            vol: lane == 'drums' ? vol : {...vol, 'drums': vol[lane] ?? 0.85},
+            tracks: {lane},
+            extras: extras,
+            extraInstruments: instruments,
+            pan: laneDrumPan(pan, lane),
+            padKeys: padKit.keys,
+            padSeconds: padKit.seconds),
+      });
+    }
+  }
+
   if (gmTracks.isNotEmpty) {
     jobs.insert(0, {
       'sf2': gmIdx,
@@ -967,16 +1052,20 @@ Future<({Uint8List wav, int skippedVocals})> renderWavSong(
       ? await _songVocalJob(songVocalPath, sections, bpm, vol['vocal'] ?? 0.85,
           pan: pan['vocal'] ?? 0)
       : await _vocalJobs(sections, bpm, vol, pan: pan);
-  final wavs = await _render({
-    'sf2s': pool.paths,
-    'jobs': jobs,
-    'vocals': vocal.schedule,
-    'vocalPaths': vocal.paths,
-    'mix': true,
-    'sampleRate': _sr,
-    'tail': _tailSec,
-  }, job);
-  return (wav: wavs.first, skippedVocals: vocal.skipped);
+  try {
+    final wavs = await _render({
+      'sf2s': pool.paths,
+      'jobs': jobs,
+      'vocals': vocal.schedule,
+      'vocalPaths': vocal.paths,
+      'mix': true,
+      'sampleRate': _sr,
+      'tail': _tailSec,
+    }, job);
+    return (wav: wavs.first, skippedVocals: vocal.skipped);
+  } finally {
+    await _deleteQuietly(padKit?.file);
+  }
 }
 
 /// One WAV per non-empty instrument lane and per vocal-kind lane, all from the
@@ -1066,6 +1155,13 @@ Future<List<File>> exportStems(
   }
   var stemFrames = (totalSteps * spStep + _tailSec * _sr).ceil();
 
+  // ui-010 D: a lane's hits on recorded sounds sum into ITS stem
+  final padLanes = _padSoundLanes(flat);
+  final padKit =
+      padLanes.isEmpty
+          ? null
+          : await padKitForRender({for (final k in padLanes.values) ...k});
+  try {
   if (present.isNotEmpty) {
     final pool = _Sf2Pool();
     final gmIdx = await pool.asset(_sfAsset);
@@ -1092,6 +1188,21 @@ Future<List<File>> exportStems(
               extraInstruments: instruments,
               pan: laneDrumPan(pan, p.id)),
         });
+        if (padKit != null && padLanes.containsKey(p.id)) {
+          jobs.add({
+            'group': stem,
+            'sf2': pool.file(padKit.file.path),
+            'midi': buildMidi(flat, bpm,
+                swing: swing,
+                vol: p.id == 'drums' ? vol : {...vol, 'drums': vol[p.id] ?? 0.85},
+                tracks: {p.id},
+                extras: extras,
+                extraInstruments: instruments,
+                pan: laneDrumPan(pan, p.id),
+                padKeys: padKit.keys,
+                padSeconds: padKit.seconds),
+          });
+        }
         continue;
       }
       // pitched: base lane programs, or the added instance's own instrument.
@@ -1141,6 +1252,9 @@ Future<List<File>> exportStems(
       _logWavStats('stem ${present[i].label}', f.path, wavs[i]);
       out.add(f);
     }
+  }
+  } finally {
+    await _deleteQuietly(padKit?.file);
   }
 
   // Vocal stems (storage audit 2026-10-30 S3/S4): the full mix's own vocal

@@ -85,6 +85,15 @@ class LoopStorage {
     return '$docs/looptap/vocals/$nameOrPath';
   }
 
+  /// ui-010 D: the folder of the recorded pad sounds (`<id>.wav`, the
+  /// library's index and the original recordings). Not the vocals folder on
+  /// purpose: an older build sweeps every file there that it does not know.
+  /// Null while the Documents path is not known yet ([ensureDirs] warms it).
+  static String? get padSoundsDir {
+    final docs = _docsPath;
+    return docs == null ? null : '$docs/looptap/mysounds';
+  }
+
   static Future<File> _file() async =>
       File('${(await _folder()).path}/songs.json');
   static Future<File> _tmpFile() async =>

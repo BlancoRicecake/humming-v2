@@ -1041,8 +1041,10 @@ class Song {
     List<GrooveTemplate>? grooves,
     Map<String, GrooveAssign>? trackGrooves,
     this.grooveAmount = 1.0,
+    Map<String, String>? padSounds,
   }) : guitarBoards = guitarBoards ?? {},
        trackNames = trackNames ?? {},
+       padSounds = padSounds ?? {},
        grooves = grooves ?? [],
        trackGrooves = trackGrooves ?? {},
        vol =
@@ -1085,6 +1087,12 @@ class Song {
   /// without an entry reads as its kind (music/track_names.dart). Optional
   /// in the file: older builds ignore it.
   final Map<String, String> trackNames;
+
+  /// ui-010 D: the recorded sounds this song's sample pads play: sound id →
+  /// its name (a pad's kind is `my_<id>`, the audio is the library file
+  /// `<id>.wav`; music/pad_sounds.dart). Optional in the file: older builds
+  /// ignore it and show such a pad without a sound.
+  final Map<String, String> padSounds;
   final List<Section> sections;
   DateTime? updatedAt;
 
@@ -1139,6 +1147,7 @@ class Song {
     'instruments': instruments,
     if (guitarBoards.isNotEmpty) 'guitarBoards': guitarBoards,
     if (trackNames.isNotEmpty) 'trackNames': trackNames,
+    if (padSounds.isNotEmpty) 'padSounds': padSounds,
     'sections': sections.map((s) => s.toJson()).toList(),
     'updatedAt': updatedAt?.millisecondsSinceEpoch,
     'wave': wave,
@@ -1179,6 +1188,12 @@ class Song {
     trackNames: {
       if (j['trackNames'] case final Map names)
         for (final entry in names.entries)
+          if (entry.key is String && entry.value is String)
+            entry.key as String: entry.value as String,
+    },
+    padSounds: {
+      if (j['padSounds'] case final Map sounds)
+        for (final entry in sounds.entries)
           if (entry.key is String && entry.value is String)
             entry.key as String: entry.value as String,
     },

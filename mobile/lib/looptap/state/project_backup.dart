@@ -10,6 +10,9 @@
 //                   missing: [<name>…]}   ← referenced but absent at backup
 //   song.json      {v: <songSchema>, song: {…Song.toJson()}}
 //   audio/<name>   each referenced take, byte for byte (stored, no deflate)
+//                  ui-010 D: also `audio/my_<id>.wav`, the recorded sounds
+//                  the song's sample pads play (Song.padSounds). An older
+//                  build takes them for takes the song does not use.
 //
 // Import accepts only that layout: no other entries, no directories but
 // `audio/`, no links, no `..` / absolute / backslash / drive paths, bounded
@@ -28,9 +31,11 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/loop_models.dart';
+import '../music/pad_sounds.dart';
 import '../music/song_util.dart';
 import 'loop_storage.dart';
 import 'loop_store.dart';
+import 'my_sound_library.dart';
 
 const kBackupFormat = 'humtrack-project';
 const kBackupFormatVersion = 1;
@@ -423,13 +428,37 @@ Future<({Uint8List bytes, int takes, int missing})> buildProjectBackup(
       missing.add(name);
     }
   }
+  // ui-010 D: the recorded sounds of the song's pads
+  final padNames = [
+    for (final id in song.padSounds.keys)
+      if (isMySoundId(id)) padSoundBackupName(id),
+  ];
+  for (final name in padNames) {
+    final path = MySoundLibrary.instance.pathOf(_padSoundIdOf(name)!);
+    final f = path == null ? null : File(path);
+    if (includeAudio && f != null && await f.exists()) {
+      audio[name] = await f.readAsBytes();
+    } else {
+      missing.add(name);
+    }
+  }
   final songJson =
       (jsonDecode(jsonEncode(song.toJson())) as Map).cast<String, dynamic>();
   final bytes = await compute(
     _encode,
     _EncodeArgs(songJson, audio, missing, includeAudio),
   );
-  return (bytes: bytes, takes: names.length, missing: missing.length);
+  return (bytes: bytes, takes: names.length + padNames.length, missing: missing.length);
+}
+
+/// The name a recorded pad sound has inside a backup.
+String padSoundBackupName(String id) => '${mySoundKind(id)}.wav';
+
+/// The sound id of [padSoundBackupName], or null for any other name.
+String? _padSoundIdOf(String name) {
+  if (!name.startsWith(kMySoundPrefix) || !name.endsWith('.wav')) return null;
+  final id = name.substring(kMySoundPrefix.length, name.length - 4);
+  return isMySoundId(id) ? id : null;
 }
 
 Uint8List _encode(_EncodeArgs a) => encodeProjectBackup(
@@ -470,8 +499,17 @@ Future<({Song song, int missing})> importProjectBackup(
     if (await vocals.exists())
       for (final f in vocals.listSync()) f.uri.pathSegments.last.toLowerCase(),
   };
+  // ui-010 D: the recorded sounds of the song's pads keep their names (a
+  // sound's id IS its audio) and go to the sound library's folder, not to
+  // the takes; one that is here already is left as it is.
+  final padSounds = Song.fromJson(contents.songJson).padSounds;
+  final padFiles = <String, String>{
+    for (final id in padSounds.keys)
+      if (isMySoundId(id)) padSoundBackupName(id): id,
+  };
   final rename = <String, String>{};
   for (final name in [...contents.audio.keys, ...contents.missing]) {
+    if (padFiles.containsKey(name)) continue;
     rename[name] = _importName(stamp, name, taken);
   }
   final json = _rewriteAudio(contents.songJson, rename) as Map<String, dynamic>;
@@ -491,6 +529,17 @@ Future<({Song song, int missing})> importProjectBackup(
         written.add(f);
         await f.writeAsBytes(contents.audio[e.key]!, flush: true);
       }
+      for (final e in padFiles.entries) {
+        final bytes = contents.audio[e.key];
+        final path = MySoundLibrary.instance.pathOf(e.value);
+        if (bytes == null || path == null) continue;
+        final f = File(path);
+        if (await f.exists()) continue;
+        await f.parent.create(recursive: true);
+        await f.create(exclusive: true);
+        written.add(f);
+        await f.writeAsBytes(bytes, flush: true);
+      }
     },
     undo: () async {
       for (final f in written) {
@@ -500,6 +549,10 @@ Future<({Song song, int missing})> importProjectBackup(
       }
     },
   );
+  // … and are listed in the library, so they can go on other pads
+  for (final e in padSounds.entries) {
+    if (isMySoundId(e.key)) MySoundLibrary.instance.adopt(e.key, e.value);
+  }
   return (song: song, missing: contents.missing.length);
 }
 

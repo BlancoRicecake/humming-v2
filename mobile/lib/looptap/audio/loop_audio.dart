@@ -12,8 +12,10 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 
 import '../../audio/synth.dart';
+import '../music/pad_sounds.dart';
 import '../music/pan.dart';
 import '../music/percussion.dart';
+import 'my_sound_kit.dart';
 
 /// GM drum note numbers per kind. Main kit (kick/snare/hihat) + the beat-fill
 /// launchpad percussion (everything else) — both route to a GM bank-128 kit.
@@ -411,19 +413,31 @@ class LoopAudio {
     int? velocity,
   }) {
     if (velocity != null && vol <= 0) return;
-    final pitch = percussionMidi(kind);
+    // ui-010 D: a pad with a recorded sound plays a key of the user's kit
+    final mine = isMySoundKind(kind);
+    final pitch = mine ? 0 : percussionMidi(kind);
     if (pitch == null) return;
+    void fire() {
+      if (mine) {
+        MySoundKit.instance.play(
+          kind,
+          channel: channel,
+          velocity: noteVelocity(velocity, vol),
+        );
+      } else {
+        _fireDrum(channel, pitch, vol, velocity);
+      }
+    }
+
     if (!_ready) {
       // cold path: warm up then hit (first tap only)
       final epoch = _channelEpoch[channel] ?? 0;
       prewarm().then((_) {
-        if ((_channelEpoch[channel] ?? 0) == epoch) {
-          _fireDrum(channel, pitch, vol, velocity);
-        }
+        if ((_channelEpoch[channel] ?? 0) == epoch) fire();
       });
       return;
     }
-    _fireDrum(channel, pitch, vol, velocity);
+    fire();
   }
 
   void _fireDrum(int channel, int pitch, double vol, int? velocity) {

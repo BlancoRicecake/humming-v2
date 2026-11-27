@@ -160,6 +160,25 @@ class SynthEngine {
     if (_useMelty) await _melty.rebuildOutput(forRecording: forRecording);
   }
 
+  // ── the user's own sounds (ui-010 D) ──────────────────────────────────
+  /// Whether this engine can play a kit the app wrote itself. The Android
+  /// engine (flutter_midi_pro) is not wired for it: pads with a recorded
+  /// sound stay silent there.
+  bool get playsPadKit => _useMelty;
+
+  /// Replace the kit of the user's recorded sounds (see MeltyEngine).
+  void setPadKit(Uint8List? sf2) {
+    if (_useMelty) _melty.setPadKit(sf2);
+  }
+
+  Future<void> padNoteOn({required int channel, required int key, int velocity = 100}) async {
+    if (_useMelty) await _melty.padNoteOn(channel: channel, key: key, velocity: velocity);
+  }
+
+  void padNoteOff({required int channel, required int key}) {
+    if (_useMelty) _melty.padNoteOff(channel: channel, key: key);
+  }
+
   /// The editor's transport started / stopped: MeltySynth (iOS / desktop)
   /// keeps a slightly deeper output buffer while a song plays. No-op on
   /// Android (FluidSynth renders natively).

@@ -2,6 +2,7 @@
 // buildMidi: piano ch1, fingered bass ch2 (prog 33), drums GM ch10. The whole
 // song is flattened (sections × repeats) onto one timeline.
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -141,6 +142,13 @@ Uint8List buildMidi(
   Map<String, double>? pan,
   ArticulationPlan? articulations,
   ArtRole? articulationRole,
+  // ui-010 D: the render job of the user's recorded sounds. Only the drum
+  // hits whose kind is a key of this map are written, on that key (the kit
+  // SoundFont the job renders through), with the room sound off.
+  Map<String, int>? padKeys,
+  // … and how long each of those sounds is, in seconds: its note is held
+  // that long, so the render does not end before the sound does.
+  Map<String, double> padSeconds = const {},
 }) {
   final voiceJob =
       articulationRole != null && articulationRole != ArtRole.track;
@@ -222,6 +230,11 @@ Uint8List buildMidi(
   addPan(1, 'bass');
   addPan(2, 'melodyDec');
   addPan(9, 'drums');
+  if (padKeys != null) {
+    // as recorded: no reverb / chorus send (the live kit does the same)
+    evs.add(_Ev(0, [0xB9, 0x5B, 0]));
+    evs.add(_Ev(0, [0xB9, 0x5D, 0]));
+  }
 
   // Swing-aware step→tick: odd steps nudged later by swing*0.5 of a step.
   // Self-timed (grooved) lanes already carry their timing (groove-001).
@@ -397,15 +410,17 @@ Uint8List buildMidi(
   void addDrums(List<DrumNote> notes, String lane) {
     if (voiceJob) return;
     for (final n in notes) {
-      final pitch = percussionMidi(n.kind);
+      final pitch = padKeys != null ? padKeys[n.kind] : percussionMidi(n.kind);
       if (pitch == null) continue;
       final on = onTick(n.step, lane) + n.offsetSteps * tps;
       evs.add(
         _Ev(on.round(), [0x99, pitch, n.velocity ?? 100]),
       ); // ch9 (GM drums)
-      evs.add(
-        _Ev((on + (n.durationSteps ?? 1) * tps).round(), [0x89, pitch, 0]),
+      final steps = math.max(
+        n.durationSteps ?? 1,
+        (padSeconds[n.kind] ?? 0) * bpm / 60 * kStepsPerBeat,
       );
+      evs.add(_Ev((on + steps * tps).round(), [0x89, pitch, 0]));
     }
   }
 
