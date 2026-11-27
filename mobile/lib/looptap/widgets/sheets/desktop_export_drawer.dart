@@ -13,6 +13,8 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../services/free_export.dart';
+import '../../../services/iap_types.dart' show usesWebCheckout;
 import '../../../services/product_analytics.dart';
 import '../../models/loop_models.dart';
 import '../../music/export_job.dart';
@@ -30,6 +32,7 @@ import '../../state/loop_store.dart';
 import '../../state/my_sound_library.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
+import 'account_sheet.dart';
 import 'paywall_sheet.dart';
 
 enum ExportFormat { audio, midi, stems }
@@ -412,6 +415,11 @@ class DesktopExportDrawer extends StatefulWidget {
   @visibleForTesting
   static Future<void> Function(BuildContext context)? debugPaywall;
 
+  /// Tests / QA: what "sign in to export once for free" opens (the real one
+  /// is the account window's sign-in).
+  @visibleForTesting
+  static Future<void> Function(BuildContext context)? debugSignIn;
+
   @override
   State<DesktopExportDrawer> createState() => _DesktopExportDrawerState();
 }
@@ -432,11 +440,57 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
   ExportJob? _job;
   String? _error;
 
+  /// biz-001 C: the free account's one free export (Windows; null = not
+  /// known yet, or does not apply). The server is asked when the panel
+  /// opens and whenever the account signs in or out or becomes Pro.
+  final bool _freeOn = usesWebCheckout(defaultTargetPlatform);
+  FreeExportState? _free;
+  LoopStore? _store;
+  (bool, bool)? _accountSeen;
+
   ExportSong get _song => widget.song;
   bool get _busy => _job != null;
 
   @override
+  void initState() {
+    super.initState();
+    if (!_freeOn) return;
+    final store = _store = context.read<LoopStore>();
+    _accountSeen = (store.isSignedIn, store.proActive);
+    store.addListener(_accountChanged);
+    if (!store.proActive) {
+      _free = FreeExport.instance.known;
+      unawaited(_checkFree());
+    }
+  }
+
+  void _accountChanged() {
+    final store = _store;
+    if (store == null) return;
+    final now = (store.isSignedIn, store.proActive);
+    if (now == _accountSeen) return;
+    _accountSeen = now;
+    unawaited(_checkFree());
+  }
+
+  Future<void> _checkFree() async {
+    final store = _store;
+    if (store == null || !mounted) return;
+    final state = store.proActive ? null : await FreeExport.instance.check();
+    if (!mounted || state == _free) return;
+    setState(() => _free = state);
+  }
+
+  Future<void> _signInForFree() async {
+    if (_busy) return;
+    final signIn = DesktopExportDrawer.debugSignIn;
+    // signing in changes the store: [_accountChanged] asks the server then
+    await (signIn != null ? signIn(context) : showAccountSheet(context, forFreeExport: true));
+  }
+
+  @override
   void dispose() {
+    _store?.removeListener(_accountChanged);
     // closed some other way while making: stop and leave nothing behind
     final job = _job;
     if (job != null) {
@@ -468,7 +522,10 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
     if (_busy) return;
     final l = L10n.of(context);
     final store = context.read<LoopStore>();
-    if (!store.proActive) {
+    // biz-001 C: a free account that still has its one free export goes on
+    // without the subscription window
+    final free = !store.proActive && _free == FreeExportState.available;
+    if (!store.proActive && !free) {
       final paywall = DesktopExportDrawer.debugPaywall;
       await (paywall != null
           ? paywall(context)
@@ -523,6 +580,9 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
     try {
       final result = await (DesktopExportDrawer.debugMaker ?? makeExport)(request, job);
       job.check();
+      // the file is made: only now the free export counts as used (a
+      // subscription that began meanwhile leaves it untouched)
+      if (free && !store.proActive) FreeExport.instance.markUsed(type);
       ProductAnalytics.instance.track(
         switch (_format) {
           ExportFormat.midi => ProductEvent.exportMidi,
@@ -570,6 +630,7 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final pro = context.watch<LoopStore>().proActive;
+    final free = pro ? null : _free;
     final sections = _song.sections;
     final totalBars = sections.fold<int>(0, (a, s) => a + s.bars * s.repeats);
     final active = sections[_song.activeSection.clamp(0, sections.length - 1)];
@@ -744,18 +805,60 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
                 else ...[
                   _GoButton(
                     label: _error == null ? l.exportGo : l.exportRetry,
-                    pro: !pro,
+                    pro: !pro && free != FreeExportState.available,
                     onTap: _go,
                   ),
                   if (!pro)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
-                      child: Text(
-                        l.exportProOnly,
-                        key: const ValueKey('export-pro-note'),
-                        textAlign: TextAlign.center,
-                        style: LTType.inter(size: 11.5, color: LT.t2),
-                      ),
+                      child: switch (free) {
+                        FreeExportState.available => Text(
+                          l.exportFreeOnce,
+                          key: const ValueKey('export-free-note'),
+                          textAlign: TextAlign.center,
+                          style: LTType.inter(size: 11.5, weight: FontWeight.w700, color: LT.t1),
+                        ),
+                        FreeExportState.used => Text(
+                          l.exportFreeUsed,
+                          key: const ValueKey('export-free-used'),
+                          textAlign: TextAlign.center,
+                          style: LTType.inter(size: 11.5, color: LT.t2),
+                        ),
+                        FreeExportState.signedOut => Center(
+                          child: Semantics(
+                            button: true,
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: GestureDetector(
+                                key: const ValueKey('export-free-sign-in'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _signInForFree,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  child: Text(
+                                    l.exportFreeSignIn,
+                                    textAlign: TextAlign.center,
+                                    style: LTType.inter(
+                                      size: 11.5,
+                                      weight: FontWeight.w700,
+                                      color: LT.t1,
+                                    ).copyWith(
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: LT.t3,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        _ => Text(
+                          l.exportProOnly,
+                          key: const ValueKey('export-pro-note'),
+                          textAlign: TextAlign.center,
+                          style: LTType.inter(size: 11.5, color: LT.t2),
+                        ),
+                      },
                     ),
                 ],
               ],

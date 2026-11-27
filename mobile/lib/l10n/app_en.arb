@@ -1644,5 +1644,10 @@
   "proOfflineLeft": "Your subscription could not be checked (no internet). PRO keeps working for {days,plural, =1{1 more day} other{{days} more days}}.",
   "@proOfflineLeft": {"placeholders": {"days": {"type": "int"}}},
   "proOfflineLapsed": "Your subscription could not be checked for 7 days, so the app is on the free plan. Connect to the internet and check again.",
-  "proOfflineRetry": "Check again"
+  "proOfflineRetry": "Check again",
+  "exportFreeOnce": "You can export once for free",
+  "exportFreeUsed": "You have used your free export",
+  "exportFreeSignIn": "Sign in to export once for free",
+  "acctFreeExportTitle": "Sign in to export for free",
+  "acctFreeExportSub": "The free export is once per account. Sign in and it is yours."
 }

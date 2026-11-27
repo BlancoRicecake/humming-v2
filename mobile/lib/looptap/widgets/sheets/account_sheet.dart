@@ -72,6 +72,8 @@ Future<void> showAuthErrorDialog(BuildContext context, AuthError? err, {required
 
 /// [forSubscribe] (biz-001, the Windows subscription window): the sign-in
 /// step of "subscribe" — it says why, and closes by itself once signed in.
+/// [forFreeExport] (biz-001 C, the export panel): the same for "sign in to
+/// export once for free".
 /// The free plan's song limit as the account window says it. Keep in sync
 /// with `kFreeSongQuota` in screens/songs_screen.dart (not imported: a
 /// screen → sheet → screen import cycle).
@@ -93,13 +95,24 @@ class AccountHost {
   }
 }
 
-Future<void> showAccountSheet(BuildContext context, {bool forSubscribe = false}) {
-  return showLtModal(context, width: 400, child: _AccountSheet(forSubscribe: forSubscribe));
+Future<void> showAccountSheet(
+  BuildContext context, {
+  bool forSubscribe = false,
+  bool forFreeExport = false,
+}) {
+  return showLtModal(
+    context,
+    width: 400,
+    child: _AccountSheet(forSubscribe: forSubscribe, forFreeExport: forFreeExport),
+  );
 }
 
 class _AccountSheet extends StatefulWidget {
-  const _AccountSheet({this.forSubscribe = false});
-  final bool forSubscribe;
+  const _AccountSheet({this.forSubscribe = false, this.forFreeExport = false});
+  final bool forSubscribe, forFreeExport;
+
+  /// Opened as a step of something else: closes once signed in.
+  bool get asStep => forSubscribe || forFreeExport;
   @override
   State<_AccountSheet> createState() => _AccountSheetState();
 }
@@ -144,8 +157,8 @@ class _AccountSheetState extends State<_AccountSheet> {
     final user = store.user;
     // biz-001: the Windows look (subscription card, last check)
     final web = usesWebCheckout(defaultTargetPlatform);
-    if (widget.forSubscribe && user != null && !_leaving) {
-      // signed in (the browser came back): on with subscribing
+    if (widget.asStep && user != null && !_leaving) {
+      // signed in (the browser came back): on with what asked for it
       _leaving = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) Navigator.of(context).maybePop();
@@ -161,8 +174,8 @@ class _AccountSheetState extends State<_AccountSheet> {
           children: [
             Flexible(
               child: Text(
-                widget.forSubscribe && user == null
-                    ? l.acctSubscribeTitle
+                widget.asStep && user == null
+                    ? (widget.forFreeExport ? l.acctFreeExportTitle : l.acctSubscribeTitle)
                     : (web ? l.acctTitleDesktop : l.acctTitle),
                 key: const ValueKey('account-title'),
                 style: LTType.inter(size: 17, weight: FontWeight.w800, color: LT.t1),
@@ -177,7 +190,10 @@ class _AccountSheetState extends State<_AccountSheet> {
         else
           _SignedOutView(
             busyProvider: _busyProvider,
-            forSubscribe: widget.forSubscribe,
+            why:
+                widget.forFreeExport
+                    ? l.acctFreeExportSub
+                    : (widget.forSubscribe ? l.acctSubscribeSub : null),
             onSocial: (providerId) => _signIn(store, providerId),
             onEmail: (email, pw) => _signInEmail(store, email, pw),
           ),
@@ -570,11 +586,12 @@ class _SignedOutView extends StatefulWidget {
     required this.busyProvider,
     required this.onSocial,
     required this.onEmail,
-    this.forSubscribe = false,
+    this.why,
   });
 
-  /// biz-001: the sign-in step of "subscribe" says why it asks.
-  final bool forSubscribe;
+  /// biz-001: as a step of "subscribe" / "export once for free" it says why
+  /// it asks (in place of the usual title and text).
+  final String? why;
   final String? busyProvider;
   final void Function(String providerId) onSocial;
   final Future<bool> Function(String email, String password) onEmail;
@@ -607,12 +624,12 @@ class _SignedOutViewState extends State<_SignedOutView> {
               child: const Center(child: Ms(LtIcons.person, size: 30, color: LT.t2)),
             ),
             const SizedBox(height: 10),
-            if (!widget.forSubscribe) ...[
+            if (widget.why == null) ...[
               Text(l.acctSignInTitle, style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1)),
               const SizedBox(height: 4),
             ],
             // 실제 제공 기능만 (M10): 로그인은 Pro 구독 / 구매 복원에 필요.
-            Text(widget.forSubscribe ? l.acctSubscribeSub : l.acctSignInSub,
+            Text(widget.why ?? l.acctSignInSub,
                 key: const ValueKey('account-sign-in-sub'),
                 textAlign: TextAlign.center, style: LTType.inter(size: 12, color: LT.t2, height: 1.4)),
           ],

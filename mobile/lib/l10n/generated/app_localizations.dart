@@ -8837,6 +8837,36 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'다시 확인'**
   String get proOfflineRetry;
+
+  /// No description provided for @exportFreeOnce.
+  ///
+  /// In ko, this message translates to:
+  /// **'무료로 한 번 내보낼 수 있어요'**
+  String get exportFreeOnce;
+
+  /// No description provided for @exportFreeUsed.
+  ///
+  /// In ko, this message translates to:
+  /// **'무료 내보내기를 이미 썼어요'**
+  String get exportFreeUsed;
+
+  /// No description provided for @exportFreeSignIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인하면 무료로 한 번 내보낼 수 있어요'**
+  String get exportFreeSignIn;
+
+  /// No description provided for @acctFreeExportTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인하고 무료로 내보내기'**
+  String get acctFreeExportTitle;
+
+  /// No description provided for @acctFreeExportSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'무료 내보내기는 계정마다 한 번이에요. 로그인하면 바로 쓸 수 있어요.'**
+  String get acctFreeExportSub;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

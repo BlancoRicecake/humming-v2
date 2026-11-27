@@ -5048,4 +5048,20 @@ class L10nEn extends L10n {
 
   @override
   String get proOfflineRetry => 'Check again';
+
+  @override
+  String get exportFreeOnce => 'You can export once for free';
+
+  @override
+  String get exportFreeUsed => 'You have used your free export';
+
+  @override
+  String get exportFreeSignIn => 'Sign in to export once for free';
+
+  @override
+  String get acctFreeExportTitle => 'Sign in to export for free';
+
+  @override
+  String get acctFreeExportSub =>
+      'The free export is once per account. Sign in and it is yours.';
 }

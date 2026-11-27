@@ -4826,4 +4826,19 @@ class L10nKo extends L10n {
 
   @override
   String get proOfflineRetry => '다시 확인';
+
+  @override
+  String get exportFreeOnce => '무료로 한 번 내보낼 수 있어요';
+
+  @override
+  String get exportFreeUsed => '무료 내보내기를 이미 썼어요';
+
+  @override
+  String get exportFreeSignIn => '로그인하면 무료로 한 번 내보낼 수 있어요';
+
+  @override
+  String get acctFreeExportTitle => '로그인하고 무료로 내보내기';
+
+  @override
+  String get acctFreeExportSub => '무료 내보내기는 계정마다 한 번이에요. 로그인하면 바로 쓸 수 있어요.';
 }

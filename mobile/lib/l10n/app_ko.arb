@@ -1867,5 +1867,10 @@
   "proOfflineLeft": "인터넷에 연결되지 않아 구독을 확인하지 못했어요. {days}일 동안은 PRO로 계속 쓸 수 있어요.",
   "@proOfflineLeft": {"placeholders": {"days": {"type": "int"}}},
   "proOfflineLapsed": "7일 동안 구독을 확인하지 못해 무료로 바뀌었어요. 인터넷에 연결하고 다시 확인해 주세요.",
-  "proOfflineRetry": "다시 확인"
+  "proOfflineRetry": "다시 확인",
+  "exportFreeOnce": "무료로 한 번 내보낼 수 있어요",
+  "exportFreeUsed": "무료 내보내기를 이미 썼어요",
+  "exportFreeSignIn": "로그인하면 무료로 한 번 내보낼 수 있어요",
+  "acctFreeExportTitle": "로그인하고 무료로 내보내기",
+  "acctFreeExportSub": "무료 내보내기는 계정마다 한 번이에요. 로그인하면 바로 쓸 수 있어요."
 }

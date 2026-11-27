@@ -183,6 +183,21 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// biz-001 C: free exports that were made but could not be recorded on
+  /// the server yet (account id → what was made: 'wav', 'mp3', 'midi',
+  /// 'stems'). Sent again the next time the export panel asks; until then
+  /// this PC treats that account's free export as used.
+  Map<String, String> freeExportPending = {};
+
+  Future<void> setFreeExportPending(String userId, String? type) async {
+    if (type == null) {
+      if (freeExportPending.remove(userId) == null) return;
+    } else {
+      freeExportPending[userId] = type;
+    }
+    await _persist();
+  }
+
   /// ui-010 E-2: "I am listening on headphones" (device settings). On: a
   /// vocal take plays the backing and the click also where the program
   /// cannot tell whether headphones are on (Windows).
@@ -461,6 +476,12 @@ class LoopPrefs {
       if (m['exportFormat'] is String) exportFormat = m['exportFormat'] as String;
       if (m['exportAudioType'] is String) exportAudioType = m['exportAudioType'] as String;
       if (m['exportFolder'] is String) exportFolder = m['exportFolder'] as String;
+      if (m['freeExportPending'] case final Map<dynamic, dynamic> pending) {
+        freeExportPending = {
+          for (final e in pending.entries)
+            if (e.key is String && e.value is String) e.key as String: e.value as String,
+        };
+      }
       if (m['guitarInputName'] is String) guitarInputName = m['guitarInputName'] as String;
       if (m['guitarOutputName'] is String) guitarOutputName = m['guitarOutputName'] as String;
       if (m['vocalBackingOn'] is bool) {
@@ -600,6 +621,7 @@ class LoopPrefs {
           if (exportFormat != 'audio') 'exportFormat': exportFormat,
           if (exportAudioType != 'wav') 'exportAudioType': exportAudioType,
           if (exportFolder.isNotEmpty) 'exportFolder': exportFolder,
+          if (freeExportPending.isNotEmpty) 'freeExportPending': freeExportPending,
           if (guitarInputName.isNotEmpty) 'guitarInputName': guitarInputName,
           if (guitarOutputName.isNotEmpty) 'guitarOutputName': guitarOutputName,
           if (humMicId.value.isNotEmpty) ...{
