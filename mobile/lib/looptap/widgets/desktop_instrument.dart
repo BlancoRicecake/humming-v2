@@ -117,6 +117,13 @@ class DesktopInstrument extends StatefulWidget {
   /// The key-hint row above the surface (hidden by the grid's 편집 확대;
   /// the hardware keys keep playing).
   final bool showKeyHints;
+
+  /// ui-014 B: whether [key], pressed now without Ctrl / Cmd / Alt, plays a
+  /// pad or a piano key of an instrument on screen. The grids ask before
+  /// they act on a letter of their own (M mute, C chord): the instrument key
+  /// comes first, also after the user moved the keys around.
+  static bool owns(PhysicalKeyboardKey key) => _DesktopInstrumentState._live.any((s) => s._owns(key));
+
   @override
   State<DesktopInstrument> createState() => _DesktopInstrumentState();
 }
@@ -125,6 +132,14 @@ class _DesktopInstrumentState extends State<DesktopInstrument>
     with WidgetsBindingObserver {
   final _focus = FocusNode(debugLabel: 'Instrument keyboard');
   final _held = <PhysicalKeyboardKey, VoidCallback>{};
+  static final Set<_DesktopInstrumentState> _live = {};
+
+  bool _owns(PhysicalKeyboardKey key) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return false;
+    final keys = instrumentKeys(widget.group, LoopPrefs.instance.keyboardBindings.value[widget.group]);
+    final index = keys.indexOf(key);
+    return index >= 0 && index < widget.labels.length && widget.labels[index].isNotEmpty;
+  }
   bool _appActive = true;
   bool _windowFocused = true;
   void _release() {
@@ -139,6 +154,7 @@ class _DesktopInstrumentState extends State<DesktopInstrument>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _live.add(this);
     HardwareKeyboard.instance.addHandler(_hardwareKey);
     FocusManager.instance.addListener(_release);
   }
@@ -167,6 +183,7 @@ class _DesktopInstrumentState extends State<DesktopInstrument>
   @override
   void dispose() {
     _release();
+    _live.remove(this);
     HardwareKeyboard.instance.removeHandler(_hardwareKey);
     FocusManager.instance.removeListener(_release);
     WidgetsBinding.instance.removeObserver(this);

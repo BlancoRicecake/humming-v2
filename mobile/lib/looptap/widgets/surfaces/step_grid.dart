@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../models/loop_models.dart';
+import '../desktop_instrument.dart';
 import '../../music/arpeggiate.dart';
 import '../../music/guitar_articulation.dart';
 import '../../music/guitar_stroke.dart';
@@ -1929,6 +1930,9 @@ class _StepGridState extends State<StepGrid> {
         HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
     final shift = HardwareKeyboard.instance.isShiftPressed;
+    // ui-014 B: a key that plays a pad / piano key right now is the
+    // instrument's, also after the user moved the keys around
+    if (!command && DesktopInstrument.owns(event.physicalKey)) return KeyEventResult.ignored;
     // Ctrl/Cmd+Shift+C toggles chord stamp mode in any tool.
     // letters by key position on a non-Latin layout (Korean input)
     final key = shortcutKey(event);
@@ -2000,9 +2004,8 @@ class _StepGridState extends State<StepGrid> {
         widget.guitar &&
         (key == LogicalKeyboardKey.arrowUp ||
             key == LogicalKeyboardKey.arrowDown)) {
-      // gt-001: Ctrl/Cmd+Shift+↓/↑ = down/up stroke on guitar tracks; takes
-      // precedence over the chance lane's Ctrl/Cmd+↑/↓ (arrows are never
-      // desktop instrument keys).
+      // gt-001: Ctrl/Cmd+Shift+↓/↑ = down/up stroke on guitar tracks
+      // (arrows are never desktop instrument keys).
       if (event is KeyDownEvent && _canScope) {
         _stroke(
           key == LogicalKeyboardKey.arrowDown ? StrokeDir.down : StrokeDir.up,
@@ -2012,8 +2015,7 @@ class _StepGridState extends State<StepGrid> {
         shift &&
         widget.guitar &&
         key == LogicalKeyboardKey.keyG) {
-      // gt-002: Ctrl/Cmd+Shift+G = assign strings (the workspace's groove
-      // shortcut is Ctrl/Cmd+G without Shift)
+      // gt-002: Ctrl/Cmd+Shift+G = assign strings
       if (event is KeyDownEvent && _canScope) _assignStrings();
     } else if (command &&
         shift &&
@@ -2022,19 +2024,6 @@ class _StepGridState extends State<StepGrid> {
       // gt-002: Ctrl/Cmd+Shift+I = ringing arpeggio (I is not bound
       // elsewhere; Ctrl/Cmd keeps it off the desktop instrument)
       if (event is KeyDownEvent && _canRing) _ring();
-    } else if (command &&
-        (key == LogicalKeyboardKey.arrowUp ||
-            key == LogicalKeyboardKey.arrowDown) &&
-        _chanceLane &&
-        _canEdit) {
-      _commit(
-        List.of(widget.notes),
-        shiftPitchChance(
-          widget.notes,
-          _selected,
-          key == LogicalKeyboardKey.arrowUp ? .1 : -.1,
-        ),
-      );
     } else if (command && key == LogicalKeyboardKey.keyL && _canScope) {
       if (event is KeyDownEvent) _legato();
     } else if (command && key == LogicalKeyboardKey.keyU && _canScope) {

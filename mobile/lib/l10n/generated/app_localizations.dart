@@ -6297,7 +6297,7 @@ abstract class L10n {
   /// No description provided for @shortcutHelpLegatoNote.
   ///
   /// In ko, this message translates to:
-  /// **'피아노롤(선택 편집)에 포커스가 있고 고칠 노트가 있으면 Ctrl/⌘+L은 기존대로 레가토입니다(선택이 없으면 트랙 전체). 그 밖에는 구간 반복입니다.'**
+  /// **'그리드(고르기)에 포커스가 있고 고칠 노트가 있으면 Ctrl/⌘+L은 기존대로 레가토입니다(선택이 없으면 트랙 전체). 그 밖에는 구간 반복입니다.'**
   String get shortcutHelpLegatoNote;
 
   /// No description provided for @shortcutHelpTypingNote.
@@ -6315,13 +6315,13 @@ abstract class L10n {
   /// No description provided for @shortcutSectionPianoRoll.
   ///
   /// In ko, this message translates to:
-  /// **'피아노롤 (그리드 · 선택 편집)'**
+  /// **'그리드 (넣기 · 고르기)'**
   String get shortcutSectionPianoRoll;
 
   /// No description provided for @shortcutSectionGuitar.
   ///
   /// In ko, this message translates to:
-  /// **'기타 트랙 피아노롤'**
+  /// **'기타 트랙의 그리드'**
   String get shortcutSectionGuitar;
 
   /// No description provided for @shortcutSectionDrums.
@@ -6345,7 +6345,7 @@ abstract class L10n {
   /// No description provided for @shortcutEditArpeggiate.
   ///
   /// In ko, this message translates to:
-  /// **'펼치기 (아르페지오)'**
+  /// **'아르페지오'**
   String get shortcutEditArpeggiate;
 
   /// No description provided for @shortcutEditCopy.
@@ -6357,7 +6357,7 @@ abstract class L10n {
   /// No description provided for @shortcutEditPaste.
   ///
   /// In ko, this message translates to:
-  /// **'붙여넣기 (입력 모드에서도)'**
+  /// **'붙여넣기 (넣기 도구에서도)'**
   String get shortcutEditPaste;
 
   /// No description provided for @shortcutEditDuplicate.
@@ -6369,19 +6369,19 @@ abstract class L10n {
   /// No description provided for @shortcutEditSplitPlayhead.
   ///
   /// In ko, this message translates to:
-  /// **'재생 위치에서 자르기'**
+  /// **'재생 위치에서 분할'**
   String get shortcutEditSplitPlayhead;
 
   /// No description provided for @shortcutEditSplitSheet.
   ///
   /// In ko, this message translates to:
-  /// **'자르기 설정'**
+  /// **'분할 설정'**
   String get shortcutEditSplitSheet;
 
   /// No description provided for @shortcutEditGlue.
   ///
   /// In ko, this message translates to:
-  /// **'이어 붙이기'**
+  /// **'붙이기'**
   String get shortcutEditGlue;
 
   /// No description provided for @shortcutEditLegato.
@@ -6393,13 +6393,13 @@ abstract class L10n {
   /// No description provided for @shortcutEditQuantize.
   ///
   /// In ko, this message translates to:
-  /// **'퀀타이즈 (선택, 없으면 트랙 전체)'**
+  /// **'박자 맞추기 (선택, 없으면 트랙 전체)'**
   String get shortcutEditQuantize;
 
   /// No description provided for @shortcutEditQuantizeSettings.
   ///
   /// In ko, this message translates to:
-  /// **'퀀타이즈 설정'**
+  /// **'박자 맞추기 설정'**
   String get shortcutEditQuantizeSettings;
 
   /// No description provided for @shortcutEditHumanize.
@@ -6417,7 +6417,7 @@ abstract class L10n {
   /// No description provided for @shortcutEditChordStampMode.
   ///
   /// In ko, this message translates to:
-  /// **'코드 찍기 모드 켜기/끄기 (모든 도구)'**
+  /// **'한 음 ⇄ 코드로 넣기 (모든 도구)'**
   String get shortcutEditChordStampMode;
 
   /// No description provided for @shortcutEditDelete.
@@ -6435,13 +6435,13 @@ abstract class L10n {
   /// No description provided for @shortcutEditChordBelow.
   ///
   /// In ko, this message translates to:
-  /// **'선택한 노트 아래에 코드 깔기'**
+  /// **'선택한 노트에 화음 넣기'**
   String get shortcutEditChordBelow;
 
   /// No description provided for @shortcutEditChordType.
   ///
   /// In ko, this message translates to:
-  /// **'코드 종류 고르기'**
+  /// **'화음 종류 고르기'**
   String get shortcutEditChordType;
 
   /// No description provided for @shortcutEditMove.
@@ -6501,13 +6501,13 @@ abstract class L10n {
   /// No description provided for @shortcutDrumVelocity.
   ///
   /// In ko, this message translates to:
-  /// **'세기 올리기/내리기'**
+  /// **'강약 올리기/내리기'**
   String get shortcutDrumVelocity;
 
   /// No description provided for @shortcutDrumVelocityBig.
   ///
   /// In ko, this message translates to:
-  /// **'세기 크게 올리기/내리기'**
+  /// **'강약 크게 올리기/내리기'**
   String get shortcutDrumVelocityBig;
 
   /// No description provided for @bandLinkedNotice.
@@ -6801,7 +6801,7 @@ abstract class L10n {
   /// No description provided for @shortcutHelpHumNote.
   ///
   /// In ko, this message translates to:
-  /// **'피아노롤·드럼 그리드에 포커스가 있고 고칠 노트가 있으면 Ctrl/⌘+Shift+H는 기존대로 휴머나이즈입니다. 그 밖에는 활성 트랙의 허밍 창을 엽니다.'**
+  /// **'그리드·드럼 그리드에 포커스가 있고 고칠 노트가 있으면 Ctrl/⌘+Shift+H는 기존대로 휴머나이즈입니다. 그 밖에는 활성 트랙의 허밍 창을 엽니다.'**
   String get shortcutHelpHumNote;
 
   /// No description provided for @gridToolAdd.

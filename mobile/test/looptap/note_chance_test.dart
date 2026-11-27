@@ -188,7 +188,9 @@ void main() {
     expect(setPitchVelocityDeviation(dev, {dev[0]}, -20), same(dev));
   });
 
-  testWidgets('chance lane: Ctrl+Down lowers chance by 10%', (tester) async {
+  // ui-014 B: the play chance has no keyboard shortcut any more (the editor
+  // has not shown the chance tools since ui-011)
+  testWidgets('chance lane: Ctrl+Down no longer changes the chance', (tester) async {
     final key = await mountGrid(tester, [at(60, 1, chance: .5)]);
     await tester.tap(find.byKey(const ValueKey('velocity-lane-chance')));
     await tester.pump();
@@ -199,7 +201,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
     final state = key.currentState!;
-    expect(state.commits, 1);
-    expect(state.notes.single.chance, closeTo(.4, 1e-9));
+    expect(state.commits, 0);
+    expect(state.notes.single.chance, closeTo(.5, 1e-9));
   });
 }

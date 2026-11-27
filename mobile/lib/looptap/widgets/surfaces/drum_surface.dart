@@ -1067,6 +1067,9 @@ class _DrumGridState extends State<DrumGrid> {
         ModalRoute.of(context)?.isCurrent == false) {
       return KeyEventResult.ignored;
     }
+    // ui-014 B: a key that plays a pad / piano key right now is the
+    // instrument's, also after the user moved the keys around
+    if (!command && DesktopInstrument.owns(event.physicalKey)) return KeyEventResult.ignored;
     // letters by key position on a non-Latin layout (Korean input)
     final key = shortcutKey(event);
     // Ctrl/Cmd+B: draw ⇄ select. Plain letters on the home row belong to
@@ -1088,8 +1091,6 @@ class _DrumGridState extends State<DrumGrid> {
     final vertical = up || key == LogicalKeyboardKey.arrowDown;
     if (command && key == LogicalKeyboardKey.keyA) {
       setState(() => _selected = widget.notes.toSet());
-    } else if (command && vertical && _chanceLane && _canEdit) {
-      _apply((n) => shiftDrumChance(n, _selected, up ? .1 : -.1));
     } else if (command && key == LogicalKeyboardKey.keyU && _canScope) {
       if (event is KeyDownEvent) {
         if (hw.isShiftPressed) {

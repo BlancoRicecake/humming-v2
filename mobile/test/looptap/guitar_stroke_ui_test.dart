@@ -181,7 +181,9 @@ void main() {
     },
   );
 
-  testWidgets('non-guitar tracks keep Ctrl+Shift+↑ for the chance lane', (
+  // ui-014 B: the chance lane's Ctrl/Cmd+↑/↓ is gone; on a non-guitar track
+  // the stroke keys do nothing at all
+  testWidgets('non-guitar tracks: Ctrl+Shift+↓ neither strokes nor changes the chance', (
     tester,
   ) async {
     final key = await mountGrid(tester, [at(60, 1)]);
@@ -192,7 +194,8 @@ void main() {
     await ctrlShift(tester, LogicalKeyboardKey.arrowDown);
     final state = key.currentState!;
     expect(state.notes.single.stroke, isNull);
-    expect(state.notes.single.chance, closeTo(.9, 1e-9));
+    expect(state.notes.single.chance, closeTo(1, 1e-9));
+    expect(state.commits, 0);
   });
 
   group('editor', () {

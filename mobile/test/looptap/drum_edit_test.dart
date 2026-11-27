@@ -385,8 +385,9 @@ void main() {
       expect(state.notes.every((n) => n.muted), isTrue);
       await tester.tap(find.byKey(const ValueKey('drum-lane-chance')));
       await tester.pump();
+      // ui-014 B: the play chance has no keyboard shortcut any more
       await press(LogicalKeyboardKey.arrowDown, ctrl: true);
-      expect(state.notes.every((n) => n.chance == .9), isTrue);
+      expect(state.notes.every((n) => n.chance == 1), isTrue);
       final before = state.commits;
       await press(LogicalKeyboardKey.keyH, ctrl: true, shift: true);
       expect(state.commits, before + 1); // humanize applied

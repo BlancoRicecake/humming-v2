@@ -3579,7 +3579,7 @@ class L10nEn extends L10n {
 
   @override
   String get shortcutHelpLegatoNote =>
-      'With the piano roll (select/edit) focused and notes to edit, Ctrl/⌘+L keeps doing legato (the whole track when nothing is selected); elsewhere it toggles the range loop.';
+      'With the grid (select) focused and notes to edit, Ctrl/⌘+L keeps doing legato (the whole track when nothing is selected); elsewhere it toggles the range loop.';
 
   @override
   String get shortcutHelpTypingNote =>
@@ -3589,10 +3589,10 @@ class L10nEn extends L10n {
   String get shortcutSectionWorkspace => 'Workspace';
 
   @override
-  String get shortcutSectionPianoRoll => 'Piano roll (grid · select/edit)';
+  String get shortcutSectionPianoRoll => 'Grid (add · select)';
 
   @override
-  String get shortcutSectionGuitar => 'Guitar track piano roll';
+  String get shortcutSectionGuitar => 'Guitar track grid';
 
   @override
   String get shortcutSectionDrums => 'Drum grid (select mode)';
@@ -3604,13 +3604,13 @@ class L10nEn extends L10n {
   String get shortcutEditSelectAll => 'Select all';
 
   @override
-  String get shortcutEditArpeggiate => 'Arpeggiate';
+  String get shortcutEditArpeggiate => 'Arpeggio';
 
   @override
   String get shortcutEditCopy => 'Copy (selected notes)';
 
   @override
-  String get shortcutEditPaste => 'Paste (also while drawing)';
+  String get shortcutEditPaste => 'Paste (also with the add tool)';
 
   @override
   String get shortcutEditDuplicate => 'Duplicate';
@@ -3629,10 +3629,11 @@ class L10nEn extends L10n {
       'Legato (selection, or the whole track when nothing is selected)';
 
   @override
-  String get shortcutEditQuantize => 'Quantize (selection, or the whole track)';
+  String get shortcutEditQuantize =>
+      'Fix timing (selection, or the whole track)';
 
   @override
-  String get shortcutEditQuantizeSettings => 'Quantize options';
+  String get shortcutEditQuantizeSettings => 'Fix timing options';
 
   @override
   String get shortcutEditHumanize => 'Humanize (selection, or the whole track)';
@@ -3641,7 +3642,8 @@ class L10nEn extends L10n {
   String get shortcutEditFitScale => 'Fit to scale (when the song has a scale)';
 
   @override
-  String get shortcutEditChordStampMode => 'Chord stamp mode on/off (any tool)';
+  String get shortcutEditChordStampMode =>
+      'Add single notes ⇄ chords (any tool)';
 
   @override
   String get shortcutEditDelete => 'Delete';
@@ -3650,10 +3652,10 @@ class L10nEn extends L10n {
   String get shortcutEditMute => 'Mute / unmute';
 
   @override
-  String get shortcutEditChordBelow => 'Chord below the selected notes';
+  String get shortcutEditChordBelow => 'Add a chord to the selected notes';
 
   @override
-  String get shortcutEditChordType => 'Pick the chord type';
+  String get shortcutEditChordType => 'Pick the chord kind';
 
   @override
   String get shortcutEditMove => 'Move earlier/later';
@@ -3865,7 +3867,7 @@ class L10nEn extends L10n {
 
   @override
   String get shortcutHelpHumNote =>
-      'With the piano roll or drum grid focused and notes to edit, Ctrl/⌘+Shift+H keeps doing humanize; elsewhere it opens humming for the active track.';
+      'With the grid or drum grid focused and notes to edit, Ctrl/⌘+Shift+H keeps doing humanize; elsewhere it opens humming for the active track.';
 
   @override
   String get gridToolAdd => 'Add';
