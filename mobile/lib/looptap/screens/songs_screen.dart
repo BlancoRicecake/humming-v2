@@ -1,10 +1,12 @@
 // LoopTap — Songs (home). README §1: landscape full-screen, 3-col grid of song
 // cards + a dashed "start a new loop" card. Header logo + Settings + My Page + New.
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../services/iap_types.dart' show usesWebCheckout;
 import '../widgets/first_song_card.dart';
 import '../widgets/new_song_dialog.dart';
 import '../models/loop_models.dart';
@@ -18,6 +20,7 @@ import '../widgets/cloud_backup_actions.dart';
 import '../announcements/announcement_service.dart';
 import '../announcements/announcement_widgets.dart';
 import '../widgets/library_notice.dart';
+import '../widgets/pro_offline_banner.dart';
 import '../widgets/project_backup_actions.dart';
 import '../widgets/policy_notice.dart';
 import '../widgets/sheets/account_sheet.dart';
@@ -296,6 +299,8 @@ class _SongsScreenState extends State<SongsScreen> {
                       store.songs.isEmpty ? null : () => _startSelect(),
                 ),
               if (store.loaded) const LibraryNoticeBanner(),
+              // biz-001 A.4: Pro could not be checked (Windows)
+              if (store.loaded) const ProOfflineBanner(),
               // remote announcements (one banner; critical popup gate)
               // popup only (critical); no banners over the songs
               if (store.loaded) const AnnouncementHomeBanner(showBanner: false),
@@ -463,9 +468,13 @@ class _Header extends StatelessWidget {
             onTap: onSelect!,
           ),
         ],
-        if (context.watch<LoopStore>().proActive) ...[
-          _ProBadge(onTap: () => showAccountSheet(context)),
-        ],
+        // biz-001 A.2: on Windows the PRO button is always there — the
+        // subscription window for a free account, the account window for Pro.
+        // Elsewhere it shows only when Pro (and opens the account).
+        if (context.watch<LoopStore>().proActive)
+          _ProBadge(onTap: () => showAccountSheet(context))
+        else if (usesWebCheckout(defaultTargetPlatform))
+          _ProBadge(onTap: () => showPaywallSheet(context)),
         IconBtn(
           key: const ValueKey('songs-settings'),
           icon: LtIcons.settings,
@@ -597,6 +606,7 @@ class _ProBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      key: const ValueKey('songs-pro'),
       onTap: onTap,
       child: Container(
         height: 40,

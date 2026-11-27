@@ -4699,4 +4699,131 @@ class L10nKo extends L10n {
 
   @override
   String get mySoundKitFailed => '내보내지 못했어요. 저장할 자리를 확인해 주세요.';
+
+  @override
+  String get payTitlePro => 'HumTrack PRO';
+
+  @override
+  String get payBenefitSongs => '곡을 마음껏';
+
+  @override
+  String payBenefitSongsSub(int n) {
+    return '무료는 $n곡까지';
+  }
+
+  @override
+  String get payBenefitExport => '내보내기';
+
+  @override
+  String get payBenefitExportSub => '오디오(WAV · MP3) · MIDI · 스템';
+
+  @override
+  String get payBenefitCloud => '클라우드 자동 백업';
+
+  @override
+  String get payBenefitCloudSub => '다른 컴퓨터나 폰에서 로그인하면 그대로';
+
+  @override
+  String get payWebSoon =>
+      'PC에서 결제하는 기능은 준비 중이에요. 폰 앱에서 구독하면 같은 계정으로 PC에서도 PRO가 돼요.';
+
+  @override
+  String get payHaveSub => '폰에서 이미 구독했어요 · 로그인';
+
+  @override
+  String get payCheckAgain => '구독 다시 확인';
+
+  @override
+  String get payNoSub => '이 계정에는 구독이 없어요.';
+
+  @override
+  String get payCheckFailed => '확인하지 못했어요. 인터넷 연결을 확인해 주세요.';
+
+  @override
+  String get payNowPro => 'PRO로 쓰고 있어요.';
+
+  @override
+  String get acctTitleDesktop => '계정';
+
+  @override
+  String get acctSubscribeTitle => '로그인하고 구독하기';
+
+  @override
+  String get acctSubscribeSub =>
+      '구독은 계정에 붙어요. 로그인해 두면 다른 컴퓨터나 폰에서도 PRO로 쓸 수 있어요.';
+
+  @override
+  String get acctPlanYearly => 'PRO · 연간 구독';
+
+  @override
+  String get acctPlanMonthly => 'PRO · 월간 구독';
+
+  @override
+  String get acctPlanPro => 'PRO';
+
+  @override
+  String get acctPlanTrial => 'PRO · 무료 체험 중';
+
+  @override
+  String get acctPlanCancelled => 'PRO · 해지했어요';
+
+  @override
+  String acctPlanFree(int n) {
+    return '무료 · 곡 $n개까지';
+  }
+
+  @override
+  String acctNextBilling(String date) {
+    return '다음 결제일 $date';
+  }
+
+  @override
+  String acctTrialBilling(String date) {
+    return '$date에 결제가 시작돼요';
+  }
+
+  @override
+  String acctUntil(String date) {
+    return '$date까지 쓸 수 있어요';
+  }
+
+  @override
+  String acctEnded(String date) {
+    return 'PRO가 $date에 끝났어요';
+  }
+
+  @override
+  String get acctManage => '구독 관리';
+
+  @override
+  String get acctManageNote => '구독한 스토어(App Store · Google Play)에서 관리할 수 있어요.';
+
+  @override
+  String get acctResubscribe => '다시 구독하기';
+
+  @override
+  String get acctLearnPro => 'PRO 알아보기';
+
+  @override
+  String get acctChecked => '마지막 구독 확인';
+
+  @override
+  String acctCheckedToday(String time) {
+    return '오늘 $time';
+  }
+
+  @override
+  String get acctCheckedNever => '아직 확인하지 못했어요';
+
+  @override
+  String proOfflineLeft(int days) {
+    return '인터넷에 연결되지 않아 구독을 확인하지 못했어요. $days일 동안은 PRO로 계속 쓸 수 있어요.';
+  }
+
+  @override
+  String get proOfflineLapsed =>
+      '7일 동안 구독을 확인하지 못해 무료로 바뀌었어요. 인터넷에 연결하고 다시 확인해 주세요.';
+
+  @override
+  String get proOfflineRetry => '다시 확인';
 }

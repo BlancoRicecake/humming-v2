@@ -4912,4 +4912,140 @@ class L10nEn extends L10n {
   @override
   String get mySoundKitFailed =>
       'The export failed. Check the place you are saving to.';
+
+  @override
+  String get payTitlePro => 'HumTrack PRO';
+
+  @override
+  String get payBenefitSongs => 'As many songs as you like';
+
+  @override
+  String payBenefitSongsSub(int n) {
+    return 'The free plan stops at $n songs';
+  }
+
+  @override
+  String get payBenefitExport => 'Export';
+
+  @override
+  String get payBenefitExportSub => 'Audio (WAV · MP3) · MIDI · stems';
+
+  @override
+  String get payBenefitCloud => 'Automatic cloud backup';
+
+  @override
+  String get payBenefitCloudSub =>
+      'Sign in on another computer or phone and your songs are there';
+
+  @override
+  String get payWebSoon =>
+      'Paying on the PC is not ready yet. Subscribe in the phone app and the same account is PRO on the PC too.';
+
+  @override
+  String get payHaveSub => 'I already subscribed on my phone · Sign in';
+
+  @override
+  String get payCheckAgain => 'Check my subscription again';
+
+  @override
+  String get payNoSub => 'This account has no subscription.';
+
+  @override
+  String get payCheckFailed =>
+      'That could not be checked. Check your internet connection.';
+
+  @override
+  String get payNowPro => 'You are on PRO.';
+
+  @override
+  String get acctTitleDesktop => 'Account';
+
+  @override
+  String get acctSubscribeTitle => 'Sign in to subscribe';
+
+  @override
+  String get acctSubscribeSub =>
+      'The subscription belongs to your account. Signed in, you are PRO on other computers and phones too.';
+
+  @override
+  String get acctPlanYearly => 'PRO · yearly';
+
+  @override
+  String get acctPlanMonthly => 'PRO · monthly';
+
+  @override
+  String get acctPlanPro => 'PRO';
+
+  @override
+  String get acctPlanTrial => 'PRO · free trial';
+
+  @override
+  String get acctPlanCancelled => 'PRO · cancelled';
+
+  @override
+  String acctPlanFree(int n) {
+    return 'Free · up to $n songs';
+  }
+
+  @override
+  String acctNextBilling(String date) {
+    return 'Next payment $date';
+  }
+
+  @override
+  String acctTrialBilling(String date) {
+    return 'Payment starts on $date';
+  }
+
+  @override
+  String acctUntil(String date) {
+    return 'Yours until $date';
+  }
+
+  @override
+  String acctEnded(String date) {
+    return 'PRO ended on $date';
+  }
+
+  @override
+  String get acctManage => 'Manage subscription';
+
+  @override
+  String get acctManageNote =>
+      'Manage it in the store you subscribed in (App Store · Google Play).';
+
+  @override
+  String get acctResubscribe => 'Subscribe again';
+
+  @override
+  String get acctLearnPro => 'See what PRO gives';
+
+  @override
+  String get acctChecked => 'Subscription last checked';
+
+  @override
+  String acctCheckedToday(String time) {
+    return 'Today $time';
+  }
+
+  @override
+  String get acctCheckedNever => 'Not checked yet';
+
+  @override
+  String proOfflineLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days more days',
+      one: '1 more day',
+    );
+    return 'Your subscription could not be checked (no internet). PRO keeps working for $_temp0.';
+  }
+
+  @override
+  String get proOfflineLapsed =>
+      'Your subscription could not be checked for 7 days, so the app is on the free plan. Connect to the internet and check again.';
+
+  @override
+  String get proOfflineRetry => 'Check again';
 }

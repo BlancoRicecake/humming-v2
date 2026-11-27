@@ -8621,6 +8621,222 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'내보내지 못했어요. 저장할 자리를 확인해 주세요.'**
   String get mySoundKitFailed;
+
+  /// No description provided for @payTitlePro.
+  ///
+  /// In ko, this message translates to:
+  /// **'HumTrack PRO'**
+  String get payTitlePro;
+
+  /// No description provided for @payBenefitSongs.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡을 마음껏'**
+  String get payBenefitSongs;
+
+  /// No description provided for @payBenefitSongsSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'무료는 {n}곡까지'**
+  String payBenefitSongsSub(int n);
+
+  /// No description provided for @payBenefitExport.
+  ///
+  /// In ko, this message translates to:
+  /// **'내보내기'**
+  String get payBenefitExport;
+
+  /// No description provided for @payBenefitExportSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'오디오(WAV · MP3) · MIDI · 스템'**
+  String get payBenefitExportSub;
+
+  /// No description provided for @payBenefitCloud.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드 자동 백업'**
+  String get payBenefitCloud;
+
+  /// No description provided for @payBenefitCloudSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 컴퓨터나 폰에서 로그인하면 그대로'**
+  String get payBenefitCloudSub;
+
+  /// No description provided for @payWebSoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'PC에서 결제하는 기능은 준비 중이에요. 폰 앱에서 구독하면 같은 계정으로 PC에서도 PRO가 돼요.'**
+  String get payWebSoon;
+
+  /// No description provided for @payHaveSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'폰에서 이미 구독했어요 · 로그인'**
+  String get payHaveSub;
+
+  /// No description provided for @payCheckAgain.
+  ///
+  /// In ko, this message translates to:
+  /// **'구독 다시 확인'**
+  String get payCheckAgain;
+
+  /// No description provided for @payNoSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 계정에는 구독이 없어요.'**
+  String get payNoSub;
+
+  /// No description provided for @payCheckFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'확인하지 못했어요. 인터넷 연결을 확인해 주세요.'**
+  String get payCheckFailed;
+
+  /// No description provided for @payNowPro.
+  ///
+  /// In ko, this message translates to:
+  /// **'PRO로 쓰고 있어요.'**
+  String get payNowPro;
+
+  /// No description provided for @acctTitleDesktop.
+  ///
+  /// In ko, this message translates to:
+  /// **'계정'**
+  String get acctTitleDesktop;
+
+  /// No description provided for @acctSubscribeTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인하고 구독하기'**
+  String get acctSubscribeTitle;
+
+  /// No description provided for @acctSubscribeSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'구독은 계정에 붙어요. 로그인해 두면 다른 컴퓨터나 폰에서도 PRO로 쓸 수 있어요.'**
+  String get acctSubscribeSub;
+
+  /// No description provided for @acctPlanYearly.
+  ///
+  /// In ko, this message translates to:
+  /// **'PRO · 연간 구독'**
+  String get acctPlanYearly;
+
+  /// No description provided for @acctPlanMonthly.
+  ///
+  /// In ko, this message translates to:
+  /// **'PRO · 월간 구독'**
+  String get acctPlanMonthly;
+
+  /// No description provided for @acctPlanPro.
+  ///
+  /// In ko, this message translates to:
+  /// **'PRO'**
+  String get acctPlanPro;
+
+  /// No description provided for @acctPlanTrial.
+  ///
+  /// In ko, this message translates to:
+  /// **'PRO · 무료 체험 중'**
+  String get acctPlanTrial;
+
+  /// No description provided for @acctPlanCancelled.
+  ///
+  /// In ko, this message translates to:
+  /// **'PRO · 해지했어요'**
+  String get acctPlanCancelled;
+
+  /// No description provided for @acctPlanFree.
+  ///
+  /// In ko, this message translates to:
+  /// **'무료 · 곡 {n}개까지'**
+  String acctPlanFree(int n);
+
+  /// No description provided for @acctNextBilling.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 결제일 {date}'**
+  String acctNextBilling(String date);
+
+  /// No description provided for @acctTrialBilling.
+  ///
+  /// In ko, this message translates to:
+  /// **'{date}에 결제가 시작돼요'**
+  String acctTrialBilling(String date);
+
+  /// No description provided for @acctUntil.
+  ///
+  /// In ko, this message translates to:
+  /// **'{date}까지 쓸 수 있어요'**
+  String acctUntil(String date);
+
+  /// No description provided for @acctEnded.
+  ///
+  /// In ko, this message translates to:
+  /// **'PRO가 {date}에 끝났어요'**
+  String acctEnded(String date);
+
+  /// No description provided for @acctManage.
+  ///
+  /// In ko, this message translates to:
+  /// **'구독 관리'**
+  String get acctManage;
+
+  /// No description provided for @acctManageNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'구독한 스토어(App Store · Google Play)에서 관리할 수 있어요.'**
+  String get acctManageNote;
+
+  /// No description provided for @acctResubscribe.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 구독하기'**
+  String get acctResubscribe;
+
+  /// No description provided for @acctLearnPro.
+  ///
+  /// In ko, this message translates to:
+  /// **'PRO 알아보기'**
+  String get acctLearnPro;
+
+  /// No description provided for @acctChecked.
+  ///
+  /// In ko, this message translates to:
+  /// **'마지막 구독 확인'**
+  String get acctChecked;
+
+  /// No description provided for @acctCheckedToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 {time}'**
+  String acctCheckedToday(String time);
+
+  /// No description provided for @acctCheckedNever.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 확인하지 못했어요'**
+  String get acctCheckedNever;
+
+  /// No description provided for @proOfflineLeft.
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷에 연결되지 않아 구독을 확인하지 못했어요. {days}일 동안은 PRO로 계속 쓸 수 있어요.'**
+  String proOfflineLeft(int days);
+
+  /// No description provided for @proOfflineLapsed.
+  ///
+  /// In ko, this message translates to:
+  /// **'7일 동안 구독을 확인하지 못해 무료로 바뀌었어요. 인터넷에 연결하고 다시 확인해 주세요.'**
+  String get proOfflineLapsed;
+
+  /// No description provided for @proOfflineRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 확인'**
+  String get proOfflineRetry;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

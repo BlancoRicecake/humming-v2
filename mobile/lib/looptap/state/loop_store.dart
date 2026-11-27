@@ -73,6 +73,12 @@ class LoopStore extends ChangeNotifier {
   DateTime? _renewsAt;
   String? _proStatus; // trial | active | cancelled | expired | null (표시용)
   String? _proProductId;
+  String? _proStore; // app_store | play_store | … (구독 관리 링크용)
+
+  // biz-001: the last ask of the server failed (offline): Pro, if any, is
+  // the cached verdict's. And when the server last answered.
+  bool _refreshFailed = false;
+  DateTime? _checkedAt;
 
   /// entitlement.json 의 메모리 사본 — bootstrap 에서 로드.
   EntitlementCacheState _entitlement = EntitlementCacheState.empty;
@@ -110,6 +116,38 @@ class LoopStore extends ChangeNotifier {
   /// [proActive] 만 쓴다.
   String? get proStatus => _proStatus;
   String? get proProductId => _proProductId;
+
+  /// biz-001: where the subscription was bought, when the server said.
+  String? get proStore => _proStore;
+
+  /// biz-001: when the server last answered about this account's Pro (null:
+  /// not yet in this sign-in and nothing cached).
+  DateTime? get proCheckedAt => _checkedAt;
+
+  /// biz-001: Pro is on, but only by the saved verdict: the server could not
+  /// be reached the last time it was asked.
+  bool get proUnverified => _refreshFailed && _pro == ProStatus.active;
+
+  /// biz-001: for how many more days the saved verdict keeps Pro on while
+  /// the server cannot be reached (null when that is not the situation).
+  int? get proOfflineDaysLeft {
+    if (!proUnverified) return null;
+    return _entitlement.verdict?.offlineDaysLeft(
+      AuthService.instance.current.userId,
+      DateTime.now().toUtc(),
+    );
+  }
+
+  /// biz-001: the account had Pro, the server could not be reached for more
+  /// than a week, and so the app is on the free plan until it answers.
+  bool get proOfflineLapsed =>
+      _refreshFailed &&
+      !proActive &&
+      (_entitlement.verdict?.offlineLapsed(
+            AuthService.instance.current.userId,
+            DateTime.now().toUtc(),
+          ) ??
+          false);
 
   /// When the user HAD Pro and it lapsed: the lapse date, else null. Lets the
   /// paywall and account sheet say "your trial ended on …" instead of showing
@@ -203,6 +241,7 @@ class LoopStore extends ChangeNotifier {
       if (cached != null && cached.isUsable(uid, now)) {
         _applyVerdict(cached, notify: false);
       }
+      if (cached != null && cached.userId == uid) _checkedAt = cached.checkedAt;
       // 2) 로그인 직후 1회 restore — IapService 가 토큰 없을 때 큐에 남겨둔
       //    영수증을 재배달받아 verify 한다. /iap/verify 는 서버 throttle 이
       //    있으므로 유저당 24h 에 한 번만 (캐시 판정이 만료됐으면 즉시).
@@ -234,6 +273,9 @@ class LoopStore extends ChangeNotifier {
     _renewsAt = null;
     _proStatus = null;
     _proProductId = null;
+    _proStore = null;
+    _refreshFailed = false;
+    _checkedAt = null;
   }
 
   /// 서버/캐시 판정을 상태에 반영. 변화가 있을 때만 notify.
@@ -243,11 +285,13 @@ class LoopStore extends ChangeNotifier {
         _pro != next ||
         _renewsAt != v.expiresAt ||
         _proStatus != v.status ||
-        _proProductId != v.productId;
+        _proProductId != v.productId ||
+        _proStore != v.store;
     _pro = next;
     _renewsAt = v.expiresAt;
     _proStatus = v.status;
     _proProductId = v.productId;
+    _proStore = v.store;
     ProductAnalytics.instance.setPlan(v.pro);
     if (changed && notify) notifyListeners();
   }
@@ -500,7 +544,9 @@ class LoopStore extends ChangeNotifier {
         userId: uid,
         now: DateTime.now().toUtc(),
       );
-      _applyVerdict(v);
+      _refreshFailed = false;
+      _checkedAt = v.checkedAt;
+      _applyVerdict(v, notify: false);
       _entitlement =
           v.pro
               ? _entitlement.copyWith(verdict: v)
@@ -508,6 +554,9 @@ class LoopStore extends ChangeNotifier {
                 clearVerdict: true,
               ); // 확정 pro:false → 캐시 폐기
       unawaited(EntitlementCache.save(_entitlement));
+      // always: the time of the check is on the account window, and the
+      // offline note goes
+      notifyListeners();
       return true;
     } catch (e, st) {
       debugPrint('[loopstore] refreshSubscription failed: $e');
@@ -519,8 +568,14 @@ class LoopStore extends ChangeNotifier {
       );
       final cached = _entitlement.verdict;
       if (cached != null && cached.isUsable(uid, DateTime.now().toUtc())) {
-        _applyVerdict(cached);
+        _applyVerdict(cached, notify: false);
+      } else if (_pro == ProStatus.active && cached != null && cached.userId == uid) {
+        // biz-001: the saved verdict has run out while the app was open (a
+        // week without the server): Pro goes, and the song list says why
+        _pro = ProStatus.inactive;
       }
+      _refreshFailed = true;
+      notifyListeners();
       return false;
     }
   }

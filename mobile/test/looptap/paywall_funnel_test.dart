@@ -95,13 +95,15 @@ void main() {
   }
 
   // 2026-11-03 integration: the channel comes from defaultTargetPlatform
-  // (develop's hasStorePurchases); Windows has no store, so account-Pro text
-  // and, signed in, the server check — never the mobile plans.
-  testWidgets('Windows explains account Pro and never shows mobile purchase plans', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+  // (develop's hasStorePurchases); a desktop without a store shows the
+  // account-Pro text and, signed in, the server check — never the mobile
+  // plans. (Windows has its own window since biz-001:
+  // desktop_subscription_test.dart.)
+  testWidgets('a desktop without a store explains account Pro and never shows mobile purchase plans', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     try {
       final store = _Store();
-      await open(tester, store, platform: TargetPlatform.windows);
+      await open(tester, store, platform: TargetPlatform.linux);
       expect(find.byKey(const ValueKey('desktop-refresh-pro')), findsOneWidget);
       expect(find.byKey(const ValueKey('restore-purchases')), findsNothing);
       expect(find.byKey(const ValueKey('paywall-account-pro-only')), findsOneWidget);
@@ -116,11 +118,11 @@ void main() {
     }
   });
 
-  testWidgets('Windows Pro refresh trusts the server and closes only when active', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+  testWidgets('the no-store Pro refresh trusts the server and closes only when active', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     try {
       final store = _Store()..serverPro = true;
-      await open(tester, store, platform: TargetPlatform.windows);
+      await open(tester, store, platform: TargetPlatform.linux);
       await tester.tap(find.byKey(const ValueKey('desktop-refresh-pro')));
       await tester.pumpAndSettle();
       expect(store.refreshCalls, 1);

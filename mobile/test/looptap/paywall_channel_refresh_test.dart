@@ -2,7 +2,7 @@
 // channel split (hasStorePurchases) and add the server Pro check where there
 // is no store. Run twice — plain, and with
 // --dart-define=HUMTRACK_MAC_APP_STORE=true — so both Mac channels are seen.
-//   no store (Windows, Linux, Mac direct): account-Pro text; signed out →
+//   no store (Linux, Mac direct): account-Pro text; signed out →
 //     sign in; signed in → "Check account Pro status" (one request at a time)
 //   store (Android, iOS, Mac App Store): restore + plans, no server check
 import 'dart:async';
@@ -85,8 +85,9 @@ void main() {
     expect(hasStorePurchases(TargetPlatform.iOS), isTrue);
   });
 
+  // (Windows left this group with biz-001: it subscribes through a web
+  // checkout and has its own window — desktop_subscription_test.dart)
   for (final platform in [
-    TargetPlatform.windows,
     TargetPlatform.linux,
     TargetPlatform.macOS,
     TargetPlatform.android,

@@ -27,6 +27,11 @@ bool hasStorePurchases(TargetPlatform platform, {bool macAppStore = kMacAppStore
     platform == TargetPlatform.android ||
     usesAppStore(platform, macAppStore: macAppStore);
 
+/// biz-001 (WO-09): whether [platform] subscribes through a web checkout in
+/// the browser — Windows. It has no store, and unlike the direct-download
+/// Mac build it gets the subscription window with plans and "subscribe".
+bool usesWebCheckout(TargetPlatform platform) => platform == TargetPlatform.windows;
+
 const String kProductMonthly = 'humtrack_pro_monthly_v2';
 const String kProductYearly  = 'humtrack_pro_yearly';
 const Set<String> kProductIds = {kProductMonthly, kProductYearly};

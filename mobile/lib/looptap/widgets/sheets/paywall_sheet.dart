@@ -22,6 +22,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../services/product_analytics.dart';
 import '../../../services/iap_pricing.dart';
 import '../../../services/iap_service.dart';
+import '../../../screens/legal_doc_screen.dart';
 import '../../app.dart' show rootMessengerKey;
 import '../../state/loop_store.dart';
 import '../../theme/atoms.dart';
@@ -59,11 +60,335 @@ Future<void> showPaywallSheet(
   BuildContext context, {
   PaywallTrigger trigger = PaywallTrigger.upgrade,
 }) {
+  // biz-001 (WO-09): Windows subscribes through a web checkout, and gets
+  // its own window (benefits, plans, "subscribe"); the store platforms and
+  // the direct-download Mac build keep theirs
+  if (usesWebCheckout(defaultTargetPlatform)) {
+    return showLtModal(context, width: 510, child: _WebPaywall(trigger: trigger));
+  }
   return showLtModal(
     context,
     width: 440,
     child: _PaywallSheet(trigger: trigger),
   );
+}
+
+/// biz-001 A.1: the subscription window of the web-checkout channel
+/// (Windows). Three benefits, the two plans, "subscribe", and under them
+/// "I already subscribed on my phone · sign in" and the terms. No store here:
+/// no "restore purchases", no "the store is unavailable".
+///
+/// Until the web checkout exists (biz-001 B), "subscribe" signs the user in
+/// and says that paying on the PC is not ready yet; nothing is charged and no
+/// browser is opened.
+class _WebPaywall extends StatefulWidget {
+  const _WebPaywall({required this.trigger});
+  final PaywallTrigger trigger;
+
+  @override
+  State<_WebPaywall> createState() => _WebPaywallState();
+}
+
+class _WebPaywallState extends State<_WebPaywall> {
+  String _selected = kProductYearly;
+  bool _busy = false;
+  bool _closing = false;
+  String _closeOutcome = 'dismissed';
+
+  /// What the last check or "subscribe" has to say, under the button.
+  String? _note;
+  bool _noteIsSoon = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ProductAnalytics.instance.track(
+      ProductEvent.paywallViewed,
+      properties: {
+        'feature': 'subscription',
+        'entry_source': widget.trigger.name,
+        'trigger': widget.trigger.name,
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    ProductAnalytics.instance.track(
+      ProductEvent.paywallClosed,
+      properties: {
+        'feature': 'subscription',
+        'entry_source': widget.trigger.name,
+        'outcome': _busy ? 'in_progress' : _closeOutcome,
+      },
+    );
+    super.dispose();
+  }
+
+  void _toast(String msg) {
+    rootMessengerKey.currentState
+      ?..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: LT.surface2,
+          content: Text(msg, style: LTType.inter(size: 13, color: LT.t1)),
+          duration: const Duration(seconds: 5),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+  }
+
+  /// Signed in (asking for it when not) and the server asked about this
+  /// account's Pro: true = it answered. Closes the window when it is Pro.
+  Future<bool?> _signInAndCheck(LoopStore store) async {
+    final l = L10n.of(context);
+    if (!store.isSignedIn) {
+      await showAccountSheet(context, forSubscribe: true);
+      if (!mounted || !store.isSignedIn) return null; // closed without signing in
+    }
+    final ok = await store.refreshSubscription();
+    if (!mounted) return null;
+    if (store.proActive) {
+      _closeOutcome = 'restored';
+      _toast(l.payNowPro);
+      _close();
+      return null;
+    }
+    return ok;
+  }
+
+  void _close() {
+    if (_closing) return;
+    _closing = true;
+    Navigator.of(context).maybePop();
+  }
+
+  Future<void> _run(Future<void> Function() body) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _note = null;
+      _noteIsSoon = false;
+    });
+    try {
+      await body();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// "Subscribe". biz-001 B puts the checkout session here.
+  Future<void> _subscribe(LoopStore store) => _run(() async {
+    final l = L10n.of(context);
+    ProductAnalytics.instance.track(
+      ProductEvent.purchaseStarted,
+      properties: {'feature': 'subscription', 'entry_source': widget.trigger.name, 'store': 'web'},
+    );
+    final answered = await _signInAndCheck(store);
+    if (answered == null || !mounted) return;
+    setState(() {
+      _note = l.payWebSoon;
+      _noteIsSoon = true;
+    });
+  });
+
+  /// "I already subscribed on my phone · sign in" / "check again".
+  Future<void> _haveSub(LoopStore store) => _run(() async {
+    final l = L10n.of(context);
+    final answered = await _signInAndCheck(store);
+    if (answered == null || !mounted) return;
+    setState(() => _note = answered ? l.payNoSub : l.payCheckFailed);
+  });
+
+  Widget _benefit(String key, IconData icon, String title, String sub) => Padding(
+    key: ValueKey(key),
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Ms(icon, size: 18, color: LT.lime),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: LTType.inter(size: 13, weight: FontWeight.w800, color: LT.t1)),
+              const SizedBox(height: 2),
+              Text(sub, style: LTType.inter(size: 12, color: LT.t2, height: 1.35)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _link(String key, String text, VoidCallback? onTap) => TextButton(
+    key: ValueKey(key),
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      foregroundColor: LT.t2,
+      minimumSize: const Size(0, 32),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: LTType.inter(size: 12, weight: FontWeight.w600),
+    ),
+    child: Text(text),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<LoopStore>();
+    final l = L10n.of(context);
+    // became Pro while this was open (checked here, or on another device)
+    if (store.proActive && !_closing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _close();
+      });
+    }
+    final hint = widget.trigger.hint(l);
+    return Column(
+      key: const ValueKey('paywall-web'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            const Ms(LtIcons.workspacePremium, size: 24, color: LT.lime),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                l.payTitlePro,
+                key: const ValueKey('paywall-title'),
+                style: LTType.inter(size: 19, weight: FontWeight.w800, color: LT.t1),
+              ),
+            ),
+            IconBtn(
+              key: const ValueKey('paywall-close'),
+              icon: LtIcons.close,
+              size: 30,
+              tooltip: l.close,
+              onTap: _close,
+            ),
+          ],
+        ),
+        if (hint != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            key: const ValueKey('paywall-hint'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: LT.lime.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(LTRadius.control),
+              border: Border.all(color: LT.lime.withValues(alpha: 0.35)),
+            ),
+            child: Text(
+              hint,
+              style: LTType.inter(size: 12, weight: FontWeight.w600, color: LT.t1, height: 1.4),
+            ),
+          ),
+        ],
+        if (store.proLapsedAt != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            store.proLapsedWasTrial
+                ? l.payLapsedTrial(_fmtDate(context, store.proLapsedAt!))
+                : l.payLapsedSub(_fmtDate(context, store.proLapsedAt!)),
+            key: const ValueKey('paywall-lapsed'),
+            style: LTType.inter(size: 12, weight: FontWeight.w600, color: LT.t1, height: 1.4),
+          ),
+        ],
+        const SizedBox(height: 16),
+        _benefit(
+          'paywall-benefit-songs',
+          LtIcons.musicNote,
+          l.payBenefitSongs,
+          l.payBenefitSongsSub(_kFreeSongQuota),
+        ),
+        _benefit('paywall-benefit-export', LtIcons.iosShare, l.payBenefitExport, l.payBenefitExportSub),
+        _benefit('paywall-benefit-cloud', LtIcons.cloudDone, l.payBenefitCloud, l.payBenefitCloudSub),
+        const SizedBox(height: 6),
+        KeyedSubtree(
+          key: const ValueKey('paywall-plan-yearly'),
+          child: _PlanCard(
+            productId: kProductYearly,
+            title: l.payPlanYearly,
+            price: IapPricing.yearlyLabel(),
+            per: l.payPerMonthEquiv(IapPricing.yearlyAsMonthlyLabel()),
+            selected: _selected == kProductYearly,
+            onTap: _busy ? null : () => setState(() => _selected = kProductYearly),
+          ),
+        ),
+        const SizedBox(height: 10),
+        KeyedSubtree(
+          key: const ValueKey('paywall-plan-monthly'),
+          child: _PlanCard(
+            productId: kProductMonthly,
+            title: l.payPlanMonthly,
+            price: IapPricing.monthlyLabel(),
+            per: l.payBilledMonthly,
+            selected: _selected == kProductMonthly,
+            onTap: _busy ? null : () => setState(() => _selected = kProductMonthly),
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const ValueKey('paywall-subscribe'),
+          onPressed: _busy ? null : () => _subscribe(store),
+          style: FilledButton.styleFrom(
+            backgroundColor: LT.lime,
+            foregroundColor: LT.bg,
+            disabledBackgroundColor: LT.lime.withValues(alpha: .55),
+            minimumSize: const Size(0, 48),
+            shape: const StadiumBorder(),
+            textStyle: LTType.inter(size: 15, weight: FontWeight.w800),
+          ),
+          child:
+              _busy
+                  ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: LT.bg),
+                  )
+                  : Text(l.paySubscribe),
+        ),
+        if (_note != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            _note!,
+            key: ValueKey(_noteIsSoon ? 'paywall-web-soon' : 'paywall-check-note'),
+            style: LTType.inter(size: 12, color: LT.t1, height: 1.45),
+          ),
+        ],
+        const SizedBox(height: 8),
+        // two short rows of links; on a narrow window or with long words
+        // they wrap instead of running out
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            _link(
+              'paywall-have-sub',
+              store.isSignedIn ? l.payCheckAgain : l.payHaveSub,
+              _busy ? null : () => _haveSub(store),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _link('paywall-terms', l.termsTitle, () => LegalDocScreen.open(context, LegalDoc.terms)),
+                Text(' · ', style: LTType.inter(size: 12, color: LT.t3)),
+                _link('paywall-refund', l.refundScreenTitle, () => LegalDocScreen.open(context, LegalDoc.refund)),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 /// 사용자에게 보여줄 결제 실패 문구 — null 이면 조용히 (취소). 순수 매핑이라

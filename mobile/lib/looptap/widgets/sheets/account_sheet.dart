@@ -11,8 +11,12 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../../services/auth_service.dart';
-import '../../../services/iap_types.dart' show hasStorePurchases;
+import '../../../services/iap_pricing.dart';
+import '../../../services/iap_types.dart'
+    show hasStorePurchases, kProductMonthly, kProductYearly, manageSubscriptionUri, usesWebCheckout;
 import '../../app.dart' show rootMessengerKey;
 import '../../state/loop_store.dart';
 import '../../theme/atoms.dart';
@@ -66,12 +70,36 @@ Future<void> showAuthErrorDialog(BuildContext context, AuthError? err, {required
   );
 }
 
-Future<void> showAccountSheet(BuildContext context) {
-  return showLtModal(context, width: 400, child: const _AccountSheet());
+/// [forSubscribe] (biz-001, the Windows subscription window): the sign-in
+/// step of "subscribe" — it says why, and closes by itself once signed in.
+/// The free plan's song limit as the account window says it. Keep in sync
+/// with `kFreeSongQuota` in screens/songs_screen.dart (not imported: a
+/// screen → sheet → screen import cycle).
+const int kAccountFreeSongs = 4;
+
+/// What the account window opens outside the app, replaceable (tests and QA
+/// never open a browser).
+class AccountHost {
+  AccountHost._();
+  static Future<void> Function(Uri url) openUrl = _open;
+  static void reset() => openUrl = _open;
+
+  static Future<void> _open(Uri url) async {
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('[account] open ${url.host} failed: ${e.runtimeType}');
+    }
+  }
+}
+
+Future<void> showAccountSheet(BuildContext context, {bool forSubscribe = false}) {
+  return showLtModal(context, width: 400, child: _AccountSheet(forSubscribe: forSubscribe));
 }
 
 class _AccountSheet extends StatefulWidget {
-  const _AccountSheet();
+  const _AccountSheet({this.forSubscribe = false});
+  final bool forSubscribe;
   @override
   State<_AccountSheet> createState() => _AccountSheetState();
 }
@@ -107,33 +135,288 @@ class _AccountSheetState extends State<_AccountSheet> {
     return ok;
   }
 
+  bool _leaving = false;
+
   @override
   Widget build(BuildContext context) {
     final store = context.watch<LoopStore>();
     final l = L10n.of(context);
     final user = store.user;
+    // biz-001: the Windows look (subscription card, last check)
+    final web = usesWebCheckout(defaultTargetPlatform);
+    if (widget.forSubscribe && user != null && !_leaving) {
+      // signed in (the browser came back): on with subscribing
+      _leaving = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).maybePop();
+      });
+    }
     return Column(
+      key: const ValueKey('account-sheet'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(l.acctTitle, style: LTType.inter(size: 17, weight: FontWeight.w800, color: LT.t1)),
+            Flexible(
+              child: Text(
+                widget.forSubscribe && user == null
+                    ? l.acctSubscribeTitle
+                    : (web ? l.acctTitleDesktop : l.acctTitle),
+                key: const ValueKey('account-title'),
+                style: LTType.inter(size: 17, weight: FontWeight.w800, color: LT.t1),
+              ),
+            ),
             IconBtn(icon: LtIcons.close, tooltip: l.close, onTap: () => Navigator.of(context).pop()),
           ],
         ),
         const SizedBox(height: 18),
         if (user != null)
-          ..._signedIn(context, store, user)
+          ...(web ? _signedInWeb(context, store, user) : _signedIn(context, store, user))
         else
           _SignedOutView(
             busyProvider: _busyProvider,
+            forSubscribe: widget.forSubscribe,
             onSocial: (providerId) => _signIn(store, providerId),
             onEmail: (email, pw) => _signInEmail(store, email, pw),
           ),
       ],
     );
+  }
+
+  // ── biz-001 A.3: the account window of the web-checkout channel ──────
+  bool _checking = false;
+
+  Future<void> _checkAgain(LoopStore store) async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    try {
+      await store.refreshSubscription();
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  String _longDate(BuildContext context, DateTime d) =>
+      DateFormat.yMMMMd(Localizations.localeOf(context).toString()).format(d.toLocal());
+
+  /// "Today 20:01", or the date and the time.
+  String _checkedText(BuildContext context, L10n l, DateTime? at) {
+    if (at == null) return l.acctCheckedNever;
+    final local = at.toLocal(), now = DateTime.now();
+    final locale = Localizations.localeOf(context).toString();
+    final time = DateFormat.Hm(locale).format(local);
+    final today = local.year == now.year && local.month == now.month && local.day == now.day;
+    return today ? l.acctCheckedToday(time) : '${DateFormat.MMMd(locale).format(local)} $time';
+  }
+
+  List<Widget> _signedInWeb(BuildContext context, LoopStore store, Map<String, String> user) {
+    final l = L10n.of(context);
+    final provider = user['provider'] ?? '';
+    final email = user['email'] ?? '';
+    final name = user['name'] ?? '';
+    final pro = store.proActive;
+    final lapsed = store.proLapsedAt;
+    final renews = store.proRenewsAt;
+    final product = store.proProductId;
+    final price = switch (product) {
+      kProductYearly => IapPricing.yearlyLabel(),
+      kProductMonthly => IapPricing.monthlyLabel(),
+      _ => null,
+    };
+    String withPrice(String text) => price == null ? text : '$text · $price';
+    // one thing to say for each state (biz-001, "정한 것" 6)
+    final String title;
+    String? sub;
+    if (pro) {
+      switch (store.proStatus) {
+        case 'trial':
+          title = l.acctPlanTrial;
+          sub = renews == null ? null : withPrice(l.acctTrialBilling(_longDate(context, renews)));
+        case 'cancelled':
+          title = l.acctPlanCancelled;
+          sub = renews == null ? null : l.acctUntil(_longDate(context, renews));
+        default:
+          title = switch (product) {
+            kProductYearly => l.acctPlanYearly,
+            kProductMonthly => l.acctPlanMonthly,
+            _ => l.acctPlanPro,
+          };
+          sub = renews == null ? null : withPrice(l.acctNextBilling(_longDate(context, renews)));
+      }
+    } else if (lapsed != null) {
+      title = l.acctEnded(DateFormat('yyyy-MM-dd').format(lapsed.toLocal()));
+    } else {
+      title = l.acctPlanFree(kAccountFreeSongs);
+    }
+    final manage = switch (store.proStore) {
+      'app_store' => manageSubscriptionUri(isIOS: true),
+      'play_store' => manageSubscriptionUri(isIOS: false, productId: product),
+      _ => null,
+    };
+    Widget cardButton(String key, IconData? icon, String text, VoidCallback onTap) => Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: ValueKey(key),
+          onPressed: onTap,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: LT.t1,
+            minimumSize: const Size(0, 34),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            side: const BorderSide(color: LT.borderStrong),
+            textStyle: LTType.inter(size: 12, weight: FontWeight.w700),
+          ),
+          icon: icon == null ? const SizedBox.shrink() : Ms(icon, size: 15, color: LT.t1),
+          label: Text(text),
+        ),
+      ),
+    );
+    return [
+      Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: LT.surface2,
+              shape: BoxShape.circle,
+              border: Border.all(color: LT.border),
+            ),
+            child: const Center(child: Ms(LtIcons.person, size: 22, color: LT.t2)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  email.isNotEmpty ? email : name,
+                  key: const ValueKey('account-email'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: LTType.inter(size: 15, weight: FontWeight.w800, color: LT.t1),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  provider.isEmpty ? l.acctSignedIn : l.acctSignedInWith(provider),
+                  style: LTType.inter(size: 12, color: LT.t2),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      Container(
+        key: const ValueKey('account-plan'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: pro ? LT.lime.withValues(alpha: .08) : LT.surface2,
+          borderRadius: BorderRadius.circular(LTRadius.card),
+          border: Border.all(color: pro ? LT.lime.withValues(alpha: .55) : LT.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Ms(LtIcons.workspacePremium, size: 18, color: pro ? LT.lime : LT.t2),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    key: const ValueKey('account-plan-title'),
+                    style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.t1),
+                  ),
+                ),
+              ],
+            ),
+            if (sub != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                sub,
+                key: const ValueKey('account-plan-sub'),
+                style: LTType.inter(size: 12, color: LT.t1, height: 1.4),
+              ),
+            ],
+            if (pro && manage != null)
+              cardButton('account-manage', LtIcons.iosShare, l.acctManage, () => AccountHost.openUrl(manage))
+            else if (pro && store.proStatus != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  l.acctManageNote,
+                  key: const ValueKey('account-manage-note'),
+                  style: LTType.inter(size: 11, color: LT.t2, height: 1.4),
+                ),
+              )
+            else if (!pro)
+              cardButton(
+                lapsed != null ? 'account-resubscribe' : 'account-learn-pro',
+                null,
+                lapsed != null ? l.acctResubscribe : l.acctLearnPro,
+                () => showPaywallSheet(context),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 6),
+      // "last checked": a click asks the server again
+      Semantics(
+        button: true,
+        child: GestureDetector(
+          key: const ValueKey('account-checked'),
+          behavior: HitTestBehavior.opaque,
+          onTap: _checking ? null : () => _checkAgain(store),
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                const Ms(LtIcons.refresh, size: 18, color: LT.t2),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l.acctChecked,
+                    style: LTType.inter(size: 13, weight: FontWeight.w600, color: LT.t1),
+                  ),
+                ),
+                if (_checking)
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: LT.t2),
+                  )
+                else
+                  Text(
+                    _checkedText(context, l, store.proCheckedAt),
+                    key: const ValueKey('account-checked-at'),
+                    style: LTType.inter(size: 12, color: LT.t2),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Align(
+        alignment: Alignment.centerRight,
+        child: OutlinedButton(
+          key: const ValueKey('account-sign-out'),
+          onPressed: () => store.signOut(),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: LT.danger,
+            minimumSize: const Size(0, 38),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            side: const BorderSide(color: LT.border),
+            textStyle: LTType.inter(size: 13, weight: FontWeight.w700),
+          ),
+          child: Text(l.acctSignOut),
+        ),
+      ),
+    ];
   }
 
   List<Widget> _signedIn(BuildContext context, LoopStore store, Map<String, String> user) {
@@ -287,7 +570,11 @@ class _SignedOutView extends StatefulWidget {
     required this.busyProvider,
     required this.onSocial,
     required this.onEmail,
+    this.forSubscribe = false,
   });
+
+  /// biz-001: the sign-in step of "subscribe" says why it asks.
+  final bool forSubscribe;
   final String? busyProvider;
   final void Function(String providerId) onSocial;
   final Future<bool> Function(String email, String password) onEmail;
@@ -320,11 +607,14 @@ class _SignedOutViewState extends State<_SignedOutView> {
               child: const Center(child: Ms(LtIcons.person, size: 30, color: LT.t2)),
             ),
             const SizedBox(height: 10),
-            Text(l.acctSignInTitle, style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1)),
-            const SizedBox(height: 4),
+            if (!widget.forSubscribe) ...[
+              Text(l.acctSignInTitle, style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1)),
+              const SizedBox(height: 4),
+            ],
             // 실제 제공 기능만 (M10): 로그인은 Pro 구독 / 구매 복원에 필요.
-            Text(l.acctSignInSub,
-                textAlign: TextAlign.center, style: LTType.inter(size: 12, color: LT.t2)),
+            Text(widget.forSubscribe ? l.acctSubscribeSub : l.acctSignInSub,
+                key: const ValueKey('account-sign-in-sub'),
+                textAlign: TextAlign.center, style: LTType.inter(size: 12, color: LT.t2, height: 1.4)),
           ],
         ),
         const SizedBox(height: 18),

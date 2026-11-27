@@ -35,6 +35,7 @@ class EntitlementVerdict {
     this.status,
     this.productId,
     this.expiresAt,
+    this.store,
   });
 
   /// How long past `expiresAt` a cached `pro: true` is still honoured while
@@ -52,6 +53,10 @@ class EntitlementVerdict {
   final String? productId;
   final DateTime? expiresAt;
 
+  /// Where the subscription was bought (app_store | play_store | …), when
+  /// the server said. Only for "manage subscription" (biz-001).
+  final String? store;
+
   /// Whether this cached verdict may stand in for the server for [userId] at
   /// [now]. False for a different (or no) user, once the entitlement is
   /// past `expiresAt + grace`, or (for `pro: true`) once the verdict is older
@@ -62,6 +67,29 @@ class EntitlementVerdict {
     final exp = expiresAt;
     if (exp == null) return true;
     return exp.add(grace).isAfter(now);
+  }
+
+  /// biz-001: for how many more days (rounded up, at least 1) this cached
+  /// `pro: true` stands in for the server while it cannot be reached: until
+  /// [maxOfflineAge] after the last check, or `expiresAt + grace` if that
+  /// comes first. Null when it does not stand in (any more).
+  int? offlineDaysLeft(String? userId, DateTime now) {
+    if (!pro || !isUsable(userId, now)) return null;
+    var until = checkedAt.add(maxOfflineAge);
+    final exp = expiresAt;
+    if (exp != null && exp.add(grace).isBefore(until)) until = exp.add(grace);
+    final minutes = until.difference(now).inMinutes;
+    return (minutes / (24 * 60)).ceil().clamp(1, maxOfflineAge.inDays);
+  }
+
+  /// biz-001: this `pro: true` was not confirmed for longer than
+  /// [maxOfflineAge] (and the subscription itself has not run out): the
+  /// reason the app is on the free plan until the server answers again.
+  bool offlineLapsed(String? userId, DateTime now) {
+    if (!pro || userId == null || userId != this.userId) return false;
+    if (now.difference(checkedAt) <= maxOfflineAge) return false;
+    final exp = expiresAt;
+    return exp == null || exp.add(grace).isAfter(now);
   }
 
   /// True once the store-side expiry has passed (renewal may have happened
@@ -79,6 +107,7 @@ class EntitlementVerdict {
         'productId': productId,
         'expiresAt': expiresAt?.toUtc().toIso8601String(),
         'checkedAt': checkedAt.toUtc().toIso8601String(),
+        if (store != null) 'store': store,
       };
 
   static EntitlementVerdict? fromJson(Object? raw) {
@@ -93,6 +122,7 @@ class EntitlementVerdict {
       productId: raw['productId'] is String ? raw['productId'] as String : null,
       expiresAt: _parseTs(raw['expiresAt']),
       checkedAt: checkedAt,
+      store: raw['store'] is String ? raw['store'] as String : null,
     );
   }
 
@@ -109,6 +139,7 @@ class EntitlementVerdict {
       productId: body['product_id'] as String?,
       expiresAt: _parseTs(body['expires_at']),
       checkedAt: now,
+      store: body['store'] is String ? (body['store'] as String).toLowerCase() : null,
     );
   }
 
