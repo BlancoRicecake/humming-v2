@@ -315,8 +315,8 @@ void main() {
       // the tab: nothing yet, record, and what comes later is dimmed
       expect(textOf(tester, 'my-sound-empty'), ko ? '아직 없어요. 박수나 목소리를 녹음해 보세요.' : 'Nothing here yet. Record a clap or your voice.');
       expect(find.descendant(of: k('my-sound-record'), matching: find.text(ko ? '녹음하기' : 'Record')), findsOneWidget);
-      expect(tester.widget<OutlinedButton>(k('my-sound-file')).onPressed, isNull);
-      expect(tester.widget<TextButton>(k('my-sound-export')).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(k('my-sound-file')).onPressed, isNotNull);
+      expect(tester.widget<TextButton>(k('my-sound-export')).onPressed, isNull, reason: 'D-3');
       expect(k('pad-sound-kick'), findsNothing, reason: 'the built-in sounds are on the other tab');
 
       // recording starts at once
@@ -345,7 +345,10 @@ void main() {
       // the review: the quiet ends are cut off, a default name
       expect(k('my-sound-recorder'), findsNothing);
       expect(k('my-sound-review'), findsOneWidget);
-      expect(find.text(ko ? '들어 보고 패드에 올리기' : 'Listen, then put it on the pad'), findsOneWidget);
+      expect(
+        textOf(tester, 'my-sound-review-title'),
+        ko ? '들어 보고, 바꾸고, 패드에 올리기' : 'Listen, change it, put it on the pad',
+      );
       expect(
         textOf(tester, 'my-sound-review-note'),
         ko ? '앞뒤 조용한 부분을 잘랐어요 · 0.4초' : 'The quiet ends were cut off · 0.4 s',

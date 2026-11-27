@@ -2854,6 +2854,21 @@ class _EditScreenState extends State<EditScreen>
       onBeforeRecord: () {
         if (_playing) _stopAll();
       },
+      soundInUse: _padSoundInUse,
+      onReplaced: (from, to) {
+        if (!mounted) return;
+        final id = mySoundIdOf(to);
+        _padSounds[id] = MySoundLibrary.instance.byId(id)?.name ?? '?';
+        if (_usesPadSound(mySoundIdOf(from))) {
+          if (!pushed) {
+            _pushUndo();
+            pushed = true;
+          }
+          _replacePadSound(from, to);
+          if (now == from) now = to;
+        }
+        _syncPadSounds();
+      },
       onPick: (next) {
         if (!mounted || track != _activeId || _viewLocked) return;
         if (isMySoundKind(next)) {
@@ -3741,8 +3756,45 @@ class _EditScreenState extends State<EditScreen>
   }
 
   void _padLibraryChanged() {
+    // a sound the library lists reads by the library's name (it may have
+    // been renamed there)
+    for (final s in MySoundLibrary.instance.sounds) {
+      if (_padSounds.containsKey(s.id)) _padSounds[s.id] = s.name;
+    }
     _syncPadSounds();
     if (mounted) setState(() {});
+  }
+
+  /// A song still plays recorded sound [id]: this one (even if only its
+  /// undo history: an entry stays for the session) or another in the library.
+  bool _padSoundInUse(String id) =>
+      _padSounds.containsKey(id) ||
+      context.read<LoopStore>().songs.any(
+        (s) => s.id != widget.song.id && s.padSounds.containsKey(id),
+      );
+
+  /// Every pad and note of this song that has the sound [from] gets [to]
+  /// ("change it again" made a new sound of it), on every track.
+  void _replacePadSound(String from, String to) {
+    setState(() {
+      final done = <List<DrumNote>>[];
+      for (final s in _sections) {
+        for (final t in s.tracks.values) {
+          final kinds = t.drumKinds;
+          if (kinds != null && kinds.contains(from)) {
+            t.drumKinds = [for (final k in kinds) k == from ? to : k];
+          }
+          if (done.any((l) => identical(l, t.drumNotes))) continue;
+          done.add(t.drumNotes);
+          if (!t.drumNotes.any((n) => n.kind == from)) continue;
+          final remapped = remapDrumKind(t.drumNotes, from, to);
+          t.drumNotes
+            ..clear()
+            ..addAll(remapped);
+        }
+      }
+    });
+    if (_songSection != null) _reflattenSong();
   }
 
   /// Track id -> the shown name, numbered in track-list order.

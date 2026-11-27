@@ -4582,7 +4582,7 @@ class L10nKo extends L10n {
   String get mySoundMicFailed => '녹음하지 못했어요. 마이크가 연결되어 있는지 확인해 주세요.';
 
   @override
-  String get mySoundReviewTitle => '들어 보고 패드에 올리기';
+  String get mySoundReviewTitle => '들어 보고, 바꾸고, 패드에 올리기';
 
   @override
   String mySoundTrimmed(String seconds) {
@@ -4606,4 +4606,80 @@ class L10nKo extends L10n {
 
   @override
   String get mySoundSaveFailed => '소리를 저장하지 못했어요. 저장 공간을 확인해 주세요.';
+
+  @override
+  String get mySoundAgainTitle => '소리 다시 바꾸기';
+
+  @override
+  String mySoundLength(String seconds) {
+    return '길이 · $seconds초';
+  }
+
+  @override
+  String get mySoundDragHint => '선을 끌어 고칠 수 있어요';
+
+  @override
+  String get mySoundChange => '소리 바꾸기';
+
+  @override
+  String get mySoundReset => '처음으로';
+
+  @override
+  String get mySoundPitch => '음높이';
+
+  @override
+  String get mySoundSpeed => '빠르기';
+
+  @override
+  String get mySoundTone => '톤';
+
+  @override
+  String get mySoundLevel => '크기';
+
+  @override
+  String get mySoundToneMuffled => '먹먹하게';
+
+  @override
+  String get mySoundToneNormal => '보통';
+
+  @override
+  String get mySoundToneClear => '또렷하게';
+
+  @override
+  String get mySoundReverse => '거꾸로';
+
+  @override
+  String get mySoundFadeOut => '끝을 서서히';
+
+  @override
+  String get mySoundReverb => '울림';
+
+  @override
+  String get mySoundReplace => '이대로 바꾸기';
+
+  @override
+  String get mySoundOtherFile => '다른 파일';
+
+  @override
+  String get mySoundFileCut => '파일의 앞 5초만 가져왔어요';
+
+  @override
+  String get mySoundFileBad => '이 파일은 읽을 수 없어요. 16비트 WAV나 MP3를 골라 주세요.';
+
+  @override
+  String get mySoundFileType => '소리 파일';
+
+  @override
+  String get mySoundMore => '더 보기';
+
+  @override
+  String get mySoundEditAgain => '다시 바꾸기';
+
+  @override
+  String get mySoundDelete => '지우기';
+
+  @override
+  String mySoundDeleteAsk(String name) {
+    return '\"$name\"을(를) 보관함에서 지울까요? 이 소리를 쓰는 곡에서는 계속 소리가 나요.';
+  }
 }

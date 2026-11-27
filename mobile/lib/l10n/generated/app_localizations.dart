@@ -8403,7 +8403,7 @@ abstract class L10n {
   /// No description provided for @mySoundReviewTitle.
   ///
   /// In ko, this message translates to:
-  /// **'들어 보고 패드에 올리기'**
+  /// **'들어 보고, 바꾸고, 패드에 올리기'**
   String get mySoundReviewTitle;
 
   /// No description provided for @mySoundTrimmed.
@@ -8447,6 +8447,150 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'소리를 저장하지 못했어요. 저장 공간을 확인해 주세요.'**
   String get mySoundSaveFailed;
+
+  /// No description provided for @mySoundAgainTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리 다시 바꾸기'**
+  String get mySoundAgainTitle;
+
+  /// No description provided for @mySoundLength.
+  ///
+  /// In ko, this message translates to:
+  /// **'길이 · {seconds}초'**
+  String mySoundLength(String seconds);
+
+  /// No description provided for @mySoundDragHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'선을 끌어 고칠 수 있어요'**
+  String get mySoundDragHint;
+
+  /// No description provided for @mySoundChange.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리 바꾸기'**
+  String get mySoundChange;
+
+  /// No description provided for @mySoundReset.
+  ///
+  /// In ko, this message translates to:
+  /// **'처음으로'**
+  String get mySoundReset;
+
+  /// No description provided for @mySoundPitch.
+  ///
+  /// In ko, this message translates to:
+  /// **'음높이'**
+  String get mySoundPitch;
+
+  /// No description provided for @mySoundSpeed.
+  ///
+  /// In ko, this message translates to:
+  /// **'빠르기'**
+  String get mySoundSpeed;
+
+  /// No description provided for @mySoundTone.
+  ///
+  /// In ko, this message translates to:
+  /// **'톤'**
+  String get mySoundTone;
+
+  /// No description provided for @mySoundLevel.
+  ///
+  /// In ko, this message translates to:
+  /// **'크기'**
+  String get mySoundLevel;
+
+  /// No description provided for @mySoundToneMuffled.
+  ///
+  /// In ko, this message translates to:
+  /// **'먹먹하게'**
+  String get mySoundToneMuffled;
+
+  /// No description provided for @mySoundToneNormal.
+  ///
+  /// In ko, this message translates to:
+  /// **'보통'**
+  String get mySoundToneNormal;
+
+  /// No description provided for @mySoundToneClear.
+  ///
+  /// In ko, this message translates to:
+  /// **'또렷하게'**
+  String get mySoundToneClear;
+
+  /// No description provided for @mySoundReverse.
+  ///
+  /// In ko, this message translates to:
+  /// **'거꾸로'**
+  String get mySoundReverse;
+
+  /// No description provided for @mySoundFadeOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝을 서서히'**
+  String get mySoundFadeOut;
+
+  /// No description provided for @mySoundReverb.
+  ///
+  /// In ko, this message translates to:
+  /// **'울림'**
+  String get mySoundReverb;
+
+  /// No description provided for @mySoundReplace.
+  ///
+  /// In ko, this message translates to:
+  /// **'이대로 바꾸기'**
+  String get mySoundReplace;
+
+  /// No description provided for @mySoundOtherFile.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 파일'**
+  String get mySoundOtherFile;
+
+  /// No description provided for @mySoundFileCut.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일의 앞 5초만 가져왔어요'**
+  String get mySoundFileCut;
+
+  /// No description provided for @mySoundFileBad.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 파일은 읽을 수 없어요. 16비트 WAV나 MP3를 골라 주세요.'**
+  String get mySoundFileBad;
+
+  /// No description provided for @mySoundFileType.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리 파일'**
+  String get mySoundFileType;
+
+  /// No description provided for @mySoundMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'더 보기'**
+  String get mySoundMore;
+
+  /// No description provided for @mySoundEditAgain.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 바꾸기'**
+  String get mySoundEditAgain;
+
+  /// No description provided for @mySoundDelete.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get mySoundDelete;
+
+  /// No description provided for @mySoundDeleteAsk.
+  ///
+  /// In ko, this message translates to:
+  /// **'\"{name}\"을(를) 보관함에서 지울까요? 이 소리를 쓰는 곡에서는 계속 소리가 나요.'**
+  String mySoundDeleteAsk(String name);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

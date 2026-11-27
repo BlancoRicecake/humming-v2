@@ -37,6 +37,8 @@ const int kMp3Kbps = 192;
 typedef Mp3EncodeFn =
     Future<void> Function(String wavPath, String mp3Path, {ExportJob? job, double from, double to});
 
+typedef Mp3DecodeFn = Future<void> Function(String mp3Path, String wavPath, {int maxSeconds});
+
 class Mp3Encoder {
   /// Tests / QA: something else than the DLL makes the file.
   @visibleForTesting
@@ -95,6 +97,29 @@ class Mp3Encoder {
     }
   }
 
+  /// Tests / QA: something else than the DLL reads the MP3.
+  @visibleForTesting
+  static Mp3DecodeFn? debugDecode;
+
+  /// ui-010 D-2: the first [maxSeconds] of the MP3 at [mp3Path] as a 16-bit
+  /// PCM WAV at [wavPath], through the decoder that ships with Windows.
+  /// Throws [Mp3Exception] (and leaves no file).
+  static Future<void> decodeFile(String mp3Path, String wavPath, {int maxSeconds = 30}) async {
+    final override = debugDecode;
+    if (override != null) return override(mp3Path, wavPath, maxSeconds: maxSeconds);
+    if (kIsWeb || !Platform.isWindows) throw const Mp3Exception(Mp3Problem.unavailable);
+    final dll = _dllPath;
+    final List<int> result;
+    try {
+      result = await _decodeInBackground(dll, mp3Path, wavPath, maxSeconds);
+    } catch (e) {
+      throw Mp3Exception(Mp3Problem.unavailable, '$e');
+    }
+    if (result[0] != 0) {
+      throw Mp3Exception(Mp3Problem.failed, 'code=${result[0]} hr=0x${_hex(result[1])}');
+    }
+  }
+
   /// Whether this PC's Windows offers an MP3 encoder (false elsewhere).
   static Future<bool> encoderPresent() async {
     if (debugEncode != null) return true;
@@ -114,6 +139,21 @@ class Mp3Encoder {
 /// be sent).
 Future<int> _encodeInBackground(String dll, String wavPath, String mp3Path, int kbps) =>
     Isolate.run(() => _encodeBlocking(dll, wavPath, mp3Path, kbps));
+
+/// The blocking decode on another isolate: [code, hresult]. A function of
+/// its own for the same reason as [_encodeInBackground].
+Future<List<int>> _decodeInBackground(String dll, String mp3Path, String wavPath, int maxSeconds) =>
+    Isolate.run(() => _decodeBlocking(dll, mp3Path, wavPath, maxSeconds));
+
+List<int> _decodeBlocking(String dll, String mp3Path, String wavPath, int maxSeconds) {
+  final lib = _Mp3Lib(DynamicLibrary.open(dll));
+  final capacity = lib.capacity();
+  if (!_put(lib.inPath(), capacity, mp3Path) || !_put(lib.outPath(), capacity, wavPath)) {
+    return [4, 0];
+  }
+  final code = lib.decode(maxSeconds);
+  return [code, lib.hresult()];
+}
 
 String _hex(int hr) => (hr & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0');
 
@@ -153,5 +193,8 @@ class _Mp3Lib {
   );
   late final encode = _lib.lookupFunction<Int32 Function(Int32), int Function(int)>(
     'ht_mp3_encode',
+  );
+  late final decode = _lib.lookupFunction<Int32 Function(Int32), int Function(int)>(
+    'ht_mp3_decode',
   );
 }

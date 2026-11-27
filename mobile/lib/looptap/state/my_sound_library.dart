@@ -3,7 +3,8 @@
 //
 //   index.json     the sounds the library lists (id, name, length, made at)
 //   <id>.wav       what a pad plays: mono, 44.1 kHz, 16 bit. Never rewritten.
-//   <id>.src.wav   the recording it was made from (for "change it again")
+//   <id>.src.wav   the recording it was made from (for "change it again";
+//                  the values it was made with are in the index)
 //
 // A song names the sounds its pads use (Song.padSounds), and a sound file is
 // kept for as long as a song uses it: deleting a sound from the library takes
@@ -24,13 +25,17 @@ import '../music/wav_codec.dart';
 import 'loop_storage.dart';
 
 class MySound {
-  MySound({required this.id, required this.name, required this.ms, required this.madeAt});
+  MySound({required this.id, required this.name, required this.ms, required this.madeAt, this.edit});
   final String id;
   String name;
 
   /// Its length, in milliseconds.
   final int ms;
   final DateTime madeAt;
+
+  /// The values it was made with from its recording (music/my_sound_edit.dart),
+  /// as stored; null for a sound that came without them.
+  final Map<String, dynamic>? edit;
 
   String get kind => mySoundKind(id);
 
@@ -39,6 +44,7 @@ class MySound {
     'name': name,
     'ms': ms,
     'at': madeAt.millisecondsSinceEpoch,
+    if (edit != null) 'edit': edit,
   };
 
   static MySound? fromJson(Object? j) {
@@ -50,6 +56,7 @@ class MySound {
       name: name,
       ms: ms.toInt(),
       madeAt: DateTime.fromMillisecondsSinceEpoch(at is num ? at.toInt() : 0),
+      edit: j['edit'] is Map ? (j['edit'] as Map).cast<String, dynamic>() : null,
     );
   }
 }
@@ -119,8 +126,12 @@ class MySoundLibrary extends ChangeNotifier {
 
   /// The samples of sound [id], or null when its file is missing or is not a
   /// WAV. Any rate is brought to [kMySoundRate].
-  Int16List? read(String id) {
-    final path = pathOf(id);
+  Int16List? read(String id) => _readWav(pathOf(id), id);
+
+  /// The recording sound [id] was made from, or null when it was not kept.
+  Int16List? readSource(String id) => isMySoundId(id) ? _readWav(_sourcePathOf(id), id) : null;
+
+  Int16List? _readWav(String? path, String id) {
     if (path == null) return null;
     try {
       final f = File(path);
@@ -195,8 +206,14 @@ class MySoundLibrary extends ChangeNotifier {
   }
 
   /// Keep [pcm] (mono, [kMySoundRate]) as a new sound named [name]; [source]
-  /// is the recording it was cut from. Throws [MySoundException].
-  MySound add({required String name, required Int16List pcm, Int16List? source}) {
+  /// is the recording it was made from, with the values [edit]. Throws
+  /// [MySoundException].
+  MySound add({
+    required String name,
+    required Int16List pcm,
+    Int16List? source,
+    Map<String, dynamic>? edit,
+  }) {
     _load();
     if (_sounds.length >= kMySoundLibraryMax) throw const MySoundException(MySoundProblem.full);
     final dir = _dir;
@@ -207,6 +224,7 @@ class MySoundLibrary extends ChangeNotifier {
       name: name.trim().isEmpty ? id : name.trim(),
       ms: soundMs(pcm.length),
       madeAt: DateTime.now(),
+      edit: edit,
     );
     final written = <File>[];
     try {
@@ -258,6 +276,82 @@ class MySoundLibrary extends ChangeNotifier {
     PadSoundNames.learn({sound.kind: sound.name});
     notifyListeners();
     return true;
+  }
+
+  /// Give sound [id] another name.
+  void rename(String id, String name) {
+    final sound = byId(id);
+    final next = name.trim();
+    if (sound == null || next.isEmpty || next == sound.name) return;
+    final before = sound.name;
+    sound.name = next;
+    try {
+      _save();
+    } catch (e) {
+      sound.name = before;
+      throw MySoundException(MySoundProblem.storage, '$e');
+    }
+    PadSoundNames.learn({sound.kind: next});
+    notifyListeners();
+  }
+
+  /// "Change it again": sound [id]'s place in the list goes to a NEW sound
+  /// (a new id: a sound's audio never changes) made of [pcm] with the values
+  /// [edit]; its name and its recording move over. The old audio goes unless
+  /// [keepOldFile] (a song still plays it). Throws [MySoundException].
+  MySound replace(
+    String id, {
+    required Int16List pcm,
+    required Map<String, dynamic> edit,
+    required bool keepOldFile,
+  }) {
+    _load();
+    final at = _sounds.indexWhere((s) => s.id == id);
+    final dir = _dir;
+    if (at < 0 || dir == null || pcm.isEmpty) {
+      throw const MySoundException(MySoundProblem.storage, 'no such sound');
+    }
+    final old = _sounds[at];
+    final next = MySound(
+      id: _newId(),
+      name: old.name,
+      ms: soundMs(pcm.length),
+      madeAt: old.madeAt,
+      edit: edit,
+    );
+    final file = File('$dir/${next.id}.wav');
+    final oldSource = File('$dir/$id.src.wav'), newSource = File('$dir/${next.id}.src.wav');
+    try {
+      final tmp = File('${file.path}.tmp')..writeAsBytesSync(wavOfPcm16(pcm), flush: true);
+      tmp.renameSync(file.path);
+      // a sound without a recording (it came with a backup): what it was
+      // until now is its recording from here on
+      if (oldSource.existsSync()) {
+        oldSource.copySync(newSource.path);
+      } else if (File('$dir/$id.wav').existsSync()) {
+        File('$dir/$id.wav').copySync(newSource.path);
+      }
+      _sounds[at] = next;
+      _save();
+    } catch (e) {
+      _sounds[at] = old;
+      for (final f in [file, newSource, File('${file.path}.tmp')]) {
+        try {
+          if (f.existsSync()) f.deleteSync();
+        } catch (_) {}
+      }
+      throw MySoundException(MySoundProblem.storage, '$e');
+    }
+    for (final f in [oldSource, if (!keepOldFile) File('$dir/$id.wav')]) {
+      try {
+        if (f.existsSync()) f.deleteSync();
+      } catch (e) {
+        debugPrint('[mysound] delete ${f.path} failed: $e');
+      }
+    }
+    PadSoundNames.learn({next.kind: next.name});
+    notifyListeners();
+    return next;
   }
 
   /// Take sound [id] out of the list. Its audio goes too unless [keepFile]:

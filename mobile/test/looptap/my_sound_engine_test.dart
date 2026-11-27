@@ -139,6 +139,35 @@ void main() {
       expect(library.adopt('nosuchsound', 'x'), isFalse);
     });
 
+    test('rename; "change it again" puts a new sound in the old one\'s place', () {
+      final recording = _knock(1);
+      final old = library.add(name: 'knock', pcm: _knock(.4), source: recording, edit: {'start': 0.0, 'end': .4});
+      final other = library.add(name: 'other', pcm: _knock(.2));
+      library.rename(old.id, '문 두드림');
+      library.rename(other.id, '  ');
+      expect(library.sounds.map((s) => s.name), ['other', '문 두드림']);
+      expect(PadSoundNames.of(old.kind), '문 두드림');
+      expect(library.byId(old.id)!.edit, {'start': 0.0, 'end': .4});
+      expect(library.readSource(old.id), recording);
+
+      final next = library.replace(old.id, pcm: _knock(.3), edit: {'start': 0.0, 'end': .3, 'pitch': 2}, keepOldFile: true);
+      expect(next.id, isNot(old.id));
+      expect(library.sounds.map((s) => s.id), [other.id, next.id], reason: 'the same place in the list');
+      expect(next.name, '문 두드림');
+      expect(next.ms, 300);
+      expect(library.readSource(next.id), recording, reason: 'the recording moved over');
+      expect(library.readSource(old.id), isNull);
+      expect(library.hasFile(old.id), isTrue, reason: 'a song still plays it');
+      final again = library.replace(next.id, pcm: _knock(.25), edit: const {}, keepOldFile: false);
+      expect(library.hasFile(next.id), isFalse);
+      expect(library.readSource(again.id), recording);
+
+      library.debugUseFolder(Directory('${root.path}/looptap/mysounds')); // "restart"
+      expect(library.sounds.map((s) => s.id), [other.id, again.id]);
+      expect(library.sounds.last.edit, isEmpty);
+      expect(() => library.replace('nosuchsound', pcm: _knock(.1), edit: const {}, keepOldFile: true), throwsA(isA<MySoundException>()));
+    });
+
     test('a hundred sounds is full', () {
       final tiny = _knock(.02);
       for (var i = 0; i < kMySoundLibraryMax; i++) {

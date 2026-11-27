@@ -268,4 +268,7 @@ class LtIcons {
   static const restart = Symbols.restart_alt; // start over
   static const error = Symbols.error; // could not
   static const cut = Symbols.content_cut; // edit a take
+  static const moreVert = Symbols.more_vert; // a row's menu
+  static const swapHoriz = Symbols.swap_horiz; // play it backwards
+  static const trendingDown = Symbols.trending_down; // fade out
 }

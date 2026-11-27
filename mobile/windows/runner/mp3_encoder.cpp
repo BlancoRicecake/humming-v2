@@ -211,6 +211,111 @@ int Encode(Wav& wav, int kbps) {
   return kOk;
 }
 
+// ui-010 D-2 ("my sounds", from a file): the first [maxSeconds] of the
+// audio file at g_in (an MP3; anything the Windows decoders read) as a
+// 16-bit PCM WAV at g_out. Everything that holds a Media Foundation object
+// lives in here (see Encode).
+int Decode(int maxSeconds) {
+  ComPtr<IMFSourceReader> reader;
+  HRESULT hr = MFCreateSourceReaderFromURL(g_in, nullptr, &reader);
+  if (FAILED(hr)) {
+    g_hresult = hr;
+    return kBadWav;
+  }
+  ComPtr<IMFMediaType> pcm;
+  hr = MFCreateMediaType(&pcm);
+  if (SUCCEEDED(hr)) hr = pcm->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio);
+  if (SUCCEEDED(hr)) hr = pcm->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_PCM);
+  if (SUCCEEDED(hr)) hr = pcm->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
+  if (SUCCEEDED(hr)) {
+    hr = reader->SetCurrentMediaType(
+        static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM), nullptr, pcm.Get());
+  }
+  ComPtr<IMFMediaType> actual;
+  if (SUCCEEDED(hr)) {
+    hr = reader->GetCurrentMediaType(
+        static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM), &actual);
+  }
+  UINT32 rate = 0, channels = 0;
+  if (SUCCEEDED(hr)) hr = actual->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, &rate);
+  if (SUCCEEDED(hr)) hr = actual->GetUINT32(MF_MT_AUDIO_NUM_CHANNELS, &channels);
+  if (FAILED(hr) || rate == 0 || channels == 0) {
+    g_hresult = FAILED(hr) ? hr : E_FAIL;
+    return kBadWav;
+  }
+  FILE* out = nullptr;
+  if (_wfopen_s(&out, g_out, L"wb") != 0 || out == nullptr) return kFailed;
+  uint8_t header[44] = {0};
+  fwrite(header, 1, sizeof(header), out);  // filled in at the end
+  const uint64_t limit =
+      static_cast<uint64_t>(maxSeconds > 0 ? maxSeconds : 30) * rate * channels * 2;
+  uint64_t written = 0;
+  int code = kOk;
+  while (written < limit) {
+    DWORD flags = 0;
+    ComPtr<IMFSample> sample;
+    hr = reader->ReadSample(static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM), 0,
+                            nullptr, &flags, nullptr, &sample);
+    if (FAILED(hr)) {
+      g_hresult = hr;
+      code = kFailed;
+      break;
+    }
+    if (flags & MF_SOURCE_READERF_ENDOFSTREAM) break;
+    if (!sample) continue;
+    ComPtr<IMFMediaBuffer> buffer;
+    if (FAILED(sample->ConvertToContiguousBuffer(&buffer))) {
+      code = kFailed;
+      break;
+    }
+    BYTE* data = nullptr;
+    DWORD length = 0;
+    if (FAILED(buffer->Lock(&data, nullptr, &length))) {
+      code = kFailed;
+      break;
+    }
+    const DWORD take =
+        static_cast<DWORD>(std::min<uint64_t>(length, limit - written));
+    const size_t done = fwrite(data, 1, take, out);
+    buffer->Unlock();
+    written += done;
+    if (done != take) {
+      code = kFailed;
+      break;
+    }
+  }
+  if (code == kOk && written == 0) code = kBadWav;
+  if (code == kOk) {
+    const uint32_t bytes = static_cast<uint32_t>(written);
+    const auto put32 = [&](int at, uint32_t v) {
+      header[at] = v & 0xFF;
+      header[at + 1] = (v >> 8) & 0xFF;
+      header[at + 2] = (v >> 16) & 0xFF;
+      header[at + 3] = (v >> 24) & 0xFF;
+    };
+    const auto put16 = [&](int at, uint16_t v) {
+      header[at] = v & 0xFF;
+      header[at + 1] = (v >> 8) & 0xFF;
+    };
+    memcpy(header, "RIFF", 4);
+    put32(4, 36 + bytes);
+    memcpy(header + 8, "WAVEfmt ", 8);
+    put32(16, 16);
+    put16(20, 1);
+    put16(22, static_cast<uint16_t>(channels));
+    put32(24, rate);
+    put32(28, rate * channels * 2);
+    put16(32, static_cast<uint16_t>(channels * 2));
+    put16(34, 16);
+    memcpy(header + 36, "data", 4);
+    put32(40, bytes);
+    fseek(out, 0, SEEK_SET);
+    if (fwrite(header, 1, sizeof(header), out) != sizeof(header)) code = kFailed;
+  }
+  fclose(out);
+  return code;
+}
+
 }  // namespace
 
 #define API extern "C" __declspec(dllexport)
@@ -268,6 +373,25 @@ API int ht_mp3_encode(int kbps) {
     if (SUCCEEDED(co)) CoUninitialize();
   }
   fclose(wav.file);
+  if (code != kOk) DeleteFileW(g_out);
+  return code;
+}
+
+// The first [maxSeconds] of the MP3 at ht_mp3_in() as a 16-bit PCM WAV at
+// ht_mp3_out(). 0 done · 2 not an audio file this PC can read · 4 failed
+// (see ht_mp3_hresult). Blocks; a failure leaves no file.
+API int ht_mp3_decode(int maxSeconds) {
+  g_hresult = 0;
+  int code = kFailed;
+  const HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+  const HRESULT hr = MFStartup(MF_VERSION, MFSTARTUP_LITE);
+  if (SUCCEEDED(hr)) {
+    code = Decode(maxSeconds);
+    MFShutdown();
+  } else {
+    g_hresult = hr;
+  }
+  if (SUCCEEDED(co)) CoUninitialize();
   if (code != kOk) DeleteFileW(g_out);
   return code;
 }

@@ -4791,7 +4791,7 @@ class L10nEn extends L10n {
       'The recording failed. Check that a microphone is connected.';
 
   @override
-  String get mySoundReviewTitle => 'Listen, then put it on the pad';
+  String get mySoundReviewTitle => 'Listen, change it, put it on the pad';
 
   @override
   String mySoundTrimmed(String seconds) {
@@ -4816,4 +4816,82 @@ class L10nEn extends L10n {
   @override
   String get mySoundSaveFailed =>
       'The sound could not be saved. Check the free space.';
+
+  @override
+  String get mySoundAgainTitle => 'Change the sound again';
+
+  @override
+  String mySoundLength(String seconds) {
+    return 'Length · $seconds s';
+  }
+
+  @override
+  String get mySoundDragHint => 'Drag the lines to cut';
+
+  @override
+  String get mySoundChange => 'Change the sound';
+
+  @override
+  String get mySoundReset => 'Reset';
+
+  @override
+  String get mySoundPitch => 'Pitch';
+
+  @override
+  String get mySoundSpeed => 'Speed';
+
+  @override
+  String get mySoundTone => 'Tone';
+
+  @override
+  String get mySoundLevel => 'Level';
+
+  @override
+  String get mySoundToneMuffled => 'Muffled';
+
+  @override
+  String get mySoundToneNormal => 'Normal';
+
+  @override
+  String get mySoundToneClear => 'Clear';
+
+  @override
+  String get mySoundReverse => 'Reverse';
+
+  @override
+  String get mySoundFadeOut => 'Fade out';
+
+  @override
+  String get mySoundReverb => 'Reverb';
+
+  @override
+  String get mySoundReplace => 'Change it';
+
+  @override
+  String get mySoundOtherFile => 'Another file';
+
+  @override
+  String get mySoundFileCut =>
+      'Only the first 5 seconds of the file were taken';
+
+  @override
+  String get mySoundFileBad =>
+      'This file can\'t be read. Pick a 16-bit WAV or an MP3.';
+
+  @override
+  String get mySoundFileType => 'Sound files';
+
+  @override
+  String get mySoundMore => 'More';
+
+  @override
+  String get mySoundEditAgain => 'Change again';
+
+  @override
+  String get mySoundDelete => 'Delete';
+
+  @override
+  String mySoundDeleteAsk(String name) {
+    return 'Delete \"$name\" from my sounds? Songs that use it keep playing it.';
+  }
 }

@@ -1,9 +1,10 @@
 // ui-010 C / D (the desktop sample pad screen): the "pad sound" window.
 //
 // "Built-in sounds": all fifteen, in three columns. "My sounds" (05d): the
-// sounds the user recorded, with "record" under the list. A click plays a
-// sound and gives it to the pad at once, and the window stays open so
-// several can be tried.
+// sounds the user recorded, with "record" and "from a file" under the list
+// and a menu on every sound (change it again, rename, delete). A click
+// plays a sound and gives it to the pad at once, and the window stays open
+// so several can be tried.
 import 'package:flutter/material.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
@@ -43,7 +44,10 @@ const List<String> kPadSoundKinds = [
 /// My sounds: [songSounds] are the recorded sounds this song's pads use (id
 /// → name), listed even when the library no longer has them; [onListen]
 /// plays a sound without picking it; [onBeforeRecord] runs before the
-/// microphone opens.
+/// microphone opens. [soundInUse]: a song still plays that sound (its audio
+/// is kept when it is deleted or changed). [onReplaced]: "change it again"
+/// put a new sound in the old one's place (the caller moves the song's pads
+/// over).
 Future<bool> showPadSoundDialog(
   BuildContext context, {
   required String keyLabel,
@@ -54,6 +58,8 @@ Future<bool> showPadSoundDialog(
   Map<String, String> songSounds = const {},
   ValueChanged<String>? onListen,
   VoidCallback? onBeforeRecord,
+  bool Function(String id)? soundInUse,
+  void Function(String oldKind, String newKind)? onReplaced,
 }) async {
   final remove = await showLtModal<bool>(
     context,
@@ -67,6 +73,8 @@ Future<bool> showPadSoundDialog(
       songSounds: songSounds,
       onListen: onListen,
       onBeforeRecord: onBeforeRecord,
+      soundInUse: soundInUse,
+      onReplaced: onReplaced,
     ),
   );
   return remove ?? false;
@@ -82,6 +90,8 @@ class _PadSoundDialog extends StatefulWidget {
     required this.songSounds,
     required this.onListen,
     required this.onBeforeRecord,
+    required this.soundInUse,
+    required this.onReplaced,
   });
   final String keyLabel, current;
   final Set<String> others;
@@ -90,6 +100,8 @@ class _PadSoundDialog extends StatefulWidget {
   final Map<String, String> songSounds;
   final ValueChanged<String>? onListen;
   final VoidCallback? onBeforeRecord;
+  final bool Function(String id)? soundInUse;
+  final void Function(String oldKind, String newKind)? onReplaced;
 
   @override
   State<_PadSoundDialog> createState() => _PadSoundDialogState();
@@ -98,6 +110,11 @@ class _PadSoundDialog extends StatefulWidget {
 class _PadSoundDialogState extends State<_PadSoundDialog> {
   late String _current = widget.current;
   late bool _mine = isMySoundKind(widget.current);
+  // the sounds the other pads have (a changed sound moves in here)
+  late final Set<String> _others = {...widget.others};
+  // the song's own sounds (one that was changed is no longer the song's)
+  late final Map<String, String> _songSounds = {...widget.songSounds};
+  bool _fileUnreadable = false;
   final MySoundLibrary _library = MySoundLibrary.instance;
 
   @override
@@ -151,7 +168,7 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
   Widget _sound(L10n l, String kind) {
     final spec = kDrumSpecs[kind]!;
     final on = kind == _current;
-    final taken = widget.others.contains(kind);
+    final taken = _others.contains(kind);
     final body = Semantics(
       button: true,
       selected: on,
@@ -229,7 +246,7 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
   Widget _mySound(L10n l, {required String id, required String name, int? ms, required bool inLibrary}) {
     final kind = mySoundKind(id);
     final on = kind == _current;
-    final taken = widget.others.contains(kind);
+    final taken = _others.contains(kind);
     final there = _library.hasFile(id);
     final usable = there && !taken;
     final row = Container(
@@ -299,6 +316,7 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
               l.mySoundSeconds((ms / 1000).toStringAsFixed(1)),
               style: LTType.mono(size: 11, color: LT.t2),
             ),
+          if (inLibrary) _menu(l, id),
         ],
       ),
     );
@@ -320,8 +338,213 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
     );
   }
 
+  /// The menu of a library sound: change it again, rename, delete.
+  Widget _menu(L10n l, String id) {
+    PopupMenuItem<String> item(String value, IconData icon, String text, {Color color = LT.t1}) =>
+        PopupMenuItem<String>(
+          key: ValueKey('my-sound-menu-$value'),
+          value: value,
+          height: 40,
+          child: Row(
+            children: [
+              Ms(icon, size: 16, color: color),
+              const SizedBox(width: 10),
+              Text(text, style: LTType.inter(size: 13, weight: FontWeight.w600, color: color)),
+            ],
+          ),
+        );
+    return PopupMenuButton<String>(
+      key: ValueKey('my-sound-more-$id'),
+      tooltip: l.mySoundMore,
+      color: LT.surface2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(LTRadius.control),
+        side: const BorderSide(color: LT.border),
+      ),
+      padding: EdgeInsets.zero,
+      icon: const Ms(LtIcons.moreVert, size: 16, color: LT.t2),
+      onSelected: (value) {
+        final sound = _library.byId(id);
+        if (sound == null) return;
+        switch (value) {
+          case 'again':
+            _again(sound);
+          case 'rename':
+            _rename(sound);
+          case 'delete':
+            _delete(sound);
+        }
+      },
+      itemBuilder:
+          (_) => [
+            item('again', LtIcons.tune, l.mySoundEditAgain),
+            item('rename', LtIcons.edit, l.rename),
+            item('delete', LtIcons.delete, l.mySoundDelete, color: LT.danger),
+          ],
+    );
+  }
+
+  bool _inUse(String id) => widget.soundInUse?.call(id) ?? true;
+
+  Future<void> _again(MySound sound) async {
+    final next = await changeMySound(context, sound, keepOldFile: _inUse(sound.id));
+    if (next == null || !mounted) return;
+    widget.onReplaced?.call(sound.kind, next.kind);
+    setState(() {
+      if (_others.remove(sound.kind)) _others.add(next.kind);
+      _songSounds.remove(sound.id);
+      if (_current == sound.kind) _current = next.kind;
+    });
+  }
+
+  Future<void> _rename(MySound sound) async {
+    final l = L10n.of(context);
+    final name = TextEditingController(text: sound.name);
+    final next = await showLtModal<String>(
+      context,
+      width: 380,
+      child: Builder(
+        builder:
+            (context) => Column(
+              key: const ValueKey('my-sound-rename'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l.rename, style: LTType.inter(size: 15, weight: FontWeight.w800, color: LT.t1)),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('my-sound-rename-name'),
+                  controller: name,
+                  autofocus: true,
+                  maxLength: 24,
+                  onSubmitted: (v) => Navigator.of(context).pop(v),
+                  style: LTType.inter(size: 14, weight: FontWeight.w700, color: LT.t1),
+                  cursorColor: LT.lime,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    counterText: '',
+                    filled: true,
+                    fillColor: LT.bg,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: LT.borderStrong),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: LT.lime),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      key: const ValueKey('my-sound-rename-cancel'),
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(foregroundColor: LT.t2, minimumSize: const Size(64, 40)),
+                      child: Text(l.cancel),
+                    ),
+                    FilledButton(
+                      key: const ValueKey('my-sound-rename-save'),
+                      onPressed: () => Navigator.of(context).pop(name.text),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: LT.lime,
+                        foregroundColor: LT.bg,
+                        minimumSize: const Size(64, 40),
+                      ),
+                      child: Text(l.save),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+      ),
+    );
+    if (next == null || next.trim().isEmpty) return;
+    try {
+      _library.rename(sound.id, next);
+    } on MySoundException catch (e) {
+      debugPrint('[mysound] rename failed: $e');
+    }
+  }
+
+  Future<void> _delete(MySound sound) async {
+    final l = L10n.of(context);
+    final ok = await showLtModal<bool>(
+      context,
+      width: 380,
+      child: Builder(
+        builder:
+            (context) => Column(
+              key: const ValueKey('my-sound-delete'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l.mySoundDeleteAsk(sound.name),
+                  style: LTType.inter(size: 14, weight: FontWeight.w600, color: LT.t1, height: 1.4),
+                ),
+                const SizedBox(height: 18),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      key: const ValueKey('my-sound-delete-cancel'),
+                      onPressed: () => Navigator.of(context).pop(false),
+                      style: TextButton.styleFrom(minimumSize: const Size(64, 40)),
+                      child: Text(l.cancel),
+                    ),
+                    FilledButton(
+                      key: const ValueKey('my-sound-delete-ok'),
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(64, 40),
+                        backgroundColor: LT.danger,
+                        foregroundColor: LT.t1,
+                      ),
+                      child: Text(l.mySoundDelete),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      // a pad of this song that has it keeps it: listed as the song's own
+      if (widget.songSounds.containsKey(sound.id) ||
+          _current == sound.kind ||
+          _others.contains(sound.kind)) {
+        _songSounds[sound.id] = sound.name;
+      }
+      _library.remove(sound.id, keepFile: _inUse(sound.id));
+    } on MySoundException catch (e) {
+      debugPrint('[mysound] delete failed: $e');
+    }
+  }
+
   Future<void> _record() async {
+    setState(() => _fileUnreadable = false);
     final sound = await recordMySound(context, onBeforeRecord: widget.onBeforeRecord);
+    if (sound == null || !mounted) return;
+    _pick(sound.kind);
+  }
+
+  Future<void> _fromFile() async {
+    setState(() => _fileUnreadable = false);
+    final sound = await importMySound(
+      context,
+      onUnreadable: () {
+        if (mounted) setState(() => _fileUnreadable = true);
+      },
+    );
     if (sound == null || !mounted) return;
     _pick(sound.kind);
   }
@@ -330,7 +553,7 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
     final sounds = _library.sounds;
     final listed = {for (final s in sounds) s.id};
     final songOnly = [
-      for (final e in widget.songSounds.entries)
+      for (final e in _songSounds.entries)
         if (!listed.contains(e.key)) e,
     ];
     final rows = <Widget>[
@@ -381,22 +604,29 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: soon(
-              OutlinedButton.icon(
-                key: const ValueKey('my-sound-file'),
-                onPressed: null,
-                style: OutlinedButton.styleFrom(
-                  disabledForegroundColor: LT.t1,
-                  minimumSize: const Size(0, 40),
-                  side: const BorderSide(color: LT.borderStrong),
-                ),
-                icon: const Ms(LtIcons.description, size: 16, color: LT.t1),
-                label: Text(l.mySoundFromFile),
+            child: OutlinedButton.icon(
+              key: const ValueKey('my-sound-file'),
+              onPressed: full ? null : _fromFile,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: LT.t1,
+                disabledForegroundColor: LT.t3,
+                minimumSize: const Size(0, 40),
+                side: BorderSide(color: full ? LT.border : LT.borderStrong),
               ),
+              icon: Ms(LtIcons.description, size: 16, color: full ? LT.t3 : LT.t1),
+              label: Text(l.mySoundFromFile),
             ),
           ),
         ],
       ),
+      if (_fileUnreadable) ...[
+        const SizedBox(height: 8),
+        Text(
+          l.mySoundFileBad,
+          key: const ValueKey('my-sound-file-bad'),
+          style: LTType.inter(size: 12, color: LT.danger),
+        ),
+      ],
       if (full) ...[
         const SizedBox(height: 8),
         Text(
