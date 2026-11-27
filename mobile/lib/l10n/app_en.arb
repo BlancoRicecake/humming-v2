@@ -1320,5 +1320,11 @@
   "drumToolAdd": "Add",
   "drumToolPick": "Select",
   "drumHandLeft": "Left hand",
-  "drumHandRight": "Right hand"
+  "drumHandRight": "Right hand",
+  "drumKeys": "Play keys",
+  "drumKeysTitle": "Play keys",
+  "drumKeysHint": "Up to four a hand. Pick a box, then press the new key.",
+  "drumKeysTaken": "That key is already used",
+  "drumKeysNotAllowed": "Only letter, number and punctuation keys can be used",
+  "drumKeysReset": "Defaults"
 }

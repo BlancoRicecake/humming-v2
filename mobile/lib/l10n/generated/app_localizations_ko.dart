@@ -3878,4 +3878,22 @@ class L10nKo extends L10n {
 
   @override
   String get drumHandRight => '오른손';
+
+  @override
+  String get drumKeys => '연주 키';
+
+  @override
+  String get drumKeysTitle => '연주 키 설정';
+
+  @override
+  String get drumKeysHint => '한 손에 네 개까지. 상자를 고르고 새 키를 누르세요.';
+
+  @override
+  String get drumKeysTaken => '이미 쓰는 키예요';
+
+  @override
+  String get drumKeysNotAllowed => '글자, 숫자, 문장 부호 키만 쓸 수 있어요';
+
+  @override
+  String get drumKeysReset => '기본값';
 }

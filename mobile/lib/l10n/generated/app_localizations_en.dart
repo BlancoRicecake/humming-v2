@@ -4019,4 +4019,24 @@ class L10nEn extends L10n {
 
   @override
   String get drumHandRight => 'Right hand';
+
+  @override
+  String get drumKeys => 'Play keys';
+
+  @override
+  String get drumKeysTitle => 'Play keys';
+
+  @override
+  String get drumKeysHint =>
+      'Up to four a hand. Pick a box, then press the new key.';
+
+  @override
+  String get drumKeysTaken => 'That key is already used';
+
+  @override
+  String get drumKeysNotAllowed =>
+      'Only letter, number and punctuation keys can be used';
+
+  @override
+  String get drumKeysReset => 'Defaults';
 }

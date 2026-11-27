@@ -1543,5 +1543,11 @@
   "drumToolAdd": "넣기",
   "drumToolPick": "고르기",
   "drumHandLeft": "왼손",
-  "drumHandRight": "오른손"
+  "drumHandRight": "오른손",
+  "drumKeys": "연주 키",
+  "drumKeysTitle": "연주 키 설정",
+  "drumKeysHint": "한 손에 네 개까지. 상자를 고르고 새 키를 누르세요.",
+  "drumKeysTaken": "이미 쓰는 키예요",
+  "drumKeysNotAllowed": "글자, 숫자, 문장 부호 키만 쓸 수 있어요",
+  "drumKeysReset": "기본값"
 }

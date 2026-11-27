@@ -27,6 +27,19 @@ const drumKeys = [
   PhysicalKeyboardKey.keyG,
   PhysicalKeyboardKey.keyH,
 ];
+/// ui-010 B.3: the desktop drum screen's two hands. Four keys a hand, by
+/// pad slot: 0..3 the left hand's, 4..7 the right hand's.
+const kDrumHandsGroup = 'drumHands';
+const drumHandKeys = [
+  PhysicalKeyboardKey.keyA,
+  PhysicalKeyboardKey.keyS,
+  PhysicalKeyboardKey.keyD,
+  PhysicalKeyboardKey.keyF,
+  PhysicalKeyboardKey.keyJ,
+  PhysicalKeyboardKey.keyK,
+  PhysicalKeyboardKey.keyL,
+  PhysicalKeyboardKey.semicolon,
+];
 final allowedInstrumentKeys = <PhysicalKeyboardKey>[
   for (int i = 4; i <= 39; i++) PhysicalKeyboardKey(0x70000 + i),
   PhysicalKeyboardKey.semicolon,
@@ -60,7 +73,12 @@ String instrumentKeyLabel(PhysicalKeyboardKey key) {
 }
 
 List<PhysicalKeyboardKey> instrumentKeys(String group, List<int>? saved) {
-  final defaults = group == 'piano' ? pianoKeys : drumKeys;
+  final defaults =
+      group == 'piano'
+          ? pianoKeys
+          : group == kDrumHandsGroup
+          ? drumHandKeys
+          : drumKeys;
   if (saved == null ||
       saved.length != defaults.length ||
       saved.toSet().length != saved.length ||
@@ -190,7 +208,11 @@ class _DesktopInstrumentState extends State<DesktopInstrument>
       return KeyEventResult.ignored;
     }
     final index = keys.indexOf(event.physicalKey);
-    if (index < 0 || index >= widget.labels.length) {
+    // (an empty label: a slot with nothing on it, e.g. a drum hand's unused
+    // pad. Its key is nobody's.)
+    if (index < 0 ||
+        index >= widget.labels.length ||
+        widget.labels[index].isEmpty) {
       return KeyEventResult.ignored;
     }
     if (event is KeyDownEvent && !_held.containsKey(event.physicalKey)) {

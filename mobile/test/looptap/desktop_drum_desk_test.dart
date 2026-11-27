@@ -3,10 +3,13 @@
 // screen (no Pads | Grid switch), two tools as icons.
 // B.2: the Add tool paints (a click lights, a click on a lit cell turns it
 // off, a drag lights every cell passed); the right button turns cells off.
+// B.3: the play key is written in each pad (left hand A S D F, right hand
+// J K L ;), the keys play the pads, and the "play keys" window changes them.
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
@@ -16,6 +19,7 @@ import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/desktop_instrument.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
 import 'package:provider/provider.dart';
@@ -323,6 +327,157 @@ void main() {
       expect(hits(tester), hasLength(8), reason: 'Select never paints');
       await press(tester, [cell(tester, 'hihat', 0)], buttons: kSecondaryButton);
       expect(hits(tester), hasLength(7));
+    });
+  });
+
+  group('B.3 pad keys', () {
+    String keyOn(WidgetTester tester, String side, String kind) =>
+        tester.widget<Text>(find.descendant(of: k('drum-pad-key-$side-$kind'), matching: find.byType(Text))).data!;
+    DesktopInstrument instrument(WidgetTester tester) => tester.widget<DesktopInstrument>(find.byType(DesktopInstrument));
+    Future<bool> hit(WidgetTester tester, LogicalKeyboardKey logical, PhysicalKeyboardKey physical) async {
+      final handled = await tester.sendKeyDownEvent(logical, physicalKey: physical);
+      await tester.sendKeyUpEvent(logical, physicalKey: physical);
+      await tester.pump();
+      return handled;
+    }
+
+    tearDown(() => LoopPrefs.instance.keyboardBindings.value = {});
+
+    test('slots: mirrored hands count the left from the bottom row; shared-out hands from their top pad', () {
+      final three = DrumHands.of(['hihat', 'snare', 'kick']);
+      expect(three.slots, ['kick', 'snare', 'hihat', null, 'hihat', 'snare', 'kick', null]);
+      expect(three.slotOf('kick', leftHand: true), 0);
+      expect(three.slotOf('kick', leftHand: false), 6);
+      final eight = DrumHands.of(eightRows);
+      expect(eight.slots, ['snare', 'cowbell', 'kick', 'clap', 'crash', 'ride', 'hihat', 'rimshot']);
+      expect(eight.slotOf('crash', leftHand: true), isNull, reason: 'the crash is on the right hand');
+    });
+
+    editorTest('three rows: D S A down the left hand, J K L down the right; the keys play, the others are not taken', (tester) async {
+      await open(tester);
+      expect([for (final kind in const ['hihat', 'snare', 'kick']) keyOn(tester, 'L', kind)], ['D', 'S', 'A']);
+      expect([for (final kind in const ['hihat', 'snare', 'kick']) keyOn(tester, 'R', kind)], ['J', 'K', 'L']);
+      final l = lookupL10n(const Locale('en'));
+      expect(instrument(tester).group, kDrumHandsGroup);
+      expect(instrument(tester).showKeyHints, isFalse, reason: 'the keys are in the pads');
+      expect(instrument(tester).labels, [l.ltDrumKick, l.ltDrumSnare, l.ltDrumHihat, '', l.ltDrumHihat, l.ltDrumSnare, l.ltDrumKick, '']);
+      expect(await hit(tester, LogicalKeyboardKey.keyA, PhysicalKeyboardKey.keyA), isTrue, reason: 'A = kick');
+      expect(await hit(tester, LogicalKeyboardKey.keyL, PhysicalKeyboardKey.keyL), isTrue, reason: 'L = kick, right hand');
+      expect(await hit(tester, LogicalKeyboardKey.keyF, PhysicalKeyboardKey.keyF), isFalse, reason: 'no fourth pad: F is nobody\'s');
+      expect(await hit(tester, LogicalKeyboardKey.semicolon, PhysicalKeyboardKey.semicolon), isFalse);
+      expect(await hit(tester, LogicalKeyboardKey.keyG, PhysicalKeyboardKey.keyG), isFalse, reason: 'the old drum keys G / H are gone here');
+      expect(errors, isEmpty);
+    });
+
+    editorTest('eight rows: A S D F down the left pads, J K L ; down the right pads', (tester) async {
+      await open(tester, kinds: eightRows);
+      final hands = DrumHands.of(eightRows);
+      expect([for (final kind in hands.left) keyOn(tester, 'L', kind)], ['A', 'S', 'D', 'F']);
+      expect([for (final kind in hands.right) keyOn(tester, 'R', kind)], ['J', 'K', 'L', ';']);
+      for (final key in const [PhysicalKeyboardKey.keyF, PhysicalKeyboardKey.semicolon]) {
+        expect(await hit(tester, key == PhysicalKeyboardKey.keyF ? LogicalKeyboardKey.keyF : LogicalKeyboardKey.semicolon, key), isTrue);
+      }
+    });
+
+    for (final locale in const ['ko', 'en']) {
+      editorTest('$locale: the play keys window: two hands, a box per pad; a new key is saved and shown on the pad', (tester) async {
+        await open(tester, locale: locale);
+        final ko = locale == 'ko';
+        expect(find.descendant(of: k('drum-keys'), matching: find.text(ko ? '연주 키' : 'Play keys')), findsOneWidget);
+        await tester.tap(k('drum-keys'));
+        await tester.pumpAndSettle();
+        expect(k('drum-keys-dialog'), findsOneWidget);
+        expect(find.text(ko ? '연주 키 설정' : 'Play keys'), findsWidgets);
+        expect(find.descendant(of: k('drum-keys-dialog'), matching: find.text(ko ? '왼손' : 'Left hand')), findsOneWidget);
+        expect(find.descendant(of: k('drum-keys-dialog'), matching: find.text(ko ? '오른손' : 'Right hand')), findsOneWidget);
+        String box(int slot) => tester.widget<Text>(find.descendant(of: k('drum-key-slot-$slot'), matching: find.byType(Text))).data!;
+        // three pads a hand: slots 0..2 and 4..6, no box for the unused ones
+        expect([for (final slot in const [0, 1, 2, 4, 5, 6]) box(slot)], ['A', 'S', 'D', 'J', 'K', 'L']);
+        expect(k('drum-key-slot-3'), findsNothing);
+        expect(k('drum-key-slot-7'), findsNothing);
+        // the left column lists the pads top to bottom: hi-hat (D) first
+        expect(tester.getRect(k('drum-key-slot-2')).top, lessThan(tester.getRect(k('drum-key-slot-0')).top));
+
+        // pick the kick's box, press Q
+        await tester.tap(k('drum-key-slot-0'));
+        await tester.pump();
+        expect(box(0), '…');
+        expect(tester.widget<FilledButton>(k('drum-keys-save')).onPressed, isNull, reason: 'a box is waiting for its key');
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyQ, physicalKey: PhysicalKeyboardKey.keyQ);
+        await tester.pump();
+        expect(box(0), 'Q');
+        // a key another pad uses is refused
+        await tester.tap(k('drum-key-slot-1'));
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyJ, physicalKey: PhysicalKeyboardKey.keyJ);
+        await tester.pump();
+        expect(tester.widget<Text>(k('drum-keys-error')).data, ko ? '이미 쓰는 키예요' : 'That key is already used');
+        expect(box(1), '…');
+        // Esc lets go of the box, the window stays
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(box(1), 'S');
+        expect(k('drum-keys-dialog'), findsOneWidget);
+        // a key of a pad that is not in use (F, slot 3) trades places
+        await tester.tap(k('drum-key-slot-1'));
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyF, physicalKey: PhysicalKeyboardKey.keyF);
+        await tester.pump();
+        expect(box(1), 'F');
+
+        await tester.tap(k('drum-keys-save'));
+        await tester.pumpAndSettle();
+        expect(k('drum-keys-dialog'), findsNothing);
+        expect(keyOn(tester, 'L', 'kick'), 'Q');
+        expect(keyOn(tester, 'L', 'snare'), 'F');
+        final saved = LoopPrefs.instance.keyboardBindings.value[kDrumHandsGroup]!;
+        expect(saved, hasLength(8));
+        expect(saved.toSet(), hasLength(8), reason: 'eight different keys');
+        expect(saved[0], PhysicalKeyboardKey.keyQ.usbHidUsage);
+        expect(saved[3], PhysicalKeyboardKey.keyS.usbHidUsage, reason: 'the unused pad took the key the snare had');
+        expect(await hit(tester, LogicalKeyboardKey.keyQ, PhysicalKeyboardKey.keyQ), isTrue);
+        expect(await hit(tester, LogicalKeyboardKey.keyA, PhysicalKeyboardKey.keyA), isFalse);
+        expect(errors, isEmpty);
+      });
+    }
+
+    editorTest('Defaults puts A S D F / J K L ; back; Cancel changes nothing', (tester) async {
+      LoopPrefs.instance.keyboardBindings.value = {
+        kDrumHandsGroup: [for (final key in const [PhysicalKeyboardKey.keyQ, PhysicalKeyboardKey.keyW, PhysicalKeyboardKey.keyE, PhysicalKeyboardKey.keyR, PhysicalKeyboardKey.keyU, PhysicalKeyboardKey.keyI, PhysicalKeyboardKey.keyO, PhysicalKeyboardKey.keyP]) key.usbHidUsage],
+      };
+      await open(tester);
+      expect(keyOn(tester, 'L', 'kick'), 'Q');
+      await tester.tap(k('drum-keys'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('drum-keys-reset'));
+      await tester.pump();
+      await tester.tap(k('drum-keys-cancel'));
+      await tester.pumpAndSettle();
+      expect(keyOn(tester, 'L', 'kick'), 'Q', reason: 'cancelled');
+      await tester.tap(k('drum-keys'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('drum-keys-reset'));
+      await tester.pump();
+      await tester.tap(k('drum-keys-save'));
+      await tester.pumpAndSettle();
+      expect(keyOn(tester, 'L', 'kick'), 'A');
+      expect(keyOn(tester, 'R', 'hihat'), 'J');
+    });
+
+    editorTest('a pad key does not play while the window is open or a name is being typed', (tester) async {
+      await open(tester);
+      await tester.tap(k('drum-keys'));
+      await tester.pumpAndSettle();
+      expect(await hit(tester, LogicalKeyboardKey.keyA, PhysicalKeyboardKey.keyA), isFalse, reason: 'the window is in front');
+      await tester.tap(k('drum-keys-cancel'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('inspector-rename'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(k('inspector-name-field'), findsOneWidget);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA, physicalKey: PhysicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA, physicalKey: PhysicalKeyboardKey.keyA);
+      // (the text field takes the key; the pad's handler must not have)
+      expect(tester.widget<DesktopInstrument>(find.byType(DesktopInstrument)).group, kDrumHandsGroup);
     });
   });
 }

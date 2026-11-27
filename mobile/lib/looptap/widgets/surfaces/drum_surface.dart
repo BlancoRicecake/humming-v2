@@ -19,6 +19,7 @@ import '../../theme/atoms.dart';
 import '../../theme/pad_scale.dart';
 import '../../theme/tokens.dart';
 import '../sheets/note_tool_sheets.dart';
+import '../desktop_instrument.dart';
 import 'drum_velocity_lane.dart';
 import 'pad_fx.dart';
 import '../shortcut_help.dart' show shortcutKey;
@@ -238,7 +239,8 @@ class _DrumPad extends StatelessWidget {
 /// A pad of the desktop drum screen: the code large, the sound's name under
 /// it in its colour (the play key goes in the top left corner).
 class _DeskPad extends StatelessWidget {
-  const _DeskPad({super.key, required this.spec, required this.onHit, this.keyLabel});
+  const _DeskPad({super.key, required this.side, required this.spec, required this.onHit, this.keyLabel});
+  final String side;
   final DrumSpec spec;
   final ValueChanged<String> onHit;
   final String? keyLabel;
@@ -296,7 +298,7 @@ class _DeskPad extends StatelessWidget {
                     left: 8,
                     top: 6,
                     child: Container(
-                      key: ValueKey('drum-pad-key-${spec.kind}'),
+                      key: ValueKey('drum-pad-key-$side-${spec.kind}'),
                       constraints: const BoxConstraints(minWidth: 20),
                       height: 18,
                       padding: const EdgeInsets.symmetric(horizontal: 5),
@@ -459,6 +461,31 @@ class DrumHands {
 
   /// Every hand has the same pads, each beside its row.
   bool get mirrored => identical(left, right);
+
+  /// The sound on each key slot (0..3 the left hand, 4..7 the right; null:
+  /// nothing there). Mirrored: the left hand counts from the bottom row
+  /// (kick = the first key, A), the right hand from the top row (J). Shared
+  /// out: both hands count from their top pad.
+  List<String?> get slots {
+    final out = List<String?>.filled(8, null);
+    for (var i = 0; i < left.length && i < 4; i++) {
+      out[mirrored ? left.length - 1 - i : i] = left[i];
+    }
+    for (var i = 0; i < right.length && i < 4; i++) {
+      out[4 + i] = right[i];
+    }
+    return out;
+  }
+
+  /// The slot of [kind] on the left ([leftHand]) or right hand; null: not on
+  /// that hand.
+  int? slotOf(String kind, {required bool leftHand}) {
+    final all = slots;
+    for (var i = leftHand ? 0 : 4; i < (leftHand ? 4 : 8); i++) {
+      if (all[i] == kind) return i;
+    }
+    return null;
+  }
 }
 
 /// Drums Grid mode (README §5 variant): the beat grid ONLY, full-area and
@@ -482,17 +509,12 @@ class DrumGrid extends StatefulWidget {
     this.showChance = true,
     this.showModeButtons = true,
     this.onHit,
-    this.padKeys = const {},
     this.onAudition,
   });
 
   /// ui-010 B.2: a cell lit while painting sounds (the editor plays the kind
   /// on this track's channel).
   final ValueChanged<String>? onAudition;
-
-  /// ui-010 B.3: the play key written in a pad's corner, by "L:kick" /
-  /// "R:kick" (side and drum kind). Empty: no keys shown.
-  final Map<String, String> padKeys;
 
   /// ui-010 B.1 (desktop drum screen): the pads of both hands stand left and
   /// right of the grid, on one screen ("치는 패드와 누르는 그리드를 한 화면에").
@@ -1538,23 +1560,34 @@ class _DrumGridState extends State<DrumGrid> {
         child: Text(text, style: LTType.inter(size: 10, weight: FontWeight.w700, color: LT.t3)),
       ),
     );
+    // ui-010 B.3: each pad shows the key that plays it (the saved keys)
     Widget pads(String side, List<String> kinds) => SizedBox(
       width: _padColumn,
-      child: Column(
-        children: [
-          for (final kind in kinds)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: _DeskPad(
-                  key: ValueKey('drum-pad-$side-$kind'),
-                  spec: widget.specs.firstWhere((d) => d.kind == kind),
-                  onHit: widget.onHit!,
-                  keyLabel: widget.padKeys['$side:$kind'],
+      child: ValueListenableBuilder<Map<String, List<int>>>(
+        valueListenable: LoopPrefs.instance.keyboardBindings,
+        builder: (context, saved, _) {
+          final keys = instrumentKeys(kDrumHandsGroup, saved[kDrumHandsGroup]);
+          return Column(
+            children: [
+              for (final kind in kinds)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: _DeskPad(
+                      key: ValueKey('drum-pad-$side-$kind'),
+                      side: side,
+                      spec: widget.specs.firstWhere((d) => d.kind == kind),
+                      onHit: widget.onHit!,
+                      keyLabel: switch (hands.slotOf(kind, leftHand: side == 'L')) {
+                        final slot? => instrumentKeyLabel(keys[slot]),
+                        _ => null,
+                      },
+                    ),
+                  ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
     final laneKind = _laneKind;

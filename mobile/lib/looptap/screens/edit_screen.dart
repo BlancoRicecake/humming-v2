@@ -9,6 +9,7 @@ import '../widgets/desktop_inspector.dart';
 import '../widgets/desktop_mixer_panel.dart';
 import '../widgets/desktop_song_sections.dart';
 import '../widgets/track_kind_cards.dart';
+import '../widgets/sheets/drum_keys_dialog.dart';
 import '../music/track_names.dart';
 import '../widgets/shortcut_help.dart';
 import '../widgets/desktop_instrument.dart';
@@ -2490,6 +2491,19 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
+  /// ui-010 B.3: the drum screen's play keys, for the pads that are there.
+  void _openDrumKeys() {
+    final l = L10n.of(context);
+    final hands = DrumHands.of([
+      for (final s in drumSpecsFor(_activeTrack.drumKinds ?? _meta.drumKinds)) s.kind,
+    ]);
+    List<(int, String)> pads(List<String> kinds, bool left) => [
+      for (final kind in kinds)
+        if (hands.slotOf(kind, leftHand: left) case final slot?) (slot, drumLabel(l, kind)),
+    ];
+    showDrumKeysDialog(context, left: pads(hands.left, true), right: pads(hands.right, false));
+  }
+
   /// The tool row's right end (ui-009 D, E): for a pitched grid "키 밖 음
   /// N개" and the "Key" button (its popover holds "only notes in the key" and
   /// "snap to the key"), then the primary "허밍".
@@ -2600,6 +2614,43 @@ class _EditScreenState extends State<EditScreen>
               ),
             );
           },
+        ),
+      ],
+      if (_drumDesk) ...[
+        const SizedBox(width: 8),
+        // ui-010 B.3: the play keys window
+        Opacity(
+          opacity: _viewLocked ? .4 : 1,
+          child: Semantics(
+            button: true,
+            enabled: !_viewLocked,
+            child: GestureDetector(
+              key: const ValueKey('drum-keys'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _viewLocked ? null : _openDrumKeys,
+              child: Container(
+                height: 30,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: LT.surface2,
+                  borderRadius: BorderRadius.circular(LTRadius.pill),
+                  border: Border.all(color: LT.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Ms(LtIcons.keyboard, size: 16, color: LT.t2),
+                    const SizedBox(width: 6),
+                    Text(
+                      l.drumKeys,
+                      maxLines: 1,
+                      style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.t1),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ],
       if (trackById(_activeType).kind != TrackKind.vocal) ...[
@@ -3179,6 +3230,9 @@ class _EditScreenState extends State<EditScreen>
 
   /// A blank [name] removes the custom name (the kind's name shows again).
   void _renameTrack(String id, String name) {
+    // (the inspector's name field hands its text over a frame after it goes:
+    // by then the editor itself may have been closed)
+    if (!mounted) return;
     final next = name.trim();
     if ((_trackNames[id] ?? '') == next) return;
     _pushUndo();
@@ -7223,6 +7277,27 @@ class _EditScreenState extends State<EditScreen>
             );
     final identity =
         '$_activeId:$_activeIdx:$_keyRoot:$_scale:$_octave:$_windowOffset:$_activeProgram:$_chordOn:$_powerOn';
+    if (_drumDesk) {
+      // ui-010 B.3: two hands, four keys each (A S D F / J K L ;), by pad
+      // slot. The keys are written in the pads; no hint row.
+      final slots = DrumHands.of([for (final s in specs) s.kind]).slots;
+      return DesktopInstrument(
+        capturePointerFocus: false,
+        showKeyHints: false,
+        group: kDrumHandsGroup,
+        identity: '$identity:${slots.join(',')}',
+        labels: [
+          for (final kind in slots)
+            kind == null ? '' : drumLabel(L10n.of(context), kind),
+        ],
+        onDown: (index) {
+          final kind = slots[index];
+          if (kind != null) _hitDrum(kind);
+          return () {};
+        },
+        child: surface,
+      );
+    }
     return DesktopInstrument(
       // grid editors own their keyboard focus (selection shortcuts)
       capturePointerFocus: _inputMode != 'grid',

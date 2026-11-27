@@ -7085,6 +7085,42 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'오른손'**
   String get drumHandRight;
+
+  /// No description provided for @drumKeys.
+  ///
+  /// In ko, this message translates to:
+  /// **'연주 키'**
+  String get drumKeys;
+
+  /// No description provided for @drumKeysTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'연주 키 설정'**
+  String get drumKeysTitle;
+
+  /// No description provided for @drumKeysHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 손에 네 개까지. 상자를 고르고 새 키를 누르세요.'**
+  String get drumKeysHint;
+
+  /// No description provided for @drumKeysTaken.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 쓰는 키예요'**
+  String get drumKeysTaken;
+
+  /// No description provided for @drumKeysNotAllowed.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자, 숫자, 문장 부호 키만 쓸 수 있어요'**
+  String get drumKeysNotAllowed;
+
+  /// No description provided for @drumKeysReset.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본값'**
+  String get drumKeysReset;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
