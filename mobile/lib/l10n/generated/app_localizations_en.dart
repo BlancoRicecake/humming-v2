@@ -4370,4 +4370,53 @@ class L10nEn extends L10n {
 
   @override
   String get padRemove => 'Remove this pad';
+
+  @override
+  String get vocalRec => 'Record';
+
+  @override
+  String get vocalRecStop => 'Stop';
+
+  @override
+  String get vocalRecAgain => 'Record again';
+
+  @override
+  String get vocalRecHint => 'Press record: it starts after the count-in';
+
+  @override
+  String get vocalRecNoBacking => 'Recorded without the backing and the click';
+
+  @override
+  String get vocalRangeSection => 'This section';
+
+  @override
+  String get vocalRangeSong => 'Whole song';
+
+  @override
+  String get vocalRangeSongOff => 'For songs with more than one section';
+
+  @override
+  String get vocalSoundNone => 'No effects';
+
+  @override
+  String vocalSoundEffects(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n effects',
+      one: '1 effect',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vocalSongBars(String name, int bars) {
+    String _temp0 = intl.Intl.pluralLogic(
+      bars,
+      locale: localeName,
+      other: '$bars bars',
+      one: '1 bar',
+    );
+    return '$name $_temp0';
+  }
 }

@@ -11,6 +11,7 @@ import '../widgets/desktop_song_sections.dart';
 import '../widgets/track_kind_cards.dart';
 import '../widgets/sheets/drum_keys_dialog.dart';
 import '../widgets/sheets/pad_sound_dialog.dart';
+import '../widgets/surfaces/vocal_record_surface.dart';
 import '../music/track_names.dart';
 import '../widgets/shortcut_help.dart';
 import '../widgets/desktop_instrument.dart';
@@ -36,7 +37,7 @@ import 'package:dio/dio.dart' show DioException, DioExceptionType;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:flutter/foundation.dart'
-    show listEquals, setEquals, visibleForTesting;
+    show listEquals, mapEquals, setEquals, visibleForTesting;
 import 'package:flutter/scheduler.dart';
 import 'dart:ui' show AppExitResponse;
 import 'package:provider/provider.dart';
@@ -48,6 +49,7 @@ import '../audio/loop_audio.dart';
 import '../audio/vocal_fx_processor.dart';
 import '../models/loop_models.dart';
 import '../music/hum_map.dart';
+import '../music/vocal_fx_catalog.dart';
 import '../music/vocal_midi.dart';
 import '../music/midi_section_import.dart';
 import '../music/drum_note_edit.dart';
@@ -223,7 +225,32 @@ class _EditScreenState extends State<EditScreen>
   bool get _editView => _desktop && !_arrangeView;
 
   /// No view switch while recording / counting in.
-  bool get _viewLocked => _recording || _countDown > 0;
+  bool get _viewLocked => _recording || _countDown > 0 || _vocalTake != null;
+
+  // ── ui-010 E-1: the desktop vocal screen records in place ──
+  /// A vocal track (an old song's Audio track too) on desktop; the
+  /// instrument recording track keeps its board until its turn (E-3).
+  bool get _vocalDesk =>
+      _desktop && _meta.kind == TrackKind.vocal && !_guitarInput;
+
+  /// 'section' | 'song': which take the screen shows and records.
+  String _vocalRange = 'section';
+
+  /// The whole-song take needs more than one section instance.
+  bool get _songRangeOk =>
+      _sections.fold<int>(0, (a, s) => a + s.repeats) > 1;
+  bool get _vocalSong => _vocalRange == 'song' && _songRangeOk;
+
+  /// The take that is running on the vocal screen (count-in to commit).
+  ({bool song, HeadsetRoute route})? _vocalTake;
+  bool _vocalStarting = false;
+  final _vocalTakeKey = GlobalKey<VocalTakeState>();
+
+  /// Whether headphones are on (asked when the vocal screen first shows and
+  /// with every take): without them a take has no backing and no click, and
+  /// the empty box says so. Null: not known yet.
+  HeadsetRoute? _vocalRoute;
+  bool _vocalRouteAsked = false;
 
   void _layoutPrefsChanged() {
     if (mounted) setState(() {});
@@ -2796,6 +2823,15 @@ class _EditScreenState extends State<EditScreen>
     final pitchedGrid = _isPitched && _inputMode == 'grid';
     final hasKey = _keyHighlight != null;
     final outside = pitchedGrid && hasKey && prefs.gridInKeyOnly.value ? _outOfKeyCount : 0;
+    if (_vocalDesk) {
+      // ui-010 E-1: "delete" of the take shown, at the right end
+      final has = _vocalSong ? _songVocalPath != null : _activeTrack.effectiveClips.isNotEmpty;
+      final can = has && _vocalTake == null && !_vocalStarting && _songSection == null;
+      return [
+        const SizedBox(width: 8),
+        _vocalTool('vocal-clear', LtIcons.delete, l.ltVocalClear, can ? _clearVocalTake : null, color: LT.danger),
+      ];
+    }
     return [
       if (pitchedGrid) ...[
         const SizedBox(width: 8),
@@ -3330,7 +3366,9 @@ class _EditScreenState extends State<EditScreen>
                   final grid =
                       _inputMode == 'grid' ? _gridChrome.content : null;
                   final items = <Widget>[
-                    if (grid != null)
+                    if (_vocalDesk)
+                      ..._vocalTools()
+                    else if (grid != null)
                       ...grid.tools()
                     else ...[
                       if (_meta.group == 'melody' && _inputMode == 'pads') ...[
@@ -5000,6 +5038,7 @@ class _EditScreenState extends State<EditScreen>
     String? path, {
     bool aligned = false,
     int? durationSteps,
+    bool replace = false,
   }) async {
     if (path == null) return false;
     // persisted is a BASENAME under Documents/looptap/vocals (durable across
@@ -5022,7 +5061,7 @@ class _EditScreenState extends State<EditScreen>
       );
       return false;
     }
-    _appendAudioTake(persisted, wf, aligned: aligned, durationSteps: durationSteps);
+    _appendAudioTake(persisted, wf, aligned: aligned, durationSteps: durationSteps, replace: replace);
     return true;
   }
 
@@ -5032,6 +5071,7 @@ class _EditScreenState extends State<EditScreen>
     bool aligned = false,
     int? durationSteps,
     String? dryTake,
+    bool replace = false,
   }) {
     _pushUndo();
     var laneWasFull = false;
@@ -5039,9 +5079,13 @@ class _EditScreenState extends State<EditScreen>
       final t = _trackIn(_tracks, _vocalId);
       // Multi-take: APPEND a new clip to the lane instead of replacing. The
       // first recording seeds the lane (migrating any legacy single take).
+      // ui-010 E-1 ("record again" on the desktop vocal screen, [replace]):
+      // the new take is the lane.
       final lane =
-          t.clips ??
-          (t.vocalPath != null ? List.of(t.effectiveClips) : <VocalClip>[]);
+          replace
+              ? <VocalClip>[]
+              : t.clips ??
+                  (t.vocalPath != null ? List.of(t.effectiveClips) : <VocalClip>[]);
       // Place each new take to the RIGHT of the rightmost existing chunk so they
       // never stack on top of each other (drag it on the strip to reposition).
       final secSteps = stepsForBars(_bars);
@@ -5790,6 +5834,295 @@ class _EditScreenState extends State<EditScreen>
           return true;
         },
     );
+  }
+
+  // ── ui-010 E-1: the take of the desktop vocal screen ──
+  /// The record button (the screen's and the top bar's): start a take of
+  /// the range shown. Recording again replaces the take once the new one is
+  /// in; leaving it half way keeps the old one.
+  Future<void> _startVocalTake() async {
+    if (!_vocalDesk || _vocalTake != null || _vocalStarting) return;
+    _vocalStarting = true;
+    _audio.ensure();
+    if (_playing || _songSection != null || _countDown > 0) _stopAll();
+    final song = _vocalSong;
+    HeadsetRoute route;
+    try {
+      route = await headsetRoute();
+    } finally {
+      _vocalStarting = false;
+    }
+    if (!mounted || !_vocalDesk || _vocalTake != null) return;
+    setState(() {
+      _vocalRoute = route;
+      _vocalTake = (song: song, route: route);
+    });
+  }
+
+  /// The top bar's record button and R on a vocal track: what the screen's
+  /// own button does now.
+  void _toggleVocalTake() {
+    if (_vocalTake == null) {
+      _startVocalTake();
+      return;
+    }
+    final take = _vocalTakeKey.currentState;
+    switch (take?.phase) {
+      case 'countin':
+        take!.leave();
+      case 'listen':
+        take!.stop();
+      case 'error':
+        take!.retry();
+    }
+  }
+
+  /// The top bar's stop during a take: the count-in is given up, a take
+  /// that is being recorded ends here.
+  void _stopVocalTake() {
+    final take = _vocalTakeKey.currentState;
+    switch (take?.phase) {
+      case 'listen':
+        take!.stop();
+      case 'countin' || 'error':
+        take!.leave();
+    }
+  }
+
+  void _vocalTakeOver() {
+    if (mounted && _vocalTake != null) setState(() => _vocalTake = null);
+  }
+
+  void _clearVocalTake() {
+    if (_vocalSong) {
+      _clearSongVocal();
+      return;
+    }
+    if (_activeTrack.effectiveClips.isEmpty) return;
+    _pushUndo();
+    _stopVocal();
+    setState(() {
+      final t = _activeTrack;
+      t.clip = null;
+      t.clips = null;
+      t.vocalPath = null;
+      t.vocalOrigPath = null;
+      t.vocalAligned = false;
+      t.vocalBpm = null;
+      t.vocalBars = null;
+    });
+    _invalidateVocalMix();
+  }
+
+  /// "Warm vocal · Autotune": what is on the section's take now.
+  String _vocalSoundLabel(L10n l) {
+    final clips = _activeTrack.effectiveClips;
+    if (clips.isEmpty) return l.vocalSoundNone;
+    final fx = clips.first.fx.where((f) => f.enabled).toList();
+    final effects = fx.where((f) => f.type != 'autotune').toList();
+    String? name;
+    for (final preset in vocalEffectPresets) {
+      final target = preset.nodes();
+      if (target.length != effects.length) continue;
+      var same = true;
+      for (var i = 0; i < target.length && same; i++) {
+        same = target[i].type == effects[i].type && mapEquals(target[i].params, effects[i].params);
+      }
+      if (same) name = preset.label(_ko);
+    }
+    final parts = [
+      if (name != null) name else if (effects.isNotEmpty) l.vocalSoundEffects(effects.length),
+      if (fx.length != effects.length) l.ltEditorAutotuneTitle,
+    ];
+    return parts.isEmpty ? l.vocalSoundNone : parts.join(' · ');
+  }
+
+  /// The lines of the waveform box: beats and bars of the section, or the
+  /// sections of the song.
+  List<VocalRulerMark> _vocalRulerMarks(bool song) {
+    if (!song) {
+      final beats = _bars * kBeatsPerBar;
+      return [
+        for (var i = 0; i < beats; i++)
+          (
+            at: i / beats,
+            label: i % kBeatsPerBar == 0 ? '${i ~/ kBeatsPerBar + 1}' : '${i ~/ kBeatsPerBar + 1}.${i % kBeatsPerBar + 1}',
+            strong: i % kBeatsPerBar == 0,
+          ),
+      ];
+    }
+    final l = L10n.of(context);
+    final total = math.max(1, _songTotalBars);
+    var at = 0;
+    final marks = <VocalRulerMark>[];
+    for (var i = 0; i < _sections.length; i++) {
+      final s = _sections[i];
+      final bars = s.bars * s.repeats;
+      marks.add((at: at / total, label: l.vocalSongBars(s.name, bars), strong: true));
+      at += bars;
+    }
+    return marks;
+  }
+
+  Widget _vocalDeskSurface() {
+    final l = L10n.of(context);
+    final take = _vocalTake;
+    final song = take?.song ?? _vocalSong;
+    final clip = song ? _songVocalPeaks : _trackIn(_sec.tracks, _activeId).clip;
+    final peaks = clip != null && clip.isNotEmpty ? clip : null;
+    final marks = _vocalRulerMarks(song);
+    final accent = _meta.color;
+    if (!_vocalRouteAsked) {
+      _vocalRouteAsked = true;
+      headsetRoute().then((route) {
+        if (mounted && route != _vocalRoute) setState(() => _vocalRoute = route);
+      });
+    }
+    Widget surface(VocalTakeState? state) => ValueListenableBuilder<double>(
+      valueListenable: _playStep,
+      builder: (context, step, _) {
+        // the line follows playback of what the box shows
+        final playingSong = _songSection != null;
+        final at =
+            state != null || !_playing || playingSong != song
+                ? null
+                : step / math.max(1, song ? (_songSteps ?? 1) : _steps);
+        return VocalRecordSurface(
+          accent: accent,
+          peaks: peaks,
+          marks: marks,
+          take: state,
+          onRecord: _startVocalTake,
+          playhead: at,
+          note: _vocalRoute == HeadsetRoute.none ? l.vocalRecNoBacking : null,
+        );
+      },
+    );
+    if (take == null) return surface(null);
+    final backing = take.route != HeadsetRoute.none;
+    return VocalTake(
+      key: _vocalTakeKey,
+      accent: accent,
+      bpm: _bpm,
+      bars: take.song ? _songTotalBars : _bars,
+      headset: take.route,
+      keyTonic: _keyRoot,
+      scale: _engineScale[_scale] ?? _scale,
+      latencyMs: LoopPrefs.instance.vocalLatencyMs.value,
+      onClick: backing ? (accent) => _audio.click(accent) : null,
+      startBacking: backing ? (take.song ? _startSongBacking : _startHumBacking) : null,
+      stopBacking: backing ? (take.song ? _stopSongBacking : _stopHumBacking) : null,
+      onDone:
+          take.song
+              ? _commitSongVocal
+              : (peaks, path) => _commitVocal(peaks, path, aligned: true, replace: true),
+      screen: (context, state) => surface(state),
+      onExit: _vocalTakeOver,
+    );
+  }
+
+  /// A button of the vocal tool row (off when [onTap] is null).
+  Widget _vocalTool(String key, IconData icon, String label, VoidCallback? onTap, {Color? color, String? tooltip}) {
+    final fg = color ?? LT.t1;
+    final button = Opacity(
+      opacity: onTap == null ? .4 : 1,
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        child: GestureDetector(
+          key: ValueKey(key),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: LT.surface2,
+              borderRadius: BorderRadius.circular(LTRadius.pill),
+              border: Border.all(color: color == null ? LT.border : color.withValues(alpha: .5)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Ms(icon, size: 16, color: color ?? LT.t2),
+                const SizedBox(width: 6),
+                Text(label, maxLines: 1, style: LTType.inter(size: 12, weight: FontWeight.w700, color: fg)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return tooltip == null ? button : Tooltip(message: tooltip, child: button);
+  }
+
+  /// The vocal screen's tools: the range, edit, to MIDI, what is on the
+  /// take, (until the sound screen, E-2) autotune and "original".
+  List<Widget> _vocalTools() {
+    final l = L10n.of(context);
+    final locked = _vocalTake != null || _vocalStarting;
+    final song = _vocalSong;
+    final vt = _activeTrack;
+    final has = vt.effectiveClips.isNotEmpty;
+    final section = !song && has && !locked && _songSection == null;
+    Widget range(String value, String label, {required bool enabled}) {
+      final on = (song ? 'song' : 'section') == value;
+      final chip = Opacity(
+        opacity: enabled ? 1 : .4,
+        child: Semantics(
+          button: true,
+          selected: on,
+          enabled: enabled,
+          child: GestureDetector(
+            key: ValueKey('vocal-range-$value'),
+            behavior: HitTestBehavior.opaque,
+            onTap: enabled ? () => setState(() => _vocalRange = value) : null,
+            child: Container(
+              height: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? LT.lime : Colors.transparent,
+                borderRadius: BorderRadius.circular(LTRadius.pill),
+              ),
+              child: Text(label, style: LTType.inter(size: 11, weight: FontWeight.w700, color: on ? LT.bg : LT.t2)),
+            ),
+          ),
+        ),
+      );
+      return value == 'song' && !_songRangeOk ? Tooltip(message: l.vocalRangeSongOff, child: chip) : chip;
+    }
+
+    return [
+      Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: LT.surface2,
+          borderRadius: BorderRadius.circular(LTRadius.pill),
+          border: Border.all(color: LT.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            range('section', l.vocalRangeSection, enabled: !locked),
+            range('song', l.vocalRangeSong, enabled: !locked && _songRangeOk),
+          ],
+        ),
+      ),
+      Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 8), color: LT.border),
+      _vocalTool('vocal-edit', LtIcons.cut, l.ltVocalEdit, section ? _openVocalEditor : null),
+      const SizedBox(width: 6),
+      _vocalTool('vocal-convert', LtIcons.piano, l.ltMidiTitle, section ? () => _openVocalEditor(convertImmediately: true) : null),
+      const SizedBox(width: 6),
+      // what is on the take; until the sound screen (E-2) it opens the editor
+      _vocalTool('vocal-sound-chip', LtIcons.graphicEq, _vocalSoundLabel(l), section ? _openVocalEditor : null, color: _meta.color),
+      const SizedBox(width: 6),
+      _vocalTool('vocal-autotune', LtIcons.autoFix, l.ltEditorAutotuneTitle, section ? _openAutotune : null),
+      if (section && vt.effectiveClips.any((c) => c.origPath != null || c.fxSourcePath != null)) ...[
+        const SizedBox(width: 6),
+        _vocalTool('vocal-original', LtIcons.restore, l.editTransportOriginal, _revertAutotune),
+      ],
+    ];
   }
 
   Future<void> _openVocalRecord() async {
@@ -7148,10 +7481,17 @@ class _EditScreenState extends State<EditScreen>
           ? () {
             _humStartKey.currentState?.space();
           }
+          : _vocalTake != null
+          ? () {} // a take is running: Space does not stop its backing
           : _desktopPlaySection,
-      playAll: _guided ? null : _playSong,
+      playAll: _guided || _vocalTake != null ? null : _playSong,
       record: () {
-        if (!_guided && _meta.kind != TrackKind.vocal) _armRecord();
+        if (_guided) return;
+        if (_vocalDesk) {
+          _toggleVocalTake(); // ui-010 E-1
+        } else if (_meta.kind != TrackKind.vocal) {
+          _armRecord();
+        }
       },
       save: _saveNow,
       undo: _undoAction,
@@ -7483,12 +7823,13 @@ class _EditScreenState extends State<EditScreen>
       onLoop: () => _changeLoop(enabled: !_rangeLoop),
       playing: _playing && _songSection == null,
       songPlaying: _songSection != null,
-      recording: _recording,
-      showRecord: trackById(_activeType).kind != TrackKind.vocal,
-      onPlay: _desktopPlaySection,
-      onPlayAll: _playSong,
-      onStop: _stopAll,
-      onRec: _armRecord,
+      recording: _recording || _vocalTake != null,
+      // ui-010 E-1: on a vocal track the button is the screen's own record
+      showRecord: trackById(_activeType).kind != TrackKind.vocal || _vocalDesk,
+      onPlay: _vocalTake != null ? () {} : _desktopPlaySection,
+      onPlayAll: _vocalTake != null ? () {} : _playSong,
+      onStop: _vocalTake != null ? _stopVocalTake : _stopAll,
+      onRec: _vocalDesk ? _toggleVocalTake : _armRecord,
       bpm: _bpm,
       onBpm: _setBpm,
       keyLabel: '$_keyRoot ${ltScaleLabelDesktop(l, _scale)}',
@@ -8169,6 +8510,8 @@ class _EditScreenState extends State<EditScreen>
     if (kind == TrackKind.vocal) {
       // Base 'vocal' OR an added 'Audio' lane — the surface edits the ACTIVE id.
       final vt = _activeTrack;
+      // ui-010 E-1: the desktop vocal screen records in place
+      if (_vocalDesk) return _vocalDeskSurface();
       final guitar = _guitarInput && _songSection == null;
       final clips = VocalSurface(
         clip: vt.clip,
@@ -8401,6 +8744,7 @@ class _EditScreenState extends State<EditScreen>
 
   void _undoAction() {
     if (_humStart) return; // the listen screen has no history
+    if (_vocalTake != null) return; // not under a running take
     if (_humApplied) _dismissHumApplied();
     if (_undo.isEmpty) return;
     // A new gesture after undo must not coalesce into the preceding edit.
@@ -8410,7 +8754,7 @@ class _EditScreenState extends State<EditScreen>
   }
 
   void _redoAction() {
-    if (_humStart) return;
+    if (_humStart || _vocalTake != null) return;
     if (_redo.isEmpty) return;
     _lastUndoMs = 0;
     _undo.add(_capture());

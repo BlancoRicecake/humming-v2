@@ -4200,4 +4200,41 @@ class L10nKo extends L10n {
 
   @override
   String get padRemove => '이 패드 빼기';
+
+  @override
+  String get vocalRec => '녹음';
+
+  @override
+  String get vocalRecStop => '그만';
+
+  @override
+  String get vocalRecAgain => '다시 녹음';
+
+  @override
+  String get vocalRecHint => '녹음 버튼을 누르면 준비 박자 뒤에 시작해요';
+
+  @override
+  String get vocalRecNoBacking => '반주와 박자 소리 없이 녹음돼요';
+
+  @override
+  String get vocalRangeSection => '이 섹션';
+
+  @override
+  String get vocalRangeSong => '곡 전체';
+
+  @override
+  String get vocalRangeSongOff => '섹션이 둘 이상일 때 쓸 수 있어요';
+
+  @override
+  String get vocalSoundNone => '효과 없음';
+
+  @override
+  String vocalSoundEffects(int n) {
+    return '효과 $n개';
+  }
+
+  @override
+  String vocalSongBars(String name, int bars) {
+    return '$name $bars마디';
+  }
 }

@@ -1652,5 +1652,18 @@
   "padSoundMine": "내 소리",
   "padSoundSoon": "준비 중",
   "padSoundUsed": "다른 패드가 쓰는 소리예요",
-  "padRemove": "이 패드 빼기"
+  "padRemove": "이 패드 빼기",
+  "vocalRec": "녹음",
+  "vocalRecStop": "그만",
+  "vocalRecAgain": "다시 녹음",
+  "vocalRecHint": "녹음 버튼을 누르면 준비 박자 뒤에 시작해요",
+  "vocalRecNoBacking": "반주와 박자 소리 없이 녹음돼요",
+  "vocalRangeSection": "이 섹션",
+  "vocalRangeSong": "곡 전체",
+  "vocalRangeSongOff": "섹션이 둘 이상일 때 쓸 수 있어요",
+  "vocalSoundNone": "효과 없음",
+  "vocalSoundEffects": "효과 {n}개",
+  "@vocalSoundEffects": {"placeholders": {"n": {"type": "int"}}},
+  "vocalSongBars": "{name} {bars}마디",
+  "@vocalSongBars": {"placeholders": {"name": {"type": "String"}, "bars": {"type": "int"}}}
 }

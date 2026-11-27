@@ -50,6 +50,17 @@ Future<Uint8List> transform(Uint8List bytes, FxNode fx) async {
   );
 }
 
+/// "Back to the original take": the desktop vocal screen (ui-010 E-1) has it
+/// in its tool row, the phone's vocal screen beside the waveform.
+void revertLane(WidgetTester tester) {
+  final original = find.byKey(const ValueKey('vocal-original'));
+  if (original.evaluate().isNotEmpty) {
+    tester.widget<GestureDetector>(original).onTap!();
+  } else {
+    tester.widget<VocalSurface>(find.byType(VocalSurface)).onRevert!();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Map<String, Uint8List> files;
@@ -662,7 +673,7 @@ void main() {
       }
 
       final before = jsonEncode((await liveTrack()).toJson());
-      tester.widget<VocalSurface>(find.byType(VocalSurface)).onRevert!();
+      revertLane(tester);
       await settleIo();
       expect(
         (await liveTrack()).clips!
@@ -688,7 +699,7 @@ void main() {
       await settleIo();
       (await liveTrack()).clips![2].origPath = 'missing.wav';
       final broken = jsonEncode((await liveTrack()).toJson());
-      tester.widget<VocalSurface>(find.byType(VocalSurface)).onRevert!();
+      revertLane(tester);
       await settleIo();
       expect(
         jsonEncode((await liveTrack()).toJson()),

@@ -7697,6 +7697,72 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'이 패드 빼기'**
   String get padRemove;
+
+  /// No description provided for @vocalRec.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음'**
+  String get vocalRec;
+
+  /// No description provided for @vocalRecStop.
+  ///
+  /// In ko, this message translates to:
+  /// **'그만'**
+  String get vocalRecStop;
+
+  /// No description provided for @vocalRecAgain.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 녹음'**
+  String get vocalRecAgain;
+
+  /// No description provided for @vocalRecHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 버튼을 누르면 준비 박자 뒤에 시작해요'**
+  String get vocalRecHint;
+
+  /// No description provided for @vocalRecNoBacking.
+  ///
+  /// In ko, this message translates to:
+  /// **'반주와 박자 소리 없이 녹음돼요'**
+  String get vocalRecNoBacking;
+
+  /// No description provided for @vocalRangeSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 섹션'**
+  String get vocalRangeSection;
+
+  /// No description provided for @vocalRangeSong.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡 전체'**
+  String get vocalRangeSong;
+
+  /// No description provided for @vocalRangeSongOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션이 둘 이상일 때 쓸 수 있어요'**
+  String get vocalRangeSongOff;
+
+  /// No description provided for @vocalSoundNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'효과 없음'**
+  String get vocalSoundNone;
+
+  /// No description provided for @vocalSoundEffects.
+  ///
+  /// In ko, this message translates to:
+  /// **'효과 {n}개'**
+  String vocalSoundEffects(int n);
+
+  /// No description provided for @vocalSongBars.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} {bars}마디'**
+  String vocalSongBars(String name, int bars);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

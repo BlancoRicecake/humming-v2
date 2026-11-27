@@ -267,4 +267,5 @@ class LtIcons {
   static const refresh = Symbols.refresh; // try again
   static const restart = Symbols.restart_alt; // start over
   static const error = Symbols.error; // could not
+  static const cut = Symbols.content_cut; // edit a take
 }

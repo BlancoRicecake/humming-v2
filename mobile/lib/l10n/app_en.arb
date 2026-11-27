@@ -1429,5 +1429,18 @@
   "padSoundMine": "My sounds",
   "padSoundSoon": "Coming later",
   "padSoundUsed": "Another pad has this sound",
-  "padRemove": "Remove this pad"
+  "padRemove": "Remove this pad",
+  "vocalRec": "Record",
+  "vocalRecStop": "Stop",
+  "vocalRecAgain": "Record again",
+  "vocalRecHint": "Press record: it starts after the count-in",
+  "vocalRecNoBacking": "Recorded without the backing and the click",
+  "vocalRangeSection": "This section",
+  "vocalRangeSong": "Whole song",
+  "vocalRangeSongOff": "For songs with more than one section",
+  "vocalSoundNone": "No effects",
+  "vocalSoundEffects": "{n, plural, one{1 effect} other{{n} effects}}",
+  "@vocalSoundEffects": {"placeholders": {"n": {"type": "int"}}},
+  "vocalSongBars": "{name} {bars, plural, one{1 bar} other{{bars} bars}}",
+  "@vocalSongBars": {"placeholders": {"name": {"type": "String"}, "bars": {"type": "int"}}}
 }
