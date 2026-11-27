@@ -51,11 +51,14 @@ class PadSoundNames {
 /// within [dropDb] of the loudest one, with [leadMs] kept before the start.
 /// Null when it holds nothing loud enough to be a sound ([floor] of full
 /// scale at its loudest).
+///
+/// The lead is short on purpose: whatever is kept before the sound is how
+/// late the pad answers a hit.
 ({int start, int end})? soundBounds(
   Int16List pcm, {
   int rate = kMySoundRate,
   double dropDb = 40,
-  int leadMs = 10,
+  int leadMs = 3,
   double floor = 0.02,
 }) {
   var peak = 0;
@@ -79,16 +82,28 @@ class PadSoundNames {
   return (start: start, end: end);
 }
 
-/// [pcm] from [start] to [end], with [fadeMs] smoothed at both cuts so a cut
-/// in the middle of a wave does not click.
-Int16List cutSound(Int16List pcm, int start, int end, {int rate = kMySoundRate, int fadeMs = 5}) {
+/// [pcm] from [start] to [end], smoothed at both cuts so a cut in the middle
+/// of a wave does not click: [fadeInMs] at the start (shorter than the lead
+/// [soundBounds] keeps, so the attack itself is untouched) and [fadeOutMs]
+/// at the end.
+Int16List cutSound(
+  Int16List pcm,
+  int start,
+  int end, {
+  int rate = kMySoundRate,
+  int fadeInMs = 2,
+  int fadeOutMs = 5,
+}) {
   final a = start.clamp(0, pcm.length), b = end.clamp(a, pcm.length);
   final out = Int16List.fromList(pcm.sublist(a, b));
-  final fade = math.min(rate * fadeMs ~/ 1000, out.length ~/ 2);
-  for (var i = 0; i < fade; i++) {
-    final g = i / fade;
-    out[i] = (out[i] * g).round();
-    out[out.length - 1 - i] = (out[out.length - 1 - i] * g).round();
+  final fadeIn = math.min(rate * fadeInMs ~/ 1000, out.length ~/ 2);
+  for (var i = 0; i < fadeIn; i++) {
+    out[i] = (out[i] * i / fadeIn).round();
+  }
+  final fadeOut = math.min(rate * fadeOutMs ~/ 1000, out.length ~/ 2);
+  for (var i = 0; i < fadeOut; i++) {
+    final at = out.length - 1 - i;
+    out[at] = (out[at] * i / fadeOut).round();
   }
   return out;
 }

@@ -166,7 +166,10 @@ void main() {
       final knock = _knock(.3);
       pcm.setAll(_sr ~/ 2, knock); // half a second of silence first
       final bounds = soundBounds(pcm)!;
-      expect(bounds.start / _sr, closeTo(.49, .011), reason: '10 ms kept before the sound');
+      expect(bounds.start / _sr, inInclusiveRange(.4965, .5), reason: '3 ms kept before the sound: a pad must answer at once');
+      // the attack is not faded: the first loud samples are as recorded
+      final loud = bounds.start + (_sr * .004).round();
+      expect(cutSound(pcm, bounds.start, bounds.end)[loud - bounds.start], pcm[loud]);
       expect(bounds.end / _sr, inInclusiveRange(.6, .85));
       final cut = cutSound(pcm, bounds.start, bounds.end);
       expect(cut.length, bounds.end - bounds.start);
