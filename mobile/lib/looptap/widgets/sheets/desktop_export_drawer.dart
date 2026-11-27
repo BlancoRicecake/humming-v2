@@ -20,11 +20,14 @@ import '../../music/groove.dart';
 import '../../music/guitar_articulation.dart';
 import '../../music/midi_export.dart';
 import '../../music/mp3_encoder.dart';
+import '../../music/my_sound_export.dart';
+import '../../music/pad_sounds.dart';
 import '../../music/song_util.dart';
 import '../../music/theory.dart';
 import '../../music/wav_export.dart';
 import '../../state/loop_prefs.dart';
 import '../../state/loop_store.dart';
+import '../../state/my_sound_library.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import 'paywall_sheet.dart';
@@ -196,6 +199,18 @@ Future<ExportResult> makeExport(ExportRequest r, ExportJob job) async {
   switch (r.format) {
     case ExportFormat.midi:
       job.step.value = 'midi';
+      // ui-010 D-3: the recorded sounds the song hits go out as a kit .sf2
+      // beside the .mid, and their hits on a channel of their own
+      final padKinds = [
+        for (final kind in mySoundKindsOf(r.sections))
+          if (MySoundLibrary.instance.hasFile(mySoundIdOf(kind))) kind,
+      ];
+      final padKeys =
+          companionPadChannel(s.extras) == null ? const <String, int>{} : exportPadKeys(padKinds);
+      final kit =
+          padKeys.isEmpty
+              ? null
+              : buildExportKit(padKeys, nameOf: (kind) => PadSoundNames.of(kind) ?? kind);
       final bytes = buildMidiSongBytes(
         r.sections,
         s.bpm,
@@ -209,9 +224,13 @@ Future<ExportResult> makeExport(ExportRequest r, ExportJob job) async {
         groove: s.groove,
         pan: s.pan,
         articulations: s.articulations,
+        padKeys: kit == null ? const {} : padKeys,
       );
       job.report(.5);
-      return ExportResult(files: [await _writeOver(r.target, bytes, job)]);
+      final midi = await _writeOver(r.target, bytes, job);
+      if (kit == null) return ExportResult(files: [midi]);
+      final sf2 = await _writeOver('${_withoutExtension(r.target)}.sf2', kit, job);
+      return ExportResult(files: [midi, sf2]);
     case ExportFormat.audio:
       final mp3 = r.audioType == ExportAudioType.mp3;
       job.step.value = 'audio';
@@ -355,7 +374,9 @@ Future<void> showDesktopExportDrawer(BuildContext context, ExportSong song) asyn
   final files = outcome.result.files;
   final stems = outcome.request.format == ExportFormat.stems;
   final text = [
-    stems ? l.exportDoneStems(files.length) : l.exportDone(_baseName(files.first.path)),
+    stems
+        ? l.exportDoneStems(files.length)
+        : l.exportDone([for (final f in files) _baseName(f.path)].join(', ')),
     if (outcome.result.skippedVocals > 0) l.ltExportVocalSkipped(outcome.result.skippedVocals),
   ].join('\n');
   messenger

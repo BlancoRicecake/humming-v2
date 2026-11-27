@@ -8,11 +8,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import 'dart:io';
+
+import '../../music/my_sound_export.dart';
 import '../../music/pad_sounds.dart';
+import '../../state/loop_prefs.dart';
 import '../../state/my_sound_library.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import '../surfaces/drum_surface.dart';
+import 'desktop_export_drawer.dart' show ExportHost;
 import 'lt_modal.dart';
 import 'my_sound_review_dialog.dart';
 
@@ -80,6 +85,35 @@ Future<bool> showPadSoundDialog(
   return remove ?? false;
 }
 
+/// ui-010 D-3: the "my sounds" library window (the Track tab's row). The
+/// same list, menu, "record", "from a file" and export as the pad sound
+/// window's tab, without a pad: a click on a sound only plays it, and a new
+/// sound only goes into the library.
+Future<void> showMySoundLibraryDialog(
+  BuildContext context, {
+  Map<String, String> songSounds = const {},
+  ValueChanged<String>? onListen,
+  VoidCallback? onBeforeRecord,
+  bool Function(String id)? soundInUse,
+  void Function(String oldKind, String newKind)? onReplaced,
+}) => showLtModal<bool>(
+  context,
+  width: 460,
+  child: _PadSoundDialog(
+    keyLabel: '',
+    current: '',
+    others: const {},
+    canRemove: false,
+    onPick: (_) {},
+    songSounds: songSounds,
+    onListen: onListen,
+    onBeforeRecord: onBeforeRecord,
+    soundInUse: soundInUse,
+    onReplaced: onReplaced,
+    library: true,
+  ),
+);
+
 class _PadSoundDialog extends StatefulWidget {
   const _PadSoundDialog({
     required this.keyLabel,
@@ -92,7 +126,11 @@ class _PadSoundDialog extends StatefulWidget {
     required this.onBeforeRecord,
     required this.soundInUse,
     required this.onReplaced,
+    this.library = false,
   });
+
+  /// The library window: no pad to give a sound to.
+  final bool library;
   final String keyLabel, current;
   final Set<String> others;
   final bool canRemove;
@@ -109,7 +147,10 @@ class _PadSoundDialog extends StatefulWidget {
 
 class _PadSoundDialogState extends State<_PadSoundDialog> {
   late String _current = widget.current;
-  late bool _mine = isMySoundKind(widget.current);
+  late bool _mine = widget.library || isMySoundKind(widget.current);
+  // the kit that was just exported (its path), or that it failed
+  String? _exported;
+  bool _exportFailed = false;
   // the sounds the other pads have (a changed sound moves in here)
   late final Set<String> _others = {...widget.others};
   // the song's own sounds (one that was changed is no longer the song's)
@@ -134,8 +175,44 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
   }
 
   void _pick(String kind) {
+    if (widget.library) {
+      // no pad here: a click plays it
+      widget.onListen?.call(kind);
+      return;
+    }
     widget.onPick(kind);
     setState(() => _current = kind);
+  }
+
+  /// "Export my sounds (.sf2)": the whole library as one SoundFont, where
+  /// the save window says.
+  Future<void> _exportKit() async {
+    final l = L10n.of(context);
+    setState(() {
+      _exported = null;
+      _exportFailed = false;
+    });
+    final target = await ExportHost.pickFile(
+      suggestedName: l.mySoundKitName,
+      typeLabel: l.mySoundKitType,
+      extension: 'sf2',
+      initialDirectory: LoopPrefs.instance.exportFolder,
+    );
+    if (target == null || !mounted) return;
+    final part = File('$target.part');
+    try {
+      final kit = buildLibraryKit();
+      if (kit == null) throw const FileSystemException('no sound to export');
+      await part.writeAsBytes(kit, flush: true);
+      await part.rename(target);
+      if (mounted) setState(() => _exported = target);
+    } catch (e) {
+      debugPrint('[mysound] kit export failed: ${e.runtimeType}');
+      try {
+        if (part.existsSync()) part.deleteSync();
+      } catch (_) {}
+      if (mounted) setState(() => _exportFailed = true);
+    }
   }
 
   Widget _tab(String key, String text, {required bool on, required VoidCallback onTap}) => Semantics(
@@ -245,8 +322,8 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
   /// the pad. [inLibrary] false: a sound only this song still has.
   Widget _mySound(L10n l, {required String id, required String name, int? ms, required bool inLibrary}) {
     final kind = mySoundKind(id);
-    final on = kind == _current;
-    final taken = _others.contains(kind);
+    final on = !widget.library && kind == _current;
+    final taken = !widget.library && _others.contains(kind);
     final there = _library.hasFile(id);
     final usable = there && !taken;
     final row = Container(
@@ -561,7 +638,6 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
       for (final e in songOnly) _mySound(l, id: e.key, name: e.value, inLibrary: false),
     ];
     final full = _library.full;
-    Widget soon(Widget child) => Tooltip(message: l.padSoundSoon, child: Opacity(opacity: .45, child: child));
     return [
       if (rows.isEmpty)
         Padding(
@@ -640,20 +716,56 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
       const SizedBox(height: 6),
       Align(
         alignment: Alignment.centerLeft,
-        child: soon(
-          TextButton.icon(
-            key: const ValueKey('my-sound-export'),
-            onPressed: null,
-            style: TextButton.styleFrom(
-              disabledForegroundColor: LT.t1,
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            icon: const Ms(LtIcons.iosShare, size: 16, color: LT.t1),
-            label: Text(l.mySoundExportKit),
+        child: TextButton.icon(
+          key: const ValueKey('my-sound-export'),
+          onPressed: sounds.isEmpty ? null : _exportKit,
+          style: TextButton.styleFrom(
+            foregroundColor: LT.t1,
+            disabledForegroundColor: LT.t3,
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
           ),
+          icon: Ms(LtIcons.iosShare, size: 16, color: sounds.isEmpty ? LT.t3 : LT.t1),
+          label: Text(l.mySoundExportKit),
         ),
       ),
+      if (_exported != null)
+        Padding(
+          padding: const EdgeInsets.only(left: 8, top: 2),
+          child: Row(
+            key: const ValueKey('my-sound-export-done'),
+            children: [
+              Expanded(
+                child: Text(
+                  l.exportDone(_exported!.substring(_exported!.lastIndexOf(RegExp(r'[\\/]')) + 1)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: LTType.inter(size: 12, color: LT.t2),
+                ),
+              ),
+              TextButton(
+                key: const ValueKey('my-sound-export-open'),
+                onPressed: () => ExportHost.reveal(_exported!, isFolder: false),
+                style: TextButton.styleFrom(
+                  foregroundColor: LT.lime,
+                  minimumSize: const Size(0, 30),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: LTType.inter(size: 12, weight: FontWeight.w700),
+                ),
+                child: Text(l.exportOpenFolder),
+              ),
+            ],
+          ),
+        ),
+      if (_exportFailed)
+        Padding(
+          padding: const EdgeInsets.only(left: 8, top: 2),
+          child: Text(
+            l.mySoundKitFailed,
+            key: const ValueKey('my-sound-export-failed'),
+            style: LTType.inter(size: 12, color: LT.danger),
+          ),
+        ),
     ];
   }
 
@@ -661,7 +773,7 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     return Column(
-      key: const ValueKey('pad-sound-dialog'),
+      key: ValueKey(widget.library ? 'my-sound-library' : 'pad-sound-dialog'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -669,7 +781,7 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
           children: [
             Expanded(
               child: Text(
-                l.padSoundTitle(widget.keyLabel),
+                widget.library ? l.mySoundLibrary : l.padSoundTitle(widget.keyLabel),
                 key: const ValueKey('pad-sound-title'),
                 style: LTType.inter(
                   size: 15,
@@ -688,6 +800,7 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
           ],
         ),
         const SizedBox(height: 10),
+        if (!widget.library)
         Align(
           alignment: Alignment.centerLeft,
           // longer words or a larger text size: scaled down, never cut
@@ -721,9 +834,10 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        if (!widget.library) const SizedBox(height: 12),
         if (_mine) ..._mySounds(l) else ..._builtIn(l),
-        const SizedBox(height: 12),
+        if (!widget.library) const SizedBox(height: 12),
+        if (!widget.library)
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(

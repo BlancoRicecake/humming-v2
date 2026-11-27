@@ -4894,4 +4894,22 @@ class L10nEn extends L10n {
   String mySoundDeleteAsk(String name) {
     return 'Delete \"$name\" from my sounds? Songs that use it keep playing it.';
   }
+
+  @override
+  String get mySoundLibrary => 'My sounds';
+
+  @override
+  String mySoundCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get mySoundKitName => 'HumTrack my sounds';
+
+  @override
+  String get mySoundKitType => 'SoundFont';
+
+  @override
+  String get mySoundKitFailed =>
+      'The export failed. Check the place you are saving to.';
 }

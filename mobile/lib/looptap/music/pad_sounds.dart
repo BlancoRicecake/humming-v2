@@ -21,6 +21,21 @@ const int kMySoundRate = 44100;
 
 bool isMySoundKind(String kind) => kind.startsWith(kMySoundPrefix);
 
+/// The first key of a kit that leaves the app (C1): the sounds sit on the
+/// keys from here up, in the order they are given.
+const int kExportPadFirstKey = 24;
+
+/// The key of each sound of a kit that leaves the app (an exported .sf2 and
+/// the .mid that goes with it use the same ones). At most 104 sounds.
+Map<String, int> exportPadKeys(Iterable<String> kinds) {
+  final keys = <String, int>{};
+  for (final kind in kinds) {
+    if (keys.length >= 128 - kExportPadFirstKey) break;
+    keys.putIfAbsent(kind, () => kExportPadFirstKey + keys.length);
+  }
+  return keys;
+}
+
 String mySoundKind(String id) => '$kMySoundPrefix$id';
 
 /// The sound id of a `my_<id>` kind.

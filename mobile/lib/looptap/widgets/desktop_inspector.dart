@@ -235,7 +235,15 @@ class InspectorTrackPanel extends StatefulWidget {
     this.onMidiImport,
     this.onClear,
     this.clearLabel,
+    this.mySounds,
+    this.onMySounds,
   });
+
+  /// ui-010 D-3 (a sample pad track): how many sounds the "my sounds"
+  /// library has, as shown on its row ("2"); null = no row. [onMySounds]
+  /// opens the library (null: locked).
+  final String? mySounds;
+  final VoidCallback? onMySounds;
 
   final TrackMeta meta;
   final String name, summary;
@@ -552,6 +560,15 @@ class _InspectorTrackPanelState extends State<InspectorTrackPanel> {
             ],
           ),
           const SizedBox(height: 4),
+          if (w.mySounds != null)
+            _menuRow(
+              'inspector-my-sounds',
+              LtIcons.layers,
+              l.mySoundLibrary,
+              w.onMySounds,
+              value: w.mySounds,
+              chevron: true,
+            ),
           if (w.instrument != null)
             _menuRow(
               'inspector-instrument',

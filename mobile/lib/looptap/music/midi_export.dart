@@ -11,6 +11,7 @@ import 'groove.dart';
 import 'guitar_articulation.dart';
 import 'guitar_stroke.dart';
 import 'instruments.dart';
+import 'pad_sounds.dart';
 import 'pan.dart';
 import 'song_util.dart';
 import 'soundfont_catalog.dart';
@@ -149,6 +150,11 @@ Uint8List buildMidi(
   // … and how long each of those sounds is, in seconds: its note is held
   // that long, so the render does not end before the sound does.
   Map<String, double> padSeconds = const {},
+  // ui-010 D-3: the .mid that goes out with a kit .sf2. Drum hits on a
+  // recorded sound are written on [companionChannel] at these keys, beside
+  // everything else (which is written as always).
+  Map<String, int> companionKeys = const {},
+  int? companionChannel,
 }) {
   final voiceJob =
       articulationRole != null && articulationRole != ArtRole.track;
@@ -235,6 +241,8 @@ Uint8List buildMidi(
     evs.add(_Ev(0, [0xB9, 0x5B, 0]));
     evs.add(_Ev(0, [0xB9, 0x5D, 0]));
   }
+  // the kit's one instrument, on the channel of the recorded sounds
+  var companionSetUp = false;
 
   // Swing-aware step→tick: odd steps nudged later by swing*0.5 of a step.
   // Self-timed (grooved) lanes already carry their timing (groove-001).
@@ -411,7 +419,19 @@ Uint8List buildMidi(
     if (voiceJob) return;
     for (final n in notes) {
       final pitch = padKeys != null ? padKeys[n.kind] : percussionMidi(n.kind);
-      if (pitch == null) continue;
+      if (pitch == null) {
+        final key = companionKeys[n.kind], ch = companionChannel;
+        if (padKeys == null && key != null && ch != null) {
+          if (!companionSetUp) {
+            companionSetUp = true;
+            evs.add(_Ev(0, [0xC0 | ch, 0]));
+          }
+          final on = onTick(n.step, lane) + n.offsetSteps * tps;
+          evs.add(_Ev(on.round(), [0x90 | ch, key, n.velocity ?? 100]));
+          evs.add(_Ev((on + (n.durationSteps ?? 1) * tps).round(), [0x80 | ch, key, 0]));
+        }
+        continue;
+      }
       final on = onTick(n.step, lane) + n.offsetSteps * tps;
       evs.add(
         _Ev(on.round(), [0x99, pitch, n.velocity ?? 100]),
@@ -612,6 +632,10 @@ Uint8List buildMidiSongBytes(
   GrooveContext? groove,
   Map<String, double> pan = const {},
   ArticulationPlan? articulations,
+  // ui-010 D-3: the keys of the recorded sounds in the kit .sf2 that goes
+  // out with this file (kind → key); their hits are written on
+  // [companionPadChannel]. Empty: those hits are left out, as before.
+  Map<String, int> padKeys = const {},
 }) {
   // One fixed variation of chance/velocity variation (same as WAV/stems), or
   // every non-muted note as written when [includeAllNotes] is set. The .mid
@@ -653,6 +677,31 @@ Uint8List buildMidiSongBytes(
     articulations:
         articulations ??
         ArticulationPlan.build(sections: sections, instruments: instruments),
+    companionKeys: padKeys,
+    companionChannel: padKeys.isEmpty ? null : companionPadChannel(extras),
   );
   return bytes;
+}
+
+/// The channel the recorded pad sounds go on in a .mid: the first one no
+/// track of the song uses (never the drum channel). Null when all are taken.
+int? companionPadChannel(List<TrackRef> extras) {
+  final used = <int>{for (final m in sectionTrackMetas(extras)) m.channel, 9};
+  for (var ch = 0; ch < 16; ch++) {
+    if (!used.contains(ch)) return ch;
+  }
+  return null;
+}
+
+/// The recorded sounds the song's drum hits use (their kinds, sorted).
+List<String> mySoundKindsOf(List<Section> sections) {
+  final kinds = <String>{};
+  for (final s in sections) {
+    for (final t in s.tracks.values) {
+      for (final n in t.drumNotes) {
+        if (isMySoundKind(n.kind) && !n.muted) kinds.add(n.kind);
+      }
+    }
+  }
+  return kinds.toList()..sort();
 }

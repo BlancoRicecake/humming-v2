@@ -4682,4 +4682,21 @@ class L10nKo extends L10n {
   String mySoundDeleteAsk(String name) {
     return '\"$name\"을(를) 보관함에서 지울까요? 이 소리를 쓰는 곡에서는 계속 소리가 나요.';
   }
+
+  @override
+  String get mySoundLibrary => '내 소리 보관함';
+
+  @override
+  String mySoundCount(int count) {
+    return '$count개';
+  }
+
+  @override
+  String get mySoundKitName => 'HumTrack 내 소리';
+
+  @override
+  String get mySoundKitType => '사운드 폰트';
+
+  @override
+  String get mySoundKitFailed => '내보내지 못했어요. 저장할 자리를 확인해 주세요.';
 }

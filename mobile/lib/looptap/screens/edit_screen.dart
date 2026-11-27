@@ -3450,6 +3450,9 @@ class _EditScreenState extends State<EditScreen>
               : count > 0
               ? l.inspectorHasTake(_bars)
               : l.inspectorNoTake,
+      // ui-010 D-3: a sample pad track's "my sounds" library
+      mySounds: _padDesk ? l.mySoundCount(MySoundLibrary.instance.sounds.length) : null,
+      onMySounds: _padDesk && _songSection == null && !_viewLocked ? _openMySounds : null,
       instrumentLabel: meta.kind == TrackKind.drums ? l.inspectorDrumKit : null,
       instrument:
           hasInstrument
@@ -3763,6 +3766,38 @@ class _EditScreenState extends State<EditScreen>
     }
     _syncPadSounds();
     if (mounted) setState(() {});
+  }
+
+  /// ui-010 D-3: the "my sounds" library window (the Track tab's row).
+  Future<void> _openMySounds() async {
+    if (_songSection != null || _viewLocked || !_padDesk) return;
+    final track = _activeId;
+    var pushed = false;
+    await showMySoundLibraryDialog(
+      context,
+      songSounds: _usedPadSounds,
+      onListen: (sound) {
+        if (!mounted || track != _activeId) return;
+        _audio.playDrum(sound, channel: _meta.channel, vol: _vol[_activeId] ?? 1);
+      },
+      onBeforeRecord: () {
+        if (_playing) _stopAll();
+      },
+      soundInUse: _padSoundInUse,
+      onReplaced: (from, to) {
+        if (!mounted) return;
+        final id = mySoundIdOf(to);
+        _padSounds[id] = MySoundLibrary.instance.byId(id)?.name ?? '?';
+        if (_usesPadSound(mySoundIdOf(from))) {
+          if (!pushed) {
+            _pushUndo();
+            pushed = true;
+          }
+          _replacePadSound(from, to);
+        }
+        _syncPadSounds();
+      },
+    );
   }
 
   /// A song still plays recorded sound [id]: this one (even if only its

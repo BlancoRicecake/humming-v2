@@ -8591,6 +8591,36 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'\"{name}\"을(를) 보관함에서 지울까요? 이 소리를 쓰는 곡에서는 계속 소리가 나요.'**
   String mySoundDeleteAsk(String name);
+
+  /// No description provided for @mySoundLibrary.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 소리 보관함'**
+  String get mySoundLibrary;
+
+  /// No description provided for @mySoundCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개'**
+  String mySoundCount(int count);
+
+  /// No description provided for @mySoundKitName.
+  ///
+  /// In ko, this message translates to:
+  /// **'HumTrack 내 소리'**
+  String get mySoundKitName;
+
+  /// No description provided for @mySoundKitType.
+  ///
+  /// In ko, this message translates to:
+  /// **'사운드 폰트'**
+  String get mySoundKitType;
+
+  /// No description provided for @mySoundKitFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'내보내지 못했어요. 저장할 자리를 확인해 주세요.'**
+  String get mySoundKitFailed;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

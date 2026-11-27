@@ -1594,5 +1594,11 @@
   "mySoundEditAgain": "Change again",
   "mySoundDelete": "Delete",
   "mySoundDeleteAsk": "Delete \"{name}\" from my sounds? Songs that use it keep playing it.",
-  "@mySoundDeleteAsk": {"placeholders": {"name": {"type": "String"}}}
+  "@mySoundDeleteAsk": {"placeholders": {"name": {"type": "String"}}},
+  "mySoundLibrary": "My sounds",
+  "mySoundCount": "{count}",
+  "@mySoundCount": {"placeholders": {"count": {"type": "int"}}},
+  "mySoundKitName": "HumTrack my sounds",
+  "mySoundKitType": "SoundFont",
+  "mySoundKitFailed": "The export failed. Check the place you are saving to."
 }
