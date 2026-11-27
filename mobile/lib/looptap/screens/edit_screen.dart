@@ -7301,6 +7301,13 @@ class _EditScreenState extends State<EditScreen>
                 showModeButtons: _desktop,
                 // ui-010 B.1: the pads of both hands beside the grid
                 onHit: _drumDesk ? _hitDrum : null,
+                // ui-010 B.2: a cell lit while painting sounds
+                onAudition:
+                    (kind) => _audio.playDrum(
+                      kind,
+                      channel: _meta.channel,
+                      vol: _vol[_activeId] ?? 1,
+                    ),
                 notes: src.drumNotes,
                 onToggle: _toggleDrumCell,
                 onEdit: _drumEditNotes,

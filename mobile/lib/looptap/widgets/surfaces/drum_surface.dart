@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
+import 'package:flutter/gestures.dart' show kPrimaryButton, kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -482,7 +483,12 @@ class DrumGrid extends StatefulWidget {
     this.showModeButtons = true,
     this.onHit,
     this.padKeys = const {},
+    this.onAudition,
   });
+
+  /// ui-010 B.2: a cell lit while painting sounds (the editor plays the kind
+  /// on this track's channel).
+  final ValueChanged<String>? onAudition;
 
   /// ui-010 B.3: the play key written in a pad's corner, by "L:kick" /
   /// "R:kick" (side and drum kind). Empty: no keys shown.
@@ -612,6 +618,9 @@ class _DrumGridState extends State<DrumGrid> {
   }
 
   void _resetGesture() {
+    _stroke = null;
+    _strokeCell = null;
+    _strokePointer = null;
     _base = null;
     _preview = null;
     _origin = null;
@@ -707,6 +716,96 @@ class _DrumGridState extends State<DrumGrid> {
         _selected = {hit};
       }
     });
+  }
+
+  // ── ui-010 B.2 (the desk): painting with the mouse ───────────────────
+  // Add tool, left button: an empty cell lights (and sounds); dragging lights
+  // every cell passed; a click on a lit cell that stays there turns it off.
+  // Right button, either tool: the cell (and every cell passed) goes off.
+  // One press = one edit ([_commit]: one undo step).
+  String? _stroke; // 'on' | 'tap' (pressed a lit cell) | 'off'
+  (int, int)? _strokeCell; // (row, step) the pointer was on last
+  int? _strokePointer;
+
+  (int, int) _cellAt(Offset p) => (_rowAt(p.dy), _posAt(p.dx).floor());
+
+  bool _lit(List<DrumNote> notes, int row, int step) {
+    final kind = widget.specs[row].kind;
+    return notes.any((n) => n.kind == kind && n.step == step);
+  }
+
+  void _strokeSet(int row, int step, bool on) {
+    final notes = _preview;
+    if (notes == null) return;
+    final kind = widget.specs[row].kind;
+    final lit = _lit(notes, row, step);
+    if (on && !lit) {
+      notes.add(DrumNote(kind: kind, step: step));
+      widget.onAudition?.call(kind);
+    } else if (!on && lit) {
+      notes.removeWhere((n) => n.kind == kind && n.step == step);
+    }
+  }
+
+  void _strokeDown(PointerDownEvent e) {
+    if (!widget.desk || !_editable || _strokePointer != null) return;
+    final erase = e.buttons == kSecondaryButton;
+    if (!erase && (e.buttons != kPrimaryButton || _select)) return;
+    final (row, step) = _cellAt(e.localPosition);
+    _focus.requestFocus();
+    final before = List<DrumNote>.of(widget.notes);
+    setState(() {
+      _resetGesture();
+      _strokePointer = e.pointer;
+      _base = before;
+      _preview = List.of(before);
+      _strokeCell = (row, step);
+      if (erase) {
+        _stroke = 'off';
+        _strokeSet(row, step, false);
+      } else if (_lit(before, row, step)) {
+        _stroke = 'tap';
+      } else {
+        _stroke = 'on';
+        _strokeSet(row, step, true);
+      }
+    });
+  }
+
+  void _strokeMove(PointerMoveEvent e) {
+    final last = _strokeCell;
+    if (e.pointer != _strokePointer || last == null) return;
+    final (row, step) = _cellAt(e.localPosition);
+    if (row == last.$1 && step == last.$2) return;
+    setState(() {
+      if (_stroke == 'tap') _stroke = 'on'; // a drag from a lit cell lights
+      final on = _stroke == 'on';
+      if (row == last.$1) {
+        // every cell between, so a fast drag leaves no gaps
+        final dir = step > last.$2 ? 1 : -1;
+        for (var s = last.$2 + dir; s != step + dir; s += dir) {
+          _strokeSet(row, s, on);
+        }
+      } else {
+        _strokeSet(row, step, on);
+      }
+      _strokeCell = (row, step);
+    });
+  }
+
+  void _strokeEnd(PointerEvent e) {
+    if (e.pointer != _strokePointer) return;
+    final base = _base, after = _preview, cell = _strokeCell;
+    if (base == null || after == null) {
+      _cancel();
+      return;
+    }
+    // a click on a lit cell (no drag): off
+    if (_stroke == 'tap' && cell != null) {
+      final kind = widget.specs[cell.$1].kind;
+      after.removeWhere((n) => n.kind == kind && n.step == cell.$2);
+    }
+    _commit(base, after, selection: {..._selected}..retainAll(after));
   }
 
   void _boxStart(DragStartDetails d) {
@@ -1599,10 +1698,13 @@ class _DrumGridState extends State<DrumGrid> {
                     builder: (context, area) {
                       _area = Size(area.maxWidth, rowHeight * n);
                       _rowHeight = rowHeight;
-                      return GestureDetector(
+                      // the desk's Add tool paints with the pointer
+                      // itself ([_strokeDown]); a tap there is not a toggle
+                      final paints = widget.desk && !_select;
+                      final lanes = GestureDetector(
                         key: const ValueKey('drum-grid-lanes'),
                         behavior: HitTestBehavior.opaque,
-                        onTapUp: (d) => _tap(d.localPosition),
+                        onTapUp: paints ? null : (d) => _tap(d.localPosition),
                         onPanStart: _select ? _boxStart : null,
                         onPanUpdate: _select ? _boxMove : null,
                         onPanEnd: _select ? (_) => _boxEnd() : null,
@@ -1618,6 +1720,14 @@ class _DrumGridState extends State<DrumGrid> {
                             marquee: _marquee,
                           ),
                         ),
+                      );
+                      if (!widget.desk) return lanes;
+                      return Listener(
+                        onPointerDown: _strokeDown,
+                        onPointerMove: _strokeMove,
+                        onPointerUp: _strokeEnd,
+                        onPointerCancel: _strokeEnd,
+                        child: lanes,
                       );
                     },
                   ),

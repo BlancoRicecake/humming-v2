@@ -1,8 +1,11 @@
 // ui-010 B (docs/specs/ui/ui-010-track-kinds-and-surfaces.md): the desktop
 // drum screen. Left-hand pads, the editing grid and right-hand pads on one
 // screen (no Pads | Grid switch), two tools as icons.
+// B.2: the Add tool paints (a click lights, a click on a lit cell turns it
+// off, a drag lights every cell passed); the right button turns cells off.
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
@@ -13,6 +16,7 @@ import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
 import 'package:provider/provider.dart';
 
@@ -236,5 +240,89 @@ void main() {
     expect(find.byType(DrumSurface), findsOneWidget);
     expect(find.text('Grid'), findsWidgets);
     expect(k('drum-desk-grid'), findsNothing);
+  });
+
+  group('B.2 painting', () {
+    List<String> hits(WidgetTester tester) =>
+        [for (final n in grid(tester).notes) '${n.kind}@${n.step}']..sort();
+
+    /// The middle of [step] on [kind]'s row.
+    Offset cell(WidgetTester tester, String kind, int step) {
+      final lanes = tester.getRect(k('drum-grid-lanes'));
+      final rows = [for (final d in grid(tester).specs) d.kind];
+      final rowH = lanes.height / rows.length;
+      return Offset(lanes.left + (step + .5) * lanes.width / grid(tester).steps, lanes.top + (rows.indexOf(kind) + .5) * rowH);
+    }
+
+    Future<void> press(WidgetTester tester, List<Offset> path, {int buttons = kPrimaryButton}) async {
+      final g = await tester.startGesture(path.first, kind: PointerDeviceKind.mouse, buttons: buttons);
+      await tester.pump();
+      for (final p in path.skip(1)) {
+        await g.moveTo(p);
+        await tester.pump();
+      }
+      await g.up();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> undo(WidgetTester tester) async {
+      tester.widget<DesktopCommands>(find.byType(DesktopCommands)).undo();
+      await tester.pumpAndSettle();
+    }
+
+    editorTest('a click lights a cell, a click on it again turns it off; one undo each', (tester) async {
+      await open(tester, notes: []);
+      await press(tester, [cell(tester, 'snare', 4)]);
+      expect(hits(tester), ['snare@4']);
+      await press(tester, [cell(tester, 'snare', 4)]);
+      expect(hits(tester), isEmpty);
+      await undo(tester);
+      expect(hits(tester), ['snare@4']);
+      await undo(tester);
+      expect(hits(tester), isEmpty);
+    });
+
+    editorTest('a drag lights every cell passed (no gaps on a fast drag, other rows too); one undo for the stroke', (tester) async {
+      await open(tester, notes: [DrumNote(kind: 'kick', step: 0, velocity: 100)]);
+      // one jump from step 2 to step 9: the cells between are lit too
+      await press(tester, [cell(tester, 'hihat', 2), cell(tester, 'hihat', 9)]);
+      expect(hits(tester), ['hihat@2', 'hihat@3', 'hihat@4', 'hihat@5', 'hihat@6', 'hihat@7', 'hihat@8', 'hihat@9', 'kick@0']);
+      await undo(tester);
+      expect(hits(tester), ['kick@0'], reason: 'the whole stroke is one step');
+      // leftwards, then down onto another row
+      await press(tester, [cell(tester, 'snare', 6), cell(tester, 'snare', 4), cell(tester, 'kick', 4)]);
+      expect(hits(tester), ['kick@0', 'kick@4', 'snare@4', 'snare@5', 'snare@6']);
+    });
+
+    editorTest('a drag that starts on a lit cell only lights (it never turns that cell off)', (tester) async {
+      await open(tester, notes: [DrumNote(kind: 'kick', step: 4, velocity: 100)]);
+      await press(tester, [cell(tester, 'kick', 4), cell(tester, 'kick', 6)]);
+      expect(hits(tester), ['kick@4', 'kick@5', 'kick@6']);
+      // a lit cell stays as it was (its velocity too)
+      expect(grid(tester).notes.firstWhere((n) => n.step == 4).velocity, 100);
+    });
+
+    editorTest('the right button turns cells off, with either tool; on empty cells nothing happens', (tester) async {
+      await open(tester, notes: [for (var s = 0; s < 8; s++) DrumNote(kind: 'hihat', step: s, velocity: 70)]);
+      await press(tester, [cell(tester, 'hihat', 1)], buttons: kSecondaryButton);
+      expect(hits(tester), hasLength(7));
+      expect(hits(tester), isNot(contains('hihat@1')));
+      await press(tester, [cell(tester, 'hihat', 3), cell(tester, 'hihat', 6)], buttons: kSecondaryButton);
+      expect(hits(tester), ['hihat@0', 'hihat@2', 'hihat@7']);
+      await undo(tester);
+      expect(hits(tester), hasLength(7), reason: 'one undo for the stroke');
+      // empty cells: no change, no undo step of its own
+      await press(tester, [cell(tester, 'kick', 10)], buttons: kSecondaryButton);
+      expect(hits(tester), hasLength(7));
+      await undo(tester);
+      expect(hits(tester), hasLength(8), reason: 'the undo before it is still the next one');
+      // Select: the left button picks, the right still turns off
+      await tester.tap(k('drum-select-mode'));
+      await tester.pumpAndSettle();
+      await press(tester, [cell(tester, 'kick', 12)]);
+      expect(hits(tester), hasLength(8), reason: 'Select never paints');
+      await press(tester, [cell(tester, 'hihat', 0)], buttons: kSecondaryButton);
+      expect(hits(tester), hasLength(7));
+    });
   });
 }
