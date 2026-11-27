@@ -4237,4 +4237,82 @@ class L10nKo extends L10n {
   String vocalSongBars(String name, int bars) {
     return '$name $bars마디';
   }
+
+  @override
+  String get vocalViewSound => '소리';
+
+  @override
+  String get vocalViewRecord => '녹음';
+
+  @override
+  String get vocalPresets => '프리셋';
+
+  @override
+  String get vocalPresetsHint => '하나를 고르면 효과가 한 번에 바뀌어요';
+
+  @override
+  String get vocalSoundNextTake => '녹음하면 이 소리가 걸려요';
+
+  @override
+  String get vocalAutotuneSub => '음정을 맞춰 줘요';
+
+  @override
+  String get vocalAutotuneOff => '끔';
+
+  @override
+  String get vocalAutotuneOffSub => '음정을 건드리지 않아요';
+
+  @override
+  String get vocalNeedsInternet => '인터넷 연결이 필요해요';
+
+  @override
+  String get vocalEffects => '효과';
+
+  @override
+  String get vocalFxAdd => '효과 추가';
+
+  @override
+  String get vocalFxAddTaken => '흐린 것은 이미 넣은 효과예요.';
+
+  @override
+  String vocalFxRemove(String name) {
+    return '$name 빼기';
+  }
+
+  @override
+  String get vocalFxReset => '원래 녹음으로';
+
+  @override
+  String get vocalFxAmountHint => '다음에 추가할 효과에 적용돼요';
+
+  @override
+  String get vocalPreview => '들어 보기';
+
+  @override
+  String get vocalPreviewFx => '바꾼 소리';
+
+  @override
+  String get vocalGoRecord => '녹음하러 가기';
+
+  @override
+  String get vocalSoundBusy => '소리를 바꾸는 중이에요';
+
+  @override
+  String get vocalSoundFailed => '소리를 바꾸지 못했어요';
+
+  @override
+  String get vocalSoundNotApplied => '소리를 걸지 못해서 녹음만 넣었어요';
+
+  @override
+  String get vocalDevice => '장치 설정';
+
+  @override
+  String get vocalDeviceMic => '마이크';
+
+  @override
+  String get vocalDeviceBacking => '이어폰으로 듣고 있어요';
+
+  @override
+  String get vocalDeviceBackingHint =>
+      '켜면 녹음할 때 반주와 박자 소리가 나요. 스피커로 들으면 그 소리가 녹음에 섞여요.';
 }

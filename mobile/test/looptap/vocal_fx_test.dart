@@ -52,13 +52,16 @@ Future<Uint8List> transform(Uint8List bytes, FxNode fx) async {
 
 /// "Back to the original take": the desktop vocal screen (ui-010 E-1) has it
 /// in its tool row, the phone's vocal screen beside the waveform.
-void revertLane(WidgetTester tester) {
-  final original = find.byKey(const ValueKey('vocal-original'));
-  if (original.evaluate().isNotEmpty) {
-    tester.widget<GestureDetector>(original).onTap!();
-  } else {
-    tester.widget<VocalSurface>(find.byType(VocalSurface)).onRevert!();
+Future<void> revertLane(WidgetTester tester) async {
+  // desktop (ui-010 E-2): on the sound side of the vocal screen
+  final sound = find.byKey(const ValueKey('vocal-view-sound'));
+  if (sound.evaluate().isNotEmpty) {
+    tester.widget<GestureDetector>(sound).onTap!();
+    await tester.pump();
+    tester.widget<TextButton>(find.byKey(const ValueKey('vocal-original'))).onPressed!();
+    return;
   }
+  tester.widget<VocalSurface>(find.byType(VocalSurface)).onRevert!();
 }
 
 void main() {
@@ -673,7 +676,7 @@ void main() {
       }
 
       final before = jsonEncode((await liveTrack()).toJson());
-      revertLane(tester);
+      await revertLane(tester);
       await settleIo();
       expect(
         (await liveTrack()).clips!
@@ -699,7 +702,7 @@ void main() {
       await settleIo();
       (await liveTrack()).clips![2].origPath = 'missing.wav';
       final broken = jsonEncode((await liveTrack()).toJson());
-      revertLane(tester);
+      await revertLane(tester);
       await settleIo();
       expect(
         jsonEncode((await liveTrack()).toJson()),

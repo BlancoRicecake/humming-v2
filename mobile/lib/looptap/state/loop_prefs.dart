@@ -162,6 +162,16 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-010 E-2: "I am listening on headphones" (device settings). On: a
+  /// vocal take plays the backing and the click also where the program
+  /// cannot tell whether headphones are on (Windows).
+  final ValueNotifier<bool> vocalBackingOn = ValueNotifier<bool>(false);
+
+  Future<void> setVocalBackingOn(bool on) async {
+    vocalBackingOn.value = on;
+    await _persist();
+  }
+
   /// ui-011 B, C: the Notes tab's "Advanced" fold is open (the piano roll
   /// and the drum grid share it).
   final ValueNotifier<bool> notesAdvancedOpen = ValueNotifier<bool>(false);
@@ -427,6 +437,9 @@ class LoopPrefs {
       if (m['firstTrackHintSeen'] is bool) {
         firstTrackHintSeen.value = m['firstTrackHintSeen'] as bool;
       }
+      if (m['vocalBackingOn'] is bool) {
+        vocalBackingOn.value = m['vocalBackingOn'] as bool;
+      }
       if (m['humMicId'] is String) {
         humMicId.value = m['humMicId'] as String;
         humMicLabel.value = m['humMicLabel'] is String ? m['humMicLabel'] as String : '';
@@ -557,6 +570,7 @@ class LoopPrefs {
           'editSurface': editSurface.value,
           'notesAdvancedOpen': notesAdvancedOpen.value,
           'firstTrackHintSeen': firstTrackHintSeen.value,
+          if (vocalBackingOn.value) 'vocalBackingOn': true,
           if (humMicId.value.isNotEmpty) ...{
             'humMicId': humMicId.value,
             'humMicLabel': humMicLabel.value,

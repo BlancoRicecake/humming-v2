@@ -22,6 +22,7 @@ import '../../../audio/headset.dart';
 import '../../../audio/synth.dart';
 import '../../../services/product_analytics.dart';
 import '../../music/wav_codec.dart';
+import '../../state/loop_prefs.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import 'lt_modal.dart';
@@ -343,6 +344,19 @@ class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
     }
   }
 
+  /// The saved microphone (one setting with humming) as the recorder
+  /// wants it; null = the system default, also when it is gone.
+  Future<InputDevice?> _chosenDevice() async {
+    final id = LoopPrefs.instance.humMicId.value;
+    if (id.isEmpty) return null;
+    try {
+      for (final d in await _rec.listInputDevices()) {
+        if (d.id == id) return d;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   void _startCountIn() {
     setState(() {
       _phase = 'countin';
@@ -378,12 +392,15 @@ class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
       // restores it, so a fixed 44.1k would drag 48k hardware down and leave
       // the synth output crackling after. _alignJob resamples to _sr anyway.
       final deviceRate = await outputSampleRate() ?? _sr;
+      // ui-010 E-2: the microphone of the device settings (null = default)
+      final device = await _chosenDevice();
       if (_closed || _phase != 'countin' || !mounted) return;
       await _rec.start(
         RecordConfig(
           encoder: AudioEncoder.wav,
           sampleRate: deviceRate,
           numChannels: 1,
+          device: device,
           // Don't let the recorder grab Bluetooth SCO / flip the audio route:
           // on Android that disconnects flutter_midi_pro's Oboe output stream
           // and it doesn't recover, so synth sound (instrument preview, loop,

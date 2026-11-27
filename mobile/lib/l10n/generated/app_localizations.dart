@@ -7763,6 +7763,156 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'{name} {bars}마디'**
   String vocalSongBars(String name, int bars);
+
+  /// No description provided for @vocalViewSound.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리'**
+  String get vocalViewSound;
+
+  /// No description provided for @vocalViewRecord.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음'**
+  String get vocalViewRecord;
+
+  /// No description provided for @vocalPresets.
+  ///
+  /// In ko, this message translates to:
+  /// **'프리셋'**
+  String get vocalPresets;
+
+  /// No description provided for @vocalPresetsHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'하나를 고르면 효과가 한 번에 바뀌어요'**
+  String get vocalPresetsHint;
+
+  /// No description provided for @vocalSoundNextTake.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음하면 이 소리가 걸려요'**
+  String get vocalSoundNextTake;
+
+  /// No description provided for @vocalAutotuneSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'음정을 맞춰 줘요'**
+  String get vocalAutotuneSub;
+
+  /// No description provided for @vocalAutotuneOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'끔'**
+  String get vocalAutotuneOff;
+
+  /// No description provided for @vocalAutotuneOffSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'음정을 건드리지 않아요'**
+  String get vocalAutotuneOffSub;
+
+  /// No description provided for @vocalNeedsInternet.
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷 연결이 필요해요'**
+  String get vocalNeedsInternet;
+
+  /// No description provided for @vocalEffects.
+  ///
+  /// In ko, this message translates to:
+  /// **'효과'**
+  String get vocalEffects;
+
+  /// No description provided for @vocalFxAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'효과 추가'**
+  String get vocalFxAdd;
+
+  /// No description provided for @vocalFxAddTaken.
+  ///
+  /// In ko, this message translates to:
+  /// **'흐린 것은 이미 넣은 효과예요.'**
+  String get vocalFxAddTaken;
+
+  /// No description provided for @vocalFxRemove.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 빼기'**
+  String vocalFxRemove(String name);
+
+  /// No description provided for @vocalFxReset.
+  ///
+  /// In ko, this message translates to:
+  /// **'원래 녹음으로'**
+  String get vocalFxReset;
+
+  /// No description provided for @vocalFxAmountHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음에 추가할 효과에 적용돼요'**
+  String get vocalFxAmountHint;
+
+  /// No description provided for @vocalPreview.
+  ///
+  /// In ko, this message translates to:
+  /// **'들어 보기'**
+  String get vocalPreview;
+
+  /// No description provided for @vocalPreviewFx.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾼 소리'**
+  String get vocalPreviewFx;
+
+  /// No description provided for @vocalGoRecord.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음하러 가기'**
+  String get vocalGoRecord;
+
+  /// No description provided for @vocalSoundBusy.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리를 바꾸는 중이에요'**
+  String get vocalSoundBusy;
+
+  /// No description provided for @vocalSoundFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리를 바꾸지 못했어요'**
+  String get vocalSoundFailed;
+
+  /// No description provided for @vocalSoundNotApplied.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리를 걸지 못해서 녹음만 넣었어요'**
+  String get vocalSoundNotApplied;
+
+  /// No description provided for @vocalDevice.
+  ///
+  /// In ko, this message translates to:
+  /// **'장치 설정'**
+  String get vocalDevice;
+
+  /// No description provided for @vocalDeviceMic.
+  ///
+  /// In ko, this message translates to:
+  /// **'마이크'**
+  String get vocalDeviceMic;
+
+  /// No description provided for @vocalDeviceBacking.
+  ///
+  /// In ko, this message translates to:
+  /// **'이어폰으로 듣고 있어요'**
+  String get vocalDeviceBacking;
+
+  /// No description provided for @vocalDeviceBackingHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜면 녹음할 때 반주와 박자 소리가 나요. 스피커로 들으면 그 소리가 녹음에 섞여요.'**
+  String get vocalDeviceBackingHint;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

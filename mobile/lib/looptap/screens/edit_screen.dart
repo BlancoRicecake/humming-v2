@@ -12,6 +12,9 @@ import '../widgets/track_kind_cards.dart';
 import '../widgets/sheets/drum_keys_dialog.dart';
 import '../widgets/sheets/pad_sound_dialog.dart';
 import '../widgets/surfaces/vocal_record_surface.dart';
+import '../widgets/surfaces/vocal_sound_surface.dart';
+import '../widgets/sheets/vocal_device_dialog.dart';
+import '../music/vocal_fx.dart' show VocalFxRenderer;
 import '../music/track_names.dart';
 import '../widgets/shortcut_help.dart';
 import '../widgets/desktop_instrument.dart';
@@ -152,6 +155,11 @@ class EditScreen extends StatefulWidget {
   @visibleForTesting
   static bool? debugDesktopOverride;
 
+  /// Test seam for the vocal sound screen's rendering (ui-010 E-2); null =
+  /// the real renderer (local effects, the server for autotune).
+  @visibleForTesting
+  static VocalFxRenderer Function(String songId, String sectionId)? debugVocalFxRenderer;
+
   /// The desktop UI is in use (Windows / macOS / Linux; tests may force it).
   /// The song list follows the same rule for its desktop-only parts.
   static bool get desktopUi =>
@@ -251,6 +259,33 @@ class _EditScreenState extends State<EditScreen>
   /// the empty box says so. Null: not known yet.
   HeadsetRoute? _vocalRoute;
   bool _vocalRouteAsked = false;
+
+  // ── ui-010 E-2: "Sound | Record" ──
+  /// 'record' | 'sound': the side of the vocal screen that is up (for as
+  /// long as the song is open).
+  String _vocalView = 'record';
+  bool get _vocalSoundView =>
+      _vocalDesk && _vocalView == 'sound' && _vocalTake == null;
+
+  /// The sound screen folds the track list; its own fold, not the saved one.
+  bool _soundTracksFolded = true;
+  bool get _tracksFolded =>
+      _vocalSoundView ? _soundTracksFolded : LoopPrefs.instance.editTracksFolded.value;
+  void _setTracksFolded(bool folded) {
+    if (_vocalSoundView) {
+      setState(() => _soundTracksFolded = folded);
+    } else {
+      LoopPrefs.instance.setEditTracksFolded(folded);
+    }
+  }
+
+  /// The sound picked on a vocal track with nothing recorded yet (by track
+  /// id): the next take gets it. Not saved with the song.
+  final Map<String, List<FxNode>> _vocalSoundPending = {};
+  bool _vocalFxBusy = false;
+  double _vocalFxAmount = .7;
+  bool _vocalPreviewOn = false, _vocalPreviewDry = false;
+  StreamSubscription<bool>? _vocalPreviewSub;
 
   void _layoutPrefsChanged() {
     if (mounted) setState(() {});
@@ -1398,6 +1433,7 @@ class _EditScreenState extends State<EditScreen>
     _litMidis.dispose();
     _midiNoteTimer?.cancel();
     _humAppliedTimer?.cancel();
+    _vocalPreviewSub?.cancel();
     HardwareKeyboard.instance.removeHandler(_firstTrackHintKey);
     _audio.stopAll();
     super.dispose();
@@ -2823,6 +2859,16 @@ class _EditScreenState extends State<EditScreen>
     final pitchedGrid = _isPitched && _inputMode == 'grid';
     final hasKey = _keyHighlight != null;
     final outside = pitchedGrid && hasKey && prefs.gridInKeyOnly.value ? _outOfKeyCount : 0;
+    if (_vocalSoundView) {
+      // ui-010 E-2: the device settings (the microphone, the backing)
+      return [
+        const SizedBox(width: 8),
+        _vocalTool('vocal-device', LtIcons.settings, l.vocalDevice, _vocalFxBusy ? null : () async {
+          await showVocalDeviceDialog(context);
+          if (mounted) setState(() {});
+        }),
+      ];
+    }
     if (_vocalDesk) {
       // ui-010 E-1: "delete" of the take shown, at the right end
       final has = _vocalSong ? _songVocalPath != null : _activeTrack.effectiveClips.isNotEmpty;
@@ -3193,7 +3239,7 @@ class _EditScreenState extends State<EditScreen>
       );
       final share = _editTimelineShare;
       // ui-009 B: folded = only the minimap row and the handle
-      final folded = LoopPrefs.instance.editTracksFolded.value;
+      final folded = _tracksFolded;
       final timelineHeight =
           folded
               ? 0.0
@@ -3222,7 +3268,7 @@ class _EditScreenState extends State<EditScreen>
             onFold:
                 _viewLocked
                     ? null
-                    : () => LoopPrefs.instance.setEditTracksFolded(!folded),
+                    : () => _setTracksFolded(!folded),
             // Each move adds to the shown height (so the boundary moves
             // 1:1 with the pointer and, at a limit, turns back with the
             // first move the other way); the timeline gains what the grid
@@ -3232,7 +3278,7 @@ class _EditScreenState extends State<EditScreen>
                 // dragging the handle down opens the list again
                 if (dy > 0) {
                   _editTimelineShare = limits.lo / base;
-                  LoopPrefs.instance.setEditTracksFolded(false);
+                  _setTracksFolded(false);
                 }
                 return;
               }
@@ -3530,7 +3576,7 @@ class _EditScreenState extends State<EditScreen>
     // ui-008 F: the same name as the track's row
     final name = _trackDisplayNames[_activeId] ?? _activeTrack.label ?? _meta.label;
     // ui-009 B.4: folded = the chip chooses the track instead of leaving
-    final folded = _editView && LoopPrefs.instance.editTracksFolded.value;
+    final folded = _editView && _tracksFolded;
     return Padding(
       key: _minimapKey,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -5845,17 +5891,24 @@ class _EditScreenState extends State<EditScreen>
     _vocalStarting = true;
     _audio.ensure();
     if (_playing || _songSection != null || _countDown > 0) _stopAll();
-    final song = _vocalSong;
+    _stopVocalPreview();
+    // from the sound side: over to the record side, the section's take
+    final song = _vocalView == 'record' && _vocalSong;
     HeadsetRoute route;
     try {
       route = await headsetRoute();
     } finally {
       _vocalStarting = false;
     }
-    if (!mounted || !_vocalDesk || _vocalTake != null) return;
+    if (!mounted || !_vocalDesk || _vocalTake != null || _vocalFxBusy) return;
+    // ui-010 E-2: "I am listening on headphones" (the device settings)
+    final backing = route == HeadsetRoute.none && LoopPrefs.instance.vocalBackingOn.value;
     setState(() {
       _vocalRoute = route;
-      _vocalTake = (song: song, route: route);
+      if (!song) _vocalRange = 'section';
+      _vocalView = 'record';
+      // (the conservative type: the backing plays, no live monitoring)
+      _vocalTake = (song: song, route: backing ? HeadsetRoute.bluetooth : route);
     });
   }
 
@@ -5920,7 +5973,17 @@ class _EditScreenState extends State<EditScreen>
     if (clips.isEmpty) return l.vocalSoundNone;
     final fx = clips.first.fx.where((f) => f.enabled).toList();
     final effects = fx.where((f) => f.type != 'autotune').toList();
-    String? name;
+    final preset = _vocalPresetOf(effects);
+    final parts = [
+      if (preset != null) preset.label(_ko) else if (effects.isNotEmpty) l.vocalSoundEffects(effects.length),
+      if (fx.length != effects.length) l.ltEditorAutotuneTitle,
+    ];
+    return parts.isEmpty ? l.vocalSoundNone : parts.join(' · ');
+  }
+
+  // ── ui-010 E-2: the sound of the vocal take ──
+  /// The preset [effects] (no autotune among them) are, or null.
+  static VocalEffectPreset? _vocalPresetOf(List<FxNode> effects) {
     for (final preset in vocalEffectPresets) {
       final target = preset.nodes();
       if (target.length != effects.length) continue;
@@ -5928,13 +5991,265 @@ class _EditScreenState extends State<EditScreen>
       for (var i = 0; i < target.length && same; i++) {
         same = target[i].type == effects[i].type && mapEquals(target[i].params, effects[i].params);
       }
-      if (same) name = preset.label(_ko);
+      if (same) return preset;
     }
-    final parts = [
-      if (name != null) name else if (effects.isNotEmpty) l.vocalSoundEffects(effects.length),
-      if (fx.length != effects.length) l.ltEditorAutotuneTitle,
+    return null;
+  }
+
+  /// The sound of the active vocal track in this section: what is on its
+  /// take, or (nothing recorded) what was picked for the next take.
+  List<FxNode> get _vocalChain {
+    final clips = _trackIn(_sec.tracks, _activeId).effectiveClips;
+    final from = clips.isNotEmpty ? clips.first.fx.where((f) => f.enabled) : (_vocalSoundPending[_activeId] ?? const <FxNode>[]);
+    return [for (final f in from) f.copy()];
+  }
+
+  VocalFxRenderer _vocalRenderer(String sectionId) =>
+      (EditScreen.debugVocalFxRenderer ?? vocalFxRenderer)(widget.song.id, sectionId);
+
+  FxNode _autotuneNode(String level, {required bool aligned}) => FxNode(
+    type: 'autotune',
+    params: {
+      'keyTonic': _keyRoot,
+      'scale': _engineScale[_scale] ?? _scale,
+      'strength': level == 'strong' ? 1.0 : 0.7,
+      'retuneMs': level == 'strong' ? 40.0 : 120.0,
+      'preserveLength': aligned,
+    },
+  );
+
+  /// Give the section's vocal take [chain] (autotune first, then the
+  /// effects): every clip of the lane is rendered again, then ONE undo step.
+  /// Nothing recorded: the choice is kept for the next take.
+  Future<void> _setVocalChain(List<FxNode> chain) async {
+    if (_vocalFxBusy || !_vocalDesk) return;
+    final section = _sec;
+    final vid = _activeId;
+    final t = _trackIn(_tracks, vid);
+    final clips = t.effectiveClips;
+    if (clips.isEmpty) {
+      setState(() => _vocalSoundPending[vid] = chain);
+      return;
+    }
+    final before = jsonEncode(t.toJson());
+    final bpm = _bpm;
+    _stopVocalPreview();
+    if (_playing || _songSection != null) _stopAll();
+    setState(() => _vocalFxBusy = true);
+    try {
+      final renderer = _vocalRenderer(section.id);
+      final out = <VocalClip>[];
+      for (final clip in clips) {
+        out.add(await renderer.render(clip, chain, bpm: bpm, bars: section.bars));
+      }
+      // the song moved on meanwhile: the result is for something else
+      if (!mounted || !identical(section, _sec) || !identical(t, _tracks[vid]) || _bpm != bpm || jsonEncode(t.toJson()) != before) {
+        return;
+      }
+      _pushUndo();
+      setState(() {
+        t.clips = out;
+        t.vocalPath = out.first.path;
+        t.vocalOrigPath = out.first.origPath;
+        t.clip = out.first.peaks;
+      });
+      _invalidateVocalMix();
+      _audio.prepareVocal(LoopStorage.resolveVocal(out.first.path));
+    } catch (e) {
+      debugPrint('[vocal sound] failed: ${e.runtimeType}');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e is EngineApiException ? e.message : L10n.of(context).vocalSoundFailed),
+            duration: const Duration(milliseconds: 1800),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _vocalFxBusy = false);
+    }
+  }
+
+  List<FxNode> _vocalTune(List<FxNode> chain) => [for (final f in chain) if (f.type == 'autotune') f];
+  List<FxNode> _vocalEffects(List<FxNode> chain) => [for (final f in chain) if (f.type != 'autotune') f];
+
+  void _pickVocalPreset(VocalEffectPreset preset) {
+    final chain = _vocalChain;
+    _setVocalChain([..._vocalTune(chain), ...preset.nodes()]);
+  }
+
+  void _pickVocalAutotune(String level) {
+    final chain = _vocalChain;
+    final aligned = _trackIn(_sec.tracks, _activeId).vocalAligned;
+    _setVocalChain([
+      if (level != 'off') _autotuneNode(level, aligned: aligned),
+      ..._vocalEffects(chain),
+    ]);
+  }
+
+  void _addVocalEffect(VocalEffectChoice fx) {
+    final chain = _vocalChain;
+    if (chain.any((f) => f.type == fx.type)) return;
+    _setVocalChain([...chain, fx.node(mix: _vocalFxAmount)]);
+  }
+
+  void _removeVocalEffect(int index) {
+    final chain = _vocalChain;
+    final effects = _vocalEffects(chain);
+    if (index < 0 || index >= effects.length) return;
+    effects.removeAt(index);
+    _setVocalChain([..._vocalTune(chain), ...effects]);
+  }
+
+  /// "Back to the original take": the take as it was recorded (the old
+  /// "original" button). With nothing recorded: no sound picked.
+  void _resetVocalSound() {
+    if (_activeTrack.effectiveClips.isEmpty) {
+      setState(() => _vocalSoundPending.remove(_activeId));
+      return;
+    }
+    _stopVocalPreview();
+    _revertAutotune();
+  }
+
+  // The preview of the sound screen: the first clip alone, processed or as
+  // it was recorded.
+  void _stopVocalPreview() {
+    _vocalPreviewSub?.cancel();
+    _vocalPreviewSub = null;
+    if (!_vocalPreviewOn) return;
+    _audio.stopVocal();
+    if (mounted) setState(() => _vocalPreviewOn = false);
+  }
+
+  void _toggleVocalPreview() {
+    if (_vocalPreviewOn) {
+      _stopVocalPreview();
+      return;
+    }
+    final clips = _activeTrack.effectiveClips;
+    if (clips.isEmpty) return;
+    final clip = clips.first;
+    final dry = clip.origPath ?? clip.fxSourcePath;
+    final path = _vocalPreviewDry && dry != null ? dry : clip.path;
+    if (_playing || _songSection != null) _stopAll();
+    setState(() => _vocalPreviewOn = true);
+    var started = false;
+    _vocalPreviewSub?.cancel();
+    _vocalPreviewSub = _audio.vocalPlaying.listen((on) {
+      if (on) {
+        started = true;
+      } else if (started) {
+        _vocalPreviewSub?.cancel();
+        _vocalPreviewSub = null;
+        if (mounted && _vocalPreviewOn) setState(() => _vocalPreviewOn = false);
+      }
+    });
+    _audio.playVocal(LoopStorage.resolveVocal(path), vol: 1);
+  }
+
+  void _setVocalPreviewDry(bool dry) {
+    final was = _vocalPreviewOn;
+    if (was) _stopVocalPreview();
+    setState(() => _vocalPreviewDry = dry);
+    if (was) _toggleVocalPreview();
+  }
+
+  void _setVocalView(String view) {
+    if (_vocalTake != null || _vocalStarting || _vocalFxBusy || _vocalView == view) return;
+    _stopVocalPreview();
+    setState(() => _vocalView = view);
+  }
+
+  Widget _vocalSoundSurface() {
+    final vt = _trackIn(_sec.tracks, _activeId);
+    final clips = vt.effectiveClips;
+    final chain = _vocalChain;
+    final effects = _vocalEffects(chain);
+    final tune = _vocalTune(chain).firstOrNull;
+    final names = {for (final fx in localVocalEffects) fx.type: fx.label(_ko)};
+    final clip = clips.firstOrNull;
+    final canDry = clip != null && (clip.origPath ?? clip.fxSourcePath) != null && (clip.origPath ?? clip.fxSourcePath) != clip.path;
+    return VocalSoundSurface(
+      accent: _meta.color,
+      presetId: _vocalPresetOf(effects)?.id,
+      autotune: tune == null ? 'off' : ((tune.params['strength'] as num?) ?? 0) >= 1 ? 'strong' : 'natural',
+      effects: [for (final f in effects) (type: f.type, label: names[f.type] ?? f.type)],
+      amount: _vocalFxAmount,
+      hasTake: clips.isNotEmpty,
+      busy: _vocalFxBusy || _vocalRestoreBusy,
+      peaks: vt.clip,
+      previewing: _vocalPreviewOn,
+      previewDry: _vocalPreviewDry,
+      canPreviewDry: canDry,
+      onPreset: _pickVocalPreset,
+      onAutotune: _pickVocalAutotune,
+      onAddEffect: _addVocalEffect,
+      onRemoveEffect: _removeVocalEffect,
+      onAmount: (v) => setState(() => _vocalFxAmount = v),
+      onReset:
+          clips.any((c) => c.origPath != null || c.fxSourcePath != null) || (clips.isEmpty && chain.isNotEmpty)
+              ? _resetVocalSound
+              : null,
+      onPreview: _toggleVocalPreview,
+      onPreviewDry: _setVocalPreviewDry,
+      onGoRecord: () => _setVocalView('record'),
+    );
+  }
+
+  /// The desktop take is in: the section's lane is this take, with the
+  /// sound that was on the take before (or was picked for it) put on.
+  Future<bool> _commitVocalDeskTake(List<double> peaks, String? path) async {
+    if (path == null) return false;
+    // (the take is aligned to the section: autotune must keep its length)
+    final chain = [
+      for (final f in _vocalChain)
+        if (f.type == 'autotune') (f..params['preserveLength'] = true) else f,
     ];
-    return parts.isEmpty ? l.vocalSoundNone : parts.join(' · ');
+    final section = _sec;
+    final persisted = await LoopStorage.copyVocal(path, widget.song.id, section.id);
+    if (!mounted) return false;
+    if (persisted == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.of(context).ltRecSaveFailed), duration: const Duration(milliseconds: 1600)),
+      );
+      return false;
+    }
+    VocalClip? sounded;
+    if (chain.isNotEmpty) {
+      try {
+        sounded = await _vocalRenderer(section.id).render(
+          VocalClip(path: persisted, startStep: 0, durSteps: stepsForBars(section.bars), peaks: peaks),
+          chain,
+          bpm: _bpm,
+          bars: section.bars,
+        );
+      } catch (e) {
+        debugPrint('[vocal sound] not put on the new take: ${e.runtimeType}');
+      }
+      if (!mounted) return false;
+      if (sounded == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(L10n.of(context).vocalSoundNotApplied), duration: const Duration(milliseconds: 2200)),
+        );
+      }
+    }
+    if (!identical(section, _sec)) return false;
+    _appendAudioTake(persisted, peaks, aligned: true, replace: true);
+    final done = sounded;
+    if (done != null) {
+      // the same undo step as the take itself
+      setState(() {
+        final t = _trackIn(_tracks, _vocalId);
+        t.clips = [done];
+        t.vocalPath = done.path;
+        t.vocalOrigPath = done.origPath;
+        t.clip = done.peaks;
+      });
+      _invalidateVocalMix();
+    }
+    _vocalSoundPending.remove(_activeId);
+    return true;
   }
 
   /// The lines of the waveform box: beats and bars of the section, or the
@@ -5994,7 +6309,10 @@ class _EditScreenState extends State<EditScreen>
           take: state,
           onRecord: _startVocalTake,
           playhead: at,
-          note: _vocalRoute == HeadsetRoute.none ? l.vocalRecNoBacking : null,
+          note:
+              _vocalRoute == HeadsetRoute.none && !LoopPrefs.instance.vocalBackingOn.value
+                  ? l.vocalRecNoBacking
+                  : null,
         );
       },
     );
@@ -6012,10 +6330,7 @@ class _EditScreenState extends State<EditScreen>
       onClick: backing ? (accent) => _audio.click(accent) : null,
       startBacking: backing ? (take.song ? _startSongBacking : _startHumBacking) : null,
       stopBacking: backing ? (take.song ? _stopSongBacking : _stopHumBacking) : null,
-      onDone:
-          take.song
-              ? _commitSongVocal
-              : (peaks, path) => _commitVocal(peaks, path, aligned: true, replace: true),
+      onDone: take.song ? _commitSongVocal : _commitVocalDeskTake,
       screen: (context, state) => surface(state),
       onExit: _vocalTakeOver,
     );
@@ -6093,35 +6408,60 @@ class _EditScreenState extends State<EditScreen>
       return value == 'song' && !_songRangeOk ? Tooltip(message: l.vocalRangeSongOff, child: chip) : chip;
     }
 
-    return [
-      Container(
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: LT.surface2,
-          borderRadius: BorderRadius.circular(LTRadius.pill),
-          border: Border.all(color: LT.border),
+    Widget view(String value, String label) {
+      final on = _vocalView == value;
+      return Semantics(
+        button: true,
+        selected: on,
+        enabled: !locked,
+        child: GestureDetector(
+          key: ValueKey('vocal-view-$value'),
+          behavior: HitTestBehavior.opaque,
+          onTap: locked ? null : () => _setVocalView(value),
+          child: Container(
+            height: 24,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? LT.lime : Colors.transparent,
+              borderRadius: BorderRadius.circular(LTRadius.pill),
+            ),
+            child: Text(label, style: LTType.inter(size: 11, weight: FontWeight.w700, color: on ? LT.bg : LT.t2)),
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            range('section', l.vocalRangeSection, enabled: !locked),
-            range('song', l.vocalRangeSong, enabled: !locked && _songRangeOk),
-          ],
-        ),
+      );
+    }
+
+    Widget pill(List<Widget> children) => Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: LT.surface2,
+        borderRadius: BorderRadius.circular(LTRadius.pill),
+        border: Border.all(color: LT.border),
       ),
-      Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 8), color: LT.border),
+      child: Row(mainAxisSize: MainAxisSize.min, children: children),
+    );
+    final divider = Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 8), color: LT.border);
+    // ui-010 E-2: "Sound | Record", where the melody has "Pads | Grid"
+    final views = Opacity(
+      opacity: locked ? .5 : 1,
+      child: pill([view('sound', l.vocalViewSound), view('record', l.vocalViewRecord)]),
+    );
+    if (_vocalSoundView) return [views];
+    return [
+      views,
+      divider,
+      pill([
+        range('section', l.vocalRangeSection, enabled: !locked),
+        range('song', l.vocalRangeSong, enabled: !locked && _songRangeOk),
+      ]),
+      divider,
       _vocalTool('vocal-edit', LtIcons.cut, l.ltVocalEdit, section ? _openVocalEditor : null),
       const SizedBox(width: 6),
       _vocalTool('vocal-convert', LtIcons.piano, l.ltMidiTitle, section ? () => _openVocalEditor(convertImmediately: true) : null),
       const SizedBox(width: 6),
-      // what is on the take; until the sound screen (E-2) it opens the editor
-      _vocalTool('vocal-sound-chip', LtIcons.graphicEq, _vocalSoundLabel(l), section ? _openVocalEditor : null, color: _meta.color),
-      const SizedBox(width: 6),
-      _vocalTool('vocal-autotune', LtIcons.autoFix, l.ltEditorAutotuneTitle, section ? _openAutotune : null),
-      if (section && vt.effectiveClips.any((c) => c.origPath != null || c.fxSourcePath != null)) ...[
-        const SizedBox(width: 6),
-        _vocalTool('vocal-original', LtIcons.restore, l.editTransportOriginal, _revertAutotune),
-      ],
+      // what is on the take: a click goes to the sound side
+      _vocalTool('vocal-sound-chip', LtIcons.graphicEq, _vocalSoundLabel(l), !song && !locked ? () => _setVocalView('sound') : null, color: _meta.color),
     ];
   }
 
@@ -6544,7 +6884,8 @@ class _EditScreenState extends State<EditScreen>
     if (!clips.any((c) => c.origPath != null || c.fxSourcePath != null)) return;
     final before = jsonEncode(t.toJson());
     final bpm = _bpm;
-    _vocalRestoreBusy = true;
+    // (the sound screen shows "changing the sound" while this runs)
+    setState(() => _vocalRestoreBusy = true);
     _stopAll();
     try {
       final renderer = vocalFxRenderer(widget.song.id, section.id);
@@ -6582,6 +6923,7 @@ class _EditScreenState extends State<EditScreen>
       }
     } finally {
       _vocalRestoreBusy = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -8510,7 +8852,9 @@ class _EditScreenState extends State<EditScreen>
     if (kind == TrackKind.vocal) {
       // Base 'vocal' OR an added 'Audio' lane — the surface edits the ACTIVE id.
       final vt = _activeTrack;
-      // ui-010 E-1: the desktop vocal screen records in place
+      // ui-010 E-1: the desktop vocal screen records in place; E-2: its
+      // sound side
+      if (_vocalSoundView) return _vocalSoundSurface();
       if (_vocalDesk) return _vocalDeskSurface();
       final guitar = _guitarInput && _songSection == null;
       final clips = VocalSurface(

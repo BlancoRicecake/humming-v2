@@ -4419,4 +4419,83 @@ class L10nEn extends L10n {
     );
     return '$name $_temp0';
   }
+
+  @override
+  String get vocalViewSound => 'Sound';
+
+  @override
+  String get vocalViewRecord => 'Record';
+
+  @override
+  String get vocalPresets => 'Presets';
+
+  @override
+  String get vocalPresetsHint => 'Pick one: the effects change at once';
+
+  @override
+  String get vocalSoundNextTake => 'The next recording gets this sound';
+
+  @override
+  String get vocalAutotuneSub => 'Tunes the pitch';
+
+  @override
+  String get vocalAutotuneOff => 'Off';
+
+  @override
+  String get vocalAutotuneOffSub => 'The pitch is left as it is';
+
+  @override
+  String get vocalNeedsInternet => 'needs an internet connection';
+
+  @override
+  String get vocalEffects => 'Effects';
+
+  @override
+  String get vocalFxAdd => 'Add effect';
+
+  @override
+  String get vocalFxAddTaken => 'The dimmed ones are already on.';
+
+  @override
+  String vocalFxRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get vocalFxReset => 'Back to the original take';
+
+  @override
+  String get vocalFxAmountHint => 'For the next effect you add';
+
+  @override
+  String get vocalPreview => 'Listen';
+
+  @override
+  String get vocalPreviewFx => 'Processed';
+
+  @override
+  String get vocalGoRecord => 'Go and record';
+
+  @override
+  String get vocalSoundBusy => 'Changing the sound';
+
+  @override
+  String get vocalSoundFailed => 'Could not change the sound';
+
+  @override
+  String get vocalSoundNotApplied =>
+      'The sound could not be put on; the recording is in without it';
+
+  @override
+  String get vocalDevice => 'Device settings';
+
+  @override
+  String get vocalDeviceMic => 'Microphone';
+
+  @override
+  String get vocalDeviceBacking => 'I am listening on headphones';
+
+  @override
+  String get vocalDeviceBackingHint =>
+      'On: the backing and the click play while you record. Through speakers they get into the recording.';
 }

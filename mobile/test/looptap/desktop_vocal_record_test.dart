@@ -278,10 +278,11 @@ void main() {
         expect(find.text(ko ? '녹음 버튼을 누르면 준비 박자 뒤에 시작해요' : 'Press record: it starts after the count-in'), findsOneWidget);
         expect(find.text(ko ? '반주와 박자 소리 없이 녹음돼요' : 'Recorded without the backing and the click'), findsOneWidget);
         // the tool row: the range, then the tools (off), delete at the end
-        for (final key in const ['vocal-range-section', 'vocal-range-song', 'vocal-edit', 'vocal-convert', 'vocal-sound-chip', 'vocal-autotune', 'vocal-clear']) {
+        for (final key in const ['vocal-view-sound', 'vocal-view-record', 'vocal-range-section', 'vocal-range-song', 'vocal-edit', 'vocal-convert', 'vocal-sound-chip', 'vocal-clear']) {
           expect(find.descendant(of: k('desktop-tool-row'), matching: k(key)), findsOneWidget, reason: key);
         }
-        for (final key in const ['vocal-edit', 'vocal-convert', 'vocal-sound-chip', 'vocal-autotune', 'vocal-clear']) {
+        expect(k('vocal-autotune'), findsNothing, reason: 'autotune is on the sound side (E-2)');
+        for (final key in const ['vocal-edit', 'vocal-convert', 'vocal-clear']) {
           expect(on(tester, key), isFalse, reason: key);
         }
         expect(find.descendant(of: k('vocal-sound-chip'), matching: find.text(ko ? '효과 없음' : 'No effects')), findsOneWidget);
@@ -328,7 +329,7 @@ void main() {
     expect(label(tester), '다시 녹음');
     expect(clips(tester), hasLength(1));
     expect(clips(tester).single.durSteps, 16, reason: 'one bar, aligned');
-    for (final key in const ['vocal-edit', 'vocal-convert', 'vocal-sound-chip', 'vocal-autotune', 'vocal-clear']) {
+    for (final key in const ['vocal-edit', 'vocal-convert', 'vocal-sound-chip', 'vocal-clear']) {
       expect(on(tester, key), isTrue, reason: key);
     }
     expect(root.listSync().whereType<File>().where((f) => f.path.contains('humtrack_vocal_')), isEmpty, reason: 'the raw take is not left behind');
