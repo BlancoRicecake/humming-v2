@@ -228,6 +228,9 @@ class LtIcons {
   static const layers = Symbols.layers;
   static const progressActivity = Symbols.progress_activity;
   static const cloudDone = Symbols.cloud_done;
+  static const cloudSync = Symbols.cloud_sync; // waiting / uploading
+  static const cloudOff = Symbols.cloud_off; // could not be uploaded
+  static const syncProblem = Symbols.sync_problem; // changed on another device
   static const workspacePremium = Symbols.workspace_premium;
   static const restore = Symbols.restore;
   static const openBackup = Symbols.unarchive; // .humtrack project backup

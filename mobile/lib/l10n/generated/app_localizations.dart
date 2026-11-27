@@ -8867,6 +8867,102 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'무료 내보내기는 계정마다 한 번이에요. 로그인하면 바로 쓸 수 있어요.'**
   String get acctFreeExportSub;
+
+  /// No description provided for @cloudAutoTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드 자동 백업'**
+  String get cloudAutoTitle;
+
+  /// No description provided for @cloudAutoAllDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡 {n}개가 모두 올라가 있어요'**
+  String cloudAutoAllDone(int n);
+
+  /// No description provided for @cloudAutoNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 올릴 곡이 없어요'**
+  String get cloudAutoNone;
+
+  /// No description provided for @cloudAutoWorking.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}개 올리는 중'**
+  String cloudAutoWorking(int n);
+
+  /// No description provided for @cloudAutoFailedCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}개를 올리지 못했어요'**
+  String cloudAutoFailedCount(int n);
+
+  /// No description provided for @cloudAutoElsewhereCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 기기에서 바뀐 곡 {n}개'**
+  String cloudAutoElsewhereCount(int n);
+
+  /// No description provided for @cloudAutoOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'꺼져 있어요. 곡 메뉴에서 하나씩 올릴 수 있어요.'**
+  String get cloudAutoOff;
+
+  /// No description provided for @cloudAutoOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드 곡 보기'**
+  String get cloudAutoOpen;
+
+  /// No description provided for @cloudBadgeDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드에 올라가 있어요'**
+  String get cloudBadgeDone;
+
+  /// No description provided for @cloudBadgeUploading.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드에 올리는 중'**
+  String get cloudBadgeUploading;
+
+  /// No description provided for @cloudBadgeWaiting.
+  ///
+  /// In ko, this message translates to:
+  /// **'곧 클라우드에 올려요'**
+  String get cloudBadgeWaiting;
+
+  /// No description provided for @cloudBadgeRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'눌러서 다시 시도해요'**
+  String get cloudBadgeRetry;
+
+  /// No description provided for @cloudElsewhereTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 기기에서 바뀐 곡이 있어요'**
+  String get cloudElsewhereTitle;
+
+  /// No description provided for @cloudElsewhereBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 PC의 곡은 그대로 두고, 다른 기기에서 바뀐 곡을 새 곡으로 받아요. 두 곡 모두 클라우드에 남아요.'**
+  String get cloudElsewhereBody;
+
+  /// No description provided for @cloudElsewhereGet.
+  ///
+  /// In ko, this message translates to:
+  /// **'따로 받기'**
+  String get cloudElsewhereGet;
+
+  /// No description provided for @cloudElsewhereLater.
+  ///
+  /// In ko, this message translates to:
+  /// **'나중에'**
+  String get cloudElsewhereLater;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

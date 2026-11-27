@@ -18,6 +18,9 @@ import '../../../services/iap_pricing.dart';
 import '../../../services/iap_types.dart'
     show hasStorePurchases, kProductMonthly, kProductYearly, manageSubscriptionUri, usesWebCheckout;
 import '../../app.dart' show rootMessengerKey;
+import '../../screens/cloud_backup_screen.dart';
+import '../../state/cloud_auto_backup.dart';
+import '../../state/loop_prefs.dart';
 import '../../state/loop_store.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
@@ -379,6 +382,8 @@ class _AccountSheetState extends State<_AccountSheet> {
           ],
         ),
       ),
+      // biz-001 D: automatic cloud backup (only where it can run)
+      const _CloudAutoRow(),
       const SizedBox(height: 6),
       // "last checked": a click asks the server again
       Semantics(
@@ -574,6 +579,103 @@ class _AccountSheetState extends State<_AccountSheet> {
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
       ));
+  }
+}
+
+/// biz-001 D: the account window's "automatic cloud backup" — the switch
+/// (default on), how the songs stand, and the way to the cloud list. Not
+/// there at all unless the automatic backup can run for this account
+/// ([CloudAutoBackup.offered]).
+class _CloudAutoRow extends StatelessWidget {
+  const _CloudAutoRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final auto = CloudAutoBackup.instance;
+    final pref = LoopPrefs.instance.cloudAutoBackup;
+    return ListenableBuilder(
+      listenable: Listenable.merge([auto, pref]),
+      builder: (context, _) {
+        if (!auto.offered) return const SizedBox.shrink();
+        final l = L10n.of(context);
+        final on = pref.value;
+        final c = auto.counts;
+        final (String status, Color color) =
+            !on
+                ? (l.cloudAutoOff, LT.t2)
+                : c.failed > 0
+                ? (l.cloudAutoFailedCount(c.failed), LT.danger)
+                : c.elsewhere > 0
+                ? (l.cloudAutoElsewhereCount(c.elsewhere), LT.amber)
+                : c.working > 0
+                ? (l.cloudAutoWorking(c.working), LT.t2)
+                : c.total == 0
+                ? (l.cloudAutoNone, LT.t2)
+                : (l.cloudAutoAllDone(c.total), LT.t2);
+        return Padding(
+          key: const ValueKey('account-cloud'),
+          padding: const EdgeInsets.only(top: 10),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 6, 8, 8),
+            decoration: BoxDecoration(
+              color: LT.surface2,
+              borderRadius: BorderRadius.circular(LTRadius.card),
+              border: Border.all(color: LT.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Ms(LtIcons.cloudDone, size: 18, color: on ? LT.lime : LT.t2),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l.cloudAutoTitle,
+                        style: LTType.inter(size: 13, weight: FontWeight.w700, color: LT.t1),
+                      ),
+                    ),
+                    Switch(
+                      key: const ValueKey('account-cloud-auto'),
+                      value: on,
+                      activeThumbColor: LT.bg,
+                      activeTrackColor: LT.lime,
+                      onChanged: (v) => LoopPrefs.instance.setCloudAutoBackup(v),
+                    ),
+                  ],
+                ),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 28),
+                      child: Text(
+                        status,
+                        key: const ValueKey('account-cloud-status'),
+                        style: LTType.inter(size: 12, color: color, height: 1.35),
+                      ),
+                    ),
+                    TextButton(
+                      key: const ValueKey('account-cloud-open'),
+                      onPressed: () => CloudBackupScreen.open(context),
+                      style: TextButton.styleFrom(
+                        foregroundColor: LT.t1,
+                        minimumSize: const Size(0, 30),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        textStyle: LTType.inter(size: 12, weight: FontWeight.w700),
+                      ),
+                      child: Text(l.cloudAutoOpen),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 

@@ -5064,4 +5064,68 @@ class L10nEn extends L10n {
   @override
   String get acctFreeExportSub =>
       'The free export is once per account. Sign in and it is yours.';
+
+  @override
+  String get cloudAutoTitle => 'Automatic cloud backup';
+
+  @override
+  String cloudAutoAllDone(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'All $n songs are backed up',
+      one: 'Your song is backed up',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cloudAutoNone => 'No songs to back up yet';
+
+  @override
+  String cloudAutoWorking(int n) {
+    return 'Uploading $n';
+  }
+
+  @override
+  String cloudAutoFailedCount(int n) {
+    return '$n could not be uploaded';
+  }
+
+  @override
+  String cloudAutoElsewhereCount(int n) {
+    return '$n changed on another device';
+  }
+
+  @override
+  String get cloudAutoOff =>
+      'Off. You can back up songs one by one from the song menu.';
+
+  @override
+  String get cloudAutoOpen => 'See cloud songs';
+
+  @override
+  String get cloudBadgeDone => 'Backed up to the cloud';
+
+  @override
+  String get cloudBadgeUploading => 'Uploading to the cloud';
+
+  @override
+  String get cloudBadgeWaiting => 'Will upload to the cloud soon';
+
+  @override
+  String get cloudBadgeRetry => 'Click to try again';
+
+  @override
+  String get cloudElsewhereTitle => 'This song was changed on another device';
+
+  @override
+  String get cloudElsewhereBody =>
+      'This PC\'s song stays as it is, and the song from the other device arrives as a new song. Both stay in the cloud.';
+
+  @override
+  String get cloudElsewhereGet => 'Get it as a new song';
+
+  @override
+  String get cloudElsewhereLater => 'Later';
 }

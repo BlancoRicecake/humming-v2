@@ -183,6 +183,15 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// biz-001 D: the account window's "automatic cloud backup" switch
+  /// (Windows, Pro). On unless the user turned it off.
+  final ValueNotifier<bool> cloudAutoBackup = ValueNotifier<bool>(true);
+
+  Future<void> setCloudAutoBackup(bool on) async {
+    cloudAutoBackup.value = on;
+    await _persist();
+  }
+
   /// biz-001 C: free exports that were made but could not be recorded on
   /// the server yet (account id → what was made: 'wav', 'mp3', 'midi',
   /// 'stems'). Sent again the next time the export panel asks; until then
@@ -476,6 +485,7 @@ class LoopPrefs {
       if (m['exportFormat'] is String) exportFormat = m['exportFormat'] as String;
       if (m['exportAudioType'] is String) exportAudioType = m['exportAudioType'] as String;
       if (m['exportFolder'] is String) exportFolder = m['exportFolder'] as String;
+      if (m['cloudAutoBackup'] is bool) cloudAutoBackup.value = m['cloudAutoBackup'] as bool;
       if (m['freeExportPending'] case final Map<dynamic, dynamic> pending) {
         freeExportPending = {
           for (final e in pending.entries)
@@ -622,6 +632,7 @@ class LoopPrefs {
           if (exportAudioType != 'wav') 'exportAudioType': exportAudioType,
           if (exportFolder.isNotEmpty) 'exportFolder': exportFolder,
           if (freeExportPending.isNotEmpty) 'freeExportPending': freeExportPending,
+          if (!cloudAutoBackup.value) 'cloudAutoBackup': false,
           if (guitarInputName.isNotEmpty) 'guitarInputName': guitarInputName,
           if (guitarOutputName.isNotEmpty) 'guitarOutputName': guitarOutputName,
           if (humMicId.value.isNotEmpty) ...{

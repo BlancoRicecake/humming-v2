@@ -12,8 +12,10 @@ import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../services/locale_service.dart';
 import 'screens/songs_screen.dart';
+import 'state/cloud_auto_backup.dart';
 import 'state/loop_store.dart';
 import 'theme/tokens.dart';
+import 'widgets/cloud_backup_actions.dart' show cloudApi;
 
 /// 전역 ScaffoldMessenger key — modal sheet 가 떠있어도 root scaffold 위에
 /// snackbar 띄울 수 있도록. (예: 세션 만료 시 paywall/account sheet 위에 표시.)
@@ -26,7 +28,13 @@ class LoopTapApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => LoopStore()..bootstrap(),
+      create: (_) {
+        final store = LoopStore()..bootstrap();
+        // biz-001 D: automatic cloud backup (Windows, Pro; does nothing
+        // elsewhere)
+        CloudAutoBackup.instance.attach(store, api: cloudApi);
+        return store;
+      },
       // Rebuild on language change so the Settings detail text + legal-doc
       // titles switch ko/en. null locale = follow the system language.
       child: ValueListenableBuilder<Locale?>(

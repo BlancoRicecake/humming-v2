@@ -15,8 +15,9 @@ import '../state/loop_store.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
 import '../widgets/save_error.dart';
-import '../state/cloud_backup.dart' show kCloudBackupEnabled;
+import '../state/cloud_auto_backup.dart';
 import '../widgets/cloud_backup_actions.dart';
+import '../widgets/song_cloud_badge.dart';
 import '../announcements/announcement_service.dart';
 import '../announcements/announcement_widgets.dart';
 import '../widgets/library_notice.dart';
@@ -981,7 +982,9 @@ class _SongCard extends StatelessWidget {
               ),
             ),
           )
-        else
+        else ...[
+        // biz-001 D: the automatic cloud backup's mark, left of the menu
+        Positioned(bottom: 6, right: 38, child: SongCloudBadge(songId: song.id)),
         // 3-dot 메뉴 — 카드 우하단 overlay. PopupMenuButton 으로 rename/duplicate/delete.
         Positioned(
           bottom: 6,
@@ -996,6 +999,7 @@ class _SongCard extends StatelessWidget {
             onDelete: onDelete,
           ),
         ),
+        ],
       ],
     );
   }
@@ -1080,10 +1084,12 @@ class _CardMenu extends StatelessWidget {
       key: const ValueKey('card-backup'),
     );
     // cloud backup: built only with HUMTRACK_CLOUD_BACKUP (default off)
-    final cloud =
-        kCloudBackupEnabled
-            ? item('cloud', const Icon(Icons.cloud_upload_outlined, size: 16, color: LT.t1), l.ltCloudMenu)
-            : null;
+    final cloudItem = item(
+      'cloud',
+      const Icon(Icons.cloud_upload_outlined, size: 16, color: LT.t1),
+      l.ltCloudMenu,
+      key: const ValueKey('card-cloud'),
+    );
     final delete = item(
       'delete',
       const Ms(LtIcons.delete, size: 16, color: LT.danger),
@@ -1130,11 +1136,14 @@ class _CardMenu extends StatelessWidget {
             break;
         }
       },
-      itemBuilder:
-          (_) =>
-              desktop
-                  ? [export, backup, if (cloud != null) cloud, rename, duplicate, delete]
-                  : [export, rename, duplicate, backup, if (cloud != null) cloud, delete],
+      itemBuilder: (_) {
+        // biz-001 D: while songs go up by themselves there is nothing to
+        // back up by hand
+        final cloud = cloudBackupBuilt && !CloudAutoBackup.instance.active ? cloudItem : null;
+        return desktop
+            ? [export, backup, if (cloud != null) cloud, rename, duplicate, delete]
+            : [export, rename, duplicate, backup, if (cloud != null) cloud, delete];
+      },
     );
   }
 }

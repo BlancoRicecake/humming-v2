@@ -4841,4 +4841,61 @@ class L10nKo extends L10n {
 
   @override
   String get acctFreeExportSub => '무료 내보내기는 계정마다 한 번이에요. 로그인하면 바로 쓸 수 있어요.';
+
+  @override
+  String get cloudAutoTitle => '클라우드 자동 백업';
+
+  @override
+  String cloudAutoAllDone(int n) {
+    return '곡 $n개가 모두 올라가 있어요';
+  }
+
+  @override
+  String get cloudAutoNone => '아직 올릴 곡이 없어요';
+
+  @override
+  String cloudAutoWorking(int n) {
+    return '$n개 올리는 중';
+  }
+
+  @override
+  String cloudAutoFailedCount(int n) {
+    return '$n개를 올리지 못했어요';
+  }
+
+  @override
+  String cloudAutoElsewhereCount(int n) {
+    return '다른 기기에서 바뀐 곡 $n개';
+  }
+
+  @override
+  String get cloudAutoOff => '꺼져 있어요. 곡 메뉴에서 하나씩 올릴 수 있어요.';
+
+  @override
+  String get cloudAutoOpen => '클라우드 곡 보기';
+
+  @override
+  String get cloudBadgeDone => '클라우드에 올라가 있어요';
+
+  @override
+  String get cloudBadgeUploading => '클라우드에 올리는 중';
+
+  @override
+  String get cloudBadgeWaiting => '곧 클라우드에 올려요';
+
+  @override
+  String get cloudBadgeRetry => '눌러서 다시 시도해요';
+
+  @override
+  String get cloudElsewhereTitle => '다른 기기에서 바뀐 곡이 있어요';
+
+  @override
+  String get cloudElsewhereBody =>
+      '이 PC의 곡은 그대로 두고, 다른 기기에서 바뀐 곡을 새 곡으로 받아요. 두 곡 모두 클라우드에 남아요.';
+
+  @override
+  String get cloudElsewhereGet => '따로 받기';
+
+  @override
+  String get cloudElsewhereLater => '나중에';
 }

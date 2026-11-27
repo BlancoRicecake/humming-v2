@@ -1,11 +1,13 @@
-// Manual cloud backup of a song (Pro), backup contract 1 (2026-10-30).
+// Cloud backup of a song (Pro), backup contract 1 (2026-10-30).
 //
 // A cloud copy IS the song's `.humtrack` project backup (state/
 // project_backup.dart), so restoring goes through the same validated importer
 // as a backup file and always lands as a NEW local song. Recordings are
 // included only when the user ticks it; otherwise a "notes only" copy is made
-// (the takes stay on this device). Nothing uploads by itself: no call here
-// runs on app start, sign-in or settings — only from an explicit action.
+// (the takes stay on this device). Nothing here uploads by itself: these
+// calls run from an explicit action (widgets/cloud_backup_actions.dart) or,
+// on Windows with the account window's switch on, from the automatic backup
+// (state/cloud_auto_backup.dart, biz-001 D — recordings included).
 //
 // Upload: POST /storage/presign (our API, account token) → PUT the bytes to
 // the signed R2 URL (no token: only the signed headers) → POST /projects
@@ -148,17 +150,25 @@ class CloudUpload {
 /// copy it was last uploaded to / restored from. `looptap/cloud_links.json`
 /// (app storage, written atomically).
 class CloudLink {
-  const CloudLink(this.projectId, this.updatedAt, this.audioIncluded);
+  const CloudLink(this.projectId, this.updatedAt, this.audioIncluded, {this.songAt});
   final String projectId;
   final String updatedAt; // server string
   final bool audioIncluded;
+
+  /// biz-001 D: the local song's save time (ms) when it was uploaded /
+  /// restored — a song saved later has something new to upload. Null in
+  /// links written before the automatic backup.
+  final int? songAt;
 
   Map<String, Object> toJson() => {
     'projectId': projectId,
     'updatedAt': updatedAt,
     'audioIncluded': audioIncluded,
+    if (songAt != null) 'songAt': songAt!,
   };
 }
+
+int? _savedAt(Song song) => song.updatedAt?.millisecondsSinceEpoch;
 
 class CloudLinks {
   // Codex review 2 (2026-10-30):
@@ -210,6 +220,7 @@ class CloudLinks {
               '${e.value['projectId']}',
               '${e.value['updatedAt']}',
               e.value['audioIncluded'] == true,
+              songAt: (e.value['songAt'] as num?)?.toInt(),
             ),
       };
     } catch (_) {
@@ -613,7 +624,7 @@ Future<CloudLink> backupSong(
     expected: link?.updatedAt,
     onProgress: onProgress,
   );
-  final next = CloudLink(projectId, version, includeAudio);
+  final next = CloudLink(projectId, version, includeAudio, songAt: _savedAt(song));
   api.checkOwner();
   await CloudLinks.put(api.owner, song.id, next);
   return next;
@@ -634,6 +645,7 @@ Future<CloudLink> keepThisDevice(
     conflict.upload.projectId,
     version,
     conflict.upload.meta['audioIncluded'] == true,
+    songAt: _savedAt(song),
   );
   api.checkOwner();
   await CloudLinks.put(api.owner, song.id, next);
@@ -660,7 +672,7 @@ Future<CloudLink> backupAsNewCopy(
     missingTakes: built.missing,
     onProgress: onProgress,
   );
-  final next = CloudLink(copyId, version, includeAudio);
+  final next = CloudLink(copyId, version, includeAudio, songAt: _savedAt(song));
   api.checkOwner();
   await CloudLinks.put(api.owner, song.id, next);
   return next;
@@ -678,10 +690,13 @@ Future<({Song song, int missing})> restoreCopy(
   // never into the library of an account that signed in meanwhile (C5)
   api.checkOwner();
   final res = await importProjectBackup(store, bytes);
+  // the song as the library saved it (its save time is what the automatic
+  // backup compares: a just-restored song has nothing new to upload)
+  final saved = store.songs.where((s) => s.id == res.song.id).firstOrNull ?? res.song;
   await CloudLinks.put(
     api.owner,
     res.song.id,
-    CloudLink(copy.projectId, copy.rawUpdatedAt, copy.audioIncluded),
+    CloudLink(copy.projectId, copy.rawUpdatedAt, copy.audioIncluded, songAt: _savedAt(saved)),
   );
   return res;
 }
