@@ -181,12 +181,15 @@ class _SongsScreenState extends State<SongsScreen> {
       if (!context.mounted || start == null) return;
       switch (start) {
         case NewSongStart.hum:
+          // ui-006 B: record, listen, editor; a song with the melody only,
+          // made when "add this melody" is pressed
+          final song = store.createHumStart();
           Navigator.of(context).push(
             MaterialPageRoute(
               builder:
                   (_) => EditScreen(
-                    song: store.createNew(),
-                    guidedStart: true,
+                    song: song,
+                    humStart: true,
                     guidedEntrySource: firstSong ? 'first_song' : 'new_song',
                   ),
             ),

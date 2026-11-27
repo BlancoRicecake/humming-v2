@@ -79,6 +79,7 @@ import '../theme/tokens.dart';
 import '../widgets/arrangement.dart';
 import '../widgets/save_error.dart';
 import '../widgets/guided_hum_panel.dart';
+import '../widgets/hum_start_screen.dart';
 import '../widgets/track_clear_notice.dart';
 import '../widgets/section_bar.dart';
 import '../widgets/sheets/groove_sheet.dart';
@@ -111,6 +112,7 @@ class EditScreen extends StatefulWidget {
     super.key,
     required this.song,
     this.guidedStart = false,
+    this.humStart = false,
     this.guidedEntrySource = 'new_song',
     this.midiFilePicker,
     this.humEngine,
@@ -135,6 +137,12 @@ class EditScreen extends StatefulWidget {
   @visibleForTesting
   final EngineApi? humEngine;
   final bool guidedStart;
+
+  /// ui-006 B (desktop): "start with a hum" as three steps on the whole
+  /// screen (record, listen, editor). Nothing is saved until "add this
+  /// melody"; leaving any other way leaves no song. Phones and tablets get
+  /// the guided start instead.
+  final bool humStart;
   final Song song;
 
   /// Tests force the desktop (true) or phone (false) layout; null = platform.
@@ -452,8 +460,22 @@ class _EditScreenState extends State<EditScreen>
   Section? _guidedPreviewSection;
 
   // ── editor runtime ──
-  late String _activeId = widget.guidedStart ? 'melody' : 'drums';
-  late bool _guided = widget.guidedStart;
+  late String _activeId =
+      widget.guidedStart || widget.humStart ? 'melody' : 'drums';
+  late bool _guided = widget.guidedStart || widget.humStart;
+
+  // ── ui-006 B: "start with a hum" (desktop) ──
+  /// The three-step screen is up. Nothing is saved while it is.
+  late bool _humStart = widget.humStart && _desktop;
+  final _humStartKey = GlobalKey<HumStartScreenState>();
+
+  /// The take clicks on every beat ("sing along with the metronome"),
+  /// whatever the metronome setting.
+  bool _humTakeClick = false;
+
+  /// "Melody added · Undo" under the top bar, for a few seconds.
+  bool _humApplied = false;
+  Timer? _humAppliedTimer;
   bool _playingFlag = false;
   bool get _playing => _playingFlag;
   set _playing(bool v) {
@@ -1265,7 +1287,7 @@ class _EditScreenState extends State<EditScreen>
     if (_midiNote != null) {
       _midiNoteTimer = Timer(const Duration(seconds: 5), _dismissMidiNote);
     }
-    if (widget.guidedStart) {
+    if (widget.guidedStart || widget.humStart) {
       _trackGuidedStart(widget.guidedEntrySource);
     }
     // apply this song's chosen instruments (per pitched channel), then warm the synth
@@ -1339,6 +1361,7 @@ class _EditScreenState extends State<EditScreen>
     _playStep.dispose();
     _litMidis.dispose();
     _midiNoteTimer?.cancel();
+    _humAppliedTimer?.cancel();
     HardwareKeyboard.instance.removeHandler(_firstTrackHintKey);
     _audio.stopAll();
     super.dispose();
@@ -1381,6 +1404,8 @@ class _EditScreenState extends State<EditScreen>
 
   Future<AppExitResponse> _answerExit() async {
     if (_playing || _songSection != null || _countDown > 0) _stopAll();
+    // ui-006 B: no song before "add this melody", the window just closes
+    if (_humStart) return AppExitResponse.exit;
     final store = context.read<LoopStore>();
     final leaving = _leaveDone;
     if (_leaving && leaving != null && await leaving) {
@@ -1454,7 +1479,8 @@ class _EditScreenState extends State<EditScreen>
     // nothing changed since the last save of a song already in the library:
     // skip (the whole library used to be re-encoded and written every 12 s,
     // also during playback — an audible hitch on phones, 2026-11-02)
-    if (!mounted || _leaving) return;
+    // ui-006 B: the hum start saves nothing before "add this melody"
+    if (!mounted || _leaving || _humStart) return;
     try {
       final store = context.read<LoopStore>();
       if (!_dirty && store.songs.any((s) => s.id == widget.song.id)) return;
@@ -1726,7 +1752,7 @@ class _EditScreenState extends State<EditScreen>
         }
       }
     }
-    if (_metro && step % kStepsPerBeat == 0) {
+    if ((_metro || _humTakeClick) && step % kStepsPerBeat == 0) {
       _audio.click(step % (kStepsPerBeat * kBeatsPerBar) == 0);
     }
     if (litM.isNotEmpty || _litMidis.value.isNotEmpty) {
@@ -6392,7 +6418,8 @@ class _EditScreenState extends State<EditScreen>
       _lastTakeOnsets = [
         for (final n in res.notes) (steps: n.start / sps, velocity: n.velocity),
       ];
-      _toast(L10n.of(context).ltEditorHumAdded(count));
+      // the hum start shows the melody itself (its listen screen)
+      if (!_humStart) _toast(L10n.of(context).ltEditorHumAdded(count));
       // Clarity: 분석 성공 + 분기(드럼/멜로딕) 태깅. noteCount 는 이벤트로 분포 확인.
       ProductAnalytics.instance.track(
         ProductEvent.analyzeCompleted,
@@ -6536,6 +6563,184 @@ class _EditScreenState extends State<EditScreen>
     }
   }
 
+  // ── ui-006 B: "start with a hum" (desktop) ────────────────────────
+  /// The take's backing: clicks only. A melody that is being recorded again
+  /// stays quiet (an empty section plays instead of the song).
+  void _startHumStartBacking() {
+    _humTakeClick = true;
+    _guidedPreviewSection = Section(id: 'hum_take', name: '');
+    _startHumBacking();
+  }
+
+  void _stopHumStartBacking() {
+    _humTakeClick = false;
+    _guidedPreviewSection = null;
+    _stopHumBacking();
+  }
+
+  void _stopHumStartSound() {
+    if (_playing) _stopAll();
+    _takePlayer?.stop();
+    if (_playingTake && mounted) setState(() => _playingTake = false);
+  }
+
+  /// A chip of the listen screen: the melody's sound, at once. While the
+  /// melody plays the next note has it; otherwise one note is heard.
+  void _pickHumInstrument(int program) {
+    final meta = trackById('melody');
+    setState(() {
+      _instruments['melody'] = program;
+      _dirty = true;
+    });
+    _audio.setProgram(meta.channel, program);
+    if (_playing || _playingTake) return;
+    final notes = _tracks['melody']?.pitchNotes ?? const <PitchNote>[];
+    _audio.playPitch(
+      meta.channel,
+      notes.isEmpty ? 60 : notes.first.midi,
+      program: program,
+      vol: _vol['melody'] ?? 0.85,
+      durSec: 0.5,
+    );
+  }
+
+  /// ← / "don't add" (already confirmed): no song is made.
+  void _leaveHumStart() {
+    if (_leaving) return;
+    _leaving = true;
+    _stopHumStartSound();
+    _trackGuidedExit('back');
+    Navigator.of(context).pop();
+  }
+
+  /// "Add this melody": the editor takes over, in the edit view, on the
+  /// grid, with the notes on screen. ONE step can be taken back: the same
+  /// song without the melody's notes (what was tried on the listen screen
+  /// is not history). The song is saved now.
+  void _applyHumStart() {
+    final melody = _tracks['melody'];
+    if (!_humStart || melody == null || melody.pitchNotes.isEmpty) return;
+    _stopHumStartSound();
+    final before = _capture();
+    for (final s in before.sections) {
+      s.tracks['melody']?.pitchNotes.clear();
+    }
+    _undo
+      ..clear()
+      ..add(before);
+    _redo.clear();
+    _lastUndoMs = 0;
+    _trackGuidedExit('editor');
+    setState(() {
+      _playingTake = false;
+      _guided = false;
+      _humStart = false;
+      _activeId = 'melody';
+      _inputModes['melody'] = 'grid';
+      _dirty = true;
+      _humReveal = (
+        track: 'melody',
+        section: _activeIdx,
+        reveal: GridReveal(++_humRevealSerial, List.of(melody.pitchNotes)),
+      );
+      _humApplied = true;
+    });
+    LoopPrefs.instance.desktopView.value = LoopPrefs.kDesktopViewEdit;
+    _humAppliedTimer?.cancel();
+    _humAppliedTimer = Timer(const Duration(seconds: 6), _dismissHumApplied);
+    _commandsFocus.requestFocus();
+    unawaited(_saveHumStart());
+  }
+
+  Future<void> _saveHumStart() async {
+    final store = context.read<LoopStore>();
+    final rev = _editRev;
+    try {
+      await store.upsert(_snapshot());
+      ProductAnalytics.instance.track(
+        ProductEvent.guidedSongSaved,
+        properties: {
+          'feature': 'guided_creation',
+          'entry_source': _guidedEntrySource,
+          'save_method': 'apply',
+        },
+      );
+      if (!mounted) return;
+      _saveErrorShown = false;
+      setState(() {
+        _markSavedAt(rev);
+        _savedAt = DateTime.now();
+      });
+    } catch (_) {
+      _handleSaveFailure();
+    }
+  }
+
+  void _dismissHumApplied() {
+    _humAppliedTimer?.cancel();
+    _humAppliedTimer = null;
+    if (_humApplied && mounted) setState(() => _humApplied = false);
+  }
+
+  Widget _humAppliedBar() {
+    final l = L10n.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Material(
+        key: const ValueKey('hum-applied'),
+        color: LT.surface3,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LTRadius.control),
+          side: const BorderSide(color: LT.borderStrong),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 10, 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Ms(LtIcons.checkCircle, size: 16, color: LT.lime),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  l.humAppliedToast,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: LTType.inter(size: 13, weight: FontWeight.w600, color: LT.t1),
+                ),
+              ),
+              const SizedBox(width: 6),
+              TextButton(
+                key: const ValueKey('hum-applied-undo'),
+                onPressed: _undoAction,
+                style: TextButton.styleFrom(
+                  foregroundColor: LT.lime,
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: Text(
+                  l.humAppliedUndo,
+                  style: LTType.inter(size: 13, weight: FontWeight.w800, color: LT.lime),
+                ),
+              ),
+              const SizedBox(width: 2),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: LT.borderStrong),
+                ),
+                child: Text(
+                  desktopShortcutKeys(context, DesktopShortcutId.undo),
+                  style: LTType.mono(size: 11, weight: FontWeight.w700, color: LT.t2),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _listenGuided() {
     if (_playing) {
       _stopAll();
@@ -6599,6 +6804,7 @@ class _EditScreenState extends State<EditScreen>
   }
 
   Future<void> _saveNow() async {
+    if (_humStart) return; // ui-006 B: no song yet
     final rev = _editRev;
     try {
       await context.read<LoopStore>().upsert(_snapshot());
@@ -6666,7 +6872,15 @@ class _EditScreenState extends State<EditScreen>
   // ui-007 F: the editor no longer opens the guided start (the top bar's
   // more menu is gone), so back always leaves through the save below. The
   // old "opened from the editor" flag was never set anywhere.
-  void _guidedBack() => _backWithSave();
+  void _guidedBack() {
+    // ui-006 B: "back" on the hum start is its own ← (it asks before a
+    // recording or a melody is thrown away, and saves nothing)
+    if (_humStart) {
+      _humStartKey.currentState?.back();
+      return;
+    }
+    _backWithSave();
+  }
 
   Future<void> _backWithSave() async {
     if (_leaving) return;
@@ -6810,7 +7024,12 @@ class _EditScreenState extends State<EditScreen>
         if (trackById(_activeType).kind == TrackKind.vocal) return;
         _openHum();
       },
-      play: _desktopPlaySection,
+      // ui-006 B: Space on the hum start = its own main button
+      play: _humStart
+          ? () {
+            _humStartKey.currentState?.space();
+          }
+          : _desktopPlaySection,
       playAll: _guided ? null : _playSong,
       record: () {
         if (!_guided && _meta.kind != TrackKind.vocal) _armRecord();
@@ -6837,6 +7056,7 @@ class _EditScreenState extends State<EditScreen>
         if (focused?.findAncestorWidgetOfExactType<EditableText>() != null) {
           return; // typing in a text field
         }
+        if (_humStart) return;
         _duplicateSectionLinked(_activeIdx);
       },
       child: PopScope(
@@ -6850,7 +7070,39 @@ class _EditScreenState extends State<EditScreen>
           body: SafeArea(
             child: Stack(
               children: [
-                if (_guided)
+                if (_guided && _humStart)
+                  Positioned.fill(
+                    child: HumStartScreen(
+                      key: _humStartKey,
+                      bpm: _bpm,
+                      bars: _bars,
+                      notes: _tracks['melody']?.pitchNotes ?? const [],
+                      steps: _steps,
+                      playhead: _playStep,
+                      playing: _playing,
+                      playingTake: _playingTake,
+                      hasTake: _guidedTakePath != null,
+                      keyLabel:
+                          '$_keyRoot ${ltScaleLabelDesktop(L10n.of(context), _scale)}',
+                      program:
+                          _instruments['melody'] ??
+                          trackById('melody').defaultProgram,
+                      onConvert: _humConvert,
+                      onClick: (accent) => _audio.click(accent),
+                      startBacking: _startHumStartBacking,
+                      stopBacking: _stopHumStartBacking,
+                      onRecordedMs: (ms) => _humRecordedMs = ms,
+                      maxMs: kGuidedHumMaxMs,
+                      onListen: _listenMelody,
+                      onPlayTake: _toggleTake,
+                      onKey: _openKey,
+                      onInstrument: _pickHumInstrument,
+                      onApply: _applyHumStart,
+                      onLeave: _leaveHumStart,
+                      onStopSound: _stopHumStartSound,
+                    ),
+                  )
+                else if (_guided)
                   Positioned.fill(
                     child: GuidedHumPanel(
                       hasNotes: _tracks.values.any(
@@ -6963,6 +7215,14 @@ class _EditScreenState extends State<EditScreen>
                                   left: 16,
                                   right: 16,
                                   child: Center(child: _midiNoteBar()),
+                                ),
+                              // ui-006 B.7: "melody added · undo"
+                              if (_humApplied)
+                                Positioned(
+                                  top: 10,
+                                  left: 16,
+                                  right: 16,
+                                  child: Center(child: _humAppliedBar()),
                                 ),
                             ],
                           ),
@@ -7889,6 +8149,11 @@ class _EditScreenState extends State<EditScreen>
   /// (drag-erase, live recording taps) into a single undo step.
   void _pushUndo({bool coalesce = false}) {
     _dirty = true; // every edit passes through here (C24)
+    // ui-006 B: after another edit "undo" is not about the melody any more
+    if (_humApplied) {
+      _humApplied = false;
+      _humAppliedTimer?.cancel();
+    }
     final now = DateTime.now().millisecondsSinceEpoch;
     if (coalesce && now - _lastUndoMs < 500) {
       _lastUndoMs = now;
@@ -8005,6 +8270,8 @@ class _EditScreenState extends State<EditScreen>
   }
 
   void _undoAction() {
+    if (_humStart) return; // the listen screen has no history
+    if (_humApplied) _dismissHumApplied();
     if (_undo.isEmpty) return;
     // A new gesture after undo must not coalesce into the preceding edit.
     _lastUndoMs = 0;
@@ -8013,6 +8280,7 @@ class _EditScreenState extends State<EditScreen>
   }
 
   void _redoAction() {
+    if (_humStart) return;
     if (_redo.isEmpty) return;
     _lastUndoMs = 0;
     _undo.add(_capture());

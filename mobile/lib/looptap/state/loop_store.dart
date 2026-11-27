@@ -588,6 +588,27 @@ class LoopStore extends ChangeNotifier {
     );
   }
 
+  /// ui-006 B: the new song of "start with a hum". Only the melody track is
+  /// there; the other base tracks are taken away like in [createBlank].
+  Song createHumStart() {
+    final s = createNew();
+    return Song(
+      id: s.id,
+      title: s.title,
+      updatedAt: s.updatedAt,
+      sections: [
+        Section(
+          id: 'A',
+          name: 'A',
+          removedBaseTracks: {
+            for (final t in kTracks)
+              if (t.id != 'melody') t.id,
+          },
+        ),
+      ],
+    );
+  }
+
   /// "Untitled loop N" with the next free N (2026-11-02: new songs used to
   /// all be "Untitled loop" and couldn't be told apart).
   static String nextUntitledTitle(Iterable<String> titles) {

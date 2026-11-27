@@ -177,7 +177,8 @@ void main() {
     expect(k('no-tracks'), findsOneWidget);
   });
 
-  uiTest('"empty editor" opens an editor with no tracks; "humming" opens the guided start', (tester) async {
+  // the humming card: desktop_hum_start_test.dart (it needs a recorder)
+  uiTest('"empty editor" opens an editor with no tracks', (tester) async {
     await home(tester);
     await openDialog(tester);
     await tester.tap(k('new-song-blank'));
@@ -186,16 +187,6 @@ void main() {
     expect(blank.song.sections.single.trackMetas, isEmpty);
     expect(blank.guidedStart, isFalse);
     expect(k('no-tracks'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    await home(tester);
-    await openDialog(tester);
-    await tester.tap(k('new-song-hum'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    final hum = tester.widget<EditScreen>(find.byType(EditScreen));
-    expect(hum.guidedStart, isTrue);
-    expect(hum.guidedEntrySource, 'new_song');
-    expect(hum.song.sections.single.trackMetas, isNotEmpty, reason: 'the guided start keeps its tracks (until the hum screens are redone)');
   });
 
   for (final locale in const ['ko', 'en']) {
