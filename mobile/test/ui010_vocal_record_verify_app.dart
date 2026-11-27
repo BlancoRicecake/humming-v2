@@ -1,5 +1,5 @@
-// QA-only Windows verification entry point for ui-010 E-1 (the desktop
-// vocal screen that records in place;
+// QA-only Windows verification entry point for ui-010 E-1 and E-2 (the
+// desktop vocal screen: recording in place, and its sound side;
 // docs/specs/ui/ui-010-track-kinds-and-surfaces.md). Never part of the
 // product build.
 //
@@ -25,6 +25,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_midi_pro/flutter_midi_pro.dart';
 import 'package:humming/audio/synth.dart';
+import 'package:humming/looptap/audio/vocal_fx_processor.dart';
+import 'package:humming/looptap/music/vocal_fx.dart';
 import 'package:humming/looptap/audio/loop_audio.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/theory.dart';
@@ -33,6 +35,8 @@ import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/desktop_workspace.dart';
+import 'package:humming/looptap/widgets/surfaces/vocal_sound_surface.dart';
 import 'package:humming/main.dart' as app;
 import 'package:humming/services/locale_service.dart';
 import 'package:path/path.dart' as p;
@@ -259,6 +263,14 @@ Future<void> main() async {
   final recorder = _QaRecorder();
   RecordPlatform.instance = recorder; // never the real microphone
   SynthEngine().debugUseMidiPro(_SilentMidi(), loadedSfId: 1); // no sound
+  // the effects are rendered for real, here; autotune (the server) is passed
+  // through: nothing is sent anywhere
+  EditScreen.debugVocalFxRenderer =
+      (songId, sectionId) => VocalFxRenderer(
+        read: (path) => File(LoopStorage.resolveVocal(path)).readAsBytes(),
+        process: (audio, fx) async => fx.type == 'autotune' ? audio : processVocalFx(audio, fx),
+        persist: (bytes) async => (await LoopStorage.saveVocalBytes(bytes, songId, sectionId, suffix: '_fx'))!,
+      );
   final out = await Directory(p.join(root, 'captures')).create(recursive: true);
   final report = <String, dynamic>{
     'passed': false,
@@ -343,7 +355,7 @@ Future<void> main() async {
       c['emptyWords'] =
           textsUnder('vocal-rec-label') == (ko ? '녹음' : 'Record') &&
           textsUnder('vocal-empty').startsWith(ko ? '녹음 버튼을 누르면 준비 박자 뒤에 시작해요' : 'Press record: it starts after the count-in');
-      c['tools'] = ['vocal-range-section', 'vocal-range-song', 'vocal-edit', 'vocal-convert', 'vocal-sound-chip', 'vocal-autotune', 'vocal-clear'].every(has);
+      c['tools'] = ['vocal-view-sound', 'vocal-view-record', 'vocal-range-section', 'vocal-range-song', 'vocal-edit', 'vocal-convert', 'vocal-sound-chip', 'vocal-clear'].every(has) && !has('vocal-autotune');
       c['toolsOffBeforeATake'] = !on('vocal-edit') && !on('vocal-convert') && !on('vocal-clear') && on('vocal-range-song');
       c['toolWords'] =
           textsUnder('vocal-range-section') == (ko ? '이 섹션' : 'This section') &&
@@ -367,8 +379,45 @@ Future<void> main() async {
       await tap('vocal-rec', 300);
       c['take'] = await waitUntil(() => has('vocal-take')) && clips() == 1;
       c['takeWords'] = textsUnder('vocal-rec-label') == (ko ? '다시 녹음' : 'Record again');
-      c['toolsOn'] = on('vocal-edit') && on('vocal-convert') && on('vocal-sound-chip') && on('vocal-autotune') && on('vocal-clear');
+      c['toolsOn'] = on('vocal-edit') && on('vocal-convert') && on('vocal-sound-chip') && on('vocal-clear');
       await capture('$lang-r5-take');
+
+      // 2b. the sound side (E-2)
+      VocalSoundSurface? sound() => find<VocalSoundSurface>();
+      List<String> fx() => [for (final f in sections().first.tracks['vocal']!.effectiveClips.first.fx) f.type];
+      Future<bool> rendered() async {
+        await settle(300);
+        return waitUntil(() => sound() != null && !sound()!.busy, 20000);
+      }
+
+      await tap('vocal-sound-chip', 900);
+      c['soundSide'] = sound() != null && elementNamed('VocalRecordSurface') == null && find<DesktopSplitHandle>()!.folded;
+      c['soundWords'] =
+          textsUnder('vocal-view-sound') == (ko ? '소리' : 'Sound') &&
+          textsUnder('vocal-preset-warm') == (ko ? '따뜻한 보컬' : 'Warm vocal') &&
+          textsUnder('vocal-go-record') == (ko ? '녹음하러 가기' : 'Go and record') &&
+          textsUnder('vocal-device') == (ko ? '장치 설정' : 'Device settings');
+      c['soundParts'] = ['vocal-preset-clean', 'vocal-preset-underwater', 'vocal-autotune-off', 'vocal-autotune-strong', 'vocal-fx-add', 'vocal-fx-amount', 'vocal-preview', 'vocal-go-record'].every(inWindow);
+      await capture('$lang-r1a-sound-plain');
+      await tap('vocal-preset-warm', 200);
+      c['presetRendered'] = await rendered() && fx().join(',') == 'deess,saturation' && sound()!.presetId == 'warm';
+      await tap('vocal-autotune-natural', 200);
+      c['autotuneKept'] = await rendered() && fx().join(',') == 'autotune,deess,saturation' && sound()!.autotune == 'natural';
+      await capture('$lang-r1-sound');
+      await tap('vocal-fx-add', 800);
+      c['addList'] = has('vocal-fx-add-list') && !on('vocal-fx-add-deess') && on('vocal-fx-add-gate');
+      await capture('$lang-r2-add-effect');
+      await tap('vocal-fx-add-gate', 200);
+      c['effectAdded'] = await rendered() && fx().join(',') == 'autotune,deess,saturation,gate' && has('vocal-fx-2');
+      await capture('$lang-r1b-sound-effects');
+      await tap('vocal-device', 1200);
+      c['deviceDialog'] = has('vocal-device-dialog') && has('vocal-device-default') && has('vocal-device-backing');
+      await capture('$lang-r1c-device');
+      await tap('vocal-device-close', 800);
+      await tap('vocal-go-record', 900);
+      c['backToRecord'] = elementNamed('VocalRecordSurface') != null && !find<DesktopSplitHandle>()!.folded;
+      c['chipSaysTheSound'] = textsUnder('vocal-sound-chip') == (ko ? '효과 3개 · 오토튠' : '3 effects · Autotune');
+      await capture('$lang-r5b-take-with-sound');
 
       // 3. the whole song
       await tap('vocal-range-song', 800);
