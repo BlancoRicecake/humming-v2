@@ -47,3 +47,12 @@ target_compile_features(humtrack_guitar PRIVATE cxx_std_17)
 target_compile_options(humtrack_guitar PRIVATE /EHsc /utf-8)
 target_compile_definitions(humtrack_guitar PRIVATE NOMINMAX)
 add_dependencies(${BINARY_NAME} humtrack_guitar)
+
+# ui-012: MP3 export through the encoder that ships with Windows (Media
+# Foundation). Loaded only when an MP3 is exported.
+add_library(humtrack_mp3 SHARED mp3_encoder.cpp)
+target_compile_features(humtrack_mp3 PRIVATE cxx_std_17)
+target_compile_options(humtrack_mp3 PRIVATE /EHsc /utf-8)
+target_compile_definitions(humtrack_mp3 PRIVATE NOMINMAX UNICODE _UNICODE)
+target_link_libraries(humtrack_mp3 PRIVATE mf.lib mfplat.lib mfreadwrite.lib mfuuid.lib ole32.lib)
+add_dependencies(${BINARY_NAME} humtrack_mp3)
