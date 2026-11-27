@@ -7157,6 +7157,48 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'탐 (높은)'**
   String get drumTomHigh;
+
+  /// No description provided for @beatbox.
+  ///
+  /// In ko, this message translates to:
+  /// **'비트박스'**
+  String get beatbox;
+
+  /// No description provided for @beatboxTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'비트박스로 넣기'**
+  String get beatboxTitle;
+
+  /// No description provided for @beatboxHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'박자에 맞춰 입으로 소리를 내세요'**
+  String get beatboxHint;
+
+  /// No description provided for @beatboxKick.
+  ///
+  /// In ko, this message translates to:
+  /// **'\"쿵\" → 킥'**
+  String get beatboxKick;
+
+  /// No description provided for @beatboxSnare.
+  ///
+  /// In ko, this message translates to:
+  /// **'\"탁\" → 스네어'**
+  String get beatboxSnare;
+
+  /// No description provided for @beatboxHihat.
+  ///
+  /// In ko, this message translates to:
+  /// **'\"츠\" → 하이햇'**
+  String get beatboxHihat;
+
+  /// No description provided for @beatboxOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 세 가지 소리만 알아들어요'**
+  String get beatboxOnly;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

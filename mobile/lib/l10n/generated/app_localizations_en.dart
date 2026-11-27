@@ -4059,4 +4059,25 @@ class L10nEn extends L10n {
 
   @override
   String get drumTomHigh => 'Tom (high)';
+
+  @override
+  String get beatbox => 'Beatbox';
+
+  @override
+  String get beatboxTitle => 'Add by beatboxing';
+
+  @override
+  String get beatboxHint => 'Make the sounds with your mouth, in time';
+
+  @override
+  String get beatboxKick => '\"boom\" → kick';
+
+  @override
+  String get beatboxSnare => '\"ka\" → snare';
+
+  @override
+  String get beatboxHihat => '\"ts\" → hi-hat';
+
+  @override
+  String get beatboxOnly => 'Only these three sounds are understood';
 }

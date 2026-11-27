@@ -39,6 +39,7 @@ Future<void> showHumModal(
   VoidCallback? stopBacking,
   int? maxMs,
   ValueChanged<int>? onRecordedMs,
+  bool beatbox = false,
 }) {
   return showLtModal(
     context,
@@ -56,6 +57,7 @@ Future<void> showHumModal(
       stopBacking: stopBacking,
       maxMs: maxMs,
       onRecordedMs: onRecordedMs,
+      beatbox: beatbox,
     ),
   );
 }
@@ -73,7 +75,12 @@ class _HumModal extends StatefulWidget {
     this.stopBacking,
     this.maxMs,
     this.onRecordedMs,
+    this.beatbox = false,
   });
+
+  /// ui-010 B.5 (desktop drum track): the same take and conversion, named
+  /// "beatbox", saying which three sounds are understood.
+  final bool beatbox;
   final String trackLabel;
   final Color accent;
   final Future<HumConversionResult> Function(HumConversionRequest request)
@@ -591,6 +598,7 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
     final l = L10n.of(context);
     final time = '0:${(_ms ~/ 1000).toString().padLeft(2, '0')}';
     final subtitle = switch (_phase) {
+      'countin' || 'listen' when widget.beatbox => l.beatboxHint,
       'countin' => l.ltHumCountIn,
       'listen' => l.ltHumListen,
       'converting' => l.ltHumConverting,
@@ -611,11 +619,11 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Ms(LtIcons.graphicEq, size: 18, color: widget.accent),
+              Ms(widget.beatbox ? LtIcons.mic : LtIcons.graphicEq, size: 18, color: widget.accent),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  l.ltHumModalTitle(widget.trackLabel),
+                  widget.beatbox ? l.beatboxTitle : l.ltHumModalTitle(widget.trackLabel),
                   textAlign: TextAlign.center,
                   style: LTType.inter(
                     size: 16,
@@ -691,6 +699,32 @@ class _HumModalState extends State<_HumModal> with WidgetsBindingObserver {
                       ),
             ),
           ),
+          if (widget.beatbox && (_phase == 'countin' || _phase == 'listen')) ...[
+            const SizedBox(height: 14),
+            Wrap(
+              key: const ValueKey('beatbox-sounds'),
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final (text, color) in [
+                  (l.beatboxKick, LT.amber),
+                  (l.beatboxSnare, LT.lime),
+                  (l.beatboxHihat, LT.blue),
+                ])
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: color),
+                    ),
+                    child: Text(text, style: LTType.inter(size: 12, color: LT.t1)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(l.beatboxOnly, textAlign: TextAlign.center, style: LTType.inter(size: 11, color: LT.t3)),
+          ],
           const SizedBox(height: 22),
           if (_phase == 'listen')
             Wrap(

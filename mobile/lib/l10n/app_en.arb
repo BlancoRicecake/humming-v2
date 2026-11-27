@@ -1333,5 +1333,12 @@
   "drumSoundsRemoveAsk": "This also deletes the {count} notes on the row",
   "@drumSoundsRemoveAsk": {"placeholders": {"count": {"type": "int"}}},
   "drumOpenHihat": "Open hi-hat",
-  "drumTomHigh": "Tom (high)"
+  "drumTomHigh": "Tom (high)",
+  "beatbox": "Beatbox",
+  "beatboxTitle": "Add by beatboxing",
+  "beatboxHint": "Make the sounds with your mouth, in time",
+  "beatboxKick": "\"boom\" → kick",
+  "beatboxSnare": "\"ka\" → snare",
+  "beatboxHihat": "\"ts\" → hi-hat",
+  "beatboxOnly": "Only these three sounds are understood"
 }

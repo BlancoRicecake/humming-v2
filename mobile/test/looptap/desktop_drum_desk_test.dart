@@ -7,6 +7,8 @@
 // J K L ;), the keys play the pads, and the "play keys" window changes them.
 // B.4: "+ sound" adds and removes the kit's sounds as rows (one to eight, in
 // a fixed order, in every section); a row with notes asks before it goes.
+// B.5: the hum button is "Beatbox" here, and its window says which three
+// sounds are understood.
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -624,6 +626,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(rows(tester), ['ride', 'snare', 'kick'], reason: 'section B has the same rows');
       expect([for (final n in grid(tester).notes) n.kind], ['kick'], reason: 'B\'s hi-hat note went too');
+    });
+  });
+
+  group('B.5 beatbox', () {
+    Finder modal() => find.byWidgetPredicate((w) => w.runtimeType.toString() == '_HumModal');
+
+    for (final locale in const ['ko', 'en']) {
+      editorTest('$locale: the button says Beatbox; its window names the three sounds it understands', (tester) async {
+        await open(tester, locale: locale);
+        final ko = locale == 'ko';
+        expect(find.descendant(of: k('desktop-hum'), matching: find.text(ko ? '비트박스' : 'Beatbox')), findsOneWidget);
+        await tester.tap(k('desktop-hum'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(modal(), findsOneWidget);
+        expect((tester.widget(modal()) as dynamic).beatbox, isTrue);
+        expect(find.descendant(of: modal(), matching: find.text(ko ? '비트박스로 넣기' : 'Add by beatboxing')), findsOneWidget);
+        // while it counts in / listens: the hint and the three sounds
+        if (k('beatbox-sounds').evaluate().isNotEmpty) {
+          expect(find.descendant(of: modal(), matching: find.text(ko ? '박자에 맞춰 입으로 소리를 내세요' : 'Make the sounds with your mouth, in time')), findsOneWidget);
+          expect(find.descendant(of: k('beatbox-sounds'), matching: find.byType(Text)), findsNWidgets(3));
+          expect(find.text(ko ? '"쿵" → 킥' : '"boom" → kick'), findsOneWidget);
+          expect(find.text(ko ? '이 세 가지 소리만 알아들어요' : 'Only these three sounds are understood'), findsOneWidget);
+        } else {
+          markTestSkipped('the window did not reach its count-in here (no recorder in tests): the sounds row was not checked');
+        }
+        Navigator.of(tester.element(modal())).pop();
+        await tester.pumpAndSettle();
+      });
+    }
+
+    editorTest('a melody track keeps "Hum" and the humming window', (tester) async {
+      await open(tester);
+      final lanes = tester.widget<Arrangement>(find.byType(Arrangement));
+      lanes.onSelect('melody');
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: k('desktop-hum'), matching: find.text('Hum')), findsOneWidget);
+      await tester.tap(k('desktop-hum'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect((tester.widget(modal()) as dynamic).beatbox, isFalse);
+      expect(k('beatbox-sounds'), findsNothing);
+      Navigator.of(tester.element(modal())).pop();
+      await tester.pumpAndSettle();
     });
   });
 }

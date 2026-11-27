@@ -3916,4 +3916,25 @@ class L10nKo extends L10n {
 
   @override
   String get drumTomHigh => '탐 (높은)';
+
+  @override
+  String get beatbox => '비트박스';
+
+  @override
+  String get beatboxTitle => '비트박스로 넣기';
+
+  @override
+  String get beatboxHint => '박자에 맞춰 입으로 소리를 내세요';
+
+  @override
+  String get beatboxKick => '\"쿵\" → 킥';
+
+  @override
+  String get beatboxSnare => '\"탁\" → 스네어';
+
+  @override
+  String get beatboxHihat => '\"츠\" → 하이햇';
+
+  @override
+  String get beatboxOnly => '이 세 가지 소리만 알아들어요';
 }

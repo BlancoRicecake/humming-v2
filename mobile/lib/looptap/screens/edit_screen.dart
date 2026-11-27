@@ -2696,7 +2696,7 @@ class _EditScreenState extends State<EditScreen>
       if (trackById(_activeType).kind != TrackKind.vocal) ...[
         const SizedBox(width: 8),
         Tooltip(
-          message: withShortcut(context, l.humPrimary, DesktopShortcutId.hum),
+          message: withShortcut(context, _drumDesk ? l.beatboxTitle : l.humPrimary, DesktopShortcutId.hum),
           child: GestureDetector(
             key: const ValueKey('desktop-hum'),
             behavior: HitTestBehavior.opaque,
@@ -2713,9 +2713,10 @@ class _EditScreenState extends State<EditScreen>
                 children: [
                   const Ms(LtIcons.mic, size: 16, color: LT.bg),
                   const SizedBox(width: 6),
-                  // ui-009 D: "허밍" (the tooltip keeps the full name)
+                  // ui-009 D: "허밍" (the tooltip keeps the full name);
+                  // ui-010 B.5: "비트박스" on the drum screen
                   Text(
-                    l.gridHum,
+                    _drumDesk ? l.beatbox : l.gridHum,
                     maxLines: 1,
                     style: LTType.inter(size: 12, weight: FontWeight.w800, color: LT.bg),
                   ),
@@ -5413,6 +5414,8 @@ class _EditScreenState extends State<EditScreen>
       // to fit it (2026-11-02)
       maxMs: _guided ? kGuidedHumMaxMs : null,
       onRecordedMs: (ms) => _humRecordedMs = ms,
+      // ui-010 B.5: on the desktop drum screen this is "beatbox"
+      beatbox: _drumDesk,
     );
   }
 
@@ -6118,7 +6121,24 @@ class _EditScreenState extends State<EditScreen>
         }
         if (out.isEmpty) throw StateError('no drums');
         _pushUndo();
-        setState(() => t.drumNotes.addAll(out));
+        setState(() {
+          t.drumNotes.addAll(out);
+          // ui-010 B.5: a sound that landed on a row the track no longer
+          // shows (the hi-hat row was taken away ...) gets its row back, in
+          // every section, so the new notes are on screen
+          if (trackNameKind(_meta) == TrackNameKind.drums) {
+            final rows = [
+              for (final s in drumSpecsFor(t.drumKinds ?? _meta.drumKinds)) s.kind,
+            ];
+            final back = {for (final n in out) n.kind}.difference(rows.toSet());
+            if (back.isNotEmpty) {
+              final next = drumRowsSorted([...rows, ...back]);
+              for (final s in _sections) {
+                s.tracks[_activeId]?.drumKinds = List.of(next);
+              }
+            }
+          }
+        });
         count = out.length;
       } else {
         // snap each note onto the active grid's in-key rows so it always lands
