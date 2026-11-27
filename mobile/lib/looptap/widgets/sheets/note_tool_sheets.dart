@@ -3,11 +3,10 @@
 // use the same last settings.
 import 'package:flutter/material.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
+
 import '../../music/pitch_note_edit.dart' show QuantizeGrid;
 import '../../state/loop_prefs.dart';
-
-bool _isKo(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'ko';
 
 /// Quantize settings (grid, strength and, for notes, ends). Returns true when
 /// the user pressed Apply.
@@ -17,7 +16,6 @@ Future<bool> showQuantizeSheet(
   bool showEnds = true,
 }) async {
   final prefs = LoopPrefs.instance;
-  final ko = _isKo(context);
   final apply = await showModalBottomSheet<bool>(
     context: context,
     builder:
@@ -29,7 +27,7 @@ Future<bool> showQuantizeSheet(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ko ? '퀀타이즈' : 'Quantize'),
+                    Text(L10n.of(context).gridQuantize),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -49,8 +47,7 @@ Future<bool> showQuantizeSheet(
                     Row(
                       children: [
                         Text(
-                          '${ko ? '강도' : 'Strength'} '
-                          '${prefs.quantizeStrength.value.round()}%',
+                          L10n.of(context).quantizeStrengthValue(prefs.quantizeStrength.value.round()),
                         ),
                         Expanded(
                           child: Slider(
@@ -72,7 +69,7 @@ Future<bool> showQuantizeSheet(
                       SwitchListTile(
                         key: const ValueKey('quantize-ends'),
                         contentPadding: EdgeInsets.zero,
-                        title: Text(ko ? '끝도 맞추기' : 'Quantize ends'),
+                        title: Text(L10n.of(context).quantizeEndsToo),
                         value: prefs.quantizeEnds.value,
                         onChanged: (v) {
                           prefs.setQuantize(ends: v);
@@ -87,7 +84,7 @@ Future<bool> showQuantizeSheet(
                             canApply
                                 ? () => Navigator.of(context).pop(true)
                                 : null,
-                        child: Text(ko ? '적용' : 'Apply'),
+                        child: Text(L10n.of(context).apply),
                       ),
                     ),
                   ],
@@ -104,7 +101,6 @@ Future<bool> showHumanizeSheet(
   required bool canApply,
 }) async {
   final prefs = LoopPrefs.instance;
-  final ko = _isKo(context);
   final apply = await showModalBottomSheet<bool>(
     context: context,
     builder:
@@ -116,12 +112,11 @@ Future<bool> showHumanizeSheet(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ko ? '휴머나이즈' : 'Humanize'),
+                    Text(L10n.of(context).noteHumanize),
                     Row(
                       children: [
                         Text(
-                          '${ko ? '타이밍' : 'Timing'} '
-                          '${(prefs.humanizeTiming.value * 100).round()}%',
+                          L10n.of(context).humanizeTimingValue((prefs.humanizeTiming.value * 100).round()),
                         ),
                         Expanded(
                           child: Slider(
@@ -143,8 +138,7 @@ Future<bool> showHumanizeSheet(
                     Row(
                       children: [
                         Text(
-                          '${ko ? '강약' : 'Velocity'} '
-                          '±${prefs.humanizeVelocity.value}',
+                          L10n.of(context).humanizeVelocityValue(prefs.humanizeVelocity.value),
                         ),
                         Expanded(
                           child: Slider(
@@ -172,7 +166,7 @@ Future<bool> showHumanizeSheet(
                             canApply
                                 ? () => Navigator.of(context).pop(true)
                                 : null,
-                        child: Text(ko ? '적용' : 'Apply'),
+                        child: Text(L10n.of(context).apply),
                       ),
                     ),
                   ],

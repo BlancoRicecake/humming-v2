@@ -323,7 +323,6 @@ class _EditScreenState extends State<EditScreen>
   /// One-row stand-in for the folded timeline; ▾ brings it back (and ends
   /// 편집 확대).
   Widget _foldedTimeline() {
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
       child: SizedBox(
@@ -331,14 +330,14 @@ class _EditScreenState extends State<EditScreen>
         child: Row(
           children: [
             Text(
-              ko ? '타임라인 접힘' : 'Timeline hidden',
+              L10n.of(context).editTimelineHidden,
               style: const TextStyle(color: LT.t2, fontSize: 12),
             ),
             const SizedBox(width: 8),
             Expanded(
                 child: Text(
                   _gridFocused
-                      ? (ko ? '편집 확대 중' : 'Editor enlarged')
+                      ? L10n.of(context).editEditorEnlarged
                       : '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -354,7 +353,7 @@ class _EditScreenState extends State<EditScreen>
                   ),
               icon: const Icon(Icons.expand_more, size: 16),
               label: Text(
-                ko ? '타임라인 펼치기' : 'Show timeline',
+                L10n.of(context).editShowTimeline,
                 style: const TextStyle(fontSize: 11),
               ),
             ),
@@ -1076,7 +1075,6 @@ class _EditScreenState extends State<EditScreen>
       ),
   ];
   List<TrackMeta> get _editMetas => _metasFor(_sec);
-  bool get _ko => Localizations.localeOf(context).languageCode == 'ko';
   TrackMeta get _meta => _editMetas.firstWhere(
     (t) => t.id == _activeId,
     orElse: () => _editMetas.firstOrNull ?? kTracks.first,
@@ -2255,7 +2253,7 @@ class _EditScreenState extends State<EditScreen>
                 .length >=
             kExtraPitchChannels.length) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Independent instrument limit reached.')),
+        SnackBar(content: Text(L10n.of(context).editInstrumentLimit)),
       );
       return;
     }
@@ -2348,8 +2346,7 @@ class _EditScreenState extends State<EditScreen>
                             Ms(t.icon, size: 18, color: t.color),
                             const SizedBox(width: 12),
                             Text(
-                              t == kGuitarInputTrack && Localizations.localeOf(ctx).languageCode == 'ko'
-                                  ? '기타 입력 · 페달보드' : t.label,
+                              t == kGuitarInputTrack ? L10n.of(ctx).editGuitarInputLabel : t.label,
                               style: LTType.inter(
                                 size: 14,
                                 weight: FontWeight.w700,
@@ -2441,9 +2438,7 @@ class _EditScreenState extends State<EditScreen>
     void begin() {
       if (_rangeLoop && _songSection == null) {
         _toast(
-          Localizations.localeOf(context).languageCode == 'ko'
-              ? '녹음은 전체 구간에서 진행합니다. 비교용 구간 반복을 해제했습니다.'
-              : 'Recording uses the full section. Audition range loop turned off.',
+          L10n.of(context).editRecordFullSection,
         );
       }
       if (_rangeLoop && _songSection == null) {
@@ -4092,9 +4087,7 @@ class _EditScreenState extends State<EditScreen>
       _applyPans();
     }
     _toast(
-      _ko
-          ? "섹션 '${result.section.name}' 추가 · 노트 ${result.notes} · 건너뜀 ${result.skipped} · 스케일 밖 ${result.outOfScale}"
-          : "Added section '${result.section.name}' · ${result.notes} notes · ${result.skipped} skipped · ${result.outOfScale} out of scale",
+      L10n.of(context).midiSectionAdded(result.section.name, result.notes, result.skipped, result.outOfScale),
     );
   }
 
@@ -4207,7 +4200,7 @@ class _EditScreenState extends State<EditScreen>
                 }),
                 _menuRow(
                   Icons.link,
-                  _ko ? '복제 (함께 수정됨)' : 'Duplicate (edits together)',
+                  L10n.of(context).sectionDuplicateLinked,
                   () {
                     Navigator.of(context).pop();
                     _duplicateSectionLinked(idx);
@@ -4216,7 +4209,7 @@ class _EditScreenState extends State<EditScreen>
                 ),
                 _menuRow(
                   Icons.library_music,
-                  _ko ? 'MIDI 가져오기' : 'Import MIDI',
+                  L10n.of(context).ltSongsImportMidi,
                   _songSection == null
                       ? () {
                         Navigator.of(context).pop();
@@ -4228,7 +4221,7 @@ class _EditScreenState extends State<EditScreen>
                 if (_sections[idx].linkId != null)
                   _menuRow(
                     Icons.link_off,
-                    _ko ? '독립시키기' : 'Make unique',
+                    L10n.of(context).sectionMakeUnique,
                     () {
                       Navigator.of(context).pop();
                       _makeUnique(idx);
@@ -5716,9 +5709,7 @@ class _EditScreenState extends State<EditScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        L10n.of(context).localeName.startsWith('ko')
-                            ? '반복 · 구간 듣기'
-                            : 'Loop · listen to a part',
+                        L10n.of(context).editLoopListenTitle,
                         style: const TextStyle(
                           color: LT.t1,
                           fontSize: 15,
@@ -8215,7 +8206,7 @@ class _EditScreenState extends State<EditScreen>
           actions: [
             IconButton(tooltip: l.ltEditorUndo, onPressed: _undo.isEmpty ? null : _undoAction, icon: const Icon(Icons.undo)),
             IconButton(tooltip: l.ltEditorRedo, onPressed: _redo.isEmpty ? null : _redoAction, icon: const Icon(Icons.redo)),
-            IconButton(tooltip: _ko ? '저장' : 'Save', onPressed: _saveNow, icon: const Icon(Icons.save_outlined)),
+            IconButton(tooltip: L10n.of(context).save, onPressed: _saveNow, icon: const Icon(Icons.save_outlined)),
           ],
         ), body: Center(child: FilledButton.icon(onPressed: _openAddTrack,
           icon: const Icon(Icons.add), label: Text(l.addTrackTitle))))),
@@ -9309,7 +9300,7 @@ class _EditScreenState extends State<EditScreen>
       final clips = VocalSurface(
         clip: vt.clip,
         onRecord: _openVocalRecord,
-        recordLabel: guitar ? (_ko ? '기타 녹음' : 'Record guitar') : null,
+        recordLabel: guitar ? L10n.of(context).editRecordGuitar : null,
         // "Rec over song" only when the arrangement spans >1 section instance.
         onRecordSong:
             !guitar && _sections.fold<int>(0, (a, s) => a + s.repeats) > 1
@@ -9577,7 +9568,6 @@ class _EditorGrooveHost implements GrooveSheetHost {
   int get defaultLength => s._sec.bars <= 1 ? 16 : 32;
   @override
   bool get hasTake => s._lastTakeOnsets?.isNotEmpty ?? false;
-  bool get _ko => Localizations.localeOf(s.context).languageCode == 'ko';
 
   @override
   void assign(GrooveAssign? a, {required bool section, bool coalesce = false}) =>
@@ -9603,11 +9593,11 @@ class _EditorGrooveHost implements GrooveSheetHost {
 
   String _nextName() {
     var i = 1;
-    final base = _ko ? '내 그루브' : 'My groove';
-    while (s._grooves.any((g) => g.name == '$base $i')) {
+    final l = L10n.of(s.context);
+    while (s._grooves.any((g) => g.name == l.grooveDefaultName(i))) {
       i++;
     }
-    return '$base $i';
+    return l.grooveDefaultName(i);
   }
 
   String? _add(
@@ -9623,7 +9613,7 @@ class _EditorGrooveHost implements GrooveSheetHost {
       sectionSteps: stepsForBars(s._sec.bars),
       origin: origin,
     );
-    if (t == null) return _ko ? '박이 너무 적어요.' : 'Too few beats.';
+    if (t == null) return L10n.of(s.context).grooveTooFewBeats;
     s._grooveEdit(() {
       s._grooves.add(t);
       s._trackGrooves[trackId] = GrooveAssign(grooveId: t.id);
@@ -9638,7 +9628,7 @@ class _EditorGrooveHost implements GrooveSheetHost {
   @override
   String? extractFromTrack(int length) {
     final data = s._sec.tracks[trackId];
-    if (data == null) return _ko ? '박이 너무 적어요.' : 'Too few beats.';
+    if (data == null) return L10n.of(s.context).grooveTooFewBeats;
     return _add([
       for (final n in data.pitchNotes)
         if (!n.muted) (steps: n.startSteps, velocity: n.velocity ?? 100),

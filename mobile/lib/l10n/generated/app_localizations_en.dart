@@ -5986,4 +5986,233 @@ class L10nEn extends L10n {
 
   @override
   String get grooveFromTrack => 'From this track';
+
+  @override
+  String get editGuitarInputLabel => 'Guitar IN';
+
+  @override
+  String get editRecordFullSection =>
+      'Recording uses the full section. Audition range loop turned off.';
+
+  @override
+  String get editLoopListenTitle => 'Loop · listen to a part';
+
+  @override
+  String get grooveTooFewBeats => 'Too few beats.';
+
+  @override
+  String grooveDefaultName(int number) {
+    return 'My groove $number';
+  }
+
+  @override
+  String get editTimelineHidden => 'Timeline hidden';
+
+  @override
+  String get editEditorEnlarged => 'Editor enlarged';
+
+  @override
+  String get editShowTimeline => 'Show timeline';
+
+  @override
+  String midiSectionAdded(String name, int notes, int skipped, int outOfScale) {
+    return 'Added section \'$name\' · $notes notes · $skipped skipped · $outOfScale out of scale';
+  }
+
+  @override
+  String get sectionDuplicateLinked => 'Duplicate (edits together)';
+
+  @override
+  String get sectionMakeUnique => 'Make unique';
+
+  @override
+  String get editRecordGuitar => 'Record guitar';
+
+  @override
+  String drumStackedHits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hits now share a row and position (not merged).',
+      one: '1 hit now shares a row and position (not merged).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String drumVelocityValue(int value) {
+    return 'Velocity $value';
+  }
+
+  @override
+  String laneNoteChance(String note, int percent) {
+    return '$note · $percent%';
+  }
+
+  @override
+  String laneNoteVelocity(String note, String velocity) {
+    return '$note · $velocity';
+  }
+
+  @override
+  String laneLocked(String detail) {
+    return '$detail · Locked';
+  }
+
+  @override
+  String get drumToolDraw => 'Draw';
+
+  @override
+  String get drumToolSelect => 'Select';
+
+  @override
+  String get laneHintSimple => 'Drag a bar up or down';
+
+  @override
+  String get laneHintSelect => 'Select notes, then drag a bar up/down';
+
+  @override
+  String get lanePlayChance => 'Play chance';
+
+  @override
+  String get laneHelp =>
+      'Hollow heads use default velocity. For chords, select notes in the roll first. Group edits keep relative velocities.';
+
+  @override
+  String get workspaceTimeline => 'Timeline';
+
+  @override
+  String get workspaceFitLoop => 'Fit loop';
+
+  @override
+  String get workspaceFitAll => 'Fit';
+
+  @override
+  String get workspaceHideTimeline => 'Hide timeline';
+
+  @override
+  String get workspaceResizeTracks => 'Resize tracks and editor';
+
+  @override
+  String get workspaceResizeTracksHint =>
+      'Drag up or down · double-tap to reset';
+
+  @override
+  String get workspaceResize => 'Resize workspace';
+
+  @override
+  String get workspaceResizeHint => 'Drag to resize · Double-click to reset';
+
+  @override
+  String get auditionRangeLoopOn => 'Range loop on';
+
+  @override
+  String get auditionFullLoop => 'Full loop';
+
+  @override
+  String get auditionBarsLabel => 'Bars';
+
+  @override
+  String quantizeStrengthValue(int percent) {
+    return 'Strength $percent%';
+  }
+
+  @override
+  String humanizeTimingValue(int percent) {
+    return 'Timing $percent%';
+  }
+
+  @override
+  String humanizeVelocityValue(int value) {
+    return 'Velocity ±$value';
+  }
+
+  @override
+  String arpOctavesValue(int count) {
+    return 'Octaves $count';
+  }
+
+  @override
+  String get auditionFirstBar => 'First bar';
+
+  @override
+  String get auditionLastBar => 'Last bar (inclusive)';
+
+  @override
+  String auditionSoloCompare(int count) {
+    return 'Solo $count · compare full mix';
+  }
+
+  @override
+  String get auditionClearSolo => 'Clear Solo';
+
+  @override
+  String get instrumentKeysPickAllowed =>
+      'Choose a letter, number or punctuation key.';
+
+  @override
+  String get instrumentKeysTaken => 'This key is already assigned.';
+
+  @override
+  String get instrumentKeysTitle => 'Instrument keys';
+
+  @override
+  String get instrumentKeysHelp =>
+      'Select a button, then press a new key. Bindings follow physical keyboard positions.';
+
+  @override
+  String get instrumentKeysReset => 'Reset';
+
+  @override
+  String get quantizeEndsToo => 'Quantize ends';
+
+  @override
+  String soloIssueQuiet(int min, int max) {
+    return 'Velocity $min–$max/127 · may be very quiet';
+  }
+
+  @override
+  String get arrangeHeaderTracks => 'Track · instrument';
+
+  @override
+  String get arrangeResizeLabels => 'Drag to resize track labels';
+
+  @override
+  String get arpSheetTitle => 'Arpeggiate';
+
+  @override
+  String get arpKeepChord => 'Keep the chord (muted)';
+
+  @override
+  String get chordSheetTitle => 'Chord type';
+
+  @override
+  String get chordSheetInversion => 'Inversion (click stamp)';
+
+  @override
+  String get gridZoomOutWheel => 'Zoom out (Ctrl+wheel)';
+
+  @override
+  String get gridZoomInWheel => 'Zoom in (Ctrl+wheel)';
+
+  @override
+  String sectionLinkedNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Edits apply to $count linked sections',
+      one: 'Edits apply to 1 linked section',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mixerGrooveChip => 'Groove';
+
+  @override
+  String get exportMidiTechniqueNote =>
+      'The MIDI file keeps the sounding pitch and length of guitar techniques. Palm-mute and harmonic notes go on a separate channel so overlapping notes are not cut, but they use the track\'s GM sound. The tone approximations are only in WAV and stems.';
+
+  @override
+  String get editInstrumentLimit => 'Independent instrument limit reached.';
 }

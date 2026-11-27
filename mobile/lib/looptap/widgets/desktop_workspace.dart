@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show DragStartBehavior, PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import '../../l10n/generated/app_localizations.dart';
 import '../theme/tokens.dart';
 import 'desktop_song_sections.dart' show TimelineZoom;
 import 'shortcut_help.dart';
@@ -365,7 +367,6 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
 
   @override
   Widget build(BuildContext context) {
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
     return Column(
       children: [
         if (widget.toolbar != null)
@@ -384,7 +385,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
           child: Row(
             children: [
               Text(
-                ko ? '타임라인' : 'Timeline',
+                L10n.of(context).workspaceTimeline,
                 style: const TextStyle(color: LT.t2, fontSize: 12),
               ),
               // ui-001 stage 1: the shortcut hint moved to the shortcut help
@@ -393,7 +394,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
               IconButton(
                 key: const ValueKey('timeline-zoom-out'),
                 visualDensity: VisualDensity.compact,
-                tooltip: ko ? '축소' : 'Zoom out',
+                tooltip: L10n.of(context).timelineZoomOut,
                 onPressed: _zoom > 1 ? () => _setZoom(_zoom - .5) : null,
                 icon: const Icon(Icons.remove, size: 16),
               ),
@@ -404,7 +405,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
               IconButton(
                 key: const ValueKey('timeline-zoom-in'),
                 visualDensity: VisualDensity.compact,
-                tooltip: ko ? '확대' : 'Zoom in',
+                tooltip: L10n.of(context).timelineZoomIn,
                 onPressed: _zoom < _maxZoom ? () => _setZoom(_zoom + .5) : null,
                 icon: const Icon(Icons.add, size: 16),
               ),
@@ -412,7 +413,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
                 key: const ValueKey('timeline-fit-loop'),
                 onPressed: widget.loopRange == null ? null : _fitLoop,
                 child: Text(
-                  ko ? '반복 구간 확대' : 'Fit loop',
+                  L10n.of(context).workspaceFitLoop,
                   style: TextStyle(
                     fontSize: 11,
                     color: _fittingLoop ? LT.lime : null,
@@ -423,7 +424,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
                 key: const ValueKey('timeline-fit-all'),
                 onPressed: _fitAll,
                 child: Text(
-                  ko ? '전체 보기' : 'Fit',
+                  L10n.of(context).workspaceFitAll,
                   style: const TextStyle(fontSize: 11),
                 ),
               ),
@@ -431,7 +432,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
                 IconButton(
                   key: const ValueKey('timeline-collapse'),
                   visualDensity: VisualDensity.compact,
-                  tooltip: ko ? '타임라인 접기' : 'Hide timeline',
+                  tooltip: L10n.of(context).workspaceHideTimeline,
                   onPressed: widget.onCollapse,
                   icon: const Icon(Icons.expand_less, size: 18),
                 ),
@@ -585,11 +586,10 @@ class PhoneSplitHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
     return Semantics(
-      label: ko ? '트랙과 편집 영역 크기 조절' : 'Resize tracks and editor',
+      label: L10n.of(context).workspaceResizeTracks,
       hint:
-          ko ? '위아래로 끌기 · 두 번 눌러 초기화' : 'Drag up or down · double-tap to reset',
+          L10n.of(context).workspaceResizeTracksHint,
       child: GestureDetector(
         key: const ValueKey('phone-split-handle'),
         behavior: HitTestBehavior.opaque,
@@ -637,16 +637,13 @@ class DesktopSplitHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
     final handle = Semantics(
-      label: ko ? '작업 영역 크기 조절' : 'Resize workspace',
+      label: L10n.of(context).workspaceResize,
       onIncrease: () => onDelta(_keyStep),
       onDecrease: () => onDelta(-_keyStep),
       child: Tooltip(
         message:
-            ko
-                ? '위아래로 끌어 크기 조절 · 두 번 클릭해 초기화'
-                : 'Drag to resize · Double-click to reset',
+            L10n.of(context).workspaceResizeHint,
         child: MouseRegion(
           cursor: SystemMouseCursors.resizeUpDown,
           child: GestureDetector(

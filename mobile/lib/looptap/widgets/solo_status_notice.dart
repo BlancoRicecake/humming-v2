@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/generated/app_localizations.dart';
 import '../music/solo_status.dart';
 import '../theme/tokens.dart';
 
@@ -14,16 +16,13 @@ class SoloStatusNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (issues.isEmpty) return const SizedBox.shrink();
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
     String reason(SoloStatus s) => switch (s.issue) {
-      SoloIssue.muted => ko ? '음소거가 켜져 있어요' : 'Mute is on',
-      SoloIssue.zeroVolume => ko ? '트랙 음량이 0이에요' : 'Track volume is zero',
+      SoloIssue.muted => L10n.of(context).soloIssueMuted,
+      SoloIssue.zeroVolume => L10n.of(context).soloIssueZeroVolume,
       SoloIssue.noNotes =>
-        ko ? '이 구간에 재생할 노트·오디오가 없어요' : 'No notes or audio in this range',
+        L10n.of(context).soloIssueNoNotes,
       SoloIssue.veryQuiet =>
-        ko
-            ? '노트 세기 ${s.minVelocity}–${s.maxVelocity}/127 · 매우 작게 들릴 수 있어요'
-            : 'Velocity ${s.minVelocity}–${s.maxVelocity}/127 · may be very quiet',
+        L10n.of(context).soloIssueQuiet(s.minVelocity ?? 0, s.maxVelocity ?? 0),
     };
     final message = issues.map((s) => '${s.label}: ${reason(s)}').join('\n');
     final quiet =
@@ -56,7 +55,7 @@ class SoloStatusNotice extends StatelessWidget {
                   key: const ValueKey('solo-open-velocity'),
                   onPressed: () => onOpenVelocity!(quiet.id),
                   child: Text(
-                    ko ? '강약 보기' : 'View velocity',
+                    L10n.of(context).soloOpenVelocity,
                     style: const TextStyle(fontSize: 11),
                   ),
                 ),

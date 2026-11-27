@@ -14,6 +14,8 @@ import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HapticFeedback, HardwareKeyboard;
+
+import '../../../l10n/generated/app_localizations.dart';
 import 'package:flutter/gestures.dart'
     show
         PointerScrollEvent,
@@ -935,7 +937,6 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
   }
 
   Widget _corner() {
-    final ko = Localizations.maybeLocaleOf(context)?.languageCode == 'ko';
     Widget btn(String key, IconData icon, String tip, VoidCallback? onTap) =>
         Tooltip(
           message: tip,
@@ -960,13 +961,13 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
         btn(
           'grid-zoom-out',
           Icons.remove,
-          ko ? '가로 축소 (Ctrl+휠)' : 'Zoom out (Ctrl+wheel)',
+          L10n.of(context).gridZoomOutWheel,
           v.zoom > 1 ? () => v.setZoom(v.zoom / 2) : null,
         ),
         btn(
           'grid-zoom-in',
           Icons.add,
-          ko ? '가로 확대 (Ctrl+휠)' : 'Zoom in (Ctrl+wheel)',
+          L10n.of(context).gridZoomInWheel,
           v.zoom < v.maxZoom ? () => v.setZoom(v.zoom * 2) : null,
         ),
         const SizedBox(width: PitchGridAxis.gap),

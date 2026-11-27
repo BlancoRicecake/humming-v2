@@ -531,12 +531,11 @@ class Arrangement extends StatelessWidget {
                 return lanesAt(row, compact: row < fit.twoLine);
               },
             );
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
     final labelRow = Row(
       children: [
         Expanded(
           child: Text(
-            ko ? '트랙 · 악기' : 'Track · instrument',
+            L10n.of(context).arrangeHeaderTracks,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11, color: LT.t2),
@@ -546,9 +545,7 @@ class Arrangement extends StatelessWidget {
         if (onLabelWidthChanged != null)
           Tooltip(
             message:
-                ko
-                    ? '좌우로 끌어 이름 영역 조절'
-                    : 'Drag to resize track labels',
+                L10n.of(context).arrangeResizeLabels,
             child: MouseRegion(
               cursor: SystemMouseCursors.resizeLeftRight,
               child: GestureDetector(
@@ -887,7 +884,7 @@ class _Row extends StatelessWidget {
             ),
             if (onToggleSolo != null)
               Tooltip(
-                message: 'Solo',
+                message: L10n.of(context).mixerSolo,
                 child: GestureDetector(
                   key: ValueKey('solo-${meta.id}'),
                   onTap: onToggleSolo,
@@ -993,8 +990,7 @@ class _Row extends StatelessWidget {
           MenuItemButton(key: ValueKey('delete-track-${meta.id}'),
             leadingIcon: const Icon(Icons.delete_outline, color: LT.danger),
             onPressed: onDelete,
-            child: Text(Localizations.localeOf(context).languageCode == 'ko'
-                ? '트랙 삭제' : 'Delete track')),
+            child: Text(L10n.of(context).trackMenuDelete)),
         ],
         builder: (_, controller, child) => GestureDetector(
           behavior: HitTestBehavior.opaque,

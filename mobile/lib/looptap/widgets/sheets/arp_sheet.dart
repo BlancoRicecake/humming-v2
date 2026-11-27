@@ -23,7 +23,6 @@ ArpSettings currentArpSettings() {
 /// the user pressed Apply.
 Future<bool> showArpSheet(BuildContext context, {required bool canApply}) async {
   final prefs = LoopPrefs.instance;
-  final ko = Localizations.localeOf(context).languageCode == 'ko';
   final apply = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -36,7 +35,7 @@ Future<bool> showArpSheet(BuildContext context, {required bool canApply}) async 
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ko ? '펼치기 (아르페지오)' : 'Arpeggiate'),
+                    Text(L10n.of(context).arpSheetTitle),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -93,8 +92,7 @@ Future<bool> showArpSheet(BuildContext context, {required bool canApply}) async 
                     Row(
                       children: [
                         Text(
-                          '${ko ? '옥타브' : 'Octaves'} '
-                          '${prefs.arpOctaves.value}',
+                          L10n.of(context).arpOctavesValue(prefs.arpOctaves.value),
                         ),
                         Expanded(
                           child: Slider(
@@ -117,9 +115,7 @@ Future<bool> showArpSheet(BuildContext context, {required bool canApply}) async 
                       key: const ValueKey('arp-keep-original'),
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        ko
-                            ? '원래 코드는 소리 끄고 남기기'
-                            : 'Keep the chord (muted)',
+                        L10n.of(context).arpKeepChord,
                       ),
                       value: prefs.arpKeepOriginal.value,
                       onChanged: (v) {
@@ -135,7 +131,7 @@ Future<bool> showArpSheet(BuildContext context, {required bool canApply}) async 
                             canApply
                                 ? () => Navigator.of(context).pop(true)
                                 : null,
-                        child: Text(ko ? '적용' : 'Apply'),
+                        child: Text(L10n.of(context).apply),
                       ),
                     ),
                   ],

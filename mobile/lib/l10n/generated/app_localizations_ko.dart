@@ -5703,4 +5703,217 @@ class L10nKo extends L10n {
 
   @override
   String get grooveFromTrack => '이 트랙에서 만들기';
+
+  @override
+  String get editGuitarInputLabel => '기타 입력 · 페달보드';
+
+  @override
+  String get editRecordFullSection => '녹음은 전체 구간에서 진행합니다. 비교용 구간 반복을 해제했습니다.';
+
+  @override
+  String get editLoopListenTitle => '반복 · 구간 듣기';
+
+  @override
+  String get grooveTooFewBeats => '박이 너무 적어요.';
+
+  @override
+  String grooveDefaultName(int number) {
+    return '내 그루브 $number';
+  }
+
+  @override
+  String get editTimelineHidden => '타임라인 접힘';
+
+  @override
+  String get editEditorEnlarged => '편집 확대 중';
+
+  @override
+  String get editShowTimeline => '타임라인 펼치기';
+
+  @override
+  String midiSectionAdded(String name, int notes, int skipped, int outOfScale) {
+    return '섹션 \'$name\' 추가 · 노트 $notes · 건너뜀 $skipped · 스케일 밖 $outOfScale';
+  }
+
+  @override
+  String get sectionDuplicateLinked => '복제 (함께 수정됨)';
+
+  @override
+  String get sectionMakeUnique => '독립시키기';
+
+  @override
+  String get editRecordGuitar => '기타 녹음';
+
+  @override
+  String drumStackedHits(int count) {
+    return '같은 줄·같은 위치 히트 $count개가 겹쳤습니다 (합치지 않음).';
+  }
+
+  @override
+  String drumVelocityValue(int value) {
+    return '세기 $value';
+  }
+
+  @override
+  String laneNoteChance(String note, int percent) {
+    return '$note · $percent%';
+  }
+
+  @override
+  String laneNoteVelocity(String note, String velocity) {
+    return '$note · $velocity';
+  }
+
+  @override
+  String laneLocked(String detail) {
+    return '$detail · 잠김';
+  }
+
+  @override
+  String get drumToolDraw => '그리기';
+
+  @override
+  String get drumToolSelect => '선택';
+
+  @override
+  String get laneHintSimple => '막대를 위아래로 끌어 조절';
+
+  @override
+  String get laneHintSelect => '노트 선택 후 막대를 위아래로 끌기';
+
+  @override
+  String get lanePlayChance => '재생 확률';
+
+  @override
+  String get laneHelp =>
+      '빈 원은 기본 세기입니다. 같은 시각의 화음은 위 그리드에서 노트를 먼저 선택하세요. 여러 노트는 강약 차이를 유지하며 함께 조절합니다.';
+
+  @override
+  String get workspaceTimeline => '타임라인';
+
+  @override
+  String get workspaceFitLoop => '반복 구간 확대';
+
+  @override
+  String get workspaceFitAll => '전체 보기';
+
+  @override
+  String get workspaceHideTimeline => '타임라인 접기';
+
+  @override
+  String get workspaceResizeTracks => '트랙과 편집 영역 크기 조절';
+
+  @override
+  String get workspaceResizeTracksHint => '위아래로 끌기 · 두 번 눌러 초기화';
+
+  @override
+  String get workspaceResize => '작업 영역 크기 조절';
+
+  @override
+  String get workspaceResizeHint => '위아래로 끌어 크기 조절 · 두 번 클릭해 초기화';
+
+  @override
+  String get auditionRangeLoopOn => '구간 반복 켬';
+
+  @override
+  String get auditionFullLoop => '전체 반복';
+
+  @override
+  String get auditionBarsLabel => '마디';
+
+  @override
+  String quantizeStrengthValue(int percent) {
+    return '강도 $percent%';
+  }
+
+  @override
+  String humanizeTimingValue(int percent) {
+    return '타이밍 $percent%';
+  }
+
+  @override
+  String humanizeVelocityValue(int value) {
+    return '강약 ±$value';
+  }
+
+  @override
+  String arpOctavesValue(int count) {
+    return '옥타브 $count';
+  }
+
+  @override
+  String get auditionFirstBar => '시작 마디';
+
+  @override
+  String get auditionLastBar => '끝 마디 (포함)';
+
+  @override
+  String auditionSoloCompare(int count) {
+    return 'Solo $count · 전체와 비교';
+  }
+
+  @override
+  String get auditionClearSolo => 'Solo 해제';
+
+  @override
+  String get instrumentKeysPickAllowed => '문자·숫자 키를 선택하세요.';
+
+  @override
+  String get instrumentKeysTaken => '이미 사용 중인 키입니다.';
+
+  @override
+  String get instrumentKeysTitle => '연주 키 설정';
+
+  @override
+  String get instrumentKeysHelp => '버튼을 선택하고 새 키를 누르세요. 키는 자판의 물리적 위치를 따릅니다.';
+
+  @override
+  String get instrumentKeysReset => '기본값';
+
+  @override
+  String get quantizeEndsToo => '끝도 맞추기';
+
+  @override
+  String soloIssueQuiet(int min, int max) {
+    return '노트 세기 $min–$max/127 · 매우 작게 들릴 수 있어요';
+  }
+
+  @override
+  String get arrangeHeaderTracks => '트랙 · 악기';
+
+  @override
+  String get arrangeResizeLabels => '좌우로 끌어 이름 영역 조절';
+
+  @override
+  String get arpSheetTitle => '펼치기 (아르페지오)';
+
+  @override
+  String get arpKeepChord => '원래 코드는 소리 끄고 남기기';
+
+  @override
+  String get chordSheetTitle => '코드 종류';
+
+  @override
+  String get chordSheetInversion => '전위 (클릭 위치에 찍을 때)';
+
+  @override
+  String get gridZoomOutWheel => '가로 축소 (Ctrl+휠)';
+
+  @override
+  String get gridZoomInWheel => '가로 확대 (Ctrl+휠)';
+
+  @override
+  String sectionLinkedNotice(int count) {
+    return '연결된 구간 $count개에 함께 적용';
+  }
+
+  @override
+  String get mixerGrooveChip => '그루브';
+
+  @override
+  String get exportMidiTechniqueNote =>
+      'MIDI에는 기타 연주법의 실제 음높이와 길이가 담깁니다. 팜뮤트·하모닉스 노트는 겹친 음이 끊기지 않도록 별도 채널에 담기지만 음색은 트랙의 GM 소리입니다. 근사 음색은 WAV·스템에만 들어갑니다.';
+
+  @override
+  String get editInstrumentLimit => '독립 악기 채널을 모두 쓰고 있습니다.';
 }

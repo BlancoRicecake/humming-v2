@@ -524,19 +524,7 @@ class _ExportDrawerState extends State<_ExportDrawer> {
                           key: const ValueKey('export-midi-articulation-note'),
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
-                            Localizations.localeOf(context).languageCode ==
-                                    'ko'
-                                ? 'MIDI에는 기타 연주법의 실제 음높이와 길이가 '
-                                    '담깁니다. 팜뮤트·하모닉스 노트는 겹친 음이 '
-                                    '끊기지 않도록 별도 채널에 담기지만 음색은 '
-                                    '트랙의 GM 소리입니다. 근사 음색은 WAV·스템에만 '
-                                    '들어갑니다.'
-                                : 'The MIDI file keeps the sounding pitch and '
-                                    'length of guitar techniques. Palm-mute and '
-                                    'harmonic notes go on a separate channel so '
-                                    'overlapping notes are not cut, but they use '
-                                    "the track's GM sound. The tone "
-                                    'approximations are only in WAV and stems.',
+                            L10n.of(context).exportMidiTechniqueNote,
                             style: LTType.inter(size: 11, color: LT.t2),
                           ),
                         ),

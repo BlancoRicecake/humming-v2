@@ -64,7 +64,6 @@ class _SectionBarState extends State<SectionBar> {
         active?.linkId == null
             ? 0
             : sections.where((s) => s.linkId == active!.linkId).length;
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       child: Row(
@@ -145,9 +144,7 @@ class _SectionBarState extends State<SectionBar> {
           if (linked > 1) ...[
             const SizedBox(width: 8),
             Text(
-              ko
-                  ? '연결된 구간 $linked개에 함께 적용'
-                  : 'Edits apply to $linked linked sections',
+              L10n.of(context).sectionLinkedNotice(linked),
               key: const ValueKey('section-link-notice'),
               style: LTType.inter(size: 10, color: LT.t3),
             ),

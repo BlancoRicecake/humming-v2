@@ -2,6 +2,8 @@ import 'dart:ui' show ViewFocusEvent, ViewFocusState;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import '../../l10n/generated/app_localizations.dart';
 import '../state/loop_prefs.dart';
 import '../theme/tokens.dart';
 
@@ -125,7 +127,6 @@ class _DesktopInstrumentState extends State<DesktopInstrument>
   final _held = <PhysicalKeyboardKey, VoidCallback>{};
   bool _appActive = true;
   bool _windowFocused = true;
-  bool get _ko => Localizations.localeOf(context).languageCode == 'ko';
   void _release() {
     final callbacks = _held.values.toList();
     _held.clear();
@@ -245,15 +246,11 @@ class _DesktopInstrumentState extends State<DesktopInstrument>
                     update(() {
                       if (!allowedInstrumentKeys.contains(key)) {
                         error =
-                            _ko
-                                ? '문자·숫자 키를 선택하세요.'
-                                : 'Choose a letter, number or punctuation key.';
+                            L10n.of(context).instrumentKeysPickAllowed;
                       } else if (draft.contains(key) &&
                           draft[selected!] != key) {
                         error =
-                            _ko
-                                ? '이미 사용 중인 키입니다.'
-                                : 'This key is already assigned.';
+                            L10n.of(context).instrumentKeysTaken;
                       } else {
                         draft[selected!] = key;
                         selected = null;
@@ -263,7 +260,7 @@ class _DesktopInstrumentState extends State<DesktopInstrument>
                     return KeyEventResult.handled;
                   },
                   child: AlertDialog(
-                    title: Text(_ko ? '연주 키 설정' : 'Instrument keys'),
+                    title: Text(L10n.of(context).instrumentKeysTitle),
                     content: SizedBox(
                       width: 520,
                       child: SingleChildScrollView(
@@ -271,9 +268,7 @@ class _DesktopInstrumentState extends State<DesktopInstrument>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              _ko
-                                  ? '버튼을 선택하고 새 키를 누르세요. 키는 자판의 물리적 위치를 따릅니다.'
-                                  : 'Select a button, then press a new key. Bindings follow physical keyboard positions.',
+                              L10n.of(context).instrumentKeysHelp,
                             ),
                             const SizedBox(height: 16),
                             Wrap(
@@ -313,18 +308,18 @@ class _DesktopInstrumentState extends State<DesktopInstrument>
                               selected = null;
                               error = null;
                             }),
-                        child: Text(_ko ? '기본값' : 'Reset'),
+                        child: Text(L10n.of(context).instrumentKeysReset),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: Text(_ko ? '취소' : 'Cancel'),
+                        child: Text(L10n.of(context).cancel),
                       ),
                       FilledButton(
                         onPressed:
                             selected == null
                                 ? () => Navigator.pop(context, draft)
                                 : null,
-                        child: Text(_ko ? '저장' : 'Save'),
+                        child: Text(L10n.of(context).save),
                       ),
                     ],
                   ),
@@ -401,7 +396,7 @@ class _DesktopInstrumentState extends State<DesktopInstrument>
                       ),
                     ),
                     IconButton(
-                      tooltip: _ko ? '연주 키 설정' : 'Instrument keys',
+                      tooltip: L10n.of(context).instrumentKeysTitle,
                       onPressed: () => _settings(keys),
                       icon: const Icon(Icons.keyboard_outlined, size: 20),
                     ),

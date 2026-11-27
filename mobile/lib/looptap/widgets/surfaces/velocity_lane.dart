@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/material.dart';
+
+import '../../../l10n/generated/app_localizations.dart';
 import '../../models/loop_models.dart';
 import '../../music/theory.dart' show kBeatsPerBar, kStepsPerBeat;
 import '../../music/timeline_view.dart';
@@ -169,7 +171,7 @@ class _VelocityLaneState extends State<VelocityLane> {
 
   @override
   Widget build(BuildContext context) {
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
+    final l = L10n.of(context);
     final index = _active ?? _hover;
     final note =
         index != null && index < widget.notes.length
@@ -179,16 +181,20 @@ class _VelocityLaneState extends State<VelocityLane> {
         note == null
             ? ''
             : '${const ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][note.midi % 12]}${note.midi ~/ 12 - 1}';
+    String locked(String text) => note != null && note.locked ? l.laneLocked(text) : text;
     final detail =
         note == null
             ? (widget.simple
-                ? (ko ? '막대를 위아래로 끌어 조절' : 'Drag a bar up or down')
-                : ko
-                ? '노트 선택 후 막대를 위아래로 끌기'
-                : 'Select notes, then drag a bar up/down')
-            : widget.chanceMode
-            ? '$name · ${(note.chance * 100).round()}%${note.locked ? (ko ? ' · 잠김' : ' · Locked') : ''}'
-            : '$name · ${note.velocity ?? (ko ? '기본' : 'Default')}${note.velocityDeviation == 0 ? '' : ' (${note.velocityDeviation > 0 ? '+' : ''}${note.velocityDeviation})'}${note.locked ? (ko ? ' · 잠김' : ' · Locked') : ''}';
+                ? l.laneHintSimple
+                : l.laneHintSelect)
+            : locked(
+              widget.chanceMode
+                  ? l.laneNoteChance(name, (note.chance * 100).round())
+                  : l.laneNoteVelocity(
+                    name,
+                    '${note.velocity ?? l.gridDefaultValue}${note.velocityDeviation == 0 ? '' : ' (${note.velocityDeviation > 0 ? '+' : ''}${note.velocityDeviation})'}',
+                  ),
+            );
     Widget mode(String key, String label, bool chance) => InkWell(
       key: ValueKey(key),
       onTap:
@@ -216,8 +222,8 @@ class _VelocityLaneState extends State<VelocityLane> {
                 if (widget.simple) ...[
                   Text(
                     widget.chanceMode
-                        ? (ko ? '재생 확률' : 'Play chance')
-                        : (ko ? '세기' : 'Velocity'),
+                        ? l.lanePlayChance
+                        : l.gridVelocity,
                     style: TextStyle(
                       fontSize: 10,
                       color: widget.accent,
@@ -228,7 +234,7 @@ class _VelocityLaneState extends State<VelocityLane> {
                 ] else if (widget.onModeChanged == null) ...[
                   // ui-011 D (desktop): no chance switch, the bars are velocity
                   Text(
-                    ko ? '강약' : 'Velocity',
+                    l.velocityLaneRow,
                     key: const ValueKey('velocity-lane-velocity'),
                     style: TextStyle(
                       fontSize: 10,
@@ -238,12 +244,12 @@ class _VelocityLaneState extends State<VelocityLane> {
                   ),
                   const SizedBox(width: 8),
                 ] else ...[
-                mode('velocity-lane-velocity', ko ? '강약' : 'Velocity', false),
+                mode('velocity-lane-velocity', l.velocityLaneRow, false),
                 const Text(
                   ' | ',
                   style: TextStyle(fontSize: 10, color: LT.t3),
                 ),
-                mode('velocity-lane-chance', ko ? '확률' : 'Chance', true),
+                mode('velocity-lane-chance', l.gridChance, true),
                 const SizedBox(width: 8),
                 ],
                 Expanded(
@@ -283,9 +289,7 @@ class _VelocityLaneState extends State<VelocityLane> {
                     onExit: (_) => setState(() => _hover = null),
                     child: Tooltip(
                       message:
-                          ko
-                              ? '빈 원은 기본 세기입니다. 같은 시각의 화음은 위 그리드에서 노트를 먼저 선택하세요. 여러 노트는 강약 차이를 유지하며 함께 조절합니다.'
-                              : 'Hollow heads use default velocity. For chords, select notes in the roll first. Group edits keep relative velocities.',
+                          l.laneHelp,
                       child: Listener(
                         key: const ValueKey('velocity-lane'),
                         behavior: HitTestBehavior.opaque,

@@ -10379,6 +10379,372 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'이 트랙에서 만들기'**
   String get grooveFromTrack;
+
+  /// Name of the live guitar input track in the track picker.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 입력 · 페달보드'**
+  String get editGuitarInputLabel;
+
+  /// No description provided for @editRecordFullSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음은 전체 구간에서 진행합니다. 비교용 구간 반복을 해제했습니다.'**
+  String get editRecordFullSection;
+
+  /// No description provided for @editLoopListenTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 · 구간 듣기'**
+  String get editLoopListenTitle;
+
+  /// Making a groove (timing feel) from a take failed: it had too few hits.
+  ///
+  /// In ko, this message translates to:
+  /// **'박이 너무 적어요.'**
+  String get grooveTooFewBeats;
+
+  /// The name a new groove gets; {number} counts up.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 그루브 {number}'**
+  String grooveDefaultName(int number);
+
+  /// No description provided for @editTimelineHidden.
+  ///
+  /// In ko, this message translates to:
+  /// **'타임라인 접힘'**
+  String get editTimelineHidden;
+
+  /// No description provided for @editEditorEnlarged.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집 확대 중'**
+  String get editEditorEnlarged;
+
+  /// No description provided for @editShowTimeline.
+  ///
+  /// In ko, this message translates to:
+  /// **'타임라인 펼치기'**
+  String get editShowTimeline;
+
+  /// After a MIDI passage became a new section: its name and three counts.
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션 \'{name}\' 추가 · 노트 {notes} · 건너뜀 {skipped} · 스케일 밖 {outOfScale}'**
+  String midiSectionAdded(String name, int notes, int skipped, int outOfScale);
+
+  /// No description provided for @sectionDuplicateLinked.
+  ///
+  /// In ko, this message translates to:
+  /// **'복제 (함께 수정됨)'**
+  String get sectionDuplicateLinked;
+
+  /// No description provided for @sectionMakeUnique.
+  ///
+  /// In ko, this message translates to:
+  /// **'독립시키기'**
+  String get sectionMakeUnique;
+
+  /// No description provided for @editRecordGuitar.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 녹음'**
+  String get editRecordGuitar;
+
+  /// No description provided for @drumStackedHits.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 줄·같은 위치 히트 {count}개가 겹쳤습니다 (합치지 않음).'**
+  String drumStackedHits(int count);
+
+  /// A label and its value: how hard the drum hit is (1-127).
+  ///
+  /// In ko, this message translates to:
+  /// **'세기 {value}'**
+  String drumVelocityValue(int value);
+
+  /// The note under the pointer and its play chance. {note} is a note name such as C4 (not translated).
+  ///
+  /// In ko, this message translates to:
+  /// **'{note} · {percent}%'**
+  String laneNoteChance(String note, int percent);
+
+  /// The note under the pointer and its velocity (a number or "Default", possibly followed by a variation such as (+3)).
+  ///
+  /// In ko, this message translates to:
+  /// **'{note} · {velocity}'**
+  String laneNoteVelocity(String note, String velocity);
+
+  /// Added to the note line when the note is locked.
+  ///
+  /// In ko, this message translates to:
+  /// **'{detail} · 잠김'**
+  String laneLocked(String detail);
+
+  /// No description provided for @drumToolDraw.
+  ///
+  /// In ko, this message translates to:
+  /// **'그리기'**
+  String get drumToolDraw;
+
+  /// No description provided for @drumToolSelect.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택'**
+  String get drumToolSelect;
+
+  /// No description provided for @laneHintSimple.
+  ///
+  /// In ko, this message translates to:
+  /// **'막대를 위아래로 끌어 조절'**
+  String get laneHintSimple;
+
+  /// No description provided for @laneHintSelect.
+  ///
+  /// In ko, this message translates to:
+  /// **'노트 선택 후 막대를 위아래로 끌기'**
+  String get laneHintSelect;
+
+  /// No description provided for @lanePlayChance.
+  ///
+  /// In ko, this message translates to:
+  /// **'재생 확률'**
+  String get lanePlayChance;
+
+  /// No description provided for @laneHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'빈 원은 기본 세기입니다. 같은 시각의 화음은 위 그리드에서 노트를 먼저 선택하세요. 여러 노트는 강약 차이를 유지하며 함께 조절합니다.'**
+  String get laneHelp;
+
+  /// No description provided for @workspaceTimeline.
+  ///
+  /// In ko, this message translates to:
+  /// **'타임라인'**
+  String get workspaceTimeline;
+
+  /// No description provided for @workspaceFitLoop.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 구간 확대'**
+  String get workspaceFitLoop;
+
+  /// No description provided for @workspaceFitAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 보기'**
+  String get workspaceFitAll;
+
+  /// No description provided for @workspaceHideTimeline.
+  ///
+  /// In ko, this message translates to:
+  /// **'타임라인 접기'**
+  String get workspaceHideTimeline;
+
+  /// No description provided for @workspaceResizeTracks.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙과 편집 영역 크기 조절'**
+  String get workspaceResizeTracks;
+
+  /// No description provided for @workspaceResizeTracksHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'위아래로 끌기 · 두 번 눌러 초기화'**
+  String get workspaceResizeTracksHint;
+
+  /// No description provided for @workspaceResize.
+  ///
+  /// In ko, this message translates to:
+  /// **'작업 영역 크기 조절'**
+  String get workspaceResize;
+
+  /// No description provided for @workspaceResizeHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'위아래로 끌어 크기 조절 · 두 번 클릭해 초기화'**
+  String get workspaceResizeHint;
+
+  /// No description provided for @auditionRangeLoopOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'구간 반복 켬'**
+  String get auditionRangeLoopOn;
+
+  /// No description provided for @auditionFullLoop.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 반복'**
+  String get auditionFullLoop;
+
+  /// A label before two pickers: first bar and last bar of the loop.
+  ///
+  /// In ko, this message translates to:
+  /// **'마디'**
+  String get auditionBarsLabel;
+
+  /// A slider label with its value: how far notes move toward the grid.
+  ///
+  /// In ko, this message translates to:
+  /// **'강도 {percent}%'**
+  String quantizeStrengthValue(int percent);
+
+  /// A slider label with its value: random timing change.
+  ///
+  /// In ko, this message translates to:
+  /// **'타이밍 {percent}%'**
+  String humanizeTimingValue(int percent);
+
+  /// A slider label with its value: random velocity change (1-127 scale).
+  ///
+  /// In ko, this message translates to:
+  /// **'강약 ±{value}'**
+  String humanizeVelocityValue(int value);
+
+  /// A slider label with its value: over how many octaves the arpeggio runs.
+  ///
+  /// In ko, this message translates to:
+  /// **'옥타브 {count}'**
+  String arpOctavesValue(int count);
+
+  /// No description provided for @auditionFirstBar.
+  ///
+  /// In ko, this message translates to:
+  /// **'시작 마디'**
+  String get auditionFirstBar;
+
+  /// No description provided for @auditionLastBar.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝 마디 (포함)'**
+  String get auditionLastBar;
+
+  /// Button: {count} tracks are soloed; pressing compares with the full mix.
+  ///
+  /// In ko, this message translates to:
+  /// **'Solo {count} · 전체와 비교'**
+  String auditionSoloCompare(int count);
+
+  /// No description provided for @auditionClearSolo.
+  ///
+  /// In ko, this message translates to:
+  /// **'Solo 해제'**
+  String get auditionClearSolo;
+
+  /// No description provided for @instrumentKeysPickAllowed.
+  ///
+  /// In ko, this message translates to:
+  /// **'문자·숫자 키를 선택하세요.'**
+  String get instrumentKeysPickAllowed;
+
+  /// No description provided for @instrumentKeysTaken.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 사용 중인 키입니다.'**
+  String get instrumentKeysTaken;
+
+  /// No description provided for @instrumentKeysTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'연주 키 설정'**
+  String get instrumentKeysTitle;
+
+  /// No description provided for @instrumentKeysHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'버튼을 선택하고 새 키를 누르세요. 키는 자판의 물리적 위치를 따릅니다.'**
+  String get instrumentKeysHelp;
+
+  /// No description provided for @instrumentKeysReset.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본값'**
+  String get instrumentKeysReset;
+
+  /// No description provided for @quantizeEndsToo.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝도 맞추기'**
+  String get quantizeEndsToo;
+
+  /// No description provided for @soloIssueQuiet.
+  ///
+  /// In ko, this message translates to:
+  /// **'노트 세기 {min}–{max}/127 · 매우 작게 들릴 수 있어요'**
+  String soloIssueQuiet(int min, int max);
+
+  /// No description provided for @arrangeHeaderTracks.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙 · 악기'**
+  String get arrangeHeaderTracks;
+
+  /// No description provided for @arrangeResizeLabels.
+  ///
+  /// In ko, this message translates to:
+  /// **'좌우로 끌어 이름 영역 조절'**
+  String get arrangeResizeLabels;
+
+  /// No description provided for @arpSheetTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'펼치기 (아르페지오)'**
+  String get arpSheetTitle;
+
+  /// No description provided for @arpKeepChord.
+  ///
+  /// In ko, this message translates to:
+  /// **'원래 코드는 소리 끄고 남기기'**
+  String get arpKeepChord;
+
+  /// No description provided for @chordSheetTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'코드 종류'**
+  String get chordSheetTitle;
+
+  /// No description provided for @chordSheetInversion.
+  ///
+  /// In ko, this message translates to:
+  /// **'전위 (클릭 위치에 찍을 때)'**
+  String get chordSheetInversion;
+
+  /// No description provided for @gridZoomOutWheel.
+  ///
+  /// In ko, this message translates to:
+  /// **'가로 축소 (Ctrl+휠)'**
+  String get gridZoomOutWheel;
+
+  /// No description provided for @gridZoomInWheel.
+  ///
+  /// In ko, this message translates to:
+  /// **'가로 확대 (Ctrl+휠)'**
+  String get gridZoomInWheel;
+
+  /// No description provided for @sectionLinkedNotice.
+  ///
+  /// In ko, this message translates to:
+  /// **'연결된 구간 {count}개에 함께 적용'**
+  String sectionLinkedNotice(int count);
+
+  /// No description provided for @mixerGrooveChip.
+  ///
+  /// In ko, this message translates to:
+  /// **'그루브'**
+  String get mixerGrooveChip;
+
+  /// No description provided for @exportMidiTechniqueNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'MIDI에는 기타 연주법의 실제 음높이와 길이가 담깁니다. 팜뮤트·하모닉스 노트는 겹친 음이 끊기지 않도록 별도 채널에 담기지만 음색은 트랙의 GM 소리입니다. 근사 음색은 WAV·스템에만 들어갑니다.'**
+  String get exportMidiTechniqueNote;
+
+  /// Adding a track failed: every separate instrument channel is in use.
+  ///
+  /// In ko, this message translates to:
+  /// **'독립 악기 채널을 모두 쓰고 있습니다.'**
+  String get editInstrumentLimit;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

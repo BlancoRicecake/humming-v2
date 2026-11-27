@@ -245,7 +245,7 @@ class _MixerSheetState extends State<MixerSheet> {
         if (widget.onToggleSolo != null)
           IconButton(
             key: ValueKey('mixer-solo-${t.id}'),
-            tooltip: 'Solo',
+            tooltip: L10n.of(context).mixerSolo,
             onPressed: () {
               widget.onToggleSolo!(t.id);
               setState(() {});
@@ -266,9 +266,7 @@ class _MixerSheetState extends State<MixerSheet> {
               visualDensity: VisualDensity.compact,
               label: Text(
                 widget.grooveLabel?.call(t.id) ??
-                    (Localizations.localeOf(context).languageCode == 'ko'
-                        ? '그루브'
-                        : 'Groove'),
+                    L10n.of(context).mixerGrooveChip,
                 style: const TextStyle(fontSize: 10),
               ),
               onPressed: () async {

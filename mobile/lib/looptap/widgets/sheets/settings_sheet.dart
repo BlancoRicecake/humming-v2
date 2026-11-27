@@ -585,7 +585,7 @@ class _LatencyStepper extends StatelessWidget {
         IconBtn(
           icon: LtIcons.remove,
           size: 28,
-          tooltip: 'Earlier',
+          tooltip: L10n.of(context).ltVocalEditorEarlier,
           onTap: () => onChanged(value - 10),
         ),
         SizedBox(
@@ -599,7 +599,7 @@ class _LatencyStepper extends StatelessWidget {
         IconBtn(
           icon: LtIcons.add,
           size: 28,
-          tooltip: 'Later',
+          tooltip: L10n.of(context).ltVocalEditorLater,
           onTap: () => onChanged(value + 10),
         ),
       ],

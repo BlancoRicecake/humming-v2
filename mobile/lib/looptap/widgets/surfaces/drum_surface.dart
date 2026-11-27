@@ -655,7 +655,7 @@ class _DrumGridState extends State<DrumGrid> {
   Size _area = Size.zero;
   double _rowHeight = 1;
 
-  bool get _ko => Localizations.localeOf(context).languageCode == 'ko';
+  L10n get _l => L10n.of(context);
   bool get _editable => widget.enabled && widget.onEdit != null;
   List<DrumNote> get _picked => widget.notes.where(_selected.contains).toList();
   bool get _canEdit => _editable && _picked.isNotEmpty;
@@ -981,9 +981,7 @@ class _DrumGridState extends State<DrumGrid> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            _ko
-                ? '같은 줄·같은 위치 히트 $stacked개가 겹쳤습니다 (합치지 않음).'
-                : '$stacked hits now share a row and position (not merged).',
+            _l.drumStackedHits(stacked),
           ),
         ),
       );
@@ -1169,14 +1167,14 @@ class _DrumGridState extends State<DrumGrid> {
 
   Widget _drawButton() => _button(
     'drum-draw-mode',
-    _ko ? '그리기' : 'Draw',
+    _l.drumToolDraw,
     () => _setSelectMode(false),
     active: !_select,
   );
 
   Widget _selectButton() => _button(
     'drum-select-mode',
-    _ko ? '선택' : 'Select',
+    _l.drumToolSelect,
     () => _setSelectMode(true),
     active: _select,
   );
@@ -1448,7 +1446,7 @@ class _DrumGridState extends State<DrumGrid> {
       _button('drum-time-left', '←', _canEdit ? () => _move(-1) : null),
       _button('drum-time-right', '→', _canEdit ? () => _move(1) : null),
       Text(
-        '${_ko ? '세기' : 'Velocity'} ${velocity.round()}',
+        _l.drumVelocityValue(velocity.round()),
         style: const TextStyle(fontSize: 11, color: LT.t2),
       ),
       _slider('drum-velocity', 1, 127, velocity, (v) {
@@ -1457,21 +1455,21 @@ class _DrumGridState extends State<DrumGrid> {
       }),
       _button(
         'drum-quantize',
-        '${_ko ? '퀀타이즈' : 'Quantize'} $quantizeLabel',
+        _l.gridQuantizeValue(quantizeLabel),
         _canScope ? _quantize : null,
         onLongPress: _quantizeSettings,
       ),
       _button('drum-quantize-settings', '⚙', _quantizeSettings),
       _button(
         'drum-humanize',
-        _ko ? '휴머나이즈' : 'Humanize',
+        _l.noteHumanize,
         _canScope ? _humanize : null,
         onLongPress: _humanizeSettings,
       ),
       _button('drum-humanize-settings', '⚙', _humanizeSettings),
       if (widget.showChance) ...[
         Text(
-          '${_ko ? '확률' : 'Chance'} ${(chance * 100).round()}%',
+          _l.gridChanceValue((chance * 100).round()),
           style: const TextStyle(fontSize: 11, color: LT.t2),
         ),
         _slider('drum-chance', 0, 100, chance * 100, (v) {
@@ -1484,8 +1482,7 @@ class _DrumGridState extends State<DrumGrid> {
         }),
       ],
       Text(
-        '${_ko ? '세기 변화' : 'Variation'} '
-        '${deviation > 0 ? '+' : ''}$deviation',
+        _l.gridVariationValue('${deviation > 0 ? '+' : ''}$deviation'),
         style: const TextStyle(fontSize: 11, color: LT.t2),
       ),
       _slider('drum-velocity-deviation', -64, 64, deviation.toDouble(), (v) {
@@ -1498,14 +1495,14 @@ class _DrumGridState extends State<DrumGrid> {
       }),
       _button(
         'drum-delete',
-        _ko ? '삭제' : 'Delete',
+        _l.delete,
         _canEdit ? _delete : null,
         // the desktop footer marks delete with the danger colour
         color: widget.chrome != null ? LT.danger : null,
       ),
       _button(
         'drum-mute',
-        _allMuted ? (_ko ? '소리 켜기' : 'Unmute') : (_ko ? '소리 끄기' : 'Mute'),
+        _allMuted ? _l.noteUnmute : _l.noteMute,
         _canEdit ? _toggleMute : null,
       ),
     ];
@@ -1565,9 +1562,7 @@ class _DrumGridState extends State<DrumGrid> {
                   ],
                   LtLabel(
                     _select && _selected.isNotEmpty
-                        ? (_ko
-                            ? '${_selected.length}개 선택'
-                            : '${_selected.length} selected')
+                        ? _l.gridSelectedCount(_selected.length)
                         : L10n.of(context).ltDrumGridMetaEditable(widget.bars),
                     color: LT.t3,
                   ),

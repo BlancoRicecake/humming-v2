@@ -14,7 +14,6 @@ Future<void> showChordTypeSheet(
   required bool chromatic,
 }) async {
   final prefs = LoopPrefs.instance;
-  final ko = Localizations.localeOf(context).languageCode == 'ko';
   await showModalBottomSheet<void>(
     context: context,
     builder:
@@ -27,7 +26,7 @@ Future<void> showChordTypeSheet(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(ko ? '코드 종류' : 'Chord type'),
+                  Text(L10n.of(context).chordSheetTitle),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
@@ -54,7 +53,7 @@ Future<void> showChordTypeSheet(
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(ko ? '전위 (클릭 위치에 찍을 때)' : 'Inversion (click stamp)'),
+                  Text(L10n.of(context).chordSheetInversion),
                   const SizedBox(height: 6),
                   SegmentedButton<int>(
                     key: const ValueKey('chord-inversion'),

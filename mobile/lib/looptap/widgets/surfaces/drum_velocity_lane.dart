@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/material.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
+
 import '../../models/loop_models.dart';
 import '../../theme/tokens.dart';
 
@@ -114,7 +116,6 @@ class _DrumVelocityLaneState extends State<DrumVelocityLane> {
 
   @override
   Widget build(BuildContext context) {
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
     Widget mode(String key, String label, bool chance) => InkWell(
       key: ValueKey(key),
       onTap:
@@ -142,17 +143,17 @@ class _DrumVelocityLaneState extends State<DrumVelocityLane> {
                 if (widget.onModeChanged == null)
                   // no chance switch (the phone): just what the bars are
                   Text(
-                    widget.heading ?? (ko ? '세기' : 'Velocity'),
+                    widget.heading ?? L10n.of(context).gridVelocity,
                     key: const ValueKey('drum-lane-heading'),
                     style: TextStyle(fontSize: 10, color: widget.accent, fontWeight: FontWeight.w700),
                   )
                 else ...[
-                  mode('drum-lane-velocity', ko ? '강약' : 'Velocity', false),
+                  mode('drum-lane-velocity', L10n.of(context).velocityLaneRow, false),
                   const Text(
                     ' | ',
                     style: TextStyle(fontSize: 10, color: LT.t3),
                   ),
-                  mode('drum-lane-chance', ko ? '확률' : 'Chance', true),
+                  mode('drum-lane-chance', L10n.of(context).gridChance, true),
                 ],
                 const SizedBox(width: 8),
                 Expanded(

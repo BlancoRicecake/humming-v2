@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/generated/app_localizations.dart';
 import '../music/audition.dart';
 import '../theme/tokens.dart';
 
@@ -28,7 +30,6 @@ class AuditionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ko = Localizations.localeOf(context).languageCode == 'ko';
     final start = range.start ~/ 16 + 1;
     final end = (range.end / 16).ceil();
     Widget pick(
@@ -71,14 +72,12 @@ class AuditionBar extends StatelessWidget {
               ),
               icon: Icon(Icons.repeat, size: 16),
               label: Text(
-                ko
-                    ? (looping ? '구간 반복 켬' : '전체 반복')
-                    : (looping ? 'Range loop on' : 'Full loop'),
+                looping ? L10n.of(context).auditionRangeLoopOn : L10n.of(context).auditionFullLoop,
               ),
             ),
             const SizedBox(width: 6),
             Text(
-              ko ? '마디 ' : 'Bars ',
+              '${L10n.of(context).auditionBarsLabel} ',
               style: const TextStyle(color: LT.t2, fontSize: 12),
             ),
             pick(
@@ -88,7 +87,7 @@ class AuditionBar extends StatelessWidget {
               (n) => onRange(
                 PlaybackRange((n - 1) * 16, (end < n ? n : end) * 16),
               ),
-              ko ? '시작 마디' : 'First bar',
+              L10n.of(context).auditionFirstBar,
             ),
             const Text(' – ', style: TextStyle(color: LT.t2)),
             pick(
@@ -96,11 +95,11 @@ class AuditionBar extends StatelessWidget {
               end,
               List.generate(bars - start + 1, (i) => i + start),
               (n) => onRange(PlaybackRange((start - 1) * 16, n * 16)),
-              ko ? '끝 마디 (포함)' : 'Last bar (inclusive)',
+              L10n.of(context).auditionLastBar,
             ),
             IconButton(
               key: const ValueKey('audition-restart'),
-              tooltip: ko ? '같은 구간 처음부터 듣기' : 'Restart this phrase',
+              tooltip: L10n.of(context).auditionRestart,
               visualDensity: VisualDensity.compact,
               onPressed: enabled ? onRestart : null,
               icon: const Icon(Icons.first_page, size: 19, color: LT.t2),
@@ -117,10 +116,8 @@ class AuditionBar extends StatelessWidget {
                 ),
                 child: Text(
                   bypassSolo
-                      ? (ko ? '전체 파트 · Solo로 비교' : 'Full mix · compare Solo')
-                      : (ko
-                          ? 'Solo $soloCount · 전체와 비교'
-                          : 'Solo $soloCount · compare full mix'),
+                      ? L10n.of(context).soloCompareBack
+                      : L10n.of(context).auditionSoloCompare(soloCount),
                 ),
               ),
             ],
@@ -128,7 +125,7 @@ class AuditionBar extends StatelessWidget {
               TextButton(
                 key: const ValueKey('audition-clear-solo'),
                 onPressed: enabled ? onClearSolo : null,
-                child: Text(ko ? 'Solo 해제' : 'Clear Solo'),
+                child: Text(L10n.of(context).auditionClearSolo),
               ),
           ],
         ),
