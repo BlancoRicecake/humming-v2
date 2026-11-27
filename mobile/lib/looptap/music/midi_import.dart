@@ -114,21 +114,42 @@ class MidiReference {
         '$pitched pitched + $drums drum lanes exceed the independent instrument limit.',
       );
     }
-    // part → track, once (the passage import's order: the base tracks first)
-    final ids = <String>[];
-    final extras = <TrackRef>[];
-    var pi = 0, di = 0;
-    for (final lane in lanes) {
-      if (lane.drums && di < 2) {
-        ids.add(const ['drums', 'beatDec'][di++]);
-      } else if (!lane.drums && pi < 3) {
-        ids.add(const ['melody', 'melodyDec', 'bass'][pi++]);
-      } else {
-        final id = 'midi_lane_${extras.length}';
-        extras.add(TrackRef(id, lane.drums ? 'drums' : 'melody'));
-        ids.add(id);
+    // part → track, once, in the order the parts are first heard. A bass
+    // part (see [_isBassPart]) takes the bass track; the other pitched parts
+    // take the two melody tracks; drums the two drum tracks. A part that is
+    // left gets a track of its own, of its kind.
+    final slots = List<String?>.filled(lanes.length, null);
+    final free = ['melody', 'melodyDec', 'bass'];
+    final waiting = <int>[];
+    var di = 0;
+    for (var i = 0; i < lanes.length; i++) {
+      final lane = lanes[i];
+      String? id;
+      if (lane.drums) {
+        if (di < 2) id = const ['drums', 'beatDec'][di++];
+      } else if (_isBassPart(lane)) {
+        if (free.remove('bass')) id = 'bass';
+      } else if (free.isNotEmpty && free.first != 'bass') {
+        id = free.removeAt(0);
       }
+      if (id == null) waiting.add(i);
+      slots[i] = id;
     }
+    // More parts than there are tracks to add: a base track that is still
+    // free takes one whatever its kind, so a file that fits always opens.
+    while (waiting.length > kExtraPitchChannels.length && free.isNotEmpty) {
+      final i = waiting.indexWhere((i) => !lanes[i].drums);
+      if (i < 0) break;
+      slots[waiting.removeAt(i)] = free.removeAt(0);
+    }
+    final extras = <TrackRef>[];
+    for (final i in waiting) {
+      final lane = lanes[i];
+      final id = 'midi_lane_${extras.length}';
+      extras.add(TrackRef(id, lane.drums ? 'drums' : (_isBassPart(lane) ? 'bass' : 'melody')));
+      slots[i] = id;
+    }
+    final ids = [for (final id in slots) id!];
     final unused = {
       for (final t in kTracks)
         if (!ids.contains(t.id)) t.id,
@@ -209,6 +230,15 @@ class MidiReference {
       updatedAt: DateTime.now(),
     );
   }
+
+  /// A bass part of a whole-file song: a GM bass program (32–39, acoustic
+  /// bass … synth bass 2), or a part whose name says so ("Bass", "E.Bass",
+  /// "베이스"; not "Bassoon").
+  static final _bassName = RegExp(r'\bbass\b|베이스', caseSensitive: false);
+  static bool _isBassPart(ReferenceLane lane) =>
+      !lane.drums &&
+      ((lane.program >= 32 && lane.program <= 39) ||
+          _bassName.hasMatch(lane.name));
 
   /// 4/4, constant-tempo passages only. Explicit limits prevent channel aliasing.
   /// Notes cut by the selected window are trimmed at its edges, never stretched.

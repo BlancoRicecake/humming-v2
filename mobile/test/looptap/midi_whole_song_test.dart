@@ -29,7 +29,7 @@ List<SmfEvent> everyBar(int channel, int pitch, int from, int to) => [
 ];
 
 void main() {
-  test('20 bars, two pitched parts and a drum part: A (8), B (8), C (4); only the tracks of the file', () {
+  test('20 bars, a lead, a bass and a drum part: A (8), B (8), C (4); only the tracks of the file', () {
     final song = whole(
       smfSong(
         bpm: 96,
@@ -47,14 +47,15 @@ void main() {
     expect(song.sections.map((s) => s.autoName), everyElement(isTrue));
     expect(song.sections.map((s) => s.id).toSet(), hasLength(3));
     for (final s in song.sections) {
-      expect([for (final m in s.trackMetas) m.id], unorderedEquals(['melody', 'melodyDec', 'drums']), reason: 'section ${s.name}');
-      expect(s.removedBaseTracks, {'bass', 'beatDec', 'vocal'});
-      expect(s.tracks.keys, unorderedEquals(['melody', 'melodyDec', 'drums']));
+      expect([for (final m in s.trackMetas) m.id], unorderedEquals(['melody', 'bass', 'drums']), reason: 'section ${s.name}');
+      expect(s.removedBaseTracks, {'melodyDec', 'beatDec', 'vocal'});
+      expect(s.tracks.keys, unorderedEquals(['melody', 'bass', 'drums']));
       expect(s.tracks['melody']!.pitchNotes, hasLength(s.bars));
       expect([for (final n in s.tracks['melody']!.pitchNotes) n.step], [for (var b = 0; b < s.bars; b++) b * 16]);
       expect(s.tracks['melody']!.pitchNotes.first.midi, 72);
       expect(s.tracks['melody']!.pitchNotes.first.durationSteps, 2);
-      expect(s.tracks['melodyDec']!.pitchNotes.first.midi, 40);
+      // the bass instrument (GM 33) is on the bass track
+      expect(s.tracks['bass']!.pitchNotes.first.midi, 40);
       expect(s.tracks['melody']!.label, startsWith('Lead'));
       // the same drum rows in every section (the snare plays only in B)
       expect(s.tracks['drums']!.drumKinds, song.sections.first.tracks['drums']!.drumKinds);
@@ -62,7 +63,7 @@ void main() {
     }
     expect(song.sections[1].tracks['drums']!.drumNotes, hasLength(9));
     expect(song.sections[1].tracks['drums']!.drumNotes.where((n) => n.step == 4), hasLength(1));
-    expect(song.instruments, {'melody': 80, 'melodyDec': 33, 'drums': 0});
+    expect(song.instruments, {'melody': 80, 'bass': 33, 'drums': 0});
     // it saves and loads as it is
     final back = Song.fromJson(jsonDecode(jsonEncode(song.toJson())) as Map<String, dynamic>);
     expect([for (final s in back.sections) '${s.name}:${s.bars}:${s.trackMetas.length}'], ['A:8:3', 'B:8:3', 'C:4:3']);
@@ -70,9 +71,9 @@ void main() {
     final flat = flattenSong(song.sections);
     expect(flat.steps, 20 * 16);
     expect(flat.melody, hasLength(20));
-    expect(flat.melodyDec, hasLength(20));
+    expect(flat.bass, hasLength(20));
     expect(flat.drums, hasLength(21));
-    expect(flat.bass, isEmpty);
+    expect(flat.melodyDec, isEmpty);
     expect(flat.beatDec, isEmpty);
     expect(flat.extraPitched, isEmpty);
   });
@@ -138,14 +139,14 @@ void main() {
     expect(b.tracks['drums']!.drumNotes.single.step, 16);
   });
 
-  test('a part keeps one track for the whole file: a part that starts late, the fourth pitched part', () {
+  test('a part keeps one track for the whole file: a part that starts late, the third melody part', () {
     final song = whole(
       smfSong(
         parts: [
           everyBar(0, 60, 1, 16),
-          everyBar(1, 48, 9, 16), // silent in A
+          [smfProgram(1, 33), ...everyBar(1, 48, 9, 16)], // a bass, silent in A
           everyBar(2, 36, 1, 16),
-          [smfProgram(3, 48), ...everyBar(3, 67, 9, 16)], // the fourth: an added track
+          [smfProgram(3, 48), ...everyBar(3, 67, 9, 16)], // the third that is not a bass: an added track
           everyBar(9, 36, 1, 16),
         ],
       ),
@@ -156,8 +157,8 @@ void main() {
       expect([for (final e in s.extras) '${e.id}:${e.type}'], ['midi_lane_0:melody']);
       expect(s.removedBaseTracks, {'beatDec', 'vocal'});
     }
-    // the parts take their tracks in the order they are first heard (the
-    // passage import's rule): the part that starts in bar 9 is the third
+    // the melody tracks are taken in the order the parts are first heard;
+    // the bass has its track from the start though it comes in at bar 9
     expect(song.sections[0].tracks['melodyDec']!.pitchNotes.first.midi, 36);
     expect(song.sections[0].tracks['bass']!.pitchNotes, isEmpty);
     expect(song.sections[1].tracks['bass']!.pitchNotes.first.midi, 48);
@@ -166,6 +167,73 @@ void main() {
     expect(song.instruments['midi_lane_0'], 48);
     // the two lists are not one object shared by the sections
     expect(identical(song.sections[0].extras, song.sections[1].extras), isFalse);
+  });
+
+  group('which part is the bass', () {
+    List<String> where(Song song) => [
+      for (final e in song.sections.first.tracks.entries) '${e.key}:${e.value.pitchNotes.first.midi}',
+    ]..sort();
+
+    test('a GM bass program, wherever the part comes in the file', () {
+      final song = whole(
+        smfSong(
+          parts: [
+            [smfProgram(0, 38), ...everyBar(0, 36, 1, 2)], // synth bass, first in the file
+            [smfProgram(1, 0), ...everyBar(1, 60, 1, 2)],
+            [smfProgram(2, 48), ...everyBar(2, 64, 1, 2)],
+          ],
+        ),
+      );
+      expect(where(song), ['bass:36', 'melody:60', 'melodyDec:64']);
+      expect(song.sections.first.extras, isEmpty);
+      expect(song.instruments['bass'], 38);
+    });
+
+    test('a part named "bass" (no bass program); "Bassoon" is not one', () {
+      final song = whole(
+        smfSong(
+          parts: [
+            [smfName('Lead'), ...everyBar(0, 72, 1, 2)],
+            [smfName('E.Bass DI'), ...everyBar(1, 40, 1, 2)],
+            [smfProgram(2, 70), ...everyBar(2, 55, 1, 2)], // bassoon
+          ],
+        ),
+      );
+      expect(where(song), ['bass:40', 'melody:72', 'melodyDec:55']);
+    });
+
+    test('no bass in the file: the bass track is not used, the third part gets a track of its own', () {
+      final song = whole(
+        smfSong(parts: [everyBar(0, 72, 1, 2), everyBar(1, 64, 1, 2), everyBar(2, 40, 1, 2)]),
+      );
+      expect(where(song), ['melody:72', 'melodyDec:64', 'midi_lane_0:40']);
+      expect([for (final e in song.sections.first.extras) e.type], ['melody']);
+      expect(song.sections.first.removedBaseTracks, contains('bass'));
+    });
+
+    test('two basses: the second gets a bass track of its own', () {
+      final song = whole(
+        smfSong(
+          parts: [
+            [smfProgram(0, 33), ...everyBar(0, 36, 1, 2)],
+            [smfProgram(1, 39), ...everyBar(1, 31, 1, 2)],
+            everyBar(2, 72, 1, 2),
+          ],
+        ),
+      );
+      expect(where(song), ['bass:36', 'melody:72', 'midi_lane_0:31']);
+      expect([for (final e in song.sections.first.extras) e.type], ['bass']);
+    });
+
+    test('more parts than tracks can be added: the free bass track takes one, the file still opens', () {
+      final song = whole(
+        smfSong(parts: [for (var i = 0; i < 13; i++) everyBar(0, 60 + i, 1, 2)]),
+      );
+      final first = song.sections.first;
+      expect(first.extras, hasLength(10));
+      expect(first.tracks.keys, containsAll(['melody', 'melodyDec', 'bass']));
+      expect(first.tracks.values.every((t) => t.pitchNotes.isNotEmpty), isTrue);
+    });
   });
 
   test('only drums in the file: a song with only the drum track', () {

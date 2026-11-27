@@ -420,7 +420,7 @@ Future<void> main() async {
       m['midiLine'] = {'top': line?.top, 'left': line?.left, 'width': line?.width, 'height': line?.height};
       await capture('$tag-07-midi-opened');
       final midiLanes = find<Arrangement>();
-      c['midiTracksOnly'] = midiLanes != null && {for (final t in midiLanes.tracks) t.id}.containsAll(const {'melody', 'melodyDec', 'drums'}) && midiLanes.tracks.length == 3;
+      c['midiTracksOnly'] = midiLanes != null && {for (final t in midiLanes.tracks) t.id}.containsAll(const {'melody', 'bass', 'drums'}) && midiLanes.tracks.length == 3;
       c['midiArrangeView'] = LoopPrefs.instance.desktopView.value == LoopPrefs.kDesktopViewArrange;
       final midiSong = find<EditScreen>()?.song;
       c['midiSections'] = midiSong != null && [for (final s in midiSong.sections) '${s.name}:${s.bars}'].join(',') == 'A:8,B:8,C:4';
