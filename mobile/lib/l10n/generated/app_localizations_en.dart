@@ -4572,4 +4572,47 @@ class L10nEn extends L10n {
   @override
   String get guitarSongRangeOff =>
       'Instrument takes are a section each for now';
+
+  @override
+  String get saveStateDirty => 'Not saved';
+
+  @override
+  String saveStateSaved(String time) {
+    return 'Saved · $time';
+  }
+
+  @override
+  String get saveStateSavedPlain => 'Saved';
+
+  @override
+  String saveStateAuto(String time) {
+    return 'Auto-saved · $time';
+  }
+
+  @override
+  String get saveStateFailed => 'Could not save';
+
+  @override
+  String get saveStateRetry => 'Save again';
+
+  @override
+  String get backupMake => 'Make a backup file';
+
+  @override
+  String get backupMakeHint => 'A working file you can open again later';
+
+  @override
+  String get backupOpen => 'Open a backup file';
+
+  @override
+  String get cardExportHint => 'As music files (audio · MIDI · stems)';
+
+  @override
+  String get songsSelectTip => 'Select several songs';
+
+  @override
+  String get songsAccountTip => 'Account';
+
+  @override
+  String get settingsLegal => 'Terms and policies';
 }

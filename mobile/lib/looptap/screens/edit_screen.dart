@@ -1301,6 +1301,19 @@ class _EditScreenState extends State<EditScreen>
   }
   DateTime? _savedAt;
   bool _savedFlash = false;
+  // ui-013 A: the top bar tells a Ctrl+S save ("Saved") from the 12 s /
+  // on-leave one ("Auto-saved"), and shows a failed attempt in red until a
+  // save lands.
+  bool _savedByHand = false;
+  bool _saveFailed = false;
+
+  /// A save landed at [rev]: the time for the top bar, and how it was made.
+  void _markSaved(int rev, {bool byHand = false}) {
+    _markSavedAt(rev);
+    _savedAt = DateTime.now();
+    _savedByHand = byHand;
+    _saveFailed = false;
+  }
   bool _guidedSaveTracked = false;
   bool _guidedExitTracked = false;
   late String _guidedEntrySource = widget.guidedEntrySource;
@@ -1517,16 +1530,16 @@ class _EditScreenState extends State<EditScreen>
       try {
         await store.upsert(_snapshot());
         if (!mounted) return AppExitResponse.exit;
-        setState(() {
-          _markSavedAt(rev);
-          _savedAt = DateTime.now();
-        });
+        setState(() => _markSaved(rev));
         _saveErrorShown = false;
         continue; // edits made while saving get their own pass
       } catch (e) {
         debugPrint('[edit] save on window close failed: ${e.runtimeType}');
         if (!mounted) return AppExitResponse.cancel;
-        setState(() => _savedFlash = false);
+        setState(() {
+          _savedFlash = false;
+          _saveFailed = true;
+        });
         switch (await _askExitAfterSaveFailure()) {
           case _ExitChoice.retry:
             continue;
@@ -1591,10 +1604,7 @@ class _EditScreenState extends State<EditScreen>
       _trackGuidedSave('autosave');
       if (!mounted) return;
       _saveErrorShown = false;
-      setState(() {
-        _markSavedAt(rev);
-        _savedAt = DateTime.now();
-      });
+      setState(() => _markSaved(rev));
     } catch (_) {
       _handleSaveFailure(); // Keep edits for the next save attempt.
     }
@@ -7695,10 +7705,7 @@ class _EditScreenState extends State<EditScreen>
       );
       if (!mounted) return;
       _saveErrorShown = false;
-      setState(() {
-        _markSavedAt(rev);
-        _savedAt = DateTime.now();
-      });
+      setState(() => _markSaved(rev));
     } catch (_) {
       _handleSaveFailure();
     }
@@ -7851,8 +7858,7 @@ class _EditScreenState extends State<EditScreen>
     if (!mounted) return;
     _saveErrorShown = false;
     setState(() {
-      _markSavedAt(rev);
-      _savedAt = DateTime.now();
+      _markSaved(rev, byHand: true);
       _savedFlash = true;
     });
     _flashTimer?.cancel();
@@ -7892,6 +7898,7 @@ class _EditScreenState extends State<EditScreen>
     setState(() {
       _dirty = true;
       _savedFlash = false;
+      _saveFailed = true;
     });
     if (!_saveErrorShown) showSongSaveError(context);
     _saveErrorShown = true;
@@ -8389,7 +8396,9 @@ class _EditScreenState extends State<EditScreen>
       },
       dirty: _dirty,
       savedAt: _savedAt,
-      savedFlash: _savedFlash,
+      savedByHand: _savedByHand,
+      saveFailed: _saveFailed,
+      onRetrySave: _saveNow,
       onBack: _backWithSave,
       metro: _metro,
       onMetro: (v) {

@@ -4380,4 +4380,47 @@ class L10nKo extends L10n {
 
   @override
   String get guitarSongRangeOff => '악기 녹음은 아직 섹션마다 해요';
+
+  @override
+  String get saveStateDirty => '저장 안 됨';
+
+  @override
+  String saveStateSaved(String time) {
+    return '저장됨 · $time';
+  }
+
+  @override
+  String get saveStateSavedPlain => '저장됨';
+
+  @override
+  String saveStateAuto(String time) {
+    return '자동 저장됨 · $time';
+  }
+
+  @override
+  String get saveStateFailed => '저장하지 못했어요';
+
+  @override
+  String get saveStateRetry => '다시 저장하기';
+
+  @override
+  String get backupMake => '백업 파일 만들기';
+
+  @override
+  String get backupMakeHint => '나중에 다시 열 수 있는 작업 파일';
+
+  @override
+  String get backupOpen => '백업 파일 열기';
+
+  @override
+  String get cardExportHint => '음악 파일로 (오디오 · MIDI · 스템)';
+
+  @override
+  String get songsSelectTip => '여러 곡 고르기';
+
+  @override
+  String get songsAccountTip => '계정';
+
+  @override
+  String get settingsLegal => '약관과 정책';
 }

@@ -8039,6 +8039,84 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'악기 녹음은 아직 섹션마다 해요'**
   String get guitarSongRangeOff;
+
+  /// No description provided for @saveStateDirty.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장 안 됨'**
+  String get saveStateDirty;
+
+  /// No description provided for @saveStateSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장됨 · {time}'**
+  String saveStateSaved(String time);
+
+  /// No description provided for @saveStateSavedPlain.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장됨'**
+  String get saveStateSavedPlain;
+
+  /// No description provided for @saveStateAuto.
+  ///
+  /// In ko, this message translates to:
+  /// **'자동 저장됨 · {time}'**
+  String saveStateAuto(String time);
+
+  /// No description provided for @saveStateFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장하지 못했어요'**
+  String get saveStateFailed;
+
+  /// No description provided for @saveStateRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 저장하기'**
+  String get saveStateRetry;
+
+  /// No description provided for @backupMake.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 파일 만들기'**
+  String get backupMake;
+
+  /// No description provided for @backupMakeHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'나중에 다시 열 수 있는 작업 파일'**
+  String get backupMakeHint;
+
+  /// No description provided for @backupOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 파일 열기'**
+  String get backupOpen;
+
+  /// No description provided for @cardExportHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'음악 파일로 (오디오 · MIDI · 스템)'**
+  String get cardExportHint;
+
+  /// No description provided for @songsSelectTip.
+  ///
+  /// In ko, this message translates to:
+  /// **'여러 곡 고르기'**
+  String get songsSelectTip;
+
+  /// No description provided for @songsAccountTip.
+  ///
+  /// In ko, this message translates to:
+  /// **'계정'**
+  String get songsAccountTip;
+
+  /// No description provided for @settingsLegal.
+  ///
+  /// In ko, this message translates to:
+  /// **'약관과 정책'**
+  String get settingsLegal;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

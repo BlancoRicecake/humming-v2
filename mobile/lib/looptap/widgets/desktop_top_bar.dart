@@ -24,7 +24,9 @@ class DesktopTopBar extends StatefulWidget {
     required this.onTitleChanged,
     required this.dirty,
     required this.savedAt,
-    required this.savedFlash,
+    this.savedByHand = false,
+    this.saveFailed = false,
+    this.onRetrySave,
     required this.onBack,
     required this.metro,
     required this.onMetro,
@@ -72,7 +74,15 @@ class DesktopTopBar extends StatefulWidget {
   final ValueChanged<String> onTitleChanged;
   final bool dirty;
   final DateTime? savedAt;
-  final bool savedFlash;
+
+  /// ui-013 A: the last save was Ctrl+S ("Saved"), not the 12 s / on-leave
+  /// one ("Auto-saved").
+  final bool savedByHand;
+
+  /// ui-013 A: the last save attempt failed. The line turns red and a press
+  /// on it tries again ([onRetrySave]).
+  final bool saveFailed;
+  final VoidCallback? onRetrySave;
   final VoidCallback onBack;
   final bool metro;
   final ValueChanged<bool> onMetro;
@@ -217,10 +227,75 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
         ),
   );
 
-  Widget _leftRow(L10n l, {required _ViewStyle viewStyle}) {
+  /// ui-013 A: the save line under the title — a dot and a few words.
+  /// Grey "Not saved", lime "Saved · 14:02" (Ctrl+S) / "Auto-saved · 14:02" /
+  /// "Saved" (opened, nothing changed), red "Could not save" (press = again).
+  Widget _saveState(L10n l) {
     final t = widget.savedAt;
     final time = t == null ? null : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    final saved = !widget.dirty && time != null;
+    final String text;
+    final Color dot, ink;
+    if (widget.saveFailed) {
+      text = l.saveStateFailed;
+      dot = LT.danger;
+      ink = LT.danger;
+    } else if (widget.dirty) {
+      text = l.saveStateDirty;
+      dot = LT.t2;
+      ink = LT.t1.withValues(alpha: .82);
+    } else {
+      text =
+          time == null
+              ? l.saveStateSavedPlain
+              : (widget.savedByHand ? l.saveStateSaved(time) : l.saveStateAuto(time));
+      dot = LT.lime;
+      ink = LT.t2;
+    }
+    final line = Row(
+      key: const ValueKey('top-save-state'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          key: const ValueKey('top-save-dot'),
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: LTType.inter(size: 11, weight: FontWeight.w500, color: ink),
+          ),
+        ),
+      ],
+    );
+    final retry = widget.onRetrySave;
+    if (!widget.saveFailed || retry == null) {
+      return Semantics(liveRegion: true, child: line);
+    }
+    return Tooltip(
+      message: l.saveStateRetry,
+      child: Semantics(
+        button: true,
+        liveRegion: true,
+        hint: l.saveStateRetry,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            key: const ValueKey('top-save-retry'),
+            behavior: HitTestBehavior.opaque,
+            onTap: retry,
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: line),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _leftRow(L10n l, {required _ViewStyle viewStyle}) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -252,28 +327,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
                   ),
                 ),
               ),
-              Row(
-                key: const ValueKey('top-save-state'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (saved) ...[
-                    const Ms(Symbols.check_circle, size: 12, color: LT.lime, fill: 1),
-                    const SizedBox(width: 4),
-                  ],
-                  Flexible(
-                    child: Text(
-                      widget.dirty ? l.ltEditorUnsaved : (time == null ? '' : l.topBarAutoSaved(time)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: LTType.mono(
-                        size: 10,
-                        weight: FontWeight.w600,
-                        color: widget.savedFlash ? LT.lime : LT.t3,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              _saveState(l),
             ],
           ),
         ),

@@ -1490,5 +1490,20 @@
   "guitarGoRecord": "Go and record",
   "guitarSoundChip": "{n, plural, one{Guitar amp · 1 pedal} other{Guitar amp · {n} pedals}}",
   "@guitarSoundChip": {"placeholders": {"n": {"type": "int"}}},
-  "guitarSongRangeOff": "Instrument takes are a section each for now"
+  "guitarSongRangeOff": "Instrument takes are a section each for now",
+  "saveStateDirty": "Not saved",
+  "saveStateSaved": "Saved · {time}",
+  "@saveStateSaved": {"placeholders": {"time": {"type": "String"}}},
+  "saveStateSavedPlain": "Saved",
+  "saveStateAuto": "Auto-saved · {time}",
+  "@saveStateAuto": {"placeholders": {"time": {"type": "String"}}},
+  "saveStateFailed": "Could not save",
+  "saveStateRetry": "Save again",
+  "backupMake": "Make a backup file",
+  "backupMakeHint": "A working file you can open again later",
+  "backupOpen": "Open a backup file",
+  "cardExportHint": "As music files (audio · MIDI · stems)",
+  "songsSelectTip": "Select several songs",
+  "songsAccountTip": "Account",
+  "settingsLegal": "Terms and policies"
 }
