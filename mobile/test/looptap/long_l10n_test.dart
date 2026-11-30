@@ -1,6 +1,6 @@
 // ui-014 (docs/specs/ui/ui-014-l10n-and-shortcuts.md): the stand-in
 // translation used to see whether a longer language would fit
-// (test/support/long_l10n.dart, made by artifacts/ui-014/make_long_l10n.py)
+// (test/support/long_l10n.dart, made by tools/l10n/make_long_l10n.py)
 // covers every text of the ARB file and really is about 1.5 times as long.
 // The screens themselves are walked with it, with the real fonts, by
 // test/ui014_long_text_verify_app.dart.
@@ -17,7 +17,7 @@ void main() {
   test('the stand-in covers every text of the ARB file (regenerate it after an ARB change)', () {
     final arb = jsonDecode(File('lib/l10n/app_ko.arb').readAsStringSync()) as Map<String, dynamic>;
     final keys = arb.keys.where((k) => !k.startsWith('@')).length;
-    expect(kLongL10nTexts, keys, reason: 'run: python artifacts/ui-014/make_long_l10n.py');
+    expect(kLongL10nTexts, keys, reason: 'run: python tools/l10n/make_long_l10n.py');
   });
 
   test('every text is about 1.5 times as long; values keep their place', () {
