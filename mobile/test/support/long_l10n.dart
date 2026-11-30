@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1354;
+const int kLongL10nTexts = 1365;
 
 class LongL10n extends L10nKo {
   @override
@@ -1852,8 +1852,6 @@ class LongL10n extends L10nKo {
   @override
   String get payBenefitCloudSub => longText(super.payBenefitCloudSub);
   @override
-  String get payWebSoon => longText(super.payWebSoon);
-  @override
   String get payHaveSub => longText(super.payHaveSub);
   @override
   String get payCheckAgain => longText(super.payCheckAgain);
@@ -1861,6 +1859,20 @@ class LongL10n extends L10nKo {
   String get payNoSub => longText(super.payNoSub);
   @override
   String get payCheckFailed => longText(super.payCheckFailed);
+  @override
+  String get payPhoneTitle => longText(super.payPhoneTitle);
+  @override
+  String get payPhoneStep1 => longText(super.payPhoneStep1);
+  @override
+  String get payPhoneStep2 => longText(super.payPhoneStep2);
+  @override
+  String get payPhoneStep3 => longText(super.payPhoneStep3);
+  @override
+  String get payQrIphone => longText(super.payQrIphone);
+  @override
+  String get payQrAndroid => longText(super.payQrAndroid);
+  @override
+  String get payQrOpenTip => longText(super.payQrOpenTip);
   @override
   String get payNowPro => longText(super.payNowPro);
   @override
@@ -2625,6 +2637,16 @@ class LongL10n extends L10nKo {
   String mySoundCount(int count) => longText(super.mySoundCount(count));
   @override
   String payBenefitSongsSub(int n) => longText(super.payBenefitSongsSub(n));
+  @override
+  String settingsContactCopied(String email) => longText(super.settingsContactCopied(email));
+  @override
+  String settingsContactBody(String version, String system) => longText(super.settingsContactBody(version, system));
+  @override
+  String settingsContactLog(String path) => longText(super.settingsContactLog(path));
+  @override
+  String payPhonePrices(String yearly, String monthly) => longText(super.payPhonePrices(yearly, monthly));
+  @override
+  String payQrLabel(String store) => longText(super.payQrLabel(store));
   @override
   String acctPlanFree(int n) => longText(super.acctPlanFree(n));
   @override

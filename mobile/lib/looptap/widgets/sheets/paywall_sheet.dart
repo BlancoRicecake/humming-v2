@@ -28,6 +28,8 @@ import '../../state/loop_store.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import 'account_sheet.dart';
+import '../store_qr.dart';
+import '../store_qr_data.dart';
 import 'lt_modal.dart';
 
 /// Free-plan song quota shown in the benefits line. Keep in sync with
@@ -60,11 +62,12 @@ Future<void> showPaywallSheet(
   BuildContext context, {
   PaywallTrigger trigger = PaywallTrigger.upgrade,
 }) {
-  // biz-001 (WO-09): Windows subscribes through a web checkout, and gets
-  // its own window (benefits, plans, "subscribe"); the store platforms and
-  // the direct-download Mac build keep theirs
+  // biz-001 (WO-09): Windows has no store, and gets its own window (the
+  // benefits, "subscribe in the phone app" with the two store codes, "I
+  // already subscribed · sign in"); the store platforms and the
+  // direct-download Mac build keep theirs
   if (usesWebCheckout(defaultTargetPlatform)) {
-    return showLtModal(context, width: 510, child: _WebPaywall(trigger: trigger));
+    return showLtModal(context, width: 640, child: _WebPaywall(trigger: trigger));
   }
   return showLtModal(
     context,
@@ -73,14 +76,15 @@ Future<void> showPaywallSheet(
   );
 }
 
-/// biz-001 A.1: the subscription window of the web-checkout channel
-/// (Windows). Three benefits, the two plans, "subscribe", and under them
-/// "I already subscribed on my phone · sign in" and the terms. No store here:
-/// no "restore purchases", no "the store is unavailable".
+/// biz-001 A.1 + E: the subscription window of the channel without a store
+/// (Windows). Three benefits; "subscribe in the phone app": three steps, the
+/// prices, and a QR code for each store's page of the phone app; the one
+/// button "I already subscribed on my phone · sign in"; the terms. No store
+/// here: no "restore purchases", no "the store is unavailable".
 ///
-/// Until the web checkout exists (biz-001 B), "subscribe" signs the user in
-/// and says that paying on the PC is not ready yet; nothing is charged and no
-/// browser is opened.
+/// Nothing is sold on the PC (the owner's decision, 2026-12-01: people who
+/// subscribe in the phone app use the PC program with the same account). A
+/// web checkout, if it ever comes, is biz-001 B.
 class _WebPaywall extends StatefulWidget {
   const _WebPaywall({required this.trigger});
   final PaywallTrigger trigger;
@@ -90,14 +94,12 @@ class _WebPaywall extends StatefulWidget {
 }
 
 class _WebPaywallState extends State<_WebPaywall> {
-  String _selected = kProductYearly;
   bool _busy = false;
   bool _closing = false;
   String _closeOutcome = 'dismissed';
 
-  /// What the last check or "subscribe" has to say, under the button.
+  /// What the last check has to say, under the button.
   String? _note;
-  bool _noteIsSoon = false;
 
   @override
   void initState() {
@@ -169,7 +171,6 @@ class _WebPaywallState extends State<_WebPaywall> {
     setState(() {
       _busy = true;
       _note = null;
-      _noteIsSoon = false;
     });
     try {
       await body();
@@ -177,21 +178,6 @@ class _WebPaywallState extends State<_WebPaywall> {
       if (mounted) setState(() => _busy = false);
     }
   }
-
-  /// "Subscribe". biz-001 B puts the checkout session here.
-  Future<void> _subscribe(LoopStore store) => _run(() async {
-    final l = L10n.of(context);
-    ProductAnalytics.instance.track(
-      ProductEvent.purchaseStarted,
-      properties: {'feature': 'subscription', 'entry_source': widget.trigger.name, 'store': 'web'},
-    );
-    final answered = await _signInAndCheck(store);
-    if (answered == null || !mounted) return;
-    setState(() {
-      _note = l.payWebSoon;
-      _noteIsSoon = true;
-    });
-  });
 
   /// "I already subscribed on my phone · sign in" / "check again".
   Future<void> _haveSub(LoopStore store) => _run(() async {
@@ -221,6 +207,29 @@ class _WebPaywallState extends State<_WebPaywall> {
               Text(sub, style: LTType.inter(size: 12, color: LT.t2, height: 1.35)),
             ],
           ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _step(String number, String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 18,
+          height: 18,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: LT.lime.withValues(alpha: .7)),
+          ),
+          child: Text(number, style: LTType.inter(size: 10.5, weight: FontWeight.w800, color: LT.lime)),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(text, style: LTType.inter(size: 12, color: LT.t1, height: 1.4)),
         ),
       ],
     ),
@@ -311,33 +320,65 @@ class _WebPaywallState extends State<_WebPaywall> {
         _benefit('paywall-benefit-export', LtIcons.iosShare, l.payBenefitExport, l.payBenefitExportSub),
         _benefit('paywall-benefit-cloud', LtIcons.cloudDone, l.payBenefitCloud, l.payBenefitCloudSub),
         const SizedBox(height: 6),
-        KeyedSubtree(
-          key: const ValueKey('paywall-plan-yearly'),
-          child: _PlanCard(
-            productId: kProductYearly,
-            title: l.payPlanYearly,
-            price: IapPricing.yearlyLabel(),
-            per: l.payPerMonthEquiv(IapPricing.yearlyAsMonthlyLabel()),
-            selected: _selected == kProductYearly,
-            onTap: _busy ? null : () => setState(() => _selected = kProductYearly),
+        // biz-001 E: the way to a subscription from the PC is the phone app
+        Container(
+          key: const ValueKey('paywall-phone'),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: LT.surface2,
+            borderRadius: BorderRadius.circular(LTRadius.control),
+            border: Border.all(color: LT.border),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.payPhoneTitle,
+                      key: const ValueKey('paywall-phone-title'),
+                      style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.t1),
+                    ),
+                    const SizedBox(height: 10),
+                    _step('1', l.payPhoneStep1),
+                    _step('2', l.payPhoneStep2),
+                    _step('3', l.payPhoneStep3),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              StoreQrTile(
+                key: const ValueKey('paywall-qr-ios'),
+                rows: kAppStoreQr,
+                label: l.payQrIphone,
+                semanticLabel: l.payQrLabel(l.payQrIphone),
+                tooltip: l.payQrOpenTip,
+                onOpen: () => AccountHost.openUrl(Uri.parse(kAppStoreUrl)),
+              ),
+              const SizedBox(width: 10),
+              StoreQrTile(
+                key: const ValueKey('paywall-qr-android'),
+                rows: kPlayStoreQr,
+                label: l.payQrAndroid,
+                semanticLabel: l.payQrLabel(l.payQrAndroid),
+                tooltip: l.payQrOpenTip,
+                onOpen: () => AccountHost.openUrl(Uri.parse(kPlayStoreUrl)),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 10),
-        KeyedSubtree(
-          key: const ValueKey('paywall-plan-monthly'),
-          child: _PlanCard(
-            productId: kProductMonthly,
-            title: l.payPlanMonthly,
-            price: IapPricing.monthlyLabel(),
-            per: l.payBilledMonthly,
-            selected: _selected == kProductMonthly,
-            onTap: _busy ? null : () => setState(() => _selected = kProductMonthly),
-          ),
+        const SizedBox(height: 8),
+        Text(
+          l.payPhonePrices(IapPricing.yearlyLabel(), IapPricing.monthlyLabel()),
+          key: const ValueKey('paywall-prices'),
+          style: LTType.inter(size: 11.5, color: LT.t2, height: 1.4),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         FilledButton(
-          key: const ValueKey('paywall-subscribe'),
-          onPressed: _busy ? null : () => _subscribe(store),
+          key: const ValueKey('paywall-have-sub'),
+          onPressed: _busy ? null : () => _haveSub(store),
           style: FilledButton.styleFrom(
             backgroundColor: LT.lime,
             foregroundColor: LT.bg,
@@ -353,37 +394,25 @@ class _WebPaywallState extends State<_WebPaywall> {
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2.5, color: LT.bg),
                   )
-                  : Text(l.paySubscribe),
+                  : Text(store.isSignedIn ? l.payCheckAgain : l.payHaveSub),
         ),
         if (_note != null) ...[
           const SizedBox(height: 10),
           Text(
             _note!,
-            key: ValueKey(_noteIsSoon ? 'paywall-web-soon' : 'paywall-check-note'),
+            key: const ValueKey('paywall-check-note'),
             style: LTType.inter(size: 12, color: LT.t1, height: 1.45),
           ),
         ],
         const SizedBox(height: 8),
-        // two short rows of links; on a narrow window or with long words
-        // they wrap instead of running out
+        // with long words the links wrap instead of running out
         Wrap(
-          alignment: WrapAlignment.spaceBetween,
+          alignment: WrapAlignment.end,
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
           children: [
-            _link(
-              'paywall-have-sub',
-              store.isSignedIn ? l.payCheckAgain : l.payHaveSub,
-              _busy ? null : () => _haveSub(store),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _link('paywall-terms', l.termsTitle, () => LegalDocScreen.open(context, LegalDoc.terms)),
-                Text(' · ', style: LTType.inter(size: 12, color: LT.t3)),
-                _link('paywall-refund', l.refundScreenTitle, () => LegalDocScreen.open(context, LegalDoc.refund)),
-              ],
-            ),
+            _link('paywall-terms', l.termsTitle, () => LegalDocScreen.open(context, LegalDoc.terms)),
+            Text(' · ', style: LTType.inter(size: 12, color: LT.t3)),
+            _link('paywall-refund', l.refundScreenTitle, () => LegalDocScreen.open(context, LegalDoc.refund)),
           ],
         ),
       ],

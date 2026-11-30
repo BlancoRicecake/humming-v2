@@ -3328,10 +3328,6 @@ class L10nKo extends L10n {
   String get payBenefitCloudSub => '다른 컴퓨터나 폰에서 로그인하면 그대로';
 
   @override
-  String get payWebSoon =>
-      'PC에서 결제하는 기능은 준비 중이에요. 폰 앱에서 구독하면 같은 계정으로 PC에서도 PRO가 돼요.';
-
-  @override
   String get payHaveSub => '폰에서 이미 구독했어요 · 로그인';
 
   @override
@@ -3344,13 +3340,59 @@ class L10nKo extends L10n {
   String get payCheckFailed => '확인하지 못했어요. 인터넷 연결을 확인해 주세요.';
 
   @override
+  String settingsContactCopied(String email) {
+    return '메일 프로그램을 열지 못해 주소를 복사했어요: $email';
+  }
+
+  @override
+  String settingsContactBody(String version, String system) {
+    return '(여기에 내용을 적어 주세요)\n\n— 아래는 지우지 말아 주세요 —\nHumTrack $version · $system';
+  }
+
+  @override
+  String settingsContactLog(String path) {
+    return '문제가 생겼다면 이 파일을 함께 보내 주세요: $path';
+  }
+
+  @override
+  String get payPhoneTitle => '구독은 폰 앱에서 해요';
+
+  @override
+  String get payPhoneStep1 => 'QR을 찍어 HumTrack 앱을 받아요.';
+
+  @override
+  String get payPhoneStep2 => '앱에서 PRO를 구독해요.';
+
+  @override
+  String get payPhoneStep3 => '여기서 같은 계정으로 로그인하면 PC도 PRO가 돼요.';
+
+  @override
+  String payPhonePrices(String yearly, String monthly) {
+    return '연간 $yearly · 월간 $monthly · 실제 결제 금액은 앱에서 확인해 주세요.';
+  }
+
+  @override
+  String get payQrIphone => 'iPhone · iPad';
+
+  @override
+  String get payQrAndroid => 'Android';
+
+  @override
+  String get payQrOpenTip => '눌러서 스토어 페이지 열기';
+
+  @override
+  String payQrLabel(String store) {
+    return '$store용 HumTrack 앱 QR 코드';
+  }
+
+  @override
   String get payNowPro => 'PRO로 쓰고 있어요.';
 
   @override
   String get acctTitleDesktop => '계정';
 
   @override
-  String get acctSubscribeTitle => '로그인하고 구독하기';
+  String get acctSubscribeTitle => '구독한 계정으로 로그인';
 
   @override
   String get acctSubscribeSub =>

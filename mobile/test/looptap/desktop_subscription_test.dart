@@ -13,6 +13,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/looptap/widgets/store_qr.dart';
+import 'package:humming/looptap/widgets/store_qr_data.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/app.dart' show rootMessengerKey;
 import 'package:humming/looptap/models/loop_models.dart';
@@ -238,7 +240,7 @@ void main() {
   });
 
   for (final locale in const ['ko', 'en']) {
-    windowTest('$locale: the subscription window — three benefits, two plans, subscribe, sign in, the terms; nothing of a store', (tester) async {
+    windowTest('$locale: the subscription window — three benefits, the two store codes of the phone app, sign in, the terms; nothing of a store', (tester) async {
       final ko = locale == 'ko';
       final store = _Store()..signedIn = false;
       await pump(tester, store, paywall, locale: locale);
@@ -250,9 +252,26 @@ void main() {
         textsUnder(tester, 'paywall-benefit-cloud'),
         ko ? ['클라우드 자동 백업', '다른 컴퓨터나 폰에서 로그인하면 그대로'] : ['Automatic cloud backup', 'Sign in on another computer or phone and your songs are there'],
       );
-      expect(textsUnder(tester, 'paywall-plan-yearly'), ko ? ['연간', '월 ₩4,583 꼴', '₩55,000'] : ['Yearly', '₩4,583 / month', '₩55,000']);
-      expect(textsUnder(tester, 'paywall-plan-monthly').last, '₩5,500');
-      expect(find.descendant(of: k('paywall-subscribe'), matching: find.text(ko ? '구독하기' : 'Subscribe')), findsOneWidget);
+      // biz-001 E: nothing is sold on the PC; the way is the phone app
+      expect(textOf(tester, 'paywall-phone-title'), ko ? '구독은 폰 앱에서 해요' : 'Subscribe in the phone app');
+      expect(
+        textsUnder(tester, 'paywall-phone').sublist(1, 7),
+        ko
+            ? ['1', 'QR을 찍어 HumTrack 앱을 받아요.', '2', '앱에서 PRO를 구독해요.', '3', '여기서 같은 계정으로 로그인하면 PC도 PRO가 돼요.']
+            : ['1', 'Scan a code to get the HumTrack app.', '2', 'Subscribe to PRO in the app.', '3', 'Sign in here with that account for PRO.'],
+      );
+      expect(
+        textOf(tester, 'paywall-prices'),
+        ko ? '연간 ₩55,000 · 월간 ₩5,500 · 실제 결제 금액은 앱에서 확인해 주세요.' : 'Yearly ₩55,000 · monthly ₩5,500 · the app shows the price you pay.',
+      );
+      expect(textsUnder(tester, 'paywall-qr-ios'), ['iPhone · iPad']);
+      expect(textsUnder(tester, 'paywall-qr-android'), ['Android']);
+      expect(tester.widget<StoreQr>(find.descendant(of: k('paywall-qr-ios'), matching: find.byType(StoreQr))).rows, same(kAppStoreQr));
+      expect(tester.widget<StoreQr>(find.descendant(of: k('paywall-qr-android'), matching: find.byType(StoreQr))).rows, same(kPlayStoreQr));
+      for (final key in ['paywall-subscribe', 'paywall-plan-yearly', 'paywall-plan-monthly', 'paywall-web-soon']) {
+        expect(k(key), findsNothing, reason: key);
+      }
+      expect(tester.widget<FilledButton>(k('paywall-have-sub')).onPressed, isNotNull);
       expect(
         find.descendant(of: k('paywall-have-sub'), matching: find.text(ko ? '폰에서 이미 구독했어요 · 로그인' : 'I already subscribed on my phone · Sign in')),
         findsOneWidget,
@@ -288,34 +307,45 @@ void main() {
     expect(find.byType(LegalDocScreen), findsOneWidget);
   });
 
-  windowTest('"subscribe", signed in: the server is asked once, then "paying on the PC is not ready"', (tester) async {
+  windowTest('a code opens its store page in the browser too', (tester) async {
+    final store = _Store()..signedIn = false;
+    await pump(tester, store, paywall);
+    await tester.tap(k('paywall-qr-ios'));
+    await tester.pump();
+    expect(opened.single.toString(), 'https://apps.apple.com/app/id6775845423');
+    opened.clear();
+    await tester.tap(k('paywall-qr-android'));
+    await tester.pump();
+    expect(opened.single.toString(), 'https://play.google.com/store/apps/details?id=com.humtrack.app');
+    expect(store.refreshes, 0);
+    expect(k('paywall-web'), findsOneWidget);
+  });
+
+  windowTest('"I already subscribed", signed in: the server is asked once while it is busy', (tester) async {
     final store = _Store()..gate = Completer<void>();
     await pump(tester, store, paywall, locale: 'en');
-    await tester.tap(k('paywall-subscribe'));
+    expect(find.descendant(of: k('paywall-have-sub'), matching: find.text('Check my subscription again')), findsOneWidget);
+    await tester.tap(k('paywall-have-sub'));
     await tester.pump();
-    // busy: a second press sends nothing, the plans do not move
-    await tester.tap(k('paywall-subscribe'), warnIfMissed: false);
+    // busy: a second press sends nothing
     await tester.tap(k('paywall-have-sub'), warnIfMissed: false);
     await tester.pump();
     expect(store.refreshes, 1);
-    expect(tester.widget<FilledButton>(k('paywall-subscribe')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(k('paywall-have-sub')).onPressed, isNull);
     store.gate!.complete();
     await tester.pumpAndSettle();
-    expect(
-      textOf(tester, 'paywall-web-soon'),
-      'Paying on the PC is not ready yet. Subscribe in the phone app and the same account is PRO on the PC too.',
-    );
+    expect(textOf(tester, 'paywall-check-note'), 'This account has no subscription.');
     expect(k('paywall-web'), findsOneWidget, reason: 'the window stays');
-    expect(tester.widget<FilledButton>(k('paywall-subscribe')).onPressed, isNotNull);
+    expect(tester.widget<FilledButton>(k('paywall-have-sub')).onPressed, isNotNull);
     expect(opened, isEmpty, reason: 'no browser');
   });
 
-  windowTest('"subscribe", signed out: sign in first (and say why); the window goes on by itself once signed in', (tester) async {
+  windowTest('"I already subscribed", signed out: sign in first (and say why); the window goes on by itself once signed in', (tester) async {
     final store = _Store()..signedIn = false;
     await pump(tester, store, paywall);
-    await tester.tap(k('paywall-subscribe'));
+    await tester.tap(k('paywall-have-sub'));
     await settle(tester);
-    expect(textOf(tester, 'account-title'), '로그인하고 구독하기');
+    expect(textOf(tester, 'account-title'), '구독한 계정으로 로그인');
     expect(textOf(tester, 'account-sign-in-sub'), '구독은 계정에 붙어요. 로그인해 두면 다른 컴퓨터나 폰에서도 PRO로 쓸 수 있어요.');
     expect(store.refreshes, 0);
     // the browser comes back signed in
@@ -323,8 +353,8 @@ void main() {
     await settle(tester);
     expect(k('account-sheet'), findsNothing, reason: 'the sign-in window closed itself');
     expect(store.refreshes, 1);
-    expect(k('paywall-web-soon'), findsOneWidget);
-    // signed in now: the line under the button asks to check again
+    expect(textOf(tester, 'paywall-check-note'), '이 계정에는 구독이 없어요.');
+    // signed in now: the button asks to check again
     expect(find.descendant(of: k('paywall-have-sub'), matching: find.text('구독 다시 확인')), findsOneWidget);
   });
 
@@ -339,7 +369,6 @@ void main() {
     expect(store.refreshes, 0);
     expect(k('paywall-web'), findsOneWidget);
     expect(k('paywall-check-note'), findsNothing);
-    expect(k('paywall-web-soon'), findsNothing);
   });
 
   windowTest('"I already subscribed": Pro closes the window; no subscription and no internet are said', (tester) async {

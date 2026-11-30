@@ -3519,10 +3519,6 @@ class L10nEn extends L10n {
       'Sign in on another computer or phone and your songs are there';
 
   @override
-  String get payWebSoon =>
-      'Paying on the PC is not ready yet. Subscribe in the phone app and the same account is PRO on the PC too.';
-
-  @override
   String get payHaveSub => 'I already subscribed on my phone · Sign in';
 
   @override
@@ -3536,13 +3532,59 @@ class L10nEn extends L10n {
       'That could not be checked. Check your internet connection.';
 
   @override
+  String settingsContactCopied(String email) {
+    return 'No mail program opened, so the address was copied: $email';
+  }
+
+  @override
+  String settingsContactBody(String version, String system) {
+    return '(Write your message here)\n\n— Please keep the lines below —\nHumTrack $version · $system';
+  }
+
+  @override
+  String settingsContactLog(String path) {
+    return 'If something went wrong, please attach this file: $path';
+  }
+
+  @override
+  String get payPhoneTitle => 'Subscribe in the phone app';
+
+  @override
+  String get payPhoneStep1 => 'Scan a code to get the HumTrack app.';
+
+  @override
+  String get payPhoneStep2 => 'Subscribe to PRO in the app.';
+
+  @override
+  String get payPhoneStep3 => 'Sign in here with that account for PRO.';
+
+  @override
+  String payPhonePrices(String yearly, String monthly) {
+    return 'Yearly $yearly · monthly $monthly · the app shows the price you pay.';
+  }
+
+  @override
+  String get payQrIphone => 'iPhone · iPad';
+
+  @override
+  String get payQrAndroid => 'Android';
+
+  @override
+  String get payQrOpenTip => 'Click to open the store page';
+
+  @override
+  String payQrLabel(String store) {
+    return 'QR code of the HumTrack app for $store';
+  }
+
+  @override
   String get payNowPro => 'You are on PRO.';
 
   @override
   String get acctTitleDesktop => 'Account';
 
   @override
-  String get acctSubscribeTitle => 'Sign in to subscribe';
+  String get acctSubscribeTitle => 'Sign in with your subscribed account';
 
   @override
   String get acctSubscribeSub =>

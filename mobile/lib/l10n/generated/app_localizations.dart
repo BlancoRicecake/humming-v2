@@ -6169,12 +6169,6 @@ abstract class L10n {
   /// **'다른 컴퓨터나 폰에서 로그인하면 그대로'**
   String get payBenefitCloudSub;
 
-  /// No description provided for @payWebSoon.
-  ///
-  /// In ko, this message translates to:
-  /// **'PC에서 결제하는 기능은 준비 중이에요. 폰 앱에서 구독하면 같은 계정으로 PC에서도 PRO가 돼요.'**
-  String get payWebSoon;
-
   /// No description provided for @payHaveSub.
   ///
   /// In ko, this message translates to:
@@ -6199,6 +6193,78 @@ abstract class L10n {
   /// **'확인하지 못했어요. 인터넷 연결을 확인해 주세요.'**
   String get payCheckFailed;
 
+  /// No description provided for @settingsContactCopied.
+  ///
+  /// In ko, this message translates to:
+  /// **'메일 프로그램을 열지 못해 주소를 복사했어요: {email}'**
+  String settingsContactCopied(String email);
+
+  /// No description provided for @settingsContactBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'(여기에 내용을 적어 주세요)\n\n— 아래는 지우지 말아 주세요 —\nHumTrack {version} · {system}'**
+  String settingsContactBody(String version, String system);
+
+  /// No description provided for @settingsContactLog.
+  ///
+  /// In ko, this message translates to:
+  /// **'문제가 생겼다면 이 파일을 함께 보내 주세요: {path}'**
+  String settingsContactLog(String path);
+
+  /// No description provided for @payPhoneTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'구독은 폰 앱에서 해요'**
+  String get payPhoneTitle;
+
+  /// No description provided for @payPhoneStep1.
+  ///
+  /// In ko, this message translates to:
+  /// **'QR을 찍어 HumTrack 앱을 받아요.'**
+  String get payPhoneStep1;
+
+  /// No description provided for @payPhoneStep2.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱에서 PRO를 구독해요.'**
+  String get payPhoneStep2;
+
+  /// No description provided for @payPhoneStep3.
+  ///
+  /// In ko, this message translates to:
+  /// **'여기서 같은 계정으로 로그인하면 PC도 PRO가 돼요.'**
+  String get payPhoneStep3;
+
+  /// No description provided for @payPhonePrices.
+  ///
+  /// In ko, this message translates to:
+  /// **'연간 {yearly} · 월간 {monthly} · 실제 결제 금액은 앱에서 확인해 주세요.'**
+  String payPhonePrices(String yearly, String monthly);
+
+  /// No description provided for @payQrIphone.
+  ///
+  /// In ko, this message translates to:
+  /// **'iPhone · iPad'**
+  String get payQrIphone;
+
+  /// No description provided for @payQrAndroid.
+  ///
+  /// In ko, this message translates to:
+  /// **'Android'**
+  String get payQrAndroid;
+
+  /// No description provided for @payQrOpenTip.
+  ///
+  /// In ko, this message translates to:
+  /// **'눌러서 스토어 페이지 열기'**
+  String get payQrOpenTip;
+
+  /// No description provided for @payQrLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'{store}용 HumTrack 앱 QR 코드'**
+  String payQrLabel(String store);
+
   /// No description provided for @payNowPro.
   ///
   /// In ko, this message translates to:
@@ -6214,7 +6280,7 @@ abstract class L10n {
   /// No description provided for @acctSubscribeTitle.
   ///
   /// In ko, this message translates to:
-  /// **'로그인하고 구독하기'**
+  /// **'구독한 계정으로 로그인'**
   String get acctSubscribeTitle;
 
   /// No description provided for @acctSubscribeSub.
