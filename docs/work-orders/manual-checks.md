@@ -29,7 +29,7 @@ PC에서는 결제하지 않고 폰 앱에서 구독하게 안내하도록 "HumT
 
 지금 실행본에서 볼 수 있는 것
 
-- [ ] 프로그램을 한 번 켠 뒤 `%APPDATA%` 아래 HumTrack의 폴더에 `logs\humtrack.log`가 생겨 있고, 첫 줄에 버전과 Windows 버전이 적혀 있다. (탐색기 주소 칸에 `%APPDATA%`를 치면 열려요.)
+- [x] 프로그램을 켜면 `%APPDATA%\com.humming\HumTrack\logs\humtrack.log`가 생기고, 첫 줄에 버전과 Windows 버전이 적혀 있다. (2026-12-01에 Claude가 실제 실행본으로 확인. 탐색기 주소 칸에 `%APPDATA%\com.humming\HumTrack\logs`를 치면 열려요.)
 - [ ] 그 파일에 내 이름, 곡 제목, 이메일이 없다.
 - [ ] 설정 › 문의하기를 누르면 메일 본문에 "HumTrack 버전 · windows …"와 기록 파일의 자리가 적혀 있다. 메일 프로그램이 없으면 "메일 프로그램을 열지 못해 주소를 복사했어요"가 한국어로 나온다.
 
