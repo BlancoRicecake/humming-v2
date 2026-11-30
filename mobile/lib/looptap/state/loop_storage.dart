@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/loop_models.dart';
+import '../../services/observability_service.dart';
 
 /// songs.json was written by a newer app (schema [found] > what this build
 /// knows); saving is refused so the newer data is never overwritten.
@@ -309,8 +310,9 @@ class LoopStorage {
         await f.rename(bak.path);
       }
       await tmp.rename(f.path);
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[looptap] save failed: $e');
+      ObservabilityService.instance.report('save', e, st, hint: 'song library');
       rethrow; // Do not report success or allow cleanup of unsaved changes.
     }
   }
@@ -374,8 +376,9 @@ class LoopStorage {
           '${songId}_${sectionId}_${DateTime.now().millisecondsSinceEpoch}$ext';
       await File(srcPath).copy('${vocals.path}/$name');
       return name;
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[looptap] copyVocal failed: $e');
+      ObservabilityService.instance.report('record', e, st, hint: 'keep the take (copy)');
       return null;
     }
   }
@@ -397,8 +400,9 @@ class LoopStorage {
           '${songId}_${sectionId}_${DateTime.now().millisecondsSinceEpoch}$suffix.wav';
       await File('${vocals.path}/$name').writeAsBytes(bytes);
       return name;
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[looptap] saveVocalBytes failed: $e');
+      ObservabilityService.instance.report('record', e, st, hint: 'keep the take (bytes)');
       return null;
     }
   }

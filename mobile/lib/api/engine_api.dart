@@ -50,6 +50,25 @@ class EngineApi {
         ),
       ) {
     debugPrint('[engine] baseUrl=${_dio.options.baseUrl}');
+    // ops-001: every client carries the sign-in token when there is one (the
+    // server puts a Pro account's analysis ahead; until now only the shared
+    // client did, and hum → notes, autotune and effects went out without it)
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          final provider = tokenProvider;
+          if (provider != null && !options.headers.containsKey('Authorization')) {
+            try {
+              final token = await provider();
+              if (token != null && token.isNotEmpty) options.headers['Authorization'] = 'Bearer $token';
+            } catch (_) {
+              // no token: the request goes out signed out, as before
+            }
+          }
+          handler.next(options);
+        },
+      ),
+    );
     _dio.interceptors.add(
       LogInterceptor(
         request: true,
@@ -63,6 +82,10 @@ class EngineApi {
     );
   }
   final Dio _dio;
+
+  /// The signed-in account's access token, or null (set once at start-up;
+  /// null in tests: no request carries a token).
+  static Future<String?> Function()? tokenProvider;
 
   /// 외부 서비스(IapService.configureVerify 등) 가 같은 백엔드를 공유할 때 사용.
   Dio get dio => _dio;

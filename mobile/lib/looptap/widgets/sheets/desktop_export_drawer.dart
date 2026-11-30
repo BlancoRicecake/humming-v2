@@ -34,6 +34,7 @@ import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import 'account_sheet.dart';
 import 'paywall_sheet.dart';
+import '../../../services/observability_service.dart';
 
 enum ExportFormat { audio, midi, stems }
 
@@ -605,6 +606,8 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
       job.dispose();
     } catch (e, st) {
       debugPrint('[export] $type failed: $e\n$st');
+      // ops-001 ("nothing to export" is the song's state, not a failure)
+      ObservabilityService.instance.report('export', e, st, hint: type, send: e is! ExportNothing);
       await job.discard();
       ProductAnalytics.instance.track(
         ProductEvent.exportFailed,

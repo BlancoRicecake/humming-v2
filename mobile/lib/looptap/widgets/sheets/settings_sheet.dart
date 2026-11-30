@@ -7,6 +7,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -29,6 +30,7 @@ import '../../state/cloud_backup.dart' show kCloudBackupEnabled;
 import '../project_backup_actions.dart';
 import 'lt_modal.dart';
 import 'export_library_screen.dart';
+import '../../../services/app_log.dart';
 
 /// Support contact — same address published in the legal docs.
 const String _kSupportEmail = 'humtrack@gmail.com';
@@ -84,10 +86,23 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   }
 
   Future<void> _contact() async {
+    final l = L10n.of(context);
+    // ops-001: the mail says which version and system it is about, and on
+    // the PC where the record of failures is, so that it can be attached
+    var version = '';
+    try {
+      final info = await PackageInfo.fromPlatform();
+      version = '${info.version}+${info.buildNumber}';
+    } catch (_) {}
+    final log = AppLog.instance.folder;
+    final body = [
+      l.settingsContactBody(version, '${Platform.operatingSystem} ${Platform.operatingSystemVersion}'),
+      if (log != null) l.settingsContactLog('$log${Platform.pathSeparator}humtrack.log'),
+    ].join('\n');
     final uri = Uri(
       scheme: 'mailto',
       path: _kSupportEmail,
-      query: 'subject=HumTrack',
+      query: 'subject=HumTrack&body=${Uri.encodeComponent(body)}',
     );
     // canLaunchUrl 은 Info.plist 의 LSApplicationQueriesSchemes 와 디바이스의
     // 기본 mail handler 에 의존. 시뮬레이터/Mail 미설정 디바이스 등에서
@@ -105,7 +120,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       SnackBar(
         backgroundColor: LT.surface2,
         content: Text(
-          'Email copied: $_kSupportEmail',
+          l.settingsContactCopied(_kSupportEmail),
           style: LTType.inter(size: 13, color: LT.t1),
         ),
         duration: const Duration(seconds: 4),

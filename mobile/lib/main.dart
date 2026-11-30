@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io' show Directory, Platform;
 // HumTrack — app entrypoint. Landscape tap-to-make-beats DAW.
 //
 // The product lives in lib/looptap/ (the former "LoopTap" module, now HumTrack).
@@ -13,8 +13,9 @@ import 'dart:io' show Platform;
 //   2. LoopPrefs / LocaleService 로 사용자 분석 동의와 locale 을 복원.
 //   3. ProductAnalytics 를 초기화한 뒤 AuthService / IapService 를 시작해,
 //      부팅 중 복원되는 로그인·pending 결제 이벤트도 놓치지 않는다.
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
 
 import 'api/engine_api.dart';
@@ -25,6 +26,7 @@ import 'services/firebase_product_analytics_sink.dart';
 import 'services/iap_service.dart';
 import 'services/locale_service.dart';
 import 'services/observability_service.dart';
+import 'services/app_log.dart';
 import 'services/product_analytics.dart';
 import 'services/third_party_licenses.dart';
 
@@ -46,26 +48,25 @@ Future<void> main() async {
     }
 
     // EngineApi + Bearer 인터셉터 + IAP verify dio 주입 — IapService.init 이전에.
+    // ops-001: the token goes on every EngineApi (the client adds it itself)
+    EngineApi.tokenProvider = AuthService.instance.currentAccessToken;
     engineApi = EngineApi();
-    engineApi.dio.interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (options, handler) async {
-          final token = await AuthService.instance.currentAccessToken();
-          if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
-            debugPrint(
-              '[auth-interceptor] attached token (${token.length} chars) to ${options.uri.path}',
-            );
-          } else {
-            debugPrint(
-              '[auth-interceptor] NO token available for ${options.uri.path}',
-            );
-          }
-          handler.next(options);
-        },
-      ),
-    );
     IapService.instance.configureVerify(engineApi.dio);
+    // ops-001: the record of failures on the PC (the phones have none)
+    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+      try {
+        final info = await PackageInfo.fromPlatform();
+        final support = await getApplicationSupportDirectory();
+        AppLog.instance.start(
+          Directory('${support.path}${Platform.pathSeparator}logs'),
+          header:
+              'HumTrack ${info.version}+${info.buildNumber} · ${Platform.operatingSystem} '
+              '${Platform.operatingSystemVersion} · sentry ${ObservabilityService.instance.enabled ? 'on' : 'off'}',
+        );
+      } catch (_) {
+        // no record is better than no program
+      }
+    }
 
     await Future.wait([
       LoopPrefs.instance.bootstrap(),

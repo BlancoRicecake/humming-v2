@@ -11,10 +11,20 @@
 //
 // 결제/인증 경로(audit M8)는 try/catch 로 삼키는 실패가 많아 여기 헬퍼로
 // 명시적으로 보고한다: captureException(tags/hint) + breadcrumb(data).
+//
+// ops-001 (docs/specs/ops/ops-001-error-recording.md): what is sent is
+// scrubbed first (user folder names, e-mail addresses, tokens), every report
+// says which channel it came from, and [report] is the one door for failures
+// the app catches itself (saving, export, recording, cloud): a line in the
+// record on the PC always, a report unless it is only "no internet".
 import 'dart:async';
+import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+
+import 'app_log.dart';
 
 class ObservabilityService {
   ObservabilityService._();
@@ -48,9 +58,98 @@ class ObservabilityService {
         // PII(이메일·IP 등) 자동 수집 비활성 — 식별은 setUser(id) 로만.
         options.sendDefaultPii = false;
         options.debug = kDebugMode;
+        // ops-001: nothing that names the person leaves the device
+        options.beforeSend = (event, hint) => scrubEvent(event);
+        options.beforeBreadcrumb = (crumb, hint) => scrubBreadcrumb(crumb);
       },
-      appRunner: appRunner,
+      appRunner: () async {
+        // phone and PC errors share one project: say which it is
+        Sentry.configureScope((scope) => scope.setTag('channel', channel));
+        await appRunner();
+      },
     );
+  }
+
+  /// Where this build runs, for telling the PC program's reports from the
+  /// phones' ("windows", "android", "ios", "macos", "linux").
+  static String get channel => Platform.operatingSystem;
+
+  @visibleForTesting
+  static SentryEvent scrubEvent(SentryEvent event) {
+    final message = event.message;
+    if (message != null) message.formatted = scrubPrivate(message.formatted);
+    for (final e in event.exceptions ?? const <SentryException>[]) {
+      final value = e.value;
+      if (value != null) e.value = scrubPrivate(value);
+    }
+    for (final crumb in event.breadcrumbs ?? const <Breadcrumb>[]) {
+      scrubBreadcrumb(crumb);
+    }
+    return event;
+  }
+
+  @visibleForTesting
+  static Breadcrumb? scrubBreadcrumb(Breadcrumb? crumb) {
+    if (crumb == null) return null;
+    final message = crumb.message;
+    if (message != null) crumb.message = scrubPrivate(message);
+    final data = crumb.data;
+    if (data != null) {
+      crumb.data = {
+        for (final entry in data.entries)
+          entry.key: entry.value is String ? scrubPrivate(entry.value as String) : entry.value,
+      };
+    }
+    return crumb;
+  }
+
+  /// "There is no internet": expected on any PC now and then, and not worth
+  /// a report each time.
+  static bool isNetworkTrouble(Object e) {
+    if (e is SocketException || e is TimeoutException || e is HandshakeException) return true;
+    if (e is DioException) {
+      return switch (e.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout ||
+        DioExceptionType.connectionError => true,
+        _ => e.error is SocketException || e.error is HandshakeException,
+      };
+    }
+    return false;
+  }
+
+  /// The same kind of failure is reported once in this long.
+  static const reportEvery = Duration(minutes: 10);
+  final _lastReport = <String, DateTime>{};
+
+  @visibleForTesting
+  void debugForgetReports() => _lastReport.clear();
+
+  /// ops-001: a failure the app caught itself, in [area] ("save", "export",
+  /// "record", "cloud", "sign-in", "subscription"). Always a line in the
+  /// record on the PC ([AppLog]); an error report too unless [send] is false,
+  /// the failure is only "no internet", or the same kind was reported less
+  /// than [reportEvery] ago (an autosave that keeps failing must not flood).
+  /// Returns whether a report was made (tests).
+  bool report(
+    String area,
+    Object error,
+    StackTrace? stack, {
+    String? hint,
+    Map<String, String>? tags,
+    bool send = true,
+    DateTime? now,
+  }) {
+    AppLog.instance.write(area, '${hint == null ? '' : '$hint · '}${error.runtimeType}: $error');
+    if (!send || isNetworkTrouble(error)) return false;
+    final at = now ?? DateTime.now();
+    final key = '$area|${error.runtimeType}';
+    final last = _lastReport[key];
+    if (last != null && at.difference(last) < reportEvery) return false;
+    _lastReport[key] = at;
+    unawaited(captureException(error, stack, tags: {...?tags, 'area': area}, hint: hint ?? '$area failed'));
+    return true;
   }
 
   /// 로그인 사용자 식별 (Supabase user id — 불투명 UUID, PII 아님).

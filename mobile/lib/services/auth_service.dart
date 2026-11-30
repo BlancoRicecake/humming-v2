@@ -372,8 +372,11 @@ class AuthService {
       } catch (e, st) {
         final definitive = isDefinitiveRefreshFailure(e);
         debugPrint('[supabase] refreshSession failed (definitive=$definitive): $e');
-        ObservabilityService.instance.captureException(
-          e, st,
+        // ops-001: not for "no internet", and not once a refresh
+        ObservabilityService.instance.report(
+          'sign-in',
+          e,
+          st,
           tags: {'auth_stage': 'refresh', 'definitive': '$definitive'},
           hint: 'token refresh failed',
         );

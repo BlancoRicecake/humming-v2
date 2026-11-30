@@ -24,6 +24,7 @@ import '../models/loop_models.dart';
 import 'cloud_backup.dart';
 import 'loop_prefs.dart';
 import 'loop_store.dart';
+import '../../services/observability_service.dart';
 
 /// This build has the cloud backup feature (HUMTRACK_CLOUD_BACKUP).
 bool get cloudBackupBuilt => CloudAutoBackup.debugBuilt ?? kCloudBackupEnabled;
@@ -344,8 +345,9 @@ class CloudAutoBackup extends ChangeNotifier {
     } on CloudUnavailable {
       _serverHasIt = false;
       _forget();
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[cloud-auto] upload failed: ${e.runtimeType}');
+      ObservabilityService.instance.report('cloud', e, st, hint: 'automatic backup', send: e is CloudFailed || e is! CloudException);
       if (_owner == api.owner && _states.containsKey(songId)) {
         _errors[songId] = e;
         settle(CloudAutoState.failed);

@@ -23,6 +23,7 @@ import '../../state/loop_prefs.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import 'lt_modal.dart';
+import '../../../services/observability_service.dart';
 
 export '../../music/hum_conversion.dart';
 
@@ -752,6 +753,12 @@ class HumTakeState extends State<HumTake> with WidgetsBindingObserver {
       debugPrint(
         '[hum] rec start failed: platform=${platform.name} codec=$choice '
         'error=${e.runtimeType}${e is PlatformException ? ' code=${e.code}' : ''}',
+      );
+      ObservabilityService.instance.report(
+        'record',
+        e,
+        null,
+        hint: 'hum start · ${platform.name} · $choice${e is PlatformException ? ' · ${e.code}' : ''}',
       );
       if (!_stale(take)) _fail('unavailable');
     }

@@ -560,7 +560,9 @@ class LoopStore extends ChangeNotifier {
       return true;
     } catch (e, st) {
       debugPrint('[loopstore] refreshSubscription failed: $e');
-      ObservabilityService.instance.captureException(
+      // ops-001: not for "no internet", and not once a refresh
+      ObservabilityService.instance.report(
+        'subscription',
         e,
         st,
         tags: {'endpoint': '/iap/status', 'http_status': '${httpStatus ?? 0}'},

@@ -14,6 +14,7 @@ import '../state/loop_storage.dart';
 import '../state/loop_store.dart';
 import '../theme/tokens.dart';
 import 'sheets/paywall_sheet.dart';
+import '../../services/observability_service.dart';
 
 // Cloud backup actions (contract 1, 2026-10-30; behind HUMTRACK_CLOUD_BACKUP).
 // Every upload starts from the user's explicit choice in [backupSongToCloud];
@@ -210,8 +211,10 @@ Future<void> backupSongToCloud(
     } catch (e) {
       if (context.mounted) _snack(context, cloudErrorText(l, e), action: retry(e));
     }
-  } catch (e) {
+  } catch (e, st) {
     debugPrint('[cloud] backup failed: ${e.runtimeType}');
+    // ops-001: what the server refuses by rule (quota, not Pro) is no failure
+    ObservabilityService.instance.report('cloud', e, st, hint: 'backup', send: e is CloudFailed || e is! CloudException);
     if (context.mounted) _snack(context, cloudErrorText(l, e), action: retry(e));
   }
 }
