@@ -23,6 +23,8 @@ NATIVE = {
     'record_windows_plugin.dll', 'sentry.dll', 'share_plus_plugin.dll',
     'url_launcher_windows_plugin.dll', 'crashpad_wer.dll', 'crashpad_handler.exe',
     'dartjni.dll', 'native_assets.json',
+    # this program's own native parts: instrument input (guitar) and MP3
+    'humtrack_guitar.dll', 'humtrack_mp3.dll',
 }
 REQUIRED = {'HumTrack.exe', 'flutter_windows.dll', 'data/app.so',
             'data/icudtl.dat', 'data/flutter_assets/NOTICES.Z',

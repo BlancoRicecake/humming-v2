@@ -183,7 +183,23 @@ class MySoundLibrary extends ChangeNotifier {
       jsonEncode({'v': 1, 'sounds': [for (final s in _sounds) s.toJson()]}),
       flush: true,
     );
-    tmp.renameSync(target.path);
+    _replace(tmp, target.path);
+  }
+
+  /// Puts [tmp] in the place of [path]. Windows refuses the rename while
+  /// another program holds the file for a moment (a virus scanner, the
+  /// search indexer): try again a few times before giving up, as the song
+  /// saver does (atomic_json.dart).
+  static void _replace(File tmp, String path) {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        tmp.renameSync(path);
+        return;
+      } on FileSystemException {
+        if (attempt >= 8) rethrow;
+        sleep(Duration(milliseconds: 15 * (attempt + 1)));
+      }
+    }
   }
 
   String _newId() {
@@ -233,7 +249,7 @@ class MySoundLibrary extends ChangeNotifier {
         final tmp = File('$path.tmp');
         written.add(tmp);
         tmp.writeAsBytesSync(wavOfPcm16(data), flush: true);
-        tmp.renameSync(path);
+        _replace(tmp, path);
         written.add(File(path));
       }
 
@@ -323,7 +339,7 @@ class MySoundLibrary extends ChangeNotifier {
     final oldSource = File('$dir/$id.src.wav'), newSource = File('$dir/${next.id}.src.wav');
     try {
       final tmp = File('${file.path}.tmp')..writeAsBytesSync(wavOfPcm16(pcm), flush: true);
-      tmp.renameSync(file.path);
+      _replace(tmp, file.path);
       // a sound without a recording (it came with a backup): what it was
       // until now is its recording from here on
       if (oldSource.existsSync()) {
