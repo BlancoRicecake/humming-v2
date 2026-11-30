@@ -991,6 +991,7 @@ class _DrumGridState extends State<DrumGrid> {
   Future<void> _quantizeSettings() async {
     final apply = await showQuantizeSheet(
       context,
+      desktop: widget.chrome != null,
       canApply: _canScope,
       showEnds: false,
     );

@@ -1394,7 +1394,7 @@ class _StepGridState extends State<StepGrid> {
   }
 
   Future<void> _quantizeSettings() async {
-    final apply = await showQuantizeSheet(context, canApply: _canScope);
+    final apply = await showQuantizeSheet(context, canApply: _canScope, desktop: widget.chrome != null);
     if (!mounted) return;
     setState(() {});
     if (apply) _quantize();
@@ -1563,7 +1563,7 @@ class _StepGridState extends State<StepGrid> {
   );
 
   Future<void> _arpSettings() async {
-    final apply = await showArpSheet(context, canApply: _canEdit);
+    final apply = await showArpSheet(context, canApply: _canEdit, desktop: widget.chrome != null);
     if (!mounted) return;
     setState(() {});
     if (apply) _arpeggiate();
@@ -1626,6 +1626,7 @@ class _StepGridState extends State<StepGrid> {
   Future<void> _strokePanel() async {
     final result = await showGuitarStrokePanel(
       context,
+      desktop: widget.chrome != null,
       canApply: _canScope,
       canRevert: _canRevertStroke,
       canAssign: _canScope,
@@ -3317,6 +3318,7 @@ class _StepGridState extends State<StepGrid> {
                           animation: _view,
                           builder:
                               (context, _) => VelocityLane(
+                                desktop: widget.chrome != null,
                                 height: laneHeight,
                                 notes: display,
                                 selected: selected,

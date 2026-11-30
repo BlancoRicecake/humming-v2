@@ -31,7 +31,11 @@ class VelocityLane extends StatefulWidget {
     this.spreadStacked = false,
     this.simple = false,
     this.rightInset = PitchGridAxis.scrollRailWidth,
+    this.desktop = false,
   });
+
+  /// The PC's help text ("강약", "grid"); the phone keeps its own.
+  final bool desktop;
 
   /// The roll's scroll rail column (same x axis); 0 on the desktop, whose
   /// roll uses an overlay scrollbar ([PitchGridSurface.scrollRail]).
@@ -289,7 +293,7 @@ class _VelocityLaneState extends State<VelocityLane> {
                     onExit: (_) => setState(() => _hover = null),
                     child: Tooltip(
                       message:
-                          l.laneHelp,
+                          widget.desktop ? l.laneHelpDesktop : l.laneHelp,
                       child: Listener(
                         key: const ValueKey('velocity-lane'),
                         behavior: HitTestBehavior.opaque,

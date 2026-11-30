@@ -21,7 +21,12 @@ ArpSettings currentArpSettings() {
 
 /// Style, rate, gate, octaves and "keep the chord muted". Returns true when
 /// the user pressed Apply.
-Future<bool> showArpSheet(BuildContext context, {required bool canApply}) async {
+Future<bool> showArpSheet(
+  BuildContext context, {
+  required bool canApply,
+  // the PC calls it by its new name (the phone keeps the old one)
+  bool desktop = false,
+}) async {
   final prefs = LoopPrefs.instance;
   final apply = await showModalBottomSheet<bool>(
     context: context,
@@ -35,7 +40,7 @@ Future<bool> showArpSheet(BuildContext context, {required bool canApply}) async 
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(L10n.of(context).arpSheetTitle),
+                    Text(desktop ? L10n.of(context).noteArpeggio : L10n.of(context).arpSheetTitle),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,

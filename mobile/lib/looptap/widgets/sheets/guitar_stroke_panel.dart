@@ -77,6 +77,8 @@ Future<GuitarPanelResult?> showGuitarStrokePanel(
   String? naturalHarmonicInfo,
   bool canSustain = false,
   String? sustainResult,
+  // the PC says "강약" where the phone says "세기"
+  bool desktop = false,
 }) {
   final prefs = LoopPrefs.instance;
   final l = L10n.of(context);
@@ -167,7 +169,7 @@ Future<GuitarPanelResult?> showGuitarStrokePanel(
                     slider(
                       setSheet,
                       'stroke-down-accent',
-                      l.strokeAccentDown,
+                      desktop ? l.strokeAccentDownDesktop : l.strokeAccentDown,
                       prefs.strokeDownAccent,
                       50,
                       130,
@@ -177,7 +179,7 @@ Future<GuitarPanelResult?> showGuitarStrokePanel(
                     slider(
                       setSheet,
                       'stroke-up-accent',
-                      l.strokeAccentUp,
+                      desktop ? l.strokeAccentUpDesktop : l.strokeAccentUp,
                       prefs.strokeUpAccent,
                       50,
                       130,

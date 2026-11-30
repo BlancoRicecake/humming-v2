@@ -46,11 +46,9 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1759;
+const int kLongL10nTexts = 1352;
 
 class LongL10n extends L10nKo {
-  @override
-  String get appName => longText(super.appName);
   @override
   String get ok => longText(super.ok);
   @override
@@ -62,8 +60,6 @@ class LongL10n extends L10nKo {
   @override
   String get rename => longText(super.rename);
   @override
-  String get later => longText(super.later);
-  @override
   String get retry => longText(super.retry);
   @override
   String get close => longText(super.close);
@@ -72,273 +68,23 @@ class LongL10n extends L10nKo {
   @override
   String get apply => longText(super.apply);
   @override
-  String get use => longText(super.use);
-  @override
-  String get tabSongs => longText(super.tabSongs);
-  @override
-  String get tabCloud => longText(super.tabCloud);
-  @override
-  String get navStudio => longText(super.navStudio);
-  @override
-  String get navSongs => longText(super.navSongs);
-  @override
-  String get navMixer => longText(super.navMixer);
-  @override
-  String get actionUpgradeToPro => longText(super.actionUpgradeToPro);
-  @override
-  String get freeCloudHeadline => longText(super.freeCloudHeadline);
-  @override
-  String get valueExportUnlimited => longText(super.valueExportUnlimited);
-  @override
-  String get valueAnalysisPriority => longText(super.valueAnalysisPriority);
-  @override
-  String get valuePersistentVocal => longText(super.valuePersistentVocal);
-  @override
-  String get trialStartCta => longText(super.trialStartCta);
-  @override
-  String get projectActionUploadToCloud => longText(super.projectActionUploadToCloud);
-  @override
-  String get projectActionRefreshCloud => longText(super.projectActionRefreshCloud);
-  @override
-  String get projectActionDownloadFromCloud => longText(super.projectActionDownloadFromCloud);
-  @override
-  String get projectActionDeleteFromCloud => longText(super.projectActionDeleteFromCloud);
-  @override
-  String get projectActionDeleteFromCloudSub => longText(super.projectActionDeleteFromCloudSub);
-  @override
-  String get syncInProgress => longText(super.syncInProgress);
-  @override
-  String get downloadInProgress => longText(super.downloadInProgress);
-  @override
-  String get syncFailed => longText(super.syncFailed);
-  @override
-  String get settingsCloudHeader => longText(super.settingsCloudHeader);
-  @override
-  String get settingsAutoSync => longText(super.settingsAutoSync);
-  @override
-  String get settingsAutoSyncDesc => longText(super.settingsAutoSyncDesc);
-  @override
   String get menuLanguage => longText(super.menuLanguage);
-  @override
-  String get languageScreenTitle => longText(super.languageScreenTitle);
-  @override
-  String get languageSystemDefault => longText(super.languageSystemDefault);
-  @override
-  String get languageSystemDefaultSub => longText(super.languageSystemDefaultSub);
-  @override
-  String get languageNameKorean => longText(super.languageNameKorean);
-  @override
-  String get languageNameEnglish => longText(super.languageNameEnglish);
-  @override
-  String get songsTitle => longText(super.songsTitle);
-  @override
-  String get songsEmptyTitle => longText(super.songsEmptyTitle);
-  @override
-  String get songsEmptySub => longText(super.songsEmptySub);
-  @override
-  String get songsEmptyCta => longText(super.songsEmptyCta);
-  @override
-  String get songsCardInCloud => longText(super.songsCardInCloud);
-  @override
-  String get agoJustNow => longText(super.agoJustNow);
-  @override
-  String get agoJustUploaded => longText(super.agoJustUploaded);
-  @override
-  String get agoJustEdited => longText(super.agoJustEdited);
-  @override
-  String get accountTitle => longText(super.accountTitle);
-  @override
-  String get accountNotSignedIn => longText(super.accountNotSignedIn);
-  @override
-  String get accountLinked => longText(super.accountLinked);
-  @override
-  String get accountSignInHint => longText(super.accountSignInHint);
   @override
   String get accountSignIn => longText(super.accountSignIn);
   @override
-  String get subFreePlan => longText(super.subFreePlan);
-  @override
-  String get subFreePlanSub => longText(super.subFreePlanSub);
-  @override
-  String get subTrial => longText(super.subTrial);
-  @override
-  String get subActive => longText(super.subActive);
-  @override
-  String get subActiveAllOn => longText(super.subActiveAllOn);
-  @override
-  String get subCancelled => longText(super.subCancelled);
-  @override
-  String get subCancelledUntilExpiry => longText(super.subCancelledUntilExpiry);
-  @override
-  String get subExpired => longText(super.subExpired);
-  @override
-  String get subExpiredRestoreHint => longText(super.subExpiredRestoreHint);
-  @override
   String get accountMenuManage => longText(super.accountMenuManage);
   @override
-  String get accountMenuCloudRecover => longText(super.accountMenuCloudRecover);
-  @override
-  String get accountMenuCloudRecoverSub => longText(super.accountMenuCloudRecoverSub);
-  @override
-  String get accountMenuLanguage => longText(super.accountMenuLanguage);
-  @override
-  String get accountMenuFaq => longText(super.accountMenuFaq);
-  @override
-  String get accountMenuContact => longText(super.accountMenuContact);
-  @override
-  String get accountMenuTerms => longText(super.accountMenuTerms);
-  @override
-  String get accountMenuPrivacy => longText(super.accountMenuPrivacy);
-  @override
-  String get accountMenuRefund => longText(super.accountMenuRefund);
-  @override
-  String get devModeTitle => longText(super.devModeTitle);
-  @override
-  String get devSubscriptionLabel => longText(super.devSubscriptionLabel);
-  @override
-  String get devCloudMockLabel => longText(super.devCloudMockLabel);
-  @override
-  String get accountDetailTitle => longText(super.accountDetailTitle);
-  @override
-  String get labelEmail => longText(super.labelEmail);
-  @override
-  String get labelSignInMethod => longText(super.labelSignInMethod);
-  @override
-  String get labelAccountId => longText(super.labelAccountId);
-  @override
   String get withdrawHint => longText(super.withdrawHint);
-  @override
-  String get withdrawCta => longText(super.withdrawCta);
-  @override
-  String get withdrawConfirmTitle => longText(super.withdrawConfirmTitle);
-  @override
-  String get withdrawConfirmBody => longText(super.withdrawConfirmBody);
-  @override
-  String get withdrawConfirmAction => longText(super.withdrawConfirmAction);
-  @override
-  String get withdrawCompleted => longText(super.withdrawCompleted);
-  @override
-  String get subScreenTitle => longText(super.subScreenTitle);
-  @override
-  String get subStatusActive => longText(super.subStatusActive);
-  @override
-  String get subStatusActiveAutoOn => longText(super.subStatusActiveAutoOn);
-  @override
-  String get subStatusCancelled => longText(super.subStatusCancelled);
-  @override
-  String get subStatusExpiredBody => longText(super.subStatusExpiredBody);
-  @override
-  String get subStatusAnonymous => longText(super.subStatusAnonymous);
-  @override
-  String get subStatusAnonymousBody => longText(super.subStatusAnonymousBody);
-  @override
-  String get subCurrentEntitlements => longText(super.subCurrentEntitlements);
-  @override
-  String get subFeatureCloudSync => longText(super.subFeatureCloudSync);
-  @override
-  String get subFeatureExport => longText(super.subFeatureExport);
-  @override
-  String get subFeatureVocalBackup => longText(super.subFeatureVocalBackup);
-  @override
-  String get subFeaturePriority => longText(super.subFeaturePriority);
-  @override
-  String get subResubCta => longText(super.subResubCta);
-  @override
-  String get subResubHint => longText(super.subResubHint);
-  @override
-  String get subStartCta => longText(super.subStartCta);
-  @override
-  String get subCancelConfirmTitle => longText(super.subCancelConfirmTitle);
-  @override
-  String get subCancelConfirmBody => longText(super.subCancelConfirmBody);
-  @override
-  String get subCancelConfirmAction => longText(super.subCancelConfirmAction);
-  @override
-  String get paywallHeadlineExport => longText(super.paywallHeadlineExport);
-  @override
-  String get paywallHeadlineSync => longText(super.paywallHeadlineSync);
-  @override
-  String get paywallHeadlineBackup => longText(super.paywallHeadlineBackup);
-  @override
-  String get paywallHeadlineDefault => longText(super.paywallHeadlineDefault);
-  @override
-  String get paywallSubExport => longText(super.paywallSubExport);
-  @override
-  String get paywallSubSync => longText(super.paywallSubSync);
-  @override
-  String get paywallSubBackup => longText(super.paywallSubBackup);
-  @override
-  String get paywallSubDefault => longText(super.paywallSubDefault);
   @override
   String get looptapPaywallTriggerExport => longText(super.looptapPaywallTriggerExport);
   @override
   String get looptapPaywallTriggerSongQuota => longText(super.looptapPaywallTriggerSongQuota);
   @override
-  String get paywallFeatureCloudTitle => longText(super.paywallFeatureCloudTitle);
-  @override
-  String get paywallFeatureCloudSub => longText(super.paywallFeatureCloudSub);
-  @override
-  String get paywallFeatureBackupTitle => longText(super.paywallFeatureBackupTitle);
-  @override
-  String get paywallFeatureBackupSub => longText(super.paywallFeatureBackupSub);
-  @override
-  String get paywallFeatureExportTitle => longText(super.paywallFeatureExportTitle);
-  @override
-  String get paywallFeatureExportSub => longText(super.paywallFeatureExportSub);
-  @override
-  String get paywallFeaturePriorityTitle => longText(super.paywallFeaturePriorityTitle);
-  @override
-  String get paywallFeaturePrioritySub => longText(super.paywallFeaturePrioritySub);
-  @override
-  String get paywallPlanYearly => longText(super.paywallPlanYearly);
-  @override
-  String get paywallPlanMonthly => longText(super.paywallPlanMonthly);
-  @override
-  String get paywallPlanMonthlyHint => longText(super.paywallPlanMonthlyHint);
-  @override
-  String get paywallCtaProcessing => longText(super.paywallCtaProcessing);
-  @override
-  String get paywallFooterTrial => longText(super.paywallFooterTrial);
-  @override
-  String get paywallRestoreLink => longText(super.paywallRestoreLink);
-  @override
-  String get loginTitle => longText(super.loginTitle);
-  @override
-  String get loginSub => longText(super.loginSub);
-  @override
   String get loginFailedTitle => longText(super.loginFailedTitle);
-  @override
-  String get loginTermsPrefix => longText(super.loginTermsPrefix);
-  @override
-  String get loginTermsBetween => longText(super.loginTermsBetween);
-  @override
-  String get loginTermsSuffix => longText(super.loginTermsSuffix);
-  @override
-  String get loginTermsLinkTerms => longText(super.loginTermsLinkTerms);
-  @override
-  String get loginTermsLinkPrivacy => longText(super.loginTermsLinkPrivacy);
   @override
   String get appleSignInCta => longText(super.appleSignInCta);
   @override
   String get googleSignInCta => longText(super.googleSignInCta);
-  @override
-  String get logoutConfirmTitle => longText(super.logoutConfirmTitle);
-  @override
-  String get logoutConfirmBody => longText(super.logoutConfirmBody);
-  @override
-  String get logoutCta => longText(super.logoutCta);
-  @override
-  String get restoreOkTitle => longText(super.restoreOkTitle);
-  @override
-  String get restoreEmptyTitle => longText(super.restoreEmptyTitle);
-  @override
-  String get restoreOkBody => longText(super.restoreOkBody);
-  @override
-  String get restoreEmptyBody => longText(super.restoreEmptyBody);
-  @override
-  String get projectOptionUploadProBadge => longText(super.projectOptionUploadProBadge);
-  @override
-  String get projectOptionOpen => longText(super.projectOptionOpen);
   @override
   String get projectOptionRename => longText(super.projectOptionRename);
   @override
@@ -346,139 +92,9 @@ class LongL10n extends L10nKo {
   @override
   String get projectOptionExport => longText(super.projectOptionExport);
   @override
-  String get projectOptionExportSub => longText(super.projectOptionExportSub);
-  @override
   String get projectOptionDelete => longText(super.projectOptionDelete);
   @override
-  String get projectOptionDeleteSub => longText(super.projectOptionDeleteSub);
-  @override
   String get projectDeleteBody => longText(super.projectDeleteBody);
-  @override
-  String get cloudFreeImageHeadline => longText(super.cloudFreeImageHeadline);
-  @override
-  String get cloudFreeImageSub => longText(super.cloudFreeImageSub);
-  @override
-  String get cloudValueBackupTitle => longText(super.cloudValueBackupTitle);
-  @override
-  String get cloudValueBackupSub => longText(super.cloudValueBackupSub);
-  @override
-  String get cloudValueAutoSyncTitle => longText(super.cloudValueAutoSyncTitle);
-  @override
-  String get cloudValueAutoSyncSub => longText(super.cloudValueAutoSyncSub);
-  @override
-  String get cloudValueExportTitle => longText(super.cloudValueExportTitle);
-  @override
-  String get cloudValueExportSub => longText(super.cloudValueExportSub);
-  @override
-  String get cloudProEmptyTitle => longText(super.cloudProEmptyTitle);
-  @override
-  String get cloudProEmptySub => longText(super.cloudProEmptySub);
-  @override
-  String get cloudGoToLocalTab => longText(super.cloudGoToLocalTab);
-  @override
-  String get cloudGraceTitle => longText(super.cloudGraceTitle);
-  @override
-  String get cloudGraceBody => longText(super.cloudGraceBody);
-  @override
-  String get cloudGraceEmpty => longText(super.cloudGraceEmpty);
-  @override
-  String get cloudUsageInUse => longText(super.cloudUsageInUse);
-  @override
-  String get cloudUsageStored => longText(super.cloudUsageStored);
-  @override
-  String get cloudUsageReadOnly => longText(super.cloudUsageReadOnly);
-  @override
-  String get cloudCardThisDevice => longText(super.cloudCardThisDevice);
-  @override
-  String get cloudCardDownload => longText(super.cloudCardDownload);
-  @override
-  String get cloudOptionsDownloadAgain => longText(super.cloudOptionsDownloadAgain);
-  @override
-  String get cloudOptionsDownload => longText(super.cloudOptionsDownload);
-  @override
-  String get settingsCloudUsageDetail => longText(super.settingsCloudUsageDetail);
-  @override
-  String get settingsCloudUsageDetailLink => longText(super.settingsCloudUsageDetailLink);
-  @override
-  String get syncProgressUpload => longText(super.syncProgressUpload);
-  @override
-  String get syncProgressDownload => longText(super.syncProgressDownload);
-  @override
-  String get comingSoonFeature => longText(super.comingSoonFeature);
-  @override
-  String get proWelcomeTitle => longText(super.proWelcomeTitle);
-  @override
-  String get proWelcomeBody => longText(super.proWelcomeBody);
-  @override
-  String get proWelcomeBadgeLabel => longText(super.proWelcomeBadgeLabel);
-  @override
-  String get proWelcomeStep1Prefix => longText(super.proWelcomeStep1Prefix);
-  @override
-  String get proWelcomeStep1Bold => longText(super.proWelcomeStep1Bold);
-  @override
-  String get proWelcomeStep2 => longText(super.proWelcomeStep2);
-  @override
-  String get proWelcomeStep3 => longText(super.proWelcomeStep3);
-  @override
-  String get proWelcomeCta => longText(super.proWelcomeCta);
-  @override
-  String get recPermDenied => longText(super.recPermDenied);
-  @override
-  String get recPermPermanentlyDenied => longText(super.recPermPermanentlyDenied);
-  @override
-  String get recPermRestricted => longText(super.recPermRestricted);
-  @override
-  String get recPermChecking => longText(super.recPermChecking);
-  @override
-  String get recPermRequest => longText(super.recPermRequest);
-  @override
-  String get recPermOpenSettings => longText(super.recPermOpenSettings);
-  @override
-  String get recHumOrSing => longText(super.recHumOrSing);
-  @override
-  String get recReadyHint => longText(super.recReadyHint);
-  @override
-  String get recTapToStop => longText(super.recTapToStop);
-  @override
-  String get recTapToStart => longText(super.recTapToStart);
-  @override
-  String get faqTitle => longText(super.faqTitle);
-  @override
-  String get faq1Q => longText(super.faq1Q);
-  @override
-  String get faq1A => longText(super.faq1A);
-  @override
-  String get faq2Q => longText(super.faq2Q);
-  @override
-  String get faq2A => longText(super.faq2A);
-  @override
-  String get faq3Q => longText(super.faq3Q);
-  @override
-  String get faq3A => longText(super.faq3A);
-  @override
-  String get faq4Q => longText(super.faq4Q);
-  @override
-  String get faq4A => longText(super.faq4A);
-  @override
-  String get faq5Q => longText(super.faq5Q);
-  @override
-  String get faq5A => longText(super.faq5A);
-  @override
-  String get contactTitle => longText(super.contactTitle);
-  @override
-  String get contactHeadline => longText(super.contactHeadline);
-  @override
-  String get contactSub => longText(super.contactSub);
-  @override
-  String get contactEmail => longText(super.contactEmail);
-  @override
-  String get contactBug => longText(super.contactBug);
-  @override
-  String get contactBugSub => longText(super.contactBugSub);
-  @override
-  String get contactFeature => longText(super.contactFeature);
-  @override
-  String get contactFeatureSub => longText(super.contactFeatureSub);
   @override
   String get termsTitle => longText(super.termsTitle);
   @override
@@ -486,285 +102,33 @@ class LongL10n extends L10nKo {
   @override
   String get refundScreenTitle => longText(super.refundScreenTitle);
   @override
-  String get cloudDownloadTitle => longText(super.cloudDownloadTitle);
-  @override
-  String get cloudDownloadBanner => longText(super.cloudDownloadBanner);
-  @override
-  String get cloudDownloadCta => longText(super.cloudDownloadCta);
-  @override
-  String get cloudDownloadActionLabel => longText(super.cloudDownloadActionLabel);
-  @override
-  String get cloudRenameLabel => longText(super.cloudRenameLabel);
-  @override
-  String get editHeaderDone => longText(super.editHeaderDone);
-  @override
-  String get editTrackInfoLabel => longText(super.editTrackInfoLabel);
-  @override
-  String get editConverting => longText(super.editConverting);
-  @override
   String get editMicPermNeededTitle => longText(super.editMicPermNeededTitle);
   @override
-  String get editMicPermNeededBody => longText(super.editMicPermNeededBody);
-  @override
-  String get editMicPermLabel => longText(super.editMicPermLabel);
-  @override
   String get editOpenSettings => longText(super.editOpenSettings);
-  @override
-  String get editPlayNoActiveTrack => longText(super.editPlayNoActiveTrack);
-  @override
-  String get editPlayRecordFirst => longText(super.editPlayRecordFirst);
-  @override
-  String get editOriginalPlayFailed => longText(super.editOriginalPlayFailed);
-  @override
-  String get editSplitNotPossible => longText(super.editSplitNotPossible);
-  @override
-  String get editTrackDeleteBody => longText(super.editTrackDeleteBody);
-  @override
-  String get editChunkVolumeTitle => longText(super.editChunkVolumeTitle);
-  @override
-  String get editNoteVolumeTitle => longText(super.editNoteVolumeTitle);
   @override
   String get editTransportOriginal => longText(super.editTransportOriginal);
   @override
   String get editSaveSaving => longText(super.editSaveSaving);
   @override
-  String get editSaveJust => longText(super.editSaveJust);
-  @override
-  String get ctxActionPitch => longText(super.ctxActionPitch);
-  @override
-  String get ctxActionChord => longText(super.ctxActionChord);
-  @override
-  String get ctxActionUnchord => longText(super.ctxActionUnchord);
-  @override
-  String get ctxActionVolume => longText(super.ctxActionVolume);
-  @override
-  String get ctxActionDelete => longText(super.ctxActionDelete);
-  @override
-  String get ctxActionSplit => longText(super.ctxActionSplit);
-  @override
   String get ctxActionCopy => longText(super.ctxActionCopy);
-  @override
-  String get ctxActionRerecord => longText(super.ctxActionRerecord);
-  @override
-  String get ctxActionLoop => longText(super.ctxActionLoop);
-  @override
-  String get ctxActionUnloop => longText(super.ctxActionUnloop);
-  @override
-  String get ctxActionMute => longText(super.ctxActionMute);
-  @override
-  String get ctxActionUnmute => longText(super.ctxActionUnmute);
-  @override
-  String get ctxActionBassPlace => longText(super.ctxActionBassPlace);
-  @override
-  String get ctxActionBassUnplace => longText(super.ctxActionBassUnplace);
-  @override
-  String get timelineLoop => longText(super.timelineLoop);
-  @override
-  String get timelineRerecord => longText(super.timelineRerecord);
-  @override
-  String get timelineRecordStart => longText(super.timelineRecordStart);
-  @override
-  String get timelinePitchAssist => longText(super.timelinePitchAssist);
-  @override
-  String get timelineRecCompleteVocal => longText(super.timelineRecCompleteVocal);
-  @override
-  String get timelineRecCompleteGeneric => longText(super.timelineRecCompleteGeneric);
-  @override
-  String get pendingRecTitle => longText(super.pendingRecTitle);
-  @override
-  String get pendingAnalyzing => longText(super.pendingAnalyzing);
-  @override
-  String get pendingPreview => longText(super.pendingPreview);
   @override
   String get pendingStop => longText(super.pendingStop);
   @override
   String get addTrackTitle => longText(super.addTrackTitle);
   @override
-  String get addTrackPiano => longText(super.addTrackPiano);
-  @override
-  String get addTrackAcousticGuitar => longText(super.addTrackAcousticGuitar);
-  @override
-  String get addTrackElectricGuitar => longText(super.addTrackElectricGuitar);
-  @override
-  String get addTrackSynth => longText(super.addTrackSynth);
-  @override
-  String get addTrackOrgan => longText(super.addTrackOrgan);
-  @override
-  String get addTrackStrings => longText(super.addTrackStrings);
-  @override
-  String get addTrackBassGuitar => longText(super.addTrackBassGuitar);
-  @override
-  String get addTrackSynthBass => longText(super.addTrackSynthBass);
-  @override
-  String get addTrackDrumKit => longText(super.addTrackDrumKit);
-  @override
-  String get addTrackVocal => longText(super.addTrackVocal);
-  @override
-  String get addTrackVocalSub => longText(super.addTrackVocalSub);
-  @override
-  String get anchorKeyTitle => longText(super.anchorKeyTitle);
-  @override
-  String get anchorKeySub => longText(super.anchorKeySub);
-  @override
-  String get anchorKeyTagDetected => longText(super.anchorKeyTagDetected);
-  @override
-  String get anchorKeyTagRelative => longText(super.anchorKeyTagRelative);
-  @override
-  String get anchorKeyTagCandidate => longText(super.anchorKeyTagCandidate);
-  @override
-  String get scaleMajor => longText(super.scaleMajor);
-  @override
-  String get scaleMinor => longText(super.scaleMinor);
-  @override
-  String get instrumentPickerVocalOnly => longText(super.instrumentPickerVocalOnly);
-  @override
-  String get chordModeTitle => longText(super.chordModeTitle);
-  @override
-  String get chordModeSub => longText(super.chordModeSub);
-  @override
-  String get chordModeMono => longText(super.chordModeMono);
-  @override
   String get chordModeChord => longText(super.chordModeChord);
-  @override
-  String get keyPickerTitle => longText(super.keyPickerTitle);
-  @override
-  String get keyPickerSub => longText(super.keyPickerSub);
-  @override
-  String get keyPickerAuto => longText(super.keyPickerAuto);
-  @override
-  String get keyPickerMainRole => longText(super.keyPickerMainRole);
   @override
   String get keyPickerMajor => longText(super.keyPickerMajor);
   @override
   String get keyPickerMinor => longText(super.keyPickerMinor);
   @override
-  String get keyAuto => longText(super.keyAuto);
-  @override
-  String get keyManual => longText(super.keyManual);
-  @override
-  String get noteWheelRecommended => longText(super.noteWheelRecommended);
-  @override
-  String get noteWheelOriginal => longText(super.noteWheelOriginal);
-  @override
-  String get noteWheelOriginalHint => longText(super.noteWheelOriginalHint);
-  @override
-  String get chordPickerTitle => longText(super.chordPickerTitle);
-  @override
-  String get chordPickerScopeChunk => longText(super.chordPickerScopeChunk);
-  @override
-  String get chordPickerScopeRoot => longText(super.chordPickerScopeRoot);
-  @override
-  String get chordPickerNoKey => longText(super.chordPickerNoKey);
-  @override
-  String get chordPickerCurrent => longText(super.chordPickerCurrent);
-  @override
-  String get chordPickerMono => longText(super.chordPickerMono);
-  @override
-  String get chordPickerMonoSub => longText(super.chordPickerMonoSub);
-  @override
-  String get exportCloudSaveLabel => longText(super.exportCloudSaveLabel);
-  @override
-  String get exportCloudSaveTitle => longText(super.exportCloudSaveTitle);
-  @override
-  String get exportCloudSaveSub => longText(super.exportCloudSaveSub);
-  @override
-  String get exportMidiTitle => longText(super.exportMidiTitle);
-  @override
-  String get exportMidiSub => longText(super.exportMidiSub);
-  @override
-  String get exportAudioTitle => longText(super.exportAudioTitle);
-  @override
-  String get exportAudioSub => longText(super.exportAudioSub);
-  @override
-  String get exportShareLabel => longText(super.exportShareLabel);
-  @override
-  String get exportShareSub => longText(super.exportShareSub);
-  @override
   String get metronomeTitle => longText(super.metronomeTitle);
-  @override
-  String get metronomeOn => longText(super.metronomeOn);
-  @override
-  String get metronomeOff => longText(super.metronomeOff);
-  @override
-  String get metronomeNote => longText(super.metronomeNote);
-  @override
-  String get tempoVerySlow => longText(super.tempoVerySlow);
-  @override
-  String get tempoBallad => longText(super.tempoBallad);
-  @override
-  String get tempoMidPop => longText(super.tempoMidPop);
-  @override
-  String get tempoDance => longText(super.tempoDance);
-  @override
-  String get tempoFast => longText(super.tempoFast);
-  @override
-  String get tempoVeryFast => longText(super.tempoVeryFast);
-  @override
-  String get quantizeTitle => longText(super.quantizeTitle);
-  @override
-  String get quantizeBpmHint => longText(super.quantizeBpmHint);
-  @override
-  String get quantizeGridLabel => longText(super.quantizeGridLabel);
   @override
   String get quantizeStrength => longText(super.quantizeStrength);
   @override
-  String get quantizeStrengthMin => longText(super.quantizeStrengthMin);
-  @override
-  String get quantizeStrengthMax => longText(super.quantizeStrengthMax);
-  @override
-  String get quantizeFooter => longText(super.quantizeFooter);
-  @override
-  String get quantizeOff => longText(super.quantizeOff);
-  @override
-  String get cardInstrumentLabel => longText(super.cardInstrumentLabel);
-  @override
   String get cardInstrumentFallback => longText(super.cardInstrumentFallback);
   @override
-  String get helpInstrumentBody => longText(super.helpInstrumentBody);
-  @override
-  String get cardKeyLabel => longText(super.cardKeyLabel);
-  @override
-  String get helpKeyBody => longText(super.helpKeyBody);
-  @override
-  String get keyAnalysisPending => longText(super.keyAnalysisPending);
-  @override
-  String get cardAssistLabel => longText(super.cardAssistLabel);
-  @override
-  String get helpAssistBody => longText(super.helpAssistBody);
-  @override
-  String get assistCorrected => longText(super.assistCorrected);
-  @override
-  String get assistDesc => longText(super.assistDesc);
-  @override
-  String get cardQuantizeLabel => longText(super.cardQuantizeLabel);
-  @override
-  String get helpQuantizeBody => longText(super.helpQuantizeBody);
-  @override
-  String get conflictTitle => longText(super.conflictTitle);
-  @override
-  String get conflictLocalHeader => longText(super.conflictLocalHeader);
-  @override
-  String get conflictCloudHeader => longText(super.conflictCloudHeader);
-  @override
-  String get conflictKeepBoth => longText(super.conflictKeepBoth);
-  @override
-  String get conflictBadgeRecommended => longText(super.conflictBadgeRecommended);
-  @override
-  String get conflictOverwriteCloud => longText(super.conflictOverwriteCloud);
-  @override
-  String get conflictPullFromCloud => longText(super.conflictPullFromCloud);
-  @override
-  String get authErrDisabled => longText(super.authErrDisabled);
-  @override
   String get authErrIdentityBlockedGeneric => longText(super.authErrIdentityBlockedGeneric);
-  @override
-  String get authErrGoogleNoIdToken => longText(super.authErrGoogleNoIdToken);
-  @override
-  String get authProviderKakao => longText(super.authProviderKakao);
-  @override
-  String get authProviderNaver => longText(super.authProviderNaver);
-  @override
-  String get accountErrNoSession => longText(super.accountErrNoSession);
   @override
   String get payTitle => longText(super.payTitle);
   @override
@@ -954,8 +318,6 @@ class LongL10n extends L10nKo {
   @override
   String get ltTransportCountIn => longText(super.ltTransportCountIn);
   @override
-  String get ltTransportLoopAlwaysOn => longText(super.ltTransportLoopAlwaysOn);
-  @override
   String get ltTransportClearTrack => longText(super.ltTransportClearTrack);
   @override
   String get ltTransportSwing => longText(super.ltTransportSwing);
@@ -1031,8 +393,6 @@ class LongL10n extends L10nKo {
   String get ltEditorHintGridDrums => longText(super.ltEditorHintGridDrums);
   @override
   String get ltEditorHintGridPitched => longText(super.ltEditorHintGridPitched);
-  @override
-  String get ltEditorHintGridPhone => longText(super.ltEditorHintGridPhone);
   @override
   String get ltEditorHintPads => longText(super.ltEditorHintPads);
   @override
@@ -1156,8 +516,6 @@ class LongL10n extends L10nKo {
   @override
   String get ltVocalEditorReset => longText(super.ltVocalEditorReset);
   @override
-  String get ltVocalEditorServerTag => longText(super.ltVocalEditorServerTag);
-  @override
   String get ltVocalEditorTrim => longText(super.ltVocalEditorTrim);
   @override
   String get ltVocalEditorGainDown => longText(super.ltVocalEditorGainDown);
@@ -1167,8 +525,6 @@ class LongL10n extends L10nKo {
   String get ltVocalEditorNormalize => longText(super.ltVocalEditorNormalize);
   @override
   String get ltVocalEditorProcessFailed => longText(super.ltVocalEditorProcessFailed);
-  @override
-  String get ltVocalEditorPreview => longText(super.ltVocalEditorPreview);
   @override
   String get ltVocalEditorEarlier => longText(super.ltVocalEditorEarlier);
   @override
@@ -1388,23 +744,9 @@ class LongL10n extends L10nKo {
   @override
   String get ltGuidedTitle => longText(super.ltGuidedTitle);
   @override
-  String get ltGuidedHint => longText(super.ltGuidedHint);
-  @override
-  String get ltGuidedRecord => longText(super.ltGuidedRecord);
-  @override
-  String get ltGuidedMore => longText(super.ltGuidedMore);
-  @override
-  String get ltGuidedListen => longText(super.ltGuidedListen);
-  @override
   String get ltGuidedStop => longText(super.ltGuidedStop);
   @override
   String get ltGuidedSound => longText(super.ltGuidedSound);
-  @override
-  String get ltGuidedSave => longText(super.ltGuidedSave);
-  @override
-  String get ltGuidedSaved => longText(super.ltGuidedSaved);
-  @override
-  String get ltGuidedReady => longText(super.ltGuidedReady);
   @override
   String get ltGuidedPrepare => longText(super.ltGuidedPrepare);
   @override
@@ -1508,26 +850,6 @@ class LongL10n extends L10nKo {
   @override
   String get ltSamplePreview => longText(super.ltSamplePreview);
   @override
-  String get ltBackingTitle => longText(super.ltBackingTitle);
-  @override
-  String get ltBackingHint => longText(super.ltBackingHint);
-  @override
-  String get ltBackingCalm => longText(super.ltBackingCalm);
-  @override
-  String get ltBackingBounce => longText(super.ltBackingBounce);
-  @override
-  String get ltBackingDrive => longText(super.ltBackingDrive);
-  @override
-  String get ltBackingCompare => longText(super.ltBackingCompare);
-  @override
-  String get ltBackingPreview => longText(super.ltBackingPreview);
-  @override
-  String get ltBackingApply => longText(super.ltBackingApply);
-  @override
-  String get ltBackingApplied => longText(super.ltBackingApplied);
-  @override
-  String get ltSongPlan => longText(super.ltSongPlan);
-  @override
   String get ltSongPlanTitle => longText(super.ltSongPlanTitle);
   @override
   String get ltSongPlanHint => longText(super.ltSongPlanHint);
@@ -1546,15 +868,9 @@ class LongL10n extends L10nKo {
   @override
   String get ltSongPlanDrums => longText(super.ltSongPlanDrums);
   @override
-  String get ltGuidedSample => longText(super.ltGuidedSample);
-  @override
   String get ltMelodyReview => longText(super.ltMelodyReview);
   @override
   String get ltMelodyReviewHint => longText(super.ltMelodyReviewHint);
-  @override
-  String get ltMelodyRaw => longText(super.ltMelodyRaw);
-  @override
-  String get ltMelodyCorrected => longText(super.ltMelodyCorrected);
   @override
   String get ltMelodyOctaveDown => longText(super.ltMelodyOctaveDown);
   @override
@@ -1565,10 +881,6 @@ class LongL10n extends L10nKo {
   String get ltMelodyMerge => longText(super.ltMelodyMerge);
   @override
   String get ltMelodyNoIssues => longText(super.ltMelodyNoIssues);
-  @override
-  String get ltMelodyLocked => longText(super.ltMelodyLocked);
-  @override
-  String get ltMelodyLockedHint => longText(super.ltMelodyLockedHint);
   @override
   String get ltFirstSongTitle => longText(super.ltFirstSongTitle);
   @override
@@ -1633,8 +945,6 @@ class LongL10n extends L10nKo {
   String get ltMidiSelectedClip => longText(super.ltMidiSelectedClip);
   @override
   String get ltMidiTargetSound => longText(super.ltMidiTargetSound);
-  @override
-  String get ltGuidedKeepVocal => longText(super.ltGuidedKeepVocal);
   @override
   String get ltVocalEditorClearFx => longText(super.ltVocalEditorClearFx);
   @override
@@ -1967,8 +1277,6 @@ class LongL10n extends L10nKo {
   String get inspectorClear => longText(super.inspectorClear);
   @override
   String get inspectorNoNotes => longText(super.inspectorNoNotes);
-  @override
-  String get inspectorArrangeOnly => longText(super.inspectorArrangeOnly);
   @override
   String get inspectorPosition => longText(super.inspectorPosition);
   @override
@@ -2812,6 +2120,10 @@ class LongL10n extends L10nKo {
   @override
   String get strokeAccentUp => longText(super.strokeAccentUp);
   @override
+  String get strokeAccentDownDesktop => longText(super.strokeAccentDownDesktop);
+  @override
+  String get strokeAccentUpDesktop => longText(super.strokeAccentUpDesktop);
+  @override
   String get strokeSpreadNote => longText(super.strokeSpreadNote);
   @override
   String get strokeBackToNormal => longText(super.strokeBackToNormal);
@@ -3024,6 +2336,8 @@ class LongL10n extends L10nKo {
   @override
   String get laneHelp => longText(super.laneHelp);
   @override
+  String get laneHelpDesktop => longText(super.laneHelpDesktop);
+  @override
   String get workspaceTimeline => longText(super.workspaceTimeline);
   @override
   String get workspaceFitLoop => longText(super.workspaceFitLoop);
@@ -3086,137 +2400,13 @@ class LongL10n extends L10nKo {
   @override
   String get editInstrumentLimit => longText(super.editInstrumentLimit);
   @override
-  String freeCloudSub(int gb) => longText(super.freeCloudSub(gb));
-  @override
-  String valueCloudStorage(int gb) => longText(super.valueCloudStorage(gb));
-  @override
-  String trialPriceFootnote(String price) => longText(super.trialPriceFootnote(price));
-  @override
-  String cloudUsageLabel(String used, String total) => longText(super.cloudUsageLabel(used, total));
-  @override
-  String songsTrackCountChip(int count) => longText(super.songsTrackCountChip(count));
-  @override
-  String projectDurationLabel(int min, String sec) => longText(super.projectDurationLabel(min, sec));
-  @override
-  String agoMinutes(int n) => longText(super.agoMinutes(n));
-  @override
-  String agoHours(int n) => longText(super.agoHours(n));
-  @override
-  String agoDays(int n) => longText(super.agoDays(n));
-  @override
-  String agoMonthDay(int month, int day) => longText(super.agoMonthDay(month, day));
-  @override
-  String agoSecondsAgo(int n) => longText(super.agoSecondsAgo(n));
-  @override
-  String accountProviderSuffix(String provider) => longText(super.accountProviderSuffix(provider));
-  @override
-  String subTrialBillsOn(String date) => longText(super.subTrialBillsOn(date));
-  @override
-  String subTrialNDays(int days) => longText(super.subTrialNDays(days));
-  @override
-  String subActiveRenewsOn(String date) => longText(super.subActiveRenewsOn(date));
-  @override
-  String subCancelledValidUntil(String date) => longText(super.subCancelledValidUntil(date));
-  @override
-  String withdrawFailed(String err) => longText(super.withdrawFailed(err));
-  @override
-  String subStatusActiveRenewsOn(String date) => longText(super.subStatusActiveRenewsOn(date));
-  @override
-  String subStatusTrialBillsOn(String date) => longText(super.subStatusTrialBillsOn(date));
-  @override
-  String subStatusTrialNDays(int days) => longText(super.subStatusTrialNDays(days));
-  @override
-  String subStatusCancelledUntil(String date) => longText(super.subStatusCancelledUntil(date));
-  @override
-  String subStoreNoticeActive(String store) => longText(super.subStoreNoticeActive(store));
-  @override
-  String subStoreNoticeCancelled(String store) => longText(super.subStoreNoticeCancelled(store));
-  @override
-  String paywallPlanYearlyPrice(String price) => longText(super.paywallPlanYearlyPrice(price));
-  @override
-  String paywallPlanYearlyHint(String monthly) => longText(super.paywallPlanYearlyHint(monthly));
-  @override
-  String paywallPlanMonthlyPrice(String price) => longText(super.paywallPlanMonthlyPrice(price));
-  @override
-  String paywallCtaStartTrial(int days) => longText(super.paywallCtaStartTrial(days));
-  @override
-  String projectOptionRefreshSyncedAt(String ago) => longText(super.projectOptionRefreshSyncedAt(ago));
-  @override
-  String projectUploadedToast(String title) => longText(super.projectUploadedToast(title));
-  @override
-  String projectHeaderMeta(int count, String dur, String ago) => longText(super.projectHeaderMeta(count, dur, ago));
-  @override
   String projectDeleteTitle(String title) => longText(super.projectDeleteTitle(title));
-  @override
-  String cloudUpgradeFootnote(int days, String price) => longText(super.cloudUpgradeFootnote(days, price));
-  @override
-  String cloudUsageCount(int n) => longText(super.cloudUsageCount(n));
-  @override
-  String cloudUsageCountStored(int n) => longText(super.cloudUsageCountStored(n));
-  @override
-  String cloudOptionsSubtitle(String uploadedAt, String size) => longText(super.cloudOptionsSubtitle(uploadedAt, size));
-  @override
-  String settingsCloudPercentUsed(int pct) => longText(super.settingsCloudPercentUsed(pct));
-  @override
-  String settingsCloudFree(String free) => longText(super.settingsCloudFree(free));
-  @override
-  String comingSoonToast(String label) => longText(super.comingSoonToast(label));
-  @override
-  String recScreenTitle(String role) => longText(super.recScreenTitle(role));
-  @override
-  String recRecordingTitle(String role) => longText(super.recRecordingTitle(role));
-  @override
-  String legalEffectiveDate(String date) => longText(super.legalEffectiveDate(date));
-  @override
-  String legalLastUpdated(String date) => longText(super.legalLastUpdated(date));
-  @override
-  String editRecLabelRecord(String role) => longText(super.editRecLabelRecord(role));
-  @override
-  String editRecLabelReRecord(String role) => longText(super.editRecLabelReRecord(role));
-  @override
-  String editPlayFailed(String err) => longText(super.editPlayFailed(err));
-  @override
-  String editTrackDeleteTitle(String role) => longText(super.editTrackDeleteTitle(role));
   @override
   String editSaveAt(String time) => longText(super.editSaveAt(time));
   @override
-  String timelineRecCompleteNotes(int n) => longText(super.timelineRecCompleteNotes(n));
-  @override
-  String pendingVocalUseQ(String sec) => longText(super.pendingVocalUseQ(sec));
-  @override
-  String pendingNotesUseQ(String sec, int n) => longText(super.pendingNotesUseQ(sec, n));
-  @override
-  String instrumentPickerTitle(String role) => longText(super.instrumentPickerTitle(role));
-  @override
-  String noteWheelTitle(int idx) => longText(super.noteWheelTitle(idx));
-  @override
-  String chordPickerSummary(String scope, String root, String keyPart, String chordPart,) => longText(super.chordPickerSummary(scope, root, keyPart, chordPart));
-  @override
-  String chordPickerKeyPart(String label) => longText(super.chordPickerKeyPart(label));
-  @override
-  String exportTitle(String title) => longText(super.exportTitle(title));
-  @override
   String exportFailed(String err) => longText(super.exportFailed(err));
   @override
-  String metronomeBeatSec(String sec) => longText(super.metronomeBeatSec(sec));
-  @override
-  String quantizeGridDetail(int n) => longText(super.quantizeGridDetail(n));
-  @override
-  String quantizeSummary(int grid, int pct, int bpm) => longText(super.quantizeSummary(grid, pct, bpm));
-  @override
-  String keyConfidence(String conf, String tier) => longText(super.keyConfidence(conf, tier));
-  @override
-  String conflictSub(String title) => longText(super.conflictSub(title));
-  @override
-  String conflictTrackInfo(int count, String size) => longText(super.conflictTrackInfo(count, size));
-  @override
   String authErrIdentityBlockedSpecific(String providers) => longText(super.authErrIdentityBlockedSpecific(providers));
-  @override
-  String authErrAppleCode(String code, String message) => longText(super.authErrAppleCode(code, message));
-  @override
-  String authErrGeneric(String provider, String raw) => longText(super.authErrGeneric(provider, raw));
-  @override
-  String accountErrServerDelete(int status, String detail) => longText(super.accountErrServerDelete(status, detail));
   @override
   String payBenefits(int n) => longText(super.payBenefits(n));
   @override
@@ -3247,8 +2437,6 @@ class LongL10n extends L10nKo {
   String ltExportTitle(String title) => longText(super.ltExportTitle(title));
   @override
   String ltExportMeta(int count, int bars, int bpm) => longText(super.ltExportMeta(count, bars, bpm));
-  @override
-  String ltExportSaved(String filename) => longText(super.ltExportSaved(filename));
   @override
   String ltExportVocalSkipped(int count) => longText(super.ltExportVocalSkipped(count));
   @override
@@ -3339,8 +2527,6 @@ class LongL10n extends L10nKo {
   String policyNoticeEffective(String date) => longText(super.policyNoticeEffective(date));
   @override
   String ltSampleLimit(String seconds) => longText(super.ltSampleLimit(seconds));
-  @override
-  String ltMelodyUncertain(int count) => longText(super.ltMelodyUncertain(count));
   @override
   String ltMelodyConfidence(int percent) => longText(super.ltMelodyConfidence(percent));
   @override

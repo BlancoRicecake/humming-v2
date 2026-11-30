@@ -14,6 +14,8 @@ Future<bool> showQuantizeSheet(
   BuildContext context, {
   required bool canApply,
   bool showEnds = true,
+  // the PC calls it by its new name (the phone keeps the old one)
+  bool desktop = false,
 }) async {
   final prefs = LoopPrefs.instance;
   final apply = await showModalBottomSheet<bool>(
@@ -27,7 +29,7 @@ Future<bool> showQuantizeSheet(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(L10n.of(context).gridQuantize),
+                    Text(desktop ? L10n.of(context).noteQuantize : L10n.of(context).gridQuantize),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
