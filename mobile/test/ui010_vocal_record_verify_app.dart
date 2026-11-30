@@ -400,7 +400,7 @@ Future<void> main() async {
       c['soundParts'] = ['vocal-preset-clean', 'vocal-preset-underwater', 'vocal-autotune-off', 'vocal-autotune-strong', 'vocal-fx-add', 'vocal-fx-amount', 'vocal-preview', 'vocal-go-record'].every(inWindow);
       await capture('$lang-r1a-sound-plain');
       await tap('vocal-preset-warm', 200);
-      c['presetRendered'] = await rendered() && fx().join(',') == 'deess,saturation' && sound()!.presetId == 'warm';
+      c['presetRendered'] = await rendered() && fx().join(',') == 'tone,saturation,deess,compressor' && sound()!.presetId == 'warm';
       await tap('vocal-autotune-natural', 200);
       c['autotuneKept'] = await rendered() && fx().join(',') == 'autotune,deess,saturation' && sound()!.autotune == 'natural';
       await capture('$lang-r1-sound');

@@ -1480,6 +1480,8 @@
   "@arpStyleRandom": {"description": "Arpeggio shape: the chord notes in random order."},
   "vocalFxGate": "노이즈 게이트",
   "vocalFxDeess": "치찰음 완화",
+  "vocalFxTone": "톤 보정",
+  "vocalFxCompressor": "컴프레서",
   "vocalFxSaturation": "따뜻한 질감",
   "vocalFxChorus": "코러스",
   "@vocalFxChorus": {"description": "A vocal effect (the audio effect, not a song part)."},

@@ -3687,6 +3687,12 @@ class L10nKo extends L10n {
   String get vocalFxDeess => '치찰음 완화';
 
   @override
+  String get vocalFxTone => '톤 보정';
+
+  @override
+  String get vocalFxCompressor => '컴프레서';
+
+  @override
   String get vocalFxSaturation => '따뜻한 질감';
 
   @override

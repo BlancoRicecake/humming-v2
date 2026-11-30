@@ -1313,6 +1313,8 @@
   "arpStyleRandom": "Random",
   "vocalFxGate": "Noise gate",
   "vocalFxDeess": "De-esser",
+  "vocalFxTone": "Tone",
+  "vocalFxCompressor": "Compressor",
   "vocalFxSaturation": "Warm saturation",
   "vocalFxChorus": "Chorus",
   "vocalFxDoubler": "Doubler",

@@ -50,8 +50,117 @@ double amplitude(Float32List y, double frequency) {
       (y.length - sr ~/ 4);
 }
 
+/// Two sung phrases with a pause between them: 150 Hz with two overtones.
+Float32List phrases({double level = .4, double second = 1}) {
+  final y = Float32List(sr * 2);
+  for (var i = 0; i < y.length; i++) {
+    final t = i / sr;
+    final first = t > .2 && t < .9;
+    if (!first && !(t > 1.2 && t < 1.8)) continue;
+    y[i] =
+        level *
+        (first ? 1 : second) *
+        (.6 * math.sin(2 * math.pi * 150 * t) +
+            .3 * math.sin(2 * math.pi * 300 * t) +
+            .1 * math.sin(2 * math.pi * 2400 * t));
+  }
+  return y;
+}
+
+/// Loudness of the first phrase, of the second phrase (away from the edges).
+double firstPhrase(Float32List y) => rms(y, (sr * .35).round(), (sr * .8).round());
+double secondPhrase(Float32List y) => rms(y, (sr * 1.35).round(), (sr * 1.7).round());
+double decibels(double ratio) => 20 * math.log(ratio) / math.ln10;
+
+Float32List chain(VocalEffectPreset preset, Float32List y) {
+  var bytes = encodeWavMono16(y, sr);
+  for (final fx in preset.nodes()) {
+    bytes = renderLocalVocalFx({'type': fx.type, 'params': fx.params, 'audio': bytes});
+  }
+  return parseWav(bytes)!.samples;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  group('audio-001: the level of the recording does not decide the sound', () {
+    test('saturation clips a take recorded 20 dB lower just as much', () {
+      // one tone, so that the third harmonic is the clipping and nothing else
+      double third(Float32List y) => amplitude(y, 600) / amplitude(y, 200);
+      final loud = effect('saturation', tone(200, level: .5), {'drive': 4, 'warmth': 0});
+      final quiet = effect('saturation', tone(200, level: .05), {'drive': 4, 'warmth': 0});
+      expect(third(quiet), greaterThan(.03), reason: 'the quiet take is clipped too');
+      expect(third(quiet) / third(loud), inInclusiveRange(.8, 1.25));
+    });
+
+    test('the de-esser works on a quiet take', () {
+      final hiss = tone(8000, level: .02);
+      expect(rms(effect('deess', hiss), sr ~/ 4), lessThan(rms(hiss, sr ~/ 4) * .65));
+    });
+
+    test('a band, copies, clipping or the robot leave the take as loud as it was', () {
+      for (final type in const ['saturation', 'telephone', 'lofi', 'chorus', 'doubler', 'flanger', 'robot']) {
+        for (final level in const [.4, .04]) {
+          final source = phrases(level: level);
+          final choice = localVocalEffects.firstWhere((e) => e.type == type);
+          final change = decibels(firstPhrase(effect(type, source, choice.params)) / firstPhrase(source));
+          expect(change, inInclusiveRange(-2.5, 2.5), reason: '$type at $level');
+        }
+      }
+    });
+
+    test('the compressor evens the phrases out and keeps the loudness; a target sets it', () {
+      final source = phrases(level: .5, second: .2);
+      final gap = decibels(firstPhrase(source) / secondPhrase(source));
+      final even = effect('compressor', source, {'threshold': -24, 'ratio': 4});
+      expect(decibels(firstPhrase(even) / secondPhrase(even)), lessThan(gap - 2.5));
+      final quiet = phrases(level: .03);
+      final lifted = effect('compressor', quiet, {'threshold': -24, 'ratio': 3, 'target': -20});
+      expect(decibels(firstPhrase(lifted)), inInclusiveRange(-22.5, -17.5));
+      // never more than 24 dB above the take (noise is not a voice)
+      final faint = effect('compressor', phrases(level: .001), {'target': -20});
+      expect(decibels(firstPhrase(faint) / firstPhrase(phrases(level: .001))), lessThan(24.5));
+    });
+
+    test('every preset brings a quiet take and a loud one to the same loudness', () {
+      for (final preset in vocalEffectPresets) {
+        final quiet = decibels(firstPhrase(chain(preset, phrases(level: .03))));
+        final loud = decibels(firstPhrase(chain(preset, phrases(level: .5))));
+        expect(quiet, inInclusiveRange(-25.5, -16.5), reason: preset.id);
+        expect((quiet - loud).abs(), lessThan(1.5), reason: preset.id);
+      }
+    });
+
+    test('tone: the rumble goes and the presence comes up', () {
+      expect(rms(effect('tone', tone(30)), sr ~/ 4), lessThan(rms(tone(30), sr ~/ 4) * .3));
+      final lift = rms(effect('tone', tone(3200), {'presence': 4, 'air': 0}), sr ~/ 4) / rms(tone(3200), sr ~/ 4);
+      expect(decibels(lift), inInclusiveRange(3, 5));
+      expect(rms(effect('tone', tone(1000), {'presence': 0, 'air': 0, 'low': 0}), sr ~/ 4), closeTo(rms(tone(1000), sr ~/ 4), .01));
+    });
+
+    test('the robot preset holds one note under a moving melody', () {
+      // a glide from 180 to 300 Hz comes out on 110 Hz and its harmonics
+      final glide = Float32List(sr * 2);
+      var phase = 0.0;
+      for (var i = 0; i < glide.length; i++) {
+        phase += 2 * math.pi * (180 + 120 * i / glide.length) / sr;
+        glide[i] = .3 * math.sin(phase);
+      }
+      final out = chain(vocalEffectPresets.firstWhere((p) => p.id == 'robot'), glide);
+      final onNote = amplitude(out, 220) + amplitude(out, 330);
+      final between = amplitude(out, 165) + amplitude(out, 275);
+      expect(onNote, greaterThan(between * 4));
+    });
+
+    test('tape: wow keeps the length; there is no hiss unless asked', () {
+      final clean = effect('lofi', tone(440), {'bits': 16, 'rate': 44100});
+      final wow = effect('lofi', tone(440), {'bits': 16, 'rate': 44100, 'wow': 1});
+      expect(wow.length, clean.length);
+      expect(amplitude(wow, 440), lessThan(amplitude(clean, 440)), reason: 'the pitch drifts off 440');
+      final pause = phrases();
+      expect(rms(effect('lofi', pause, {'bits': 12, 'rate': 13000}), sr, (sr * 1.15).round()), lessThan(.0005));
+      expect(rms(effect('lofi', pause, {'bits': 12, 'rate': 13000, 'hiss': 1}), sr, (sr * 1.15).round()), greaterThan(.0005));
+    });
+  });
   for (final choice in localVocalEffects) {
     test(
       '${choice.type} preserves silence, duration and finite bounded PCM at each common rate',
@@ -185,7 +294,7 @@ void main() {
     expect(output.length, sr);
   });
   test(
-    'tremolo changes the envelope; robot creates ring-modulation sidebands',
+    'tremolo changes the envelope; the robot puts the voice on one note',
     () {
       final source = tone(400);
       final tremolo = effect('tremolo', source, {'rate': 4, 'depth': 1});
@@ -193,10 +302,12 @@ void main() {
         rms(tremolo, 0, sr ~/ 32),
         greaterThan(rms(tremolo, sr * 3 ~/ 32, sr * 5 ~/ 32) * 2),
       );
-      final robot = effect('robot', source, {'rate': 80, 'wet': 1});
-      expect(amplitude(robot, 320), greaterThan(.15));
-      expect(amplitude(robot, 480), greaterThan(.15));
-      expect(amplitude(robot, 400), lessThan(.001));
+      // audio-001: whatever was sung (here 430 Hz) comes out on the note
+      // "rate" (80 Hz): on its harmonics around the sung pitch, not on 430
+      final robot = effect('robot', tone(430), {'rate': 80, 'wet': 1});
+      final onNote = amplitude(robot, 400) + amplitude(robot, 480);
+      expect(onNote, greaterThan(.2));
+      expect(amplitude(robot, 430), lessThan(onNote * .1));
     },
   );
   for (final type in ['chorus', 'doubler', 'flanger']) {

@@ -723,7 +723,7 @@ void main() {
       calls.clear();
       await show(tester, track);
       await tap(tester, 'Clean vocal');
-      expect(calls, ['autotune', 'gate', 'deess']);
+      expect(calls, ['autotune', 'gate', 'tone', 'deess', 'compressor']);
       expect(find.text('1. Autotune'), findsOneWidget);
       expect(find.text('2. Noise gate'), findsOneWidget);
       final slider = find.byKey(const ValueKey('vocal-fx-amount'));
@@ -731,7 +731,7 @@ void main() {
       tester.widget<Slider>(slider).onChanged!(.4);
       await tester.pump();
       await tap(tester, 'Chorus');
-      expect(find.text('4. Chorus'), findsOneWidget);
+      expect(find.text('6. Chorus'), findsOneWidget);
       await tap(tester, 'Done');
       expect(result!.vocal.clips!.single.fx.last.params['mix'], .4);
       await show(tester, result!.vocal);
@@ -745,6 +745,7 @@ void main() {
         'autotune',
         'telephone',
         'saturation',
+        'compressor',
       ]);
       expect(jsonEncode(track.toJson()), before);
       expect(tester.takeException(), isNull);

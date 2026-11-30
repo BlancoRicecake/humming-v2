@@ -3896,6 +3896,12 @@ class L10nEn extends L10n {
   String get vocalFxDeess => 'De-esser';
 
   @override
+  String get vocalFxTone => 'Tone';
+
+  @override
+  String get vocalFxCompressor => 'Compressor';
+
+  @override
   String get vocalFxSaturation => 'Warm saturation';
 
   @override

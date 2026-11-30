@@ -6835,6 +6835,18 @@ abstract class L10n {
   /// **'치찰음 완화'**
   String get vocalFxDeess;
 
+  /// No description provided for @vocalFxTone.
+  ///
+  /// In ko, this message translates to:
+  /// **'톤 보정'**
+  String get vocalFxTone;
+
+  /// No description provided for @vocalFxCompressor.
+  ///
+  /// In ko, this message translates to:
+  /// **'컴프레서'**
+  String get vocalFxCompressor;
+
   /// No description provided for @vocalFxSaturation.
   ///
   /// In ko, this message translates to:

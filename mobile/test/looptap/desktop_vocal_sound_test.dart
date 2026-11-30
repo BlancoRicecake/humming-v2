@@ -342,13 +342,13 @@ void main() {
     await tester.tap(k('vocal-autotune-natural'));
     await tester.pump();
     expect(sound(tester).autotune, 'natural');
-    expect(sound(tester).effects.map((e) => e.type), ['deess', 'saturation']);
+    expect(sound(tester).effects.map((e) => e.type), ['tone', 'saturation', 'deess', 'compressor']);
     expect(rendered, isEmpty, reason: 'nothing to render yet');
     await tester.tap(k('vocal-go-record'));
     await tester.pumpAndSettle();
     await record(tester);
-    expect(fx(tester), ['autotune', 'deess', 'saturation']);
-    expect(rendered.last, ['autotune', 'deess', 'saturation']);
+    expect(fx(tester), ['autotune', 'tone', 'saturation', 'deess', 'compressor']);
+    expect(rendered.last, ['autotune', 'tone', 'saturation', 'deess', 'compressor']);
     expect(clips(tester).single.fx.first.params['preserveLength'], isTrue, reason: 'the take is aligned to the section');
     expect(clips(tester).single.origPath, isNotNull, reason: 'the take as it was recorded is kept');
     expect(find.descendant(of: k('vocal-sound-chip'), matching: find.text('따뜻한 보컬 · 오토튠')), findsOneWidget);
@@ -358,11 +358,11 @@ void main() {
     expect(clips(tester), isEmpty);
     commands(tester).redo();
     await tester.pumpAndSettle();
-    expect(fx(tester), ['autotune', 'deess', 'saturation']);
+    expect(fx(tester), ['autotune', 'tone', 'saturation', 'deess', 'compressor']);
     // again: the sound stays on the new take
     final first = clips(tester).single.origPath;
     await record(tester);
-    expect(fx(tester), ['autotune', 'deess', 'saturation']);
+    expect(fx(tester), ['autotune', 'tone', 'saturation', 'deess', 'compressor']);
     expect(clips(tester).single.origPath, isNot(first));
     expect(errors, isEmpty);
   });
@@ -380,33 +380,33 @@ void main() {
     expect(k('vocal-original'), findsNothing);
     final dry = clips(tester).single.path;
     await change(tester, () => tester.tap(k('vocal-preset-clean')));
-    expect(fx(tester), ['gate', 'deess']);
+    expect(fx(tester), ['gate', 'tone', 'deess', 'compressor']);
     expect(sound(tester).presetId, 'clean');
     expect(clips(tester).single.origPath, dry);
     expect(clips(tester).single.path, isNot(dry));
     // autotune goes in front; a preset change keeps it
     await change(tester, () => tester.tap(k('vocal-autotune-strong')));
-    expect(fx(tester), ['autotune', 'gate', 'deess']);
+    expect(fx(tester), ['autotune', 'gate', 'tone', 'deess', 'compressor']);
     expect(clips(tester).single.fx.first.params['strength'], 1.0);
     expect(sound(tester).autotune, 'strong');
     await change(tester, () => tester.tap(k('vocal-preset-phone')));
-    expect(fx(tester), ['autotune', 'telephone', 'saturation']);
+    expect(fx(tester), ['autotune', 'telephone', 'saturation', 'compressor']);
     await change(tester, () => tester.tap(k('vocal-autotune-off')));
-    expect(fx(tester), ['telephone', 'saturation']);
+    expect(fx(tester), ['telephone', 'saturation', 'compressor']);
     // add an effect (with the amount), then take the first chip away
     await tester.tap(k('vocal-fx-add'));
     await tester.pumpAndSettle();
     expect(k('vocal-fx-add-list'), findsOneWidget);
     expect(tester.widget<GestureDetector>(k('vocal-fx-add-telephone')).onTap, isNull, reason: 'already on');
     await change(tester, () => tester.tap(k('vocal-fx-add-chorus')));
-    expect(fx(tester), ['telephone', 'saturation', 'chorus']);
+    expect(fx(tester), ['telephone', 'saturation', 'compressor', 'chorus']);
     expect(clips(tester).single.fx.last.params['mix'], closeTo(.7, .001));
     expect(sound(tester).presetId, isNull, reason: 'not a preset any more');
     await change(tester, () => tester.tap(k('vocal-fx-remove-0')));
-    expect(fx(tester), ['saturation', 'chorus']);
+    expect(fx(tester), ['saturation', 'compressor', 'chorus']);
     commands(tester).undo();
     await tester.pumpAndSettle();
-    expect(fx(tester), ['telephone', 'saturation', 'chorus'], reason: 'one step a change');
+    expect(fx(tester), ['telephone', 'saturation', 'compressor', 'chorus'], reason: 'one step a change');
     // back to the original take
     await tester.tap(k('vocal-original'));
     await tester.pump();
