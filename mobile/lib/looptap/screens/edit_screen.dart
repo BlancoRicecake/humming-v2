@@ -13,6 +13,7 @@ import '../widgets/sheets/drum_keys_dialog.dart';
 import '../widgets/sheets/pad_sound_dialog.dart';
 import '../widgets/surfaces/vocal_record_surface.dart';
 import '../widgets/surfaces/vocal_sound_surface.dart';
+import '../widgets/sheets/vocal_backing_ask.dart';
 import '../widgets/sheets/vocal_device_dialog.dart';
 import '../music/vocal_fx.dart' show VocalFxRenderer;
 import '../music/track_names.dart';
@@ -6108,8 +6109,19 @@ class _EditScreenState extends State<EditScreen>
   /// The record button (the screen's and the top bar's): start a take of
   /// the range shown. Recording again replaces the take once the new one is
   /// in; leaving it half way keeps the old one.
+  bool _vocalAsking = false;
+
+  /// The record screen's "listening on headphones" switch (shown where the
+  /// program cannot tell): on, a take plays the backing and the click.
+  void _toggleVocalBacking() {
+    final prefs = LoopPrefs.instance;
+    unawaited(prefs.setVocalBackingOn(!prefs.vocalBackingOn.value));
+    unawaited(prefs.setVocalBackingAsked(true));
+    setState(() {});
+  }
+
   Future<void> _startVocalTake() async {
-    if (!_vocalDesk || _vocalTake != null || _vocalStarting) return;
+    if (!_vocalDesk || _vocalTake != null || _vocalStarting || _vocalAsking) return;
     _vocalStarting = true;
     _audio.ensure();
     if (_playing || _songSection != null || _countDown > 0) _stopAll();
@@ -6123,6 +6135,22 @@ class _EditScreenState extends State<EditScreen>
       _vocalStarting = false;
     }
     if (!mounted || !_vocalDesk || _vocalTake != null || _vocalFxBusy) return;
+    // (2026-12-01) where the program cannot tell whether headphones are on,
+    // the first take asks how the singer listens; closed without an answer,
+    // nothing is recorded
+    if (route == HeadsetRoute.none && !LoopPrefs.instance.vocalBackingAsked.value) {
+      if (_vocalAsking) return;
+      _vocalAsking = true;
+      bool? earphones;
+      try {
+        earphones = await showVocalBackingAsk(context);
+      } finally {
+        _vocalAsking = false;
+      }
+      if (earphones == null || !mounted || !_vocalDesk || _vocalTake != null || _vocalFxBusy) return;
+      unawaited(LoopPrefs.instance.setVocalBackingOn(earphones));
+      unawaited(LoopPrefs.instance.setVocalBackingAsked(true));
+    }
     // ui-010 E-2: "I am listening on headphones" (the device settings)
     final backing = route == HeadsetRoute.none && LoopPrefs.instance.vocalBackingOn.value;
     setState(() {
@@ -6684,6 +6712,18 @@ class _EditScreenState extends State<EditScreen>
       const SizedBox(width: 6),
       // what is on the take: a click goes to the sound side
       _vocalTool('vocal-sound-chip', LtIcons.graphicEq, _vocalSoundLabel(l), !song && !locked ? () => _setVocalView('sound') : null, color: _meta.color),
+      // (2026-12-01) how the singer listens, where the program cannot tell
+      if (_vocalRoute == HeadsetRoute.none) ...[
+        const SizedBox(width: 6),
+        _vocalTool(
+          'vocal-backing-toggle',
+          LoopPrefs.instance.vocalBackingOn.value ? LtIcons.headphones : LtIcons.headsetOff,
+          l.vocalBackingToggle,
+          locked ? null : _toggleVocalBacking,
+          color: LoopPrefs.instance.vocalBackingOn.value ? LT.lime : null,
+          tooltip: LoopPrefs.instance.vocalBackingOn.value ? l.vocalBackingTipOn : l.vocalBackingTipOff,
+        ),
+      ],
     ];
   }
 

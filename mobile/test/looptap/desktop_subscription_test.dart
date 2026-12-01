@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/looptap/state/cloud_auto_backup.dart';
 import 'package:humming/looptap/widgets/store_qr.dart';
 import 'package:humming/looptap/widgets/store_qr_data.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
@@ -243,6 +244,9 @@ void main() {
     windowTest('$locale: the subscription window — three benefits, the two store codes of the phone app, sign in, the terms; nothing of a store', (tester) async {
       final ko = locale == 'ko';
       final store = _Store()..signedIn = false;
+      // (a build that has the cloud: the third benefit is there)
+      CloudAutoBackup.debugBuilt = true;
+      addTearDown(() => CloudAutoBackup.debugBuilt = null);
       await pump(tester, store, paywall, locale: locale);
       expect(k('paywall-web'), findsOneWidget);
       expect(textOf(tester, 'paywall-title'), 'HumTrack PRO');
@@ -250,7 +254,7 @@ void main() {
       expect(textsUnder(tester, 'paywall-benefit-export'), ko ? ['내보내기', '오디오(WAV · MP3) · MIDI · 스템'] : ['Export', 'Audio (WAV · MP3) · MIDI · stems']);
       expect(
         textsUnder(tester, 'paywall-benefit-cloud'),
-        ko ? ['클라우드 자동 백업', '다른 컴퓨터나 폰에서 로그인하면 그대로'] : ['Automatic cloud backup', 'Sign in on another computer or phone and your songs are there'],
+        ko ? ['클라우드 백업', '곡을 올려 두고 다른 컴퓨터나 폰에서 받아요'] : ['Cloud backup', 'Keep songs in the cloud and get them on another computer or phone'],
       );
       // biz-001 E: nothing is sold on the PC; the way is the phone app
       expect(textOf(tester, 'paywall-phone-title'), ko ? '구독은 폰 앱에서 해요' : 'Subscribe in the phone app');
@@ -319,6 +323,9 @@ void main() {
     expect(opened.single.toString(), 'https://play.google.com/store/apps/details?id=com.humtrack.app');
     expect(store.refreshes, 0);
     expect(k('paywall-web'), findsOneWidget);
+    // a build without the cloud does not promise it
+    expect(k('paywall-benefit-songs'), findsOneWidget);
+    expect(k('paywall-benefit-cloud'), findsNothing);
   });
 
   windowTest('"I already subscribed", signed in: the server is asked once while it is busy', (tester) async {

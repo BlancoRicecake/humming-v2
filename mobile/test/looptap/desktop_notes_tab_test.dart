@@ -64,9 +64,15 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  Future<void> open(WidgetTester tester, {String locale = 'en', List<PitchNote>? melody, String track = 'melody'}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    String locale = 'en',
+    List<PitchNote>? melody,
+    String track = 'melody',
+    Size size = const Size(1280, 720),
+  }) async {
     EditScreen.debugDesktopOverride = true;
-    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final sec = Section(id: 'A', name: 'A', bars: 2)
@@ -133,6 +139,25 @@ void main() {
       find.ancestor(of: k(key), matching: find.byWidgetPredicate((w) => w is Tooltip && w.message == message)).evaluate().isNotEmpty;
   String textIn(WidgetTester tester, String key) =>
       tester.widgetList<Text>(find.descendant(of: k(key), matching: find.byType(Text))).map((t) => t.data ?? '').join('|');
+
+  // (2026-12-01) the window as it first opens is 1264x681 inside: with lines
+  // of 40 px the arpeggio row was cut by 23 px there
+  editorTest('1264x681, the window as it first opens: the four lines and the three action rows are in view whole', (tester) async {
+    await open(tester, size: const Size(1264, 681));
+    await clickNote(tester, .5, 60);
+    final footer = tester.getRect(k('grid-notes-footer'));
+    for (final key in const [
+      'notes-line-position',
+      'notes-line-octave',
+      'notes-line-length',
+      'notes-line-note-velocity',
+      'note-quantize',
+      'note-chord-stamp',
+      'note-arpeggiate',
+    ]) {
+      expect(tester.getRect(k(key)).bottom, lessThanOrEqualTo(footer.top), reason: '$key is in view');
+    }
+  });
 
   group('piano roll (B)', () {
     for (final locale in const ['ko', 'en']) {
@@ -327,7 +352,7 @@ void main() {
         expect(k('drum-notes-tab'), findsOneWidget);
         expect(tester.widget<DrumGrid>(find.byType(DrumGrid)).notes, hasLength(2));
         expect(tester.widget<Text>(k('drum-notes-title')).data, ko ? '고른 노트 2개' : '2 notes selected');
-        expect(tester.getSize(k('notes-line-drum-velocity')).height, 40);
+        expect(tester.getSize(k('notes-line-drum-velocity')).height, 34);
         expect(find.descendant(of: k('notes-line-drum-velocity'), matching: find.text(ko ? '강약' : 'Velocity')), findsOneWidget);
         expect(find.descendant(of: k('notes-line-drum-velocity'), matching: k('drum-velocity')), findsOneWidget);
         expect(textIn(tester, 'drum-quantize'), ko ? '박자 맞추기' : 'Fix timing');

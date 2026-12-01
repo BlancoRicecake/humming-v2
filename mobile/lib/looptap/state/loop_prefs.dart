@@ -185,7 +185,7 @@ class LoopPrefs {
 
   /// biz-001 D: the account window's "automatic cloud backup" switch
   /// (Windows, Pro). On unless the user turned it off.
-  final ValueNotifier<bool> cloudAutoBackup = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> cloudAutoBackup = ValueNotifier<bool>(false);
 
   Future<void> setCloudAutoBackup(bool on) async {
     cloudAutoBackup.value = on;
@@ -214,6 +214,15 @@ class LoopPrefs {
 
   Future<void> setVocalBackingOn(bool on) async {
     vocalBackingOn.value = on;
+    await _persist();
+  }
+
+  /// Whether the first vocal take's question ("how are you listening?") was
+  /// answered, or the switch on the record screen was used.
+  final ValueNotifier<bool> vocalBackingAsked = ValueNotifier<bool>(false);
+
+  Future<void> setVocalBackingAsked(bool asked) async {
+    vocalBackingAsked.value = asked;
     await _persist();
   }
 
@@ -497,6 +506,7 @@ class LoopPrefs {
       if (m['vocalBackingOn'] is bool) {
         vocalBackingOn.value = m['vocalBackingOn'] as bool;
       }
+      if (m['vocalBackingAsked'] is bool) vocalBackingAsked.value = m['vocalBackingAsked'] as bool;
       if (m['humMicId'] is String) {
         humMicId.value = m['humMicId'] as String;
         humMicLabel.value = m['humMicLabel'] is String ? m['humMicLabel'] as String : '';
@@ -628,11 +638,12 @@ class LoopPrefs {
           'notesAdvancedOpen': notesAdvancedOpen.value,
           'firstTrackHintSeen': firstTrackHintSeen.value,
           if (vocalBackingOn.value) 'vocalBackingOn': true,
+          if (vocalBackingAsked.value) 'vocalBackingAsked': true,
           if (exportFormat != 'audio') 'exportFormat': exportFormat,
           if (exportAudioType != 'wav') 'exportAudioType': exportAudioType,
           if (exportFolder.isNotEmpty) 'exportFolder': exportFolder,
           if (freeExportPending.isNotEmpty) 'freeExportPending': freeExportPending,
-          if (!cloudAutoBackup.value) 'cloudAutoBackup': false,
+          if (cloudAutoBackup.value) 'cloudAutoBackup': true,
           if (guitarInputName.isNotEmpty) 'guitarInputName': guitarInputName,
           if (guitarOutputName.isNotEmpty) 'guitarOutputName': guitarOutputName,
           if (humMicId.value.isNotEmpty) ...{

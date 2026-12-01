@@ -229,6 +229,8 @@ class LtIcons {
   static const progressActivity = Symbols.progress_activity;
   static const cloudDone = Symbols.cloud_done;
   static const cloudSync = Symbols.cloud_sync; // waiting / uploading
+  static const headphones = Symbols.headphones; // listening on headphones
+  static const headsetOff = Symbols.headset_off; // listening through speakers
   static const cloudOff = Symbols.cloud_off; // could not be uploaded
   static const syncProblem = Symbols.sync_problem; // changed on another device
   static const workspacePremium = Symbols.workspace_premium;

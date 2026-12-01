@@ -5233,6 +5233,66 @@ abstract class L10n {
   /// **'반주와 박자 소리 없이 녹음돼요'**
   String get vocalRecNoBacking;
 
+  /// No description provided for @vocalAskTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'어떻게 듣고 있나요?'**
+  String get vocalAskTitle;
+
+  /// No description provided for @vocalAskBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'스피커로 들으면 반주가 녹음에 같이 들어가요. 그래서 듣는 방법에 맞춰 녹음해요.'**
+  String get vocalAskBody;
+
+  /// No description provided for @vocalAskEarphones.
+  ///
+  /// In ko, this message translates to:
+  /// **'이어폰으로 들어요'**
+  String get vocalAskEarphones;
+
+  /// No description provided for @vocalAskEarphonesSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'반주와 박자 소리를 들으며 녹음해요.'**
+  String get vocalAskEarphonesSub;
+
+  /// No description provided for @vocalAskSpeakers.
+  ///
+  /// In ko, this message translates to:
+  /// **'스피커로 들어요'**
+  String get vocalAskSpeakers;
+
+  /// No description provided for @vocalAskSpeakersSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'반주와 박자 소리 없이 녹음해요. 화면의 숫자로 박자를 봐요.'**
+  String get vocalAskSpeakersSub;
+
+  /// No description provided for @vocalAskLater.
+  ///
+  /// In ko, this message translates to:
+  /// **'나중에 녹음 화면의 \"이어폰으로 듣는 중\"에서 바꿀 수 있어요.'**
+  String get vocalAskLater;
+
+  /// No description provided for @vocalBackingToggle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이어폰으로 듣는 중'**
+  String get vocalBackingToggle;
+
+  /// No description provided for @vocalBackingTipOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜짐: 반주와 박자 소리를 들으며 녹음해요'**
+  String get vocalBackingTipOn;
+
+  /// No description provided for @vocalBackingTipOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'꺼짐: 반주와 박자 소리 없이 녹음해요. 이어폰을 쓰면 켜 주세요'**
+  String get vocalBackingTipOff;
+
   /// No description provided for @vocalRangeSection.
   ///
   /// In ko, this message translates to:
@@ -6160,13 +6220,13 @@ abstract class L10n {
   /// No description provided for @payBenefitCloud.
   ///
   /// In ko, this message translates to:
-  /// **'클라우드 자동 백업'**
+  /// **'클라우드 백업'**
   String get payBenefitCloud;
 
   /// No description provided for @payBenefitCloudSub.
   ///
   /// In ko, this message translates to:
-  /// **'다른 컴퓨터나 폰에서 로그인하면 그대로'**
+  /// **'곡을 올려 두고 다른 컴퓨터나 폰에서 받아요'**
   String get payBenefitCloudSub;
 
   /// No description provided for @payHaveSub.
@@ -6478,7 +6538,7 @@ abstract class L10n {
   /// No description provided for @cloudAutoOff.
   ///
   /// In ko, this message translates to:
-  /// **'꺼져 있어요. 곡 메뉴에서 하나씩 올릴 수 있어요.'**
+  /// **'꺼져 있어요. 켜면 곡이 저절로 올라가요(녹음과 내 소리도 함께). 곡 메뉴에서 하나씩 올릴 수도 있어요.'**
   String get cloudAutoOff;
 
   /// No description provided for @cloudAutoOpen.

@@ -118,6 +118,9 @@ class _Store extends LoopStore {
 }
 
 void main() {
+  // (2026-12-01) the first vocal take asks how the singer listens; the tests
+  // of everything else start as if that was answered
+  setUp(() => LoopPrefs.instance.vocalBackingAsked.value = true);
   late Directory root;
   late RecordPlatform originalRecord;
   late PathProviderPlatform originalPaths;

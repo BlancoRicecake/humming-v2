@@ -110,6 +110,9 @@ class _Store extends LoopStore {
 }
 
 void main() {
+  // (2026-12-01) the first vocal take asks how the singer listens; the tests
+  // of everything else start as if that was answered
+  setUp(() => LoopPrefs.instance.vocalBackingAsked.value = true);
   late Directory root;
   late RecordPlatform originalRecord;
   late PathProviderPlatform originalPaths;
@@ -298,6 +301,72 @@ void main() {
       });
     }
   }
+
+  group('how the singer listens, asked at the first take (2026-12-01)', () {
+    setUp(() {
+      LoopPrefs.instance.vocalBackingAsked.value = false;
+      LoopPrefs.instance.vocalBackingOn.value = false;
+    });
+    tearDown(() {
+      LoopPrefs.instance.vocalBackingAsked.value = true;
+      LoopPrefs.instance.vocalBackingOn.value = false;
+    });
+    Future<void> press(WidgetTester tester, String key) async {
+      await tester.tap(k(key));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await settleIo(tester);
+    }
+
+    uiTest('closed without an answer: nothing is recorded, and the next take asks again', (tester) async {
+      await open(tester);
+      await press(tester, 'vocal-rec');
+      expect(tester.widget<Text>(k('vocal-ask-title')).data, '어떻게 듣고 있나요?');
+      expect(k('vocal-countin'), findsNothing);
+      await press(tester, 'vocal-ask-close');
+      expect(k('vocal-ask'), findsNothing);
+      expect(k('vocal-countin'), findsNothing);
+      expect(recorder.starts, 0);
+      expect(LoopPrefs.instance.vocalBackingAsked.value, isFalse);
+      await press(tester, 'vocal-rec');
+      expect(k('vocal-ask'), findsOneWidget);
+    });
+
+    uiTest('"through speakers": the take starts without the backing; remembered, not asked again', (tester) async {
+      await open(tester);
+      await press(tester, 'vocal-rec');
+      await press(tester, 'vocal-ask-speakers');
+      expect(k('vocal-ask'), findsNothing);
+      expect(k('vocal-countin'), findsOneWidget, reason: 'the take goes on by itself');
+      expect(LoopPrefs.instance.vocalBackingAsked.value, isTrue);
+      expect(LoopPrefs.instance.vocalBackingOn.value, isFalse);
+    });
+
+    uiTest('"on headphones": the backing is on from this take on', (tester) async {
+      await open(tester);
+      await press(tester, 'vocal-rec');
+      await press(tester, 'vocal-ask-earphones');
+      expect(k('vocal-countin'), findsOneWidget);
+      expect(LoopPrefs.instance.vocalBackingAsked.value, isTrue);
+      expect(LoopPrefs.instance.vocalBackingOn.value, isTrue);
+    });
+
+    uiTest('the switch on the record screen turns it on and off, and using it is an answer', (tester) async {
+      await open(tester);
+      expect(find.descendant(of: k('vocal-backing-toggle'), matching: find.text('이어폰으로 듣는 중')), findsOneWidget);
+      expect(find.text('반주와 박자 소리 없이 녹음돼요'), findsOneWidget);
+      await press(tester, 'vocal-backing-toggle');
+      expect(LoopPrefs.instance.vocalBackingOn.value, isTrue);
+      expect(LoopPrefs.instance.vocalBackingAsked.value, isTrue);
+      expect(find.text('반주와 박자 소리 없이 녹음돼요'), findsNothing);
+      await press(tester, 'vocal-backing-toggle');
+      expect(LoopPrefs.instance.vocalBackingOn.value, isFalse);
+      // answered by the switch: the take starts without a question
+      await press(tester, 'vocal-rec');
+      expect(k('vocal-ask'), findsNothing);
+      expect(k('vocal-countin'), findsOneWidget);
+    });
+  });
 
   uiTest('record: the count-in in the box, the take from the left, then the take in the track colour; one undo', (tester) async {
     await open(tester);

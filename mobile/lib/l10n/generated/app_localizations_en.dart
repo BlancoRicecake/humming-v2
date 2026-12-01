@@ -2968,6 +2968,42 @@ class L10nEn extends L10n {
   String get vocalRecNoBacking => 'Recorded without the backing and the click';
 
   @override
+  String get vocalAskTitle => 'How are you listening?';
+
+  @override
+  String get vocalAskBody =>
+      'Through speakers the backing gets into the recording, so the take follows how you listen.';
+
+  @override
+  String get vocalAskEarphones => 'On headphones';
+
+  @override
+  String get vocalAskEarphonesSub =>
+      'You hear the backing and the click while you record.';
+
+  @override
+  String get vocalAskSpeakers => 'Through speakers';
+
+  @override
+  String get vocalAskSpeakersSub =>
+      'No backing and no click while you record. Follow the count on screen.';
+
+  @override
+  String get vocalAskLater =>
+      'You can change this later with \"Listening on headphones\" on the record screen.';
+
+  @override
+  String get vocalBackingToggle => 'Listening on headphones';
+
+  @override
+  String get vocalBackingTipOn =>
+      'On: you hear the backing and the click while you record';
+
+  @override
+  String get vocalBackingTipOff =>
+      'Off: no backing and no click while you record. Turn it on when you use headphones';
+
+  @override
   String get vocalRangeSection => 'This section';
 
   @override
@@ -3512,11 +3548,11 @@ class L10nEn extends L10n {
   String get payBenefitExportSub => 'Audio (WAV · MP3) · MIDI · stems';
 
   @override
-  String get payBenefitCloud => 'Automatic cloud backup';
+  String get payBenefitCloud => 'Cloud backup';
 
   @override
   String get payBenefitCloudSub =>
-      'Sign in on another computer or phone and your songs are there';
+      'Keep songs in the cloud and get them on another computer or phone';
 
   @override
   String get payHaveSub => 'I already subscribed on my phone · Sign in';
@@ -3722,7 +3758,7 @@ class L10nEn extends L10n {
 
   @override
   String get cloudAutoOff =>
-      'Off. You can back up songs one by one from the song menu.';
+      'Off. On: songs go up by themselves (recordings and your own sounds too). You can also back up songs one by one from the song menu.';
 
   @override
   String get cloudAutoOpen => 'See cloud songs';

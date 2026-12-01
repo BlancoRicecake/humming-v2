@@ -24,6 +24,7 @@ import '../../../services/iap_pricing.dart';
 import '../../../services/iap_service.dart';
 import '../../../screens/legal_doc_screen.dart';
 import '../../app.dart' show rootMessengerKey;
+import '../../state/cloud_auto_backup.dart' show cloudBackupBuilt;
 import '../../state/loop_store.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
@@ -318,7 +319,9 @@ class _WebPaywallState extends State<_WebPaywall> {
           l.payBenefitSongsSub(_kFreeSongQuota),
         ),
         _benefit('paywall-benefit-export', LtIcons.iosShare, l.payBenefitExport, l.payBenefitExportSub),
-        _benefit('paywall-benefit-cloud', LtIcons.cloudDone, l.payBenefitCloud, l.payBenefitCloudSub),
+        // (2026-12-01) only in a build that has the cloud, and in words that
+        // say what it does: songs are kept there and fetched, not kept in step
+        if (cloudBackupBuilt) _benefit('paywall-benefit-cloud', LtIcons.cloudDone, l.payBenefitCloud, l.payBenefitCloudSub),
         const SizedBox(height: 6),
         // biz-001 E: the way to a subscription from the PC is the phone app
         Container(

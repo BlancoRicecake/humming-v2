@@ -7,12 +7,14 @@ import 'package:flutter/material.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 
-/// One 40 px line: the item's name in the left 52 px, its controls after.
+/// One 34 px line: the item's name in the left 52 px, its controls after.
+/// (40 px until 2026-12-01: with four lines of 40 the third action row was
+/// cut by 23 px in the window as it first opens, 1264×681.)
 class NotesLine extends StatelessWidget {
   const NotesLine({super.key, required this.name, required this.children});
   final String name;
   final List<Widget> children;
-  static const double height = 40, nameWidth = 52;
+  static const double height = 34, nameWidth = 52;
 
   @override
   Widget build(BuildContext context) => Container(

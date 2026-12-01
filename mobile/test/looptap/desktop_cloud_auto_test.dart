@@ -295,7 +295,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(LoopPrefs.instance.cloudAutoBackup.value, isFalse);
       expect(tester.widget<Switch>(k('account-cloud-auto')).value, isFalse);
-      expect(status(), ko ? '꺼져 있어요. 곡 메뉴에서 하나씩 올릴 수 있어요.' : 'Off. You can back up songs one by one from the song menu.');
+      expect(status(), ko ? '꺼져 있어요. 켜면 곡이 저절로 올라가요(녹음과 내 소리도 함께). 곡 메뉴에서 하나씩 올릴 수도 있어요.' : 'Off. On: songs go up by themselves (recordings and your own sounds too). You can also back up songs one by one from the song menu.');
       expect(auto.active, isFalse);
       await tester.tap(k('account-cloud-auto'));
       await tester.pump();

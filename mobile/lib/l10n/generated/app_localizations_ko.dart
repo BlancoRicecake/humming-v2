@@ -2821,6 +2821,36 @@ class L10nKo extends L10n {
   String get vocalRecNoBacking => '반주와 박자 소리 없이 녹음돼요';
 
   @override
+  String get vocalAskTitle => '어떻게 듣고 있나요?';
+
+  @override
+  String get vocalAskBody => '스피커로 들으면 반주가 녹음에 같이 들어가요. 그래서 듣는 방법에 맞춰 녹음해요.';
+
+  @override
+  String get vocalAskEarphones => '이어폰으로 들어요';
+
+  @override
+  String get vocalAskEarphonesSub => '반주와 박자 소리를 들으며 녹음해요.';
+
+  @override
+  String get vocalAskSpeakers => '스피커로 들어요';
+
+  @override
+  String get vocalAskSpeakersSub => '반주와 박자 소리 없이 녹음해요. 화면의 숫자로 박자를 봐요.';
+
+  @override
+  String get vocalAskLater => '나중에 녹음 화면의 \"이어폰으로 듣는 중\"에서 바꿀 수 있어요.';
+
+  @override
+  String get vocalBackingToggle => '이어폰으로 듣는 중';
+
+  @override
+  String get vocalBackingTipOn => '켜짐: 반주와 박자 소리를 들으며 녹음해요';
+
+  @override
+  String get vocalBackingTipOff => '꺼짐: 반주와 박자 소리 없이 녹음해요. 이어폰을 쓰면 켜 주세요';
+
+  @override
   String get vocalRangeSection => '이 섹션';
 
   @override
@@ -3322,10 +3352,10 @@ class L10nKo extends L10n {
   String get payBenefitExportSub => '오디오(WAV · MP3) · MIDI · 스템';
 
   @override
-  String get payBenefitCloud => '클라우드 자동 백업';
+  String get payBenefitCloud => '클라우드 백업';
 
   @override
-  String get payBenefitCloudSub => '다른 컴퓨터나 폰에서 로그인하면 그대로';
+  String get payBenefitCloudSub => '곡을 올려 두고 다른 컴퓨터나 폰에서 받아요';
 
   @override
   String get payHaveSub => '폰에서 이미 구독했어요 · 로그인';
@@ -3515,7 +3545,8 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get cloudAutoOff => '꺼져 있어요. 곡 메뉴에서 하나씩 올릴 수 있어요.';
+  String get cloudAutoOff =>
+      '꺼져 있어요. 켜면 곡이 저절로 올라가요(녹음과 내 소리도 함께). 곡 메뉴에서 하나씩 올릴 수도 있어요.';
 
   @override
   String get cloudAutoOpen => '클라우드 곡 보기';

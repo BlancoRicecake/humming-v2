@@ -341,7 +341,7 @@ void main() {
 
   group('the Notes tab (I)', () {
     for (final locale in const ['ko', 'en']) {
-      editorTest('1280x720 $locale: position, octave, length, velocity in 40 px lines, in view without scrolling', (tester) async {
+      editorTest('1280x720 $locale: position, octave, length, velocity in 34 px lines, in view without scrolling', (tester) async {
         await open(tester, locale: locale);
         await tester.tapAt(await at(tester, .5, 60)); // Add: a click picks the note
         await tester.pumpAndSettle();
@@ -356,7 +356,7 @@ void main() {
         double? last;
         for (var i = 0; i < lines.length; i++) {
           final r = tester.getRect(k(lines[i]));
-          expect(r.height, 40, reason: lines[i]);
+          expect(r.height, 34, reason: lines[i]);
           expect(r.bottom, lessThanOrEqualTo(footer.top), reason: '${lines[i]} is in view');
           if (last != null) expect(r.top, last, reason: 'the lines follow each other');
           last = r.bottom;
