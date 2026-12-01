@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
-import 'package:humming/looptap/app.dart' show rootMessengerKey;
+import 'package:humming/looptap/app.dart' show AuthEventListener, rootMessengerKey;
 import 'package:humming/looptap/screens/sign_in_gate.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/first_song_card.dart';
@@ -15,6 +15,7 @@ import 'package:humming/looptap/widgets/sheets/account_sheet.dart';
 import 'package:humming/screens/legal_doc_screen.dart';
 import 'package:humming/services/auth_service.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../support/offline_fonts.dart';
 
@@ -73,7 +74,11 @@ void main() {
   final errors = <String>[];
 
   Finder k(String key) => find.byKey(ValueKey(key));
-  String textOf(WidgetTester tester, String key) => tester.widget<Text>(k(key)).data!;
+  /// Every piece of text on the sign-in screen, top to bottom.
+  List<String> texts(WidgetTester tester) => tester
+      .widgetList<Text>(find.descendant(of: k('sign-in-gate'), matching: find.byType(Text)))
+      .map((t) => t.data ?? t.textSpan!.toPlainText())
+      .toList();
 
   Future<void> pump(
     WidgetTester tester,
@@ -81,6 +86,7 @@ void main() {
     String locale = 'ko',
     Size size = const Size(1264, 681),
     Widget? songs,
+    bool events = false,
   }) async {
     useOfflineTestFonts();
     tester.view.physicalSize = size;
@@ -95,8 +101,13 @@ void main() {
           locale: Locale(locale),
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
-          home: SignInGate(
-            child: songs ?? const Scaffold(body: Text('the songs', key: ValueKey('songs'))),
+          home: Builder(
+            builder: (context) {
+              final gate = SignInGate(
+                child: songs ?? const Scaffold(body: Text('the songs', key: ValueKey('songs'))),
+              );
+              return events ? AuthEventListener(child: gate) : gate;
+            },
           ),
         ),
       ),
@@ -138,19 +149,23 @@ void main() {
       await pump(tester, store, locale: locale);
       expect(k('sign-in-gate'), findsOneWidget);
       expect(k('songs'), findsNothing);
-      expect(textOf(tester, 'gate-title'), ko ? '로그인하고 시작해요' : 'Sign in to start');
+      // the mark, the two buttons, the two legal links; in the corners the
+      // mail sign-in and "contact us". Nothing that explains.
       expect(
-        textOf(tester, 'gate-sub'),
+        texts(tester),
         ko
-            ? '폰 앱에서 구독한 계정으로 로그인하면 PC에서도 PRO예요.\n처음이면 Google이나 Apple 계정으로 바로 시작해요.'
-            : 'Sign in with the account you subscribed with in the phone app and you have PRO here too.\nNew here? A Google or Apple account gets you started right away.',
+            ? ['HumTrack', 'Google로 계속하기', 'Apple로 계속하기', '서비스 약관', '·', '개인정보처리방침', '이메일로 로그인', '문의하기']
+            : [
+                'HumTrack',
+                'Continue with Google',
+                'Continue with Apple',
+                'Terms of Service',
+                '·',
+                'Privacy Policy',
+                'Sign in with email',
+                'Contact support',
+              ],
       );
-      expect(
-        textOf(tester, 'gate-free'),
-        ko ? '무료 계정은 곡 4개까지 만들 수 있어요.' : 'A free account can make up to 4 songs.',
-      );
-      expect(find.text(ko ? 'Google로 계속하기' : 'Continue with Google'), findsOneWidget);
-      expect(find.text(ko ? 'Apple로 계속하기' : 'Continue with Apple'), findsOneWidget);
       // Google above Apple, the same width
       final google = tester.getRect(k('gate-google')), apple = tester.getRect(k('gate-apple'));
       expect(google.top, lessThan(apple.top));
@@ -158,20 +173,20 @@ void main() {
       expect(k('gate-terms'), findsOneWidget);
       expect(k('gate-privacy'), findsOneWidget);
       expect(k('gate-contact'), findsOneWidget);
-      expect(k('gate-waiting'), findsNothing, reason: 'nothing was started yet');
+      // the two small links are out of the way, in the bottom corners
+      final email = tester.getRect(k('gate-email')), contact = tester.getRect(k('gate-contact'));
+      expect(email.top, greaterThan(tester.getRect(k('gate-privacy')).bottom));
+      expect(email.left, lessThan(100));
+      expect(contact.right, greaterThan(1264 - 100));
     });
 
-    gateTest('$locale: with the browser note and the mail form open nothing overflows in the first window', (tester) async {
+    gateTest('$locale: a started sign-in adds no text, and with the mail form open nothing overflows in the first window', (tester) async {
       final store = _Store();
       await pump(tester, store, locale: locale);
+      final before = texts(tester);
       await tester.tap(k('gate-google'));
       await tester.pumpAndSettle();
-      expect(
-        textOf(tester, 'gate-waiting'),
-        ko
-            ? '브라우저에서 로그인을 마치면 여기로 돌아와요. 브라우저가 안 열렸으면 버튼을 다시 눌러 주세요.'
-            : 'Finish signing in in your browser and you come back here. If no browser opened, press the button again.',
-      );
+      expect(texts(tester), before);
       await tester.tap(k('gate-email'));
       await tester.pumpAndSettle();
       expect(find.byType(EmailLoginForm), findsOneWidget);
@@ -222,7 +237,6 @@ void main() {
     await tester.tap(k('gate-apple'));
     await tester.pumpAndSettle();
     expect(store.started, ['apple']);
-    expect(k('gate-waiting'), findsOneWidget);
     // the browser could not be opened
     store
       ..startOk = false
@@ -233,8 +247,60 @@ void main() {
     expect(find.text('Sign-in failed'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(k('gate-waiting'), findsNothing, reason: 'nothing is on its way');
     expect(k('sign-in-gate'), findsOneWidget);
+  });
+
+  // 2026-12-02, on the real program: Apple said no in the browser ("Unable to
+  // exchange external code") and the program showed nothing at all.
+  for (final locale in ['ko', 'en']) {
+    final ko = locale == 'ko';
+    gateTest('$locale: a sign-in that the browser brought back as failed is said', (tester) async {
+      final store = _Store();
+      final auth = AuthService.instance;
+      addTearDown(() {
+        auth.lastError = null;
+        auth.debugPendingBrowser = null;
+      });
+      await pump(tester, store, locale: locale, events: true);
+      auth.debugPendingBrowser = 'apple';
+      auth.onAuthStreamError(const AuthException('Unable to exchange external code: cd3f'));
+      await tester.pumpAndSettle();
+      expect(find.text(ko ? '로그인 실패' : 'Sign-in failed'), findsOneWidget);
+      expect(
+        find.text(ko ? 'Apple 로그인에 실패했어요. 다시 시도해 주세요.' : 'Could not sign in with Apple. Please try again.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(ko ? '확인' : 'OK'));
+      await tester.pumpAndSettle();
+      expect(k('sign-in-gate'), findsOneWidget);
+    });
+  }
+
+  gateTest('an error on the session stream while no browser sign-in is out says nothing', (tester) async {
+    final store = _Store();
+    final auth = AuthService.instance;
+    addTearDown(() => auth.lastError = null);
+    await pump(tester, store, locale: 'en', events: true);
+    auth.debugPendingBrowser = null;
+    auth.onAuthStreamError(const AuthException('refresh could not reach the server'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign-in failed'), findsNothing);
+    expect(auth.lastError, isNull);
+  });
+
+  gateTest('the failure is said once: the same error again, with nothing out, is quiet', (tester) async {
+    final store = _Store();
+    final auth = AuthService.instance;
+    addTearDown(() => auth.lastError = null);
+    await pump(tester, store, locale: 'en', events: true);
+    auth.debugPendingBrowser = 'google';
+    auth.onAuthStreamError(const AuthException('access_denied'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    auth.onAuthStreamError(const AuthException('access_denied'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign-in failed'), findsNothing);
   });
 
   gateTest('the mail form signs in an account that was made beforehand', (tester) async {

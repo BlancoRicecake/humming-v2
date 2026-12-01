@@ -8353,30 +8353,6 @@ abstract class L10n {
   /// **'독립 악기 채널을 모두 쓰고 있습니다.'**
   String get editInstrumentLimit;
 
-  /// No description provided for @gateTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'로그인하고 시작해요'**
-  String get gateTitle;
-
-  /// No description provided for @gateSub.
-  ///
-  /// In ko, this message translates to:
-  /// **'폰 앱에서 구독한 계정으로 로그인하면 PC에서도 PRO예요.\n처음이면 Google이나 Apple 계정으로 바로 시작해요.'**
-  String get gateSub;
-
-  /// No description provided for @gateFree.
-  ///
-  /// In ko, this message translates to:
-  /// **'무료 계정은 곡 {n}개까지 만들 수 있어요.'**
-  String gateFree(int n);
-
-  /// No description provided for @gateWaiting.
-  ///
-  /// In ko, this message translates to:
-  /// **'브라우저에서 로그인을 마치면 여기로 돌아와요. 브라우저가 안 열렸으면 버튼을 다시 눌러 주세요.'**
-  String get gateWaiting;
-
   /// No description provided for @ltFirstSongHintSignedIn.
   ///
   /// In ko, this message translates to:

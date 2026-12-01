@@ -53,7 +53,9 @@ class AuthError {
 }
 
 /// 인증 관련 알림 이벤트 — UI 가 onAuthEvent 로 수신해 사용자에게 표시.
-enum AuthEventKind { sessionExpired, refreshFailed }
+/// [signInFailed]: a sign-in that went out to the browser came back with a
+/// "no" from the provider or the server ([AuthService.lastError] says what).
+enum AuthEventKind { sessionExpired, refreshFailed, signInFailed }
 
 class AuthEvent {
   const AuthEvent(this.kind, {this.detail});
@@ -99,6 +101,12 @@ class AuthService {
   /// bootstrap 시 cached session 복원이면 null → identities[latest] 로 폴백.
   String? _lastSignInProvider;
 
+  /// The provider of a browser sign-in that has not come back yet.
+  String? _pendingBrowser;
+
+  @visibleForTesting
+  set debugPendingBrowser(String? provider) => _pendingBrowser = provider;
+
   StreamSubscription? _sub;
 
   Future<void> bootstrap() async {
@@ -111,7 +119,8 @@ class AuthService {
     try {
       await sb.Supabase.initialize(url: url, anonKey: anon, debug: kDebugMode);
       _enabled = true;
-      _sub = sb.Supabase.instance.client.auth.onAuthStateChange.listen(_onChange);
+      _sub = sb.Supabase.instance.client.auth.onAuthStateChange
+          .listen(_onChange, onError: onAuthStreamError);
       // 부트 시점에 이미 세션이 있으면 즉시 발행.
       final cur = sb.Supabase.instance.client.auth.currentSession;
       if (cur != null) _emitFromSession(cur);
@@ -120,8 +129,26 @@ class AuthService {
     }
   }
 
+  /// The browser came back with a failure instead of a session (the return
+  /// address carries `error_description`; the library puts it on the session
+  /// stream as an error). Without this nobody is told: the program would just
+  /// keep waiting. Other errors on the stream (a refresh that could not reach
+  /// the server, …) are dealt with where the token is asked for.
+  @visibleForTesting
+  void onAuthStreamError(Object e, [StackTrace? st]) {
+    final provider = _pendingBrowser;
+    debugPrint('[supabase] auth stream error: $e');
+    if (provider == null) return;
+    _pendingBrowser = null;
+    final name = provider == 'apple' ? 'Apple' : provider == 'google' ? 'Google' : provider;
+    lastError = AuthError.generic(name, e is sb.AuthException ? e.message : '$e');
+    _reportSignInFailure(provider, e, st ?? StackTrace.current);
+    _authEventCtl.add(AuthEvent(AuthEventKind.signInFailed, detail: '$e'));
+  }
+
   void _onChange(sb.AuthState s) {
     final session = s.session;
+    if (session != null) _pendingBrowser = null;
     if (session == null) {
       _current = const AuthSession();
     } else {
@@ -214,6 +241,7 @@ class AuthService {
         p,
         redirectTo: kAuthCallbackUrl,
       );
+      _pendingBrowser = provider;
       return true;
     } catch (e, st) {
       debugPrint('[supabase] signIn($provider) failed: $e');

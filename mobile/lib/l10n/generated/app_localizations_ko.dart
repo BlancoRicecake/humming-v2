@@ -4584,22 +4584,6 @@ class L10nKo extends L10n {
   String get editInstrumentLimit => '독립 악기 채널을 모두 쓰고 있습니다.';
 
   @override
-  String get gateTitle => '로그인하고 시작해요';
-
-  @override
-  String get gateSub =>
-      '폰 앱에서 구독한 계정으로 로그인하면 PC에서도 PRO예요.\n처음이면 Google이나 Apple 계정으로 바로 시작해요.';
-
-  @override
-  String gateFree(int n) {
-    return '무료 계정은 곡 $n개까지 만들 수 있어요.';
-  }
-
-  @override
-  String get gateWaiting =>
-      '브라우저에서 로그인을 마치면 여기로 돌아와요. 브라우저가 안 열렸으면 버튼을 다시 눌러 주세요.';
-
-  @override
   String get ltFirstSongHintSignedIn => '녹음 → 저장\n무료로 시작해요.';
 
   @override

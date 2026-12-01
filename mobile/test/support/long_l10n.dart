@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1402;
+const int kLongL10nTexts = 1398;
 
 class LongL10n extends L10nKo {
   @override
@@ -2436,12 +2436,6 @@ class LongL10n extends L10nKo {
   @override
   String get editInstrumentLimit => longText(super.editInstrumentLimit);
   @override
-  String get gateTitle => longText(super.gateTitle);
-  @override
-  String get gateSub => longText(super.gateSub);
-  @override
-  String get gateWaiting => longText(super.gateWaiting);
-  @override
   String get ltFirstSongHintSignedIn => longText(super.ltFirstSongHintSignedIn);
   @override
   String get updateTitle => longText(super.updateTitle);
@@ -2837,8 +2831,6 @@ class LongL10n extends L10nKo {
   String soloIssueQuiet(int min, int max) => longText(super.soloIssueQuiet(min, max));
   @override
   String sectionLinkedNotice(int count) => longText(super.sectionLinkedNotice(count));
-  @override
-  String gateFree(int n) => longText(super.gateFree(n));
   @override
   String updateBannerTitle(String version) => longText(super.updateBannerTitle(version));
   @override

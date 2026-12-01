@@ -4865,22 +4865,6 @@ class L10nEn extends L10n {
   String get editInstrumentLimit => 'Independent instrument limit reached.';
 
   @override
-  String get gateTitle => 'Sign in to start';
-
-  @override
-  String get gateSub =>
-      'Sign in with the account you subscribed with in the phone app and you have PRO here too.\nNew here? A Google or Apple account gets you started right away.';
-
-  @override
-  String gateFree(int n) {
-    return 'A free account can make up to $n songs.';
-  }
-
-  @override
-  String get gateWaiting =>
-      'Finish signing in in your browser and you come back here. If no browser opened, press the button again.';
-
-  @override
   String get ltFirstSongHintSignedIn => 'Record → save\nStart free.';
 
   @override

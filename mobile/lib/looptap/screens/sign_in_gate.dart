@@ -7,6 +7,10 @@
 // goes (nobody's work is interrupted) and the gate is there when one comes
 // back to the list. A build without sign-in keys cannot sign anyone in, so it
 // is not gated (public builds are refused without keys when packaged).
+//
+// The screen is the mark, the two buttons and the two legal links, nothing
+// that explains (Heo, 2026-12-02). Two quiet links sit in the bottom corners:
+// the mail sign-in for an account made beforehand, and "contact us".
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -19,7 +23,7 @@ import '../../services/auth_service.dart';
 import '../state/loop_store.dart';
 import '../theme/tokens.dart';
 import '../widgets/sheets/account_sheet.dart'
-    show EmailLoginForm, SocialButtonBusy, kAccountFreeSongs, showAuthErrorDialog;
+    show EmailLoginForm, SocialButtonBusy, showAuthErrorDialog;
 import '../widgets/social_sign_in_buttons.dart';
 import '../widgets/support_mail.dart';
 import '../widgets/update_notice.dart';
@@ -73,9 +77,7 @@ class SignInScreen extends StatefulWidget {
 
 class _SignInScreenState extends State<SignInScreen> {
   String? _busy; // 'google' / 'apple' / 'email'
-  bool _waiting = false; // a browser sign-in was started
   bool _emailOpen = false;
-  late final Future<String> _version = appVersionText();
 
   Future<void> _social(String provider) async {
     if (_busy != null) return;
@@ -83,10 +85,9 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() => _busy = provider);
     final ok = await store.signInWith(provider);
     if (!mounted) return;
-    setState(() {
-      _busy = null;
-      _waiting = ok;
-    });
+    setState(() => _busy = null);
+    // started: the browser has it now. A "no" from there comes back as an
+    // auth event and is said by AuthEventListener (app.dart)
     if (ok) return;
     final err = store.lastAuthError;
     // cancelled by the person: nothing to say
@@ -163,21 +164,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           ),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 22),
-                        Text(
-                          l.gateTitle,
-                          key: const ValueKey('gate-title'),
-                          textAlign: TextAlign.center,
-                          style: LTType.inter(size: 17, weight: FontWeight.w800, color: LT.t1),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l.gateSub,
-                          key: const ValueKey('gate-sub'),
-                          textAlign: TextAlign.center,
-                          style: LTType.inter(size: 13, color: LT.t2, height: 1.5),
-                        ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 28),
                         SocialButtonBusy(
                           busy: busy == 'google',
                           disabled: busy != null && busy != 'google',
@@ -196,38 +183,11 @@ class _SignInScreenState extends State<SignInScreen> {
                             onPressed: () => _social('apple'),
                           ),
                         ),
-                        if (_waiting) ...[
-                          const SizedBox(height: 4),
-                          // said aloud too: the browser took the focus away
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              l.gateWaiting,
-                              key: const ValueKey('gate-waiting'),
-                              textAlign: TextAlign.center,
-                              style: LTType.inter(size: 12, color: LT.lime, height: 1.5),
-                            ),
-                          ),
+                        if (_emailOpen) ...[
                           const SizedBox(height: 6),
-                        ],
-                        Text(
-                          l.gateFree(kAccountFreeSongs),
-                          key: const ValueKey('gate-free'),
-                          textAlign: TextAlign.center,
-                          style: LTType.inter(size: 12, color: LT.t3, height: 1.5),
-                        ),
-                        const SizedBox(height: 6),
-                        if (!_emailOpen)
-                          Center(
-                            child: _Link(
-                              key: const ValueKey('gate-email'),
-                              label: l.acctSignInWithEmail,
-                              onTap: busy != null ? null : () => setState(() => _emailOpen = true),
-                            ),
-                          )
-                        else
                           EmailLoginForm(busy: busy == 'email', onSubmit: _email),
-                        const SizedBox(height: 10),
+                        ],
+                        const SizedBox(height: 8),
                         Wrap(
                           alignment: WrapAlignment.center,
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -252,19 +212,16 @@ class _SignInScreenState extends State<SignInScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 12, 10),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: Row(
                 children: [
-                  Expanded(
-                    child: FutureBuilder<String>(
-                      future: _version,
-                      builder: (context, snap) => Text(
-                        snap.data ?? '',
-                        key: const ValueKey('gate-version'),
-                        style: LTType.mono(size: 11, color: LT.t3),
-                      ),
+                  if (!_emailOpen)
+                    _Link(
+                      key: const ValueKey('gate-email'),
+                      label: l.acctSignInWithEmail,
+                      onTap: busy != null ? null : () => setState(() => _emailOpen = true),
                     ),
-                  ),
+                  const Spacer(),
                   _Link(
                     key: const ValueKey('gate-contact'),
                     label: l.ltSettingsContact,
