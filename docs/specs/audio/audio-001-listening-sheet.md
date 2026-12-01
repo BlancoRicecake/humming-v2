@@ -18,7 +18,7 @@
 
 **2. 프로그램에서 듣기**
 
-`C:\src\humming-v2\artifacts\releases\windows-1.0.14-48-keyed-internal-20261201-r3\HumTrack.exe`를 켜고(더 새 실행본이 생기면 [manual-checks.md](../../work-orders/manual-checks.md)의 맨 위에 적혀 있어요), 보컬 트랙 › "소리"에서 프리셋을 눌러요. 반주와 함께 들을 수 있어요. 새로 녹음한 목소리로 들어 보시면 더 좋아요(파일은 한 가지 녹음으로만 만든 것이에요).
+`C:\src\humming-v2\artifacts\releases\windows-1.0.14-48-wrapup-20261201-r3\HumTrack.exe`를 켜고(로그인 없이 바로 켜지는 실행본이에요. 더 새 실행본이 생기면 [manual-checks.md](../../work-orders/manual-checks.md)의 맨 위에 적혀 있어요), 보컬 트랙 › "소리"에서 프리셋을 눌러요. 반주와 함께 들을 수 있어요. 새로 녹음한 목소리로 들어 보시면 더 좋아요(파일은 한 가지 녹음으로만 만든 것이에요).
 
 ## 프리셋마다 한 줄씩
 
