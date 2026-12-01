@@ -1626,7 +1626,7 @@
   "exportMidiTechniqueNote": "The MIDI file keeps the sounding pitch and length of guitar techniques. Palm-mute and harmonic notes go on a separate channel so overlapping notes are not cut, but they use the track's GM sound. The tone approximations are only in WAV and stems.",
   "editInstrumentLimit": "Independent instrument limit reached.",
   "gateTitle": "Sign in to start",
-  "gateSub": "Sign in with the account you subscribed with in the phone app and you have PRO here too. New here? A Google or Apple account gets you started right away.",
+  "gateSub": "Sign in with the account you subscribed with in the phone app and you have PRO here too.\nNew here? A Google or Apple account gets you started right away.",
   "gateFree": "A free account can make up to {n} songs.",
   "@gateFree": {"placeholders": {"n": {"type": "int"}}},
   "gateWaiting": "Finish signing in in your browser and you come back here. If no browser opened, press the button again.",

@@ -4588,7 +4588,7 @@ class L10nKo extends L10n {
 
   @override
   String get gateSub =>
-      '폰 앱에서 구독한 계정으로 로그인하면 PC에서도 PRO예요. 처음이라면 Google이나 Apple 계정으로 바로 시작할 수 있어요.';
+      '폰 앱에서 구독한 계정으로 로그인하면 PC에서도 PRO예요.\n처음이면 Google이나 Apple 계정으로 바로 시작해요.';
 
   @override
   String gateFree(int n) {

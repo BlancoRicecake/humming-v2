@@ -4869,7 +4869,7 @@ class L10nEn extends L10n {
 
   @override
   String get gateSub =>
-      'Sign in with the account you subscribed with in the phone app and you have PRO here too. New here? A Google or Apple account gets you started right away.';
+      'Sign in with the account you subscribed with in the phone app and you have PRO here too.\nNew here? A Google or Apple account gets you started right away.';
 
   @override
   String gateFree(int n) {

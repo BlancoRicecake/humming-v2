@@ -142,8 +142,8 @@ void main() {
       expect(
         textOf(tester, 'gate-sub'),
         ko
-            ? '폰 앱에서 구독한 계정으로 로그인하면 PC에서도 PRO예요. 처음이라면 Google이나 Apple 계정으로 바로 시작할 수 있어요.'
-            : 'Sign in with the account you subscribed with in the phone app and you have PRO here too. New here? A Google or Apple account gets you started right away.',
+            ? '폰 앱에서 구독한 계정으로 로그인하면 PC에서도 PRO예요.\n처음이면 Google이나 Apple 계정으로 바로 시작해요.'
+            : 'Sign in with the account you subscribed with in the phone app and you have PRO here too.\nNew here? A Google or Apple account gets you started right away.',
       );
       expect(
         textOf(tester, 'gate-free'),
