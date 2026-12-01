@@ -67,6 +67,18 @@ Future<void> main() async {
         // no record is better than no program
       }
     }
+    // ops-001 (release checklist E03): started with HUMTRACK_SENTRY_SELFTEST=1,
+    // the program makes one controlled report, so that one can see this
+    // build's reports arrive (channel, area "selftest") and arrive scrubbed:
+    // the made-up folder name and address below must not be in what arrives
+    if (Platform.environment['HUMTRACK_SENTRY_SELFTEST'] == '1') {
+      ObservabilityService.instance.report(
+        'selftest',
+        StateError(r'self test: C:\Users\Test Person\Documents\x.json test.person@example.com'),
+        StackTrace.current,
+        hint: 'sentry self test',
+      );
+    }
 
     await Future.wait([
       LoopPrefs.instance.bootstrap(),
