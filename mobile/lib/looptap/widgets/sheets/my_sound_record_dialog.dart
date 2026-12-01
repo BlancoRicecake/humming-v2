@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../services/observability_service.dart';
 import '../../music/pad_sounds.dart';
 import '../../music/wav_codec.dart';
 import '../../state/loop_prefs.dart';
@@ -134,8 +135,10 @@ class _RecorderState extends State<_Recorder> {
           /* no level this tick */
         }
       });
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[mysound] record start failed: $e');
+      // ops-001: a recording that would not start leaves a line
+      ObservabilityService.instance.report('record', e, st, hint: 'my sound start');
       if (mounted && !_closed) setState(() => _phase = 'failed');
     }
   }

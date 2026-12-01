@@ -20,6 +20,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../audio/autotune_monitor.dart';
 import '../../../audio/headset.dart';
 import '../../../audio/synth.dart';
+import '../../../services/observability_service.dart';
 import '../../../services/product_analytics.dart';
 import '../../music/wav_codec.dart';
 import '../../state/loop_prefs.dart';
@@ -485,7 +486,10 @@ class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
         Duration(milliseconds: _loopMs + widget.latencyMs + 300),
         _finish,
       );
-    } catch (_) {
+    } catch (e, st) {
+      // ops-001: a recording that would not start leaves a line (no path, no
+      // audio: the error's own words are scrubbed on the way out)
+      ObservabilityService.instance.report('record', e, st, hint: 'vocal start');
       if (!_closed && _phase == 'countin') _fail('unavailable');
     }
   }

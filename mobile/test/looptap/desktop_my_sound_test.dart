@@ -26,6 +26,7 @@ import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/state/my_sound_library.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
+import 'package:humming/services/app_log.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
@@ -546,11 +547,23 @@ void main() {
     await tester.pumpAndSettle();
     await recorderGone(tester);
 
+    // ops-001: a recording that would not start also leaves a line in the
+    // record on the PC
+    final logs = Directory.systemTemp.createTempSync('humtrack_mysound_log_');
+    addTearDown(() {
+      AppLog.instance.stop();
+      if (logs.existsSync()) logs.deleteSync(recursive: true);
+    });
+    AppLog.instance.start(logs, header: 'test');
     recorder.failStart = true;
     await tester.tap(k('my-sound-record'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(textOf(tester, 'my-sound-recorder-hint'), 'The recording failed. Check that a microphone is connected.');
+    final line = File('${logs.path}/humtrack.log').readAsLinesSync().last;
+    expect(line, contains('[record] my sound start'));
+    expect(line, contains('no device'));
+    AppLog.instance.stop();
     await tester.tap(k('my-sound-recorder-cancel'));
     await tester.pumpAndSettle();
     await recorderGone(tester);
