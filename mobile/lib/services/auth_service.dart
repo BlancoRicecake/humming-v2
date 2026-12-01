@@ -101,11 +101,18 @@ class AuthService {
   /// bootstrap 시 cached session 복원이면 null → identities[latest] 로 폴백.
   String? _lastSignInProvider;
 
-  /// The provider of a browser sign-in that has not come back yet.
+  /// The provider of a browser sign-in that has not come back yet, and when
+  /// it went out. One that was given up in the browser is forgotten after
+  /// [pendingBrowserFor]: a link opened much later is not "the sign-in failed".
   String? _pendingBrowser;
+  DateTime? _pendingBrowserAt;
+  static const pendingBrowserFor = Duration(minutes: 10);
 
   @visibleForTesting
-  set debugPendingBrowser(String? provider) => _pendingBrowser = provider;
+  void debugPendingBrowser(String? provider, {DateTime? at}) {
+    _pendingBrowser = provider;
+    _pendingBrowserAt = provider == null ? null : (at ?? DateTime.now());
+  }
 
   StreamSubscription? _sub;
 
@@ -136,19 +143,28 @@ class AuthService {
   /// the server, …) are dealt with where the token is asked for.
   @visibleForTesting
   void onAuthStreamError(Object e, [StackTrace? st]) {
-    final provider = _pendingBrowser;
+    final provider = _pendingBrowser, since = _pendingBrowserAt;
     debugPrint('[supabase] auth stream error: $e');
-    if (provider == null) return;
     _pendingBrowser = null;
+    _pendingBrowserAt = null;
+    if (provider == null || since == null) return;
+    if (DateTime.now().difference(since) > pendingBrowserFor) return;
     final name = provider == 'apple' ? 'Apple' : provider == 'google' ? 'Google' : provider;
-    lastError = AuthError.generic(name, e is sb.AuthException ? e.message : '$e');
-    _reportSignInFailure(provider, e, st ?? StackTrace.current);
-    _authEventCtl.add(AuthEvent(AuthEventKind.signInFailed, detail: '$e'));
+    // the words come from the address that was opened (any web page can open
+    // one): they are kept short, and never shown as they are
+    final raw = e is sb.AuthException ? e.message : '$e';
+    final words = raw.length > 200 ? '${raw.substring(0, 200)}…' : raw;
+    lastError = AuthError.generic(name, words);
+    _reportSignInFailure(provider, StateError('browser sign-in failed: $words'), st ?? StackTrace.current);
+    _authEventCtl.add(AuthEvent(AuthEventKind.signInFailed, detail: words));
   }
 
   void _onChange(sb.AuthState s) {
     final session = s.session;
-    if (session != null) _pendingBrowser = null;
+    if (session != null) {
+      _pendingBrowser = null;
+      _pendingBrowserAt = null;
+    }
     if (session == null) {
       _current = const AuthSession();
     } else {
@@ -242,6 +258,7 @@ class AuthService {
         redirectTo: kAuthCallbackUrl,
       );
       _pendingBrowser = provider;
+      _pendingBrowserAt = DateTime.now();
       return true;
     } catch (e, st) {
       debugPrint('[supabase] signIn($provider) failed: $e');

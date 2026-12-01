@@ -200,6 +200,10 @@ PC 프로그램이 쓰는 서버 기능은 하나만 빼고 모두 이미 운영
 - [x] 노트 탭의 줄 높이 40 → 34: 처음 창 크기에서 "아르페지오" 줄이 잘리지 않음
 - [x] 로그인하고 시작(Windows): 로그인 화면이 곡 목록 앞에 선다(biz-002). 2026-12-02: Google 로그인 확인됨, 화면에서 설명 글을 뺌, 브라우저에서 실패한 로그인을 창으로 알림. **Apple 로그인은 Supabase의 Apple 비밀 키를 새로 넣어야 됨(Heo).**
 - [x] 새 버전 알림과 업데이트(Windows): 홈페이지의 `latest.json`을 읽어 알리고, 누르면 내려받아 확인하고 설치를 시작(ops-002). 설치 파일 스크립트의 `/UPDATE=1`, 포장 도구의 `latest.json`. 실제 설치 파일로 끝까지 해 보는 확인이 남음
+- [x] 보안 검토(2026-12-02): 업데이트와 로그인 쪽을 따로 검토해 아홉 가지를 고침. 표는 `docs/specs/ops/ops-002-update-notice.md`의 "보안 검토". **정할 것 둘: `latest.json` 서명, 프로그램을 하나만 켜지게 하기**
+- [x] 죽었을 때의 기록 자리를 정함(`%APPDATA%\com.humming\HumTrack\crash`). 함수 이름 파일(PDB) 올리기는 Sentry의 올리기용 열쇠가 필요해서 남음
+- [x] 라이선스 고지에 Windows의 바깥 코드를 넣음(D09)
+- [x] 홈페이지의 내려받기 쪽(`landing/download/`, 배포 전)
 - [ ] 보컬 소리 손보기(9장). 듣고 적는 종이: `docs/specs/audio/audio-001-listening-sheet.md`
 
 ### 2단계. 정리
@@ -292,7 +296,7 @@ PC 프로그램이 쓰는 서버 기능은 하나만 빼고 모두 이미 운영
 | D06 | 깨끗한 PC에서 확인 | | 안 됨 | Heo(H5) |
 | D07 | 소리 내려받기, 이어받기, 디스크 부족 | | 일부 | Claude + Heo |
 | D08 | 다운로드 페이지 | | 안 됨 | Claude + Heo |
-| D09 | 라이선스 고지 | | 일부. 새 DLL 두 개 반영 필요 | Claude |
+| D09 | 라이선스 고지 | | 코드는 끝남(2026-12-02): 기타 엔진의 miniaudio, 오류 보고 부품(sentry-native, Crashpad와 그 안의 mini_chromium · zlib · getopt · MPack)을 설정 › 라이선스와 설치 폴더의 THIRD-PARTY-NOTICES.txt에 넣음. MP3 쓰기는 Windows의 것만 써서 고지할 것이 없음. 화면에서 보는 확인이 남음 | Claude |
 | E01 | 공지 DB · 관리 · 사이트 | ✓ | 끝남. 사이트가 저장소보다 뒤처져 있을 수 있음 | Heo |
 | E02 | 실제 공지 띄워 보기 | | 안 됨 | Heo |
 | E03 | 시험 오류가 Sentry에 도착 | | 안 됨 | Claude + Heo |

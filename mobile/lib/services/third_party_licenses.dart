@@ -123,6 +123,74 @@ const _aviciiPluckNotice =
     '(https://creativecommons.org/licenses/by/3.0/). '
     'Source: https://musical-artifacts.com/artifacts/5632';
 
+/// Native code inside the Windows program that no pub package's LICENSE
+/// covers. (package, notice, licence text asset)
+///
+/// - miniaudio is compiled into humtrack_guitar.dll (the guitar input and
+///   monitor engine, windows/runner/guitar_engine.cpp).
+/// - sentry-native and Crashpad (with the code Crashpad itself brings) are
+///   the crash reporter: sentry.dll and crashpad_handler.exe, built by the
+///   sentry_flutter plugin.
+/// The MP3 writer (humtrack_mp3.dll) uses Windows' own Media Foundation and
+/// brings no outside code.
+const _windowsNativeNotices = [
+  (
+    'miniaudio',
+    'HumTrack for Windows uses miniaudio 0.11.22 by David Reid for guitar '
+        'input and monitoring.\n\n'
+        'miniaudio is public domain or MIT No Attribution, at your choice '
+        '(full text below).\n\n'
+        'miniaudio source code: https://github.com/mackron/miniaudio',
+    'assets/legal/miniaudio-LICENSE.txt',
+  ),
+  (
+    'sentry-native',
+    'HumTrack for Windows uses sentry-native 0.14.2 to report crashes.\n\n'
+        'sentry-native is licensed under the MIT License (full text below).\n\n'
+        'sentry-native source code: https://github.com/getsentry/sentry-native',
+    'assets/legal/sentry-native-MIT.txt',
+  ),
+  (
+    'Crashpad',
+    'HumTrack for Windows includes Crashpad (crashpad_handler.exe) as part '
+        'of sentry-native, to record a crash.\n\n'
+        'Copyright The Crashpad Authors.\n\n'
+        'Crashpad is licensed under the Apache License, Version 2.0 (full '
+        'text below).\n\n'
+        'Crashpad source code: https://github.com/getsentry/crashpad',
+    'assets/legal/Apache-2.0.txt',
+  ),
+  (
+    'mini_chromium',
+    'Crashpad in HumTrack for Windows includes mini_chromium.\n\n'
+        'mini_chromium is licensed under the BSD 3-Clause License (full text '
+        'below).\n\n'
+        'mini_chromium source code: '
+        'https://chromium.googlesource.com/chromium/mini_chromium',
+    'assets/legal/mini_chromium-BSD-3-Clause.txt',
+  ),
+  (
+    'zlib',
+    'Crashpad in HumTrack for Windows includes zlib.\n\n'
+        'zlib is licensed under the zlib License (full text below).\n\n'
+        'zlib source code: https://zlib.net',
+    'assets/legal/zlib-LICENSE.txt',
+  ),
+  (
+    'getopt (Gregory Pietsch)',
+    'Crashpad in HumTrack for Windows includes a getopt implementation by '
+        'Gregory Pietsch (full notice below).',
+    'assets/legal/crashpad-getopt-LICENSE.txt',
+  ),
+  (
+    'MPack',
+    'Crashpad in HumTrack for Windows includes MPack.\n\n'
+        'MPack is licensed under the MIT License (full text below).\n\n'
+        'MPack source code: https://github.com/ludocode/mpack',
+    'assets/legal/mpack-MIT.txt',
+  ),
+];
+
 /// FluidSynth와 그 LGPL/Apache/BSD/MIT 의존 라이브러리, CC-BY 사운드폰트 고지를 등록한다. 앱 시작 시 한 번 호출.
 void registerThirdPartyLicenses() {
   LicenseRegistry.addLicense(() async* {
@@ -153,5 +221,11 @@ void registerThirdPartyLicenses() {
     yield const LicenseEntryWithLineBreaks([
       'Avicii Pluck (SoundFont)',
     ], _aviciiPluckNotice);
+    for (final (package, notice, asset) in _windowsNativeNotices) {
+      yield LicenseEntryWithLineBreaks([package], notice);
+      yield LicenseEntryWithLineBreaks([
+        package,
+      ], await rootBundle.loadString(asset));
+    }
   });
 }

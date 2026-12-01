@@ -259,10 +259,10 @@ void main() {
       final auth = AuthService.instance;
       addTearDown(() {
         auth.lastError = null;
-        auth.debugPendingBrowser = null;
+        auth.debugPendingBrowser(null);
       });
       await pump(tester, store, locale: locale, events: true);
-      auth.debugPendingBrowser = 'apple';
+      auth.debugPendingBrowser('apple');
       auth.onAuthStreamError(const AuthException('Unable to exchange external code: cd3f'));
       await tester.pumpAndSettle();
       expect(find.text(ko ? '로그인 실패' : 'Sign-in failed'), findsOneWidget);
@@ -281,7 +281,7 @@ void main() {
     final auth = AuthService.instance;
     addTearDown(() => auth.lastError = null);
     await pump(tester, store, locale: 'en', events: true);
-    auth.debugPendingBrowser = null;
+    auth.debugPendingBrowser(null);
     auth.onAuthStreamError(const AuthException('refresh could not reach the server'));
     await tester.pumpAndSettle();
     expect(find.text('Sign-in failed'), findsNothing);
@@ -293,7 +293,7 @@ void main() {
     final auth = AuthService.instance;
     addTearDown(() => auth.lastError = null);
     await pump(tester, store, locale: 'en', events: true);
-    auth.debugPendingBrowser = 'google';
+    auth.debugPendingBrowser('google');
     auth.onAuthStreamError(const AuthException('access_denied'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
@@ -301,6 +301,34 @@ void main() {
     auth.onAuthStreamError(const AuthException('access_denied'));
     await tester.pumpAndSettle();
     expect(find.text('Sign-in failed'), findsNothing);
+  });
+
+  // any web page can ask the browser to open humtrack://auth/callback?error…
+  gateTest('a sign-in given up in the browser long ago is not "failed" when a link comes much later', (tester) async {
+    final store = _Store();
+    final auth = AuthService.instance;
+    addTearDown(() => auth.lastError = null);
+    await pump(tester, store, locale: 'en', events: true);
+    auth.debugPendingBrowser('google', at: DateTime.now().subtract(const Duration(minutes: 11)));
+    auth.onAuthStreamError(const AuthException('made up by a web page'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign-in failed'), findsNothing);
+    expect(auth.lastError, isNull);
+  });
+
+  gateTest('the words that came with the link are kept short and are not what is shown', (tester) async {
+    final store = _Store();
+    final auth = AuthService.instance;
+    addTearDown(() => auth.lastError = null);
+    await pump(tester, store, locale: 'en', events: true);
+    auth.debugPendingBrowser('apple');
+    auth.onAuthStreamError(AuthException('x' * 5000));
+    await tester.pumpAndSettle();
+    expect(auth.lastError!.raw!.length, lessThan(210));
+    expect(find.text('Could not sign in with Apple. Please try again.'), findsOneWidget);
+    expect(find.textContaining('xxxx'), findsNothing);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
   });
 
   gateTest('the mail form signs in an account that was made beforehand', (tester) async {

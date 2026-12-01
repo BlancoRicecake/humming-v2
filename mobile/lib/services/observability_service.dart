@@ -61,6 +61,9 @@ class ObservabilityService {
         // ops-001: nothing that names the person leaves the device
         options.beforeSend = (event, hint) => scrubEvent(event);
         options.beforeBreadcrumb = (crumb, hint) => scrubBreadcrumb(crumb);
+        // ops-001: where the record of a crash is kept until it is sent
+        final crash = crashFolder(Platform.environment, windows: Platform.isWindows);
+        if (crash != null) options.nativeDatabasePath = crash;
       },
       appRunner: () async {
         // phone and PC errors share one project: say which it is
@@ -68,6 +71,23 @@ class ObservabilityService {
         await appRunner();
       },
     );
+  }
+
+  /// The folder the native crash reporter keeps its records in on Windows:
+  /// next to the program's own log (`%APPDATA%\com.humming\HumTrack\crash`).
+  ///
+  /// Left alone, the reporter writes `.sentry-native` into whatever folder the
+  /// program was started from: the install folder (which it may not be allowed
+  /// to write to, so a crash would leave nothing), or anywhere else a shortcut
+  /// or another program starts it from. Null (the reporter's own default)
+  /// off Windows and when Windows does not say where the folder is.
+  @visibleForTesting
+  static String? crashFolder(Map<String, String> environment, {required bool windows}) {
+    if (!windows) return null;
+    final roaming = environment['APPDATA']?.trim();
+    if (roaming == null || roaming.isEmpty) return null;
+    final base = roaming.endsWith('\\') ? roaming.substring(0, roaming.length - 1) : roaming;
+    return '$base\\com.humming\\HumTrack\\crash';
   }
 
   /// Where this build runs, for telling the PC program's reports from the

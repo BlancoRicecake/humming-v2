@@ -72,6 +72,7 @@
 - 이 화면만의 문구는 없다(2026-12-02에 `gateTitle`, `gateSub`, `gateFree`, `gateWaiting`을 ARB에서 지웠다). 버튼과 링크의 글은 계정 창 · 설정 창과 같은 것을 쓴다.
 - `mobile/lib/services/auth_service.dart`: 브라우저로 나간 로그인이 실패로 돌아오면(`error_description`이 붙은 주소) `AuthEventKind.signInFailed`를 알린다(`onAuthStreamError`). 브라우저로 나간 로그인이 없을 때의 다른 오류에는 아무 일도 하지 않는다.
 - `mobile/lib/looptap/app.dart`의 `AuthEventListener`: 그 알림을 받아 "로그인 실패" 창을 띄운다.
+- 보안 검토(2026-12-02, ops-002의 "보안 검토")에서: 브라우저로 나간 로그인은 10분이 지나면 잊는다(한참 뒤에 아무 링크나 열려도 "실패" 창이 뜨지 않게). 링크에 딸려 온 글은 200자로 자르고 화면에 보이지 않는다. `humtrack://`으로 시작하는 다른 링크는 프로그램을 켜지 않는다(`windows/runner/main.cpp`).
 
 ## Acceptance tests
 

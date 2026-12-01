@@ -4,7 +4,9 @@
 // and it cannot be closed.
 //
 // Both live on the song list only: the installer is never started while a
-// song is open.
+// song is open. The window of a build that must update waits until the list
+// is what is on the screen: it never opens over an open song or another
+// window (closing the program from there would lose what was not saved yet).
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -30,12 +32,19 @@ class _UpdateBannerState extends State<UpdateBanner> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!AppUpdate.supported(defaultTargetPlatform)) return;
+    // Depending on the route brings us back here when something goes over
+    // this screen or comes off it: the song (or the window) that was over
+    // the list is gone, now is the time.
+    ModalRoute.of(context);
     final update = AppUpdate.instance;
-    if (identical(update, _watched)) return;
-    _watched?.removeListener(_changed);
-    // (asking the website is started with the program, in main.dart)
-    _watched = update..addListener(_changed);
-    _changed();
+    if (!identical(update, _watched)) {
+      _watched?.removeListener(_changed);
+      // (asking the website is started with the program, in main.dart)
+      _watched = update..addListener(_changed);
+      _changed();
+    } else {
+      _showRequired();
+    }
   }
 
   @override
@@ -44,15 +53,24 @@ class _UpdateBannerState extends State<UpdateBanner> {
     super.dispose();
   }
 
+  void _showRequired() {
+    final update = _watched;
+    if (!mounted || update == null || !update.required || _requiredShown) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _requiredShown || !update.required) return;
+      // only over the list itself, never over an open song or another window
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      _requiredShown = true;
+      showUpdateDialog(context, update: update).whenComplete(() {
+        // closed after a failed update ("later"): it may be asked again
+        _requiredShown = false;
+      });
+    });
+  }
+
   void _changed() {
     if (!mounted) return;
-    final update = _watched!;
-    if (update.required && !_requiredShown) {
-      _requiredShown = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) showUpdateDialog(context, update: update);
-      });
-    }
+    _showRequired();
     setState(() {});
   }
 
@@ -276,9 +294,14 @@ class _UpdateDialog extends StatelessWidget {
               ),
             ]);
             actions.addAll([
-              if (must)
-                quiet('update-quit', l.updateQuit, () => update.quitProgram())
-              else
+              if (must) ...[
+                quiet('update-quit', l.updateQuit, () => update.quitProgram()),
+                // an update that cannot be had must not keep anyone out
+                quiet('update-waive', l.updateLater, () {
+                  update.waive();
+                  close();
+                }),
+              ] else
                 quiet('update-close', l.close, () {
                   update.reset();
                   close();

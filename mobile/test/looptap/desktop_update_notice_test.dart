@@ -24,7 +24,7 @@ class _Update extends AppUpdate {
   UpdateStage at = UpdateStage.idle;
   UpdateFailure? why;
   double done = 0;
-  int installs = 0, cancels = 0, quits = 0, checks = 0, resets = 0;
+  int installs = 0, cancels = 0, quits = 0, checks = 0, resets = 0, waives = 0;
 
   @override
   UpdateInfo? get available => info;
@@ -78,6 +78,16 @@ class _Update extends AppUpdate {
 
   @override
   void quitProgram() => quits++;
+
+  @override
+  void waive() {
+    waives++;
+    change((u) {
+      u.must = false;
+      u.at = UpdateStage.idle;
+      u.why = null;
+    });
+  }
 
   void change(void Function(_Update u) f) {
     f(this);
@@ -302,7 +312,10 @@ void main() {
       await tester.tap(k('update-start'));
       await tester.pump();
       expect(update.installs, 1);
-      // a failure still leaves only "close the program" beside "try again"
+      // before anything was tried there is no way around it
+      expect(k('update-waive'), findsNothing);
+      // an update that cannot be had must not keep anyone out: after a
+      // failure one can go on with this build ("later")
       update.change((u) {
         u.at = UpdateStage.failed;
         u.why = UpdateFailure.download;
@@ -310,8 +323,62 @@ void main() {
       await tester.pump();
       expect(k('update-close'), findsNothing);
       expect(k('update-quit'), findsOneWidget);
+      expect(k('update-retry'), findsOneWidget);
+      expect(
+        find.descendant(of: k('update-web'), matching: find.text(ko ? '홈페이지에서 받기' : 'Get it from the website')),
+        findsOneWidget,
+      );
+      expect(find.descendant(of: k('update-waive'), matching: find.text(ko ? '나중에' : 'Later')), findsOneWidget);
+      await tester.tap(k('update-waive'));
+      await tester.pumpAndSettle();
+      expect(update.waives, 1);
+      expect(k('update-dialog'), findsNothing);
+      expect(k('update-banner'), findsOneWidget, reason: 'the line over the list takes over');
     });
   }
+
+  // A check every six hours can find "must update" while a song is open.
+  // "Close the program" from a window over the editor would lose what was
+  // not saved yet.
+  noticeTest('a build that must update is not told over an open song: the window waits for the list', (tester) async {
+    await pump(tester);
+    final NavigatorState navigator = tester.state(find.byType(Navigator));
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('a song is open'))));
+    await tester.pumpAndSettle();
+    expect(find.text('a song is open'), findsOneWidget);
+    update.change((u) {
+      u.info = _info;
+      u.must = true;
+    });
+    await tester.pumpAndSettle();
+    expect(k('update-dialog'), findsNothing, reason: 'the song is on the screen');
+    // more news from the service changes nothing
+    update.change((u) => u.lastOk = true);
+    await tester.pumpAndSettle();
+    expect(k('update-dialog'), findsNothing);
+    // back on the list
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('a song is open'), findsNothing);
+    expect(k('update-dialog'), findsOneWidget);
+    expect(textOf(tester, 'update-title'), '업데이트가 필요해요');
+  });
+
+  noticeTest('nor over another window on the list: it comes when that window is closed', (tester) async {
+    await pump(tester);
+    final context = tester.element(find.text('the songs'));
+    showDialog<void>(context: context, builder: (_) => const AlertDialog(content: Text('settings')));
+    await tester.pumpAndSettle();
+    update.change((u) {
+      u.info = _info;
+      u.must = true;
+    });
+    await tester.pumpAndSettle();
+    expect(k('update-dialog'), findsNothing);
+    Navigator.of(tester.element(find.text('settings'))).pop();
+    await tester.pumpAndSettle();
+    expect(k('update-dialog'), findsOneWidget);
+  });
 
   noticeTest('the sign-in screen shows the line too: someone who cannot get in can still update', (tester) async {
     update.info = _info;

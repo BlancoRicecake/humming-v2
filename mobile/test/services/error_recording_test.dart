@@ -69,6 +69,26 @@ void main() {
     });
   });
 
+  // Left alone, the crash reporter writes into whatever folder the program
+  // was started from (seen: `.sentry-native` inside the release folder).
+  group('where a crash is kept until it is sent', () {
+    test("Windows: next to the program's own log, whatever the start folder", () {
+      expect(
+        ObservabilityService.crashFolder({'APPDATA': r'C:\Users\김 하늘\AppData\Roaming'}, windows: true),
+        r'C:\Users\김 하늘\AppData\Roaming\com.humming\HumTrack\crash',
+      );
+      expect(
+        ObservabilityService.crashFolder({'APPDATA': r'D:\Profiles\me\Roaming\'}, windows: true),
+        r'D:\Profiles\me\Roaming\com.humming\HumTrack\crash',
+      );
+    });
+    test("no answer from Windows, or not Windows: the reporter's own default", () {
+      expect(ObservabilityService.crashFolder(const {}, windows: true), isNull);
+      expect(ObservabilityService.crashFolder({'APPDATA': '  '}, windows: true), isNull);
+      expect(ObservabilityService.crashFolder({'APPDATA': r'C:\x'}, windows: false), isNull);
+    });
+  });
+
   group('the record on the PC', () {
     late Directory dir;
     setUp(() => dir = Directory.systemTemp.createTempSync('humtrack_log_'));

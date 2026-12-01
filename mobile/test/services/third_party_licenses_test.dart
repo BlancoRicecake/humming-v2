@@ -107,4 +107,28 @@ void main() {
     expect(oboe, contains('Apache License'));
     expect(oboe, contains('TERMS AND CONDITIONS FOR USE')); // 전문(asset)
   });
+
+  // The Windows program carries native code that no pub package's LICENSE
+  // names: the guitar engine's audio library and the crash reporter.
+  test('registers the native parts of the Windows program with their full texts', () {
+    const expected = {
+      'miniaudio': ('miniaudio 0.11.22', 'https://github.com/mackron/miniaudio', 'MIT No Attribution'),
+      'sentry-native': (
+        'sentry-native 0.14.2',
+        'https://github.com/getsentry/sentry-native',
+        'Copyright (c) 2019 Sentry',
+      ),
+      'Crashpad': ('The Crashpad Authors', 'https://github.com/getsentry/crashpad', 'TERMS AND CONDITIONS FOR USE'),
+      'mini_chromium': ('mini_chromium', 'chromium.googlesource.com', 'The Chromium Authors'),
+      'zlib': ('includes zlib', 'https://zlib.net', 'Jean-loup Gailly and Mark Adler'),
+      'getopt (Gregory Pietsch)': ('getopt', 'Gregory Pietsch', 'placed in the public domain'),
+      'MPack': ('MPack', 'https://github.com/ludocode/mpack', 'Nicholas Fraser'),
+    };
+    for (final MapEntry(key: package, value: (notice, source, licenseText)) in expected.entries) {
+      final text = textOf(package);
+      expect(text, contains(notice), reason: package);
+      expect(text, contains(source), reason: package);
+      expect(text, contains(licenseText), reason: package);
+    }
+  });
 }

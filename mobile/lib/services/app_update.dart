@@ -149,11 +149,44 @@ abstract class UpdateHost {
   void quit();
 }
 
+/// May a request for [from] be sent on to [to]? Only to an address that could
+/// have been asked in the first place: hum-track.com over https, or the very
+/// same server (the feed of an internal build on this PC).
+bool updateRedirectAllowed(Uri from, Uri to) =>
+    updateHostAllowed(to) ||
+    (to.userInfo.isEmpty && to.scheme == from.scheme && to.host == from.host && to.port == from.port);
+
 class _IoHost implements UpdateHost {
   const _IoHost();
 
   /// Says what is asking, and nothing about who.
   static const _userAgent = 'HumTrack-Updater (Windows)';
+
+  /// GET [url], going along with at most three redirects and only to where
+  /// [updateRedirectAllowed] says (the library's own following would go to
+  /// any server, plain http included).
+  static Future<HttpClientResponse> _get(
+    HttpClient client,
+    Uri url, {
+    required Duration timeout,
+    String? accept,
+  }) async {
+    var at = url;
+    for (var hop = 0; ; hop++) {
+      final request = await client.getUrl(at);
+      request.followRedirects = false;
+      if (accept != null) request.headers.set(HttpHeaders.acceptHeader, accept);
+      final response = await request.close().timeout(timeout);
+      if (!response.isRedirect) return response;
+      final location = response.headers.value(HttpHeaders.locationHeader);
+      await response.drain<void>();
+      final next = location == null ? null : at.resolve(location);
+      if (hop >= 3 || next == null || !updateRedirectAllowed(url, next)) {
+        throw const HttpException('update: redirected to somewhere it may not go');
+      }
+      at = next;
+    }
+  }
 
   @override
   Future<int?> currentBuild() async {
@@ -171,9 +204,7 @@ class _IoHost implements UpdateHost {
           ..connectionTimeout = const Duration(seconds: 5)
           ..userAgent = _userAgent;
     try {
-      final request = await client.getUrl(url);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      final response = await request.close().timeout(const Duration(seconds: 5));
+      final response = await _get(client, url, timeout: const Duration(seconds: 5), accept: 'application/json');
       if (response.statusCode != 200) {
         throw HttpException('update feed: HTTP ${response.statusCode}');
       }
@@ -210,8 +241,7 @@ class _IoHost implements UpdateHost {
           ..userAgent = _userAgent;
     IOSink? sink;
     try {
-      final request = await client.getUrl(url);
-      final response = await request.close().timeout(const Duration(seconds: 20));
+      final response = await _get(client, url, timeout: const Duration(seconds: 20));
       if (response.statusCode != 200) {
         throw HttpException('update download: HTTP ${response.statusCode}');
       }
@@ -300,6 +330,13 @@ class AppUpdate extends ChangeNotifier {
   int? _build;
   UpdateInfo? _info;
   bool _later = false;
+
+  /// "Must update" is let go for this run: the update failed and the person
+  /// chose to go on, or this very installer was started before and the
+  /// program is still the old build (a feed that names the wrong build would
+  /// otherwise install, restart and demand again without end).
+  bool _waived = false;
+  String? _startedHash;
   bool? _lastCheckOk;
   Future<bool>? _checking;
   Timer? _timer;
@@ -323,7 +360,24 @@ class AppUpdate extends ChangeNotifier {
   /// This build may not go on without updating.
   bool get required {
     final info = available, min = info?.minBuild;
-    return info != null && min != null && _build! < min;
+    return info != null && min != null && _build! < min && !_waived && info.sha256 != _startedHash;
+  }
+
+  /// After a failed update of a build that must update: may the person go on
+  /// with this build for now? A feed or a download address that is wrong
+  /// would otherwise keep everyone out of the program.
+  bool get canWaive => required && _stage == UpdateStage.failed;
+
+  /// Goes on with this build until the program is started again. The line
+  /// over the song list stays.
+  void waive() {
+    if (!canWaive) return;
+    _waived = true;
+    _later = false;
+    _stage = UpdateStage.idle;
+    _failure = null;
+    AppLog.instance.write('update', 'a required update could not be installed; going on with this build');
+    notifyListeners();
   }
 
   /// The line over the song list.
@@ -364,7 +418,9 @@ class AppUpdate extends ChangeNotifier {
   ({Uri feed, bool Function(Uri) allow}) _source() {
     final feed = _feed;
     if (feed != null) return (feed: feed, allow: _allow ?? updateHostAllowed);
-    if (_environment != 'production') {
+    // only the builds made for checking by hand ("internal") and debug runs:
+    // a packaged build of any other name never reads the variable
+    if (_environment == 'internal' || !kReleaseMode) {
       final raw = Platform.environment['HUMTRACK_UPDATE_FEED'];
       final local = raw == null ? null : Uri.tryParse(raw);
       if (local != null && _loopback(local)) {
@@ -379,17 +435,26 @@ class AppUpdate extends ChangeNotifier {
   void start() {
     if (_started) return;
     _started = true;
-    unawaited(_sweep());
-    unawaited(check());
+    unawaited(_sweep().whenComplete(check));
     _timer = Timer.periodic(interval, (_) => unawaited(check()));
   }
+
+  /// The note of which installer was started last (its SHA-256), kept across
+  /// the restart the installer brings.
+  static const startedNote = 'started.txt';
 
   Future<void> _sweep() async {
     try {
       final dir = await _host.folder();
       if (!await dir.exists()) return;
       await for (final entry in dir.list()) {
-        if (entry is File && !busy) await entry.delete();
+        if (entry is! File || busy) continue;
+        if (entry.uri.pathSegments.last == startedNote) {
+          final text = (await entry.readAsString()).trim().toLowerCase();
+          if (RegExp(r'^[0-9a-f]{64}$').hasMatch(text)) _startedHash = text;
+          continue;
+        }
+        await entry.delete();
       }
     } catch (_) {
       // an old installer left behind harms nothing
@@ -506,6 +571,11 @@ class AppUpdate extends ChangeNotifier {
       }
       if (await file.exists()) await file.delete();
       final installer = await part.rename(file.path);
+      try {
+        await File('${dir.path}$sep$startedNote').writeAsString(info.sha256, flush: true);
+      } catch (_) {
+        // without the note a wrong feed can ask again; the update itself goes on
+      }
       _set(UpdateStage.starting);
       try {
         await _host.launch(installer, kUpdateInstallerArgs);

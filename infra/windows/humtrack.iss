@@ -68,7 +68,7 @@ Name: "{autodesktop}\HumTrack"; Filename: "{app}\HumTrack.exe"; WorkingDir: "{ap
 Filename: "{app}\HumTrack.exe"; Description: "{cm:LaunchProgram,HumTrack}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
 ; Started by the program's own updater (/UPDATE=1, ops-002): the new version
 ; opens by itself when the files are in place.
-Filename: "{app}\HumTrack.exe"; WorkingDir: "{app}"; Flags: nowait; Check: UpdateMode
+Filename: "{app}\HumTrack.exe"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser; Check: UpdateMode
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\{#ProtocolScheme}"; ValueType: string; ValueName: ""; ValueData: "URL:HumTrack"
@@ -83,6 +83,13 @@ begin
   Result := ExpandConstant('{param:UPDATE|0}') = '1';
 end;
 
+{ The program holds this name while it runs (mobile/windows/runner/main.cpp).
+  A window title would also match a folder window named "HumTrack". }
+function ProgramRunning(): Boolean;
+begin
+  Result := CheckForMutexes('HumTrackProgramRunning');
+end;
+
 function InitializeSetup(): Boolean;
 var Waited: Integer;
 begin
@@ -91,14 +98,14 @@ begin
     { The program closes right after it started us: give it up to 20 seconds,
       then a moment more for its files to be let go. }
     Waited := 0;
-    while (FindWindowByWindowName('HumTrack') <> 0) and (Waited < 20000) do
+    while ProgramRunning() and (Waited < 20000) do
     begin
       Sleep(250);
       Waited := Waited + 250;
     end;
     Sleep(1500);
   end;
-  Result := FindWindowByWindowName('HumTrack') = 0;
+  Result := not ProgramRunning();
   if not Result then
     SuppressibleMsgBox('Please save your work and close HumTrack before installing. / 작업을 저장하고 HumTrack을 종료한 뒤 설치해 주세요.', mbInformation, MB_OK, IDOK);
 end;

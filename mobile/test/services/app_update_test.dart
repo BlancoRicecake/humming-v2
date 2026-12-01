@@ -168,6 +168,32 @@ void main() {
     });
   });
 
+  test('a redirect is followed only to hum-track.com over https, or to the very same server', () {
+    final feedUrl = Uri.parse('https://hum-track.com/download/windows/latest.json');
+    for (final to in [
+      'https://www.hum-track.com/download/windows/latest.json',
+      'https://download.hum-track.com/windows/a.exe',
+      'https://hum-track.com/other.json',
+    ]) {
+      expect(updateRedirectAllowed(feedUrl, Uri.parse(to)), isTrue, reason: to);
+    }
+    for (final to in [
+      'http://hum-track.com/download/windows/latest.json',
+      'https://evil.example/latest.json',
+      'https://hum-track.com.evil.example/a.exe',
+      'https://hum-track.com:8443/a.exe',
+      'https://user@hum-track.com/a.exe',
+      'file:///C:/Windows/System32/calc.exe',
+    ]) {
+      expect(updateRedirectAllowed(feedUrl, Uri.parse(to)), isFalse, reason: to);
+    }
+    // an internal build's feed on this PC may send on within that server only
+    final local = Uri.parse('http://127.0.0.1:8791/latest.json');
+    expect(updateRedirectAllowed(local, Uri.parse('http://127.0.0.1:8791/files/a.exe')), isTrue);
+    expect(updateRedirectAllowed(local, Uri.parse('http://127.0.0.1:9999/a.exe')), isFalse);
+    expect(updateRedirectAllowed(local, Uri.parse('http://192.168.0.5:8791/a.exe')), isFalse);
+  });
+
   test('only the Windows program updates itself', () {
     expect(AppUpdate.supported(TargetPlatform.windows), isTrue);
     for (final p in [TargetPlatform.macOS, TargetPlatform.linux, TargetPlatform.android, TargetPlatform.iOS]) {
@@ -305,9 +331,87 @@ void main() {
       expect(path, endsWith('HumTrack-1.1.0-50-setup.exe'));
       expect(args, ['/SILENT', '/SP-', '/SUPPRESSMSGBOXES', '/NORESTART', '/UPDATE=1']);
       expect(File(path).readAsBytesSync(), payload);
-      expect(files(), ['HumTrack-1.1.0-50-setup.exe']);
+      // the installer, and the note of which one was started
+      expect(files(), ['HumTrack-1.1.0-50-setup.exe', 'started.txt']);
+      expect(File('${dir.path}/started.txt').readAsStringSync(), hash);
       expect(host.quits, 1);
       expect(update.progress, 1);
+    });
+
+    // A feed whose address or hash is wrong, with min_build, would otherwise
+    // keep every user out of the program for as long as it stays wrong.
+    test('a required update that fails can be put off for this run; one that has not failed cannot', () async {
+      host.feed = feed(build: 50, minBuild: 50);
+      await update.check();
+      expect(update.required, isTrue);
+      expect(update.canWaive, isFalse, reason: 'nothing was tried yet');
+      update.waive();
+      expect(update.required, isTrue, reason: 'no way around before trying');
+
+      host.downloadError = const SocketException('no such host');
+      await update.install();
+      expect(update.stage, UpdateStage.failed);
+      expect(update.canWaive, isTrue);
+      update.waive();
+      expect(update.required, isFalse);
+      expect(update.stage, UpdateStage.idle);
+      expect(update.available, isNotNull, reason: 'it is still there to be had');
+      expect(update.showBanner, isTrue, reason: 'the line over the list takes over');
+      // the next check of this run does not bring the demand back
+      await update.check();
+      expect(update.required, isFalse);
+      expect(host.quits, 0);
+
+      // the next run asks again
+      final next = AppUpdate(host: host, feed: Uri.parse('https://hum-track.com/x.json'));
+      addTearDown(next.dispose);
+      await next.check();
+      expect(next.required, isTrue);
+    });
+
+    test('a damaged required update can be put off too', () async {
+      host.feed = feed(build: 50, minBuild: 50, sha: 'ab' * 32);
+      await update.check();
+      await update.install();
+      expect(update.failure, UpdateFailure.damaged);
+      expect(update.canWaive, isTrue);
+    });
+
+    // The feed says build 51 and min_build 51, the installer is really 50:
+    // install, restart, "must update" again, without end.
+    test('the installer that was started before is not demanded again while the build stays the same', () async {
+      host.feed = feed(build: 51, minBuild: 51);
+      await update.check();
+      expect(update.required, isTrue);
+      await update.install();
+      expect(host.launched, hasLength(1));
+
+      // the program after the restart: still build 48
+      final host2 = _Host(dir)
+        ..payload = payload
+        ..feed = feed(build: 51, minBuild: 51);
+      final next = AppUpdate(host: host2, feed: Uri.parse('https://hum-track.com/x.json'), quitDelay: Duration.zero);
+      addTearDown(next.dispose);
+      next.start();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(host2.fetches, 1);
+      expect(next.available, isNotNull);
+      expect(next.required, isFalse, reason: 'this very file was installed and changed nothing');
+      expect(next.showBanner, isTrue);
+      expect(files(), ['started.txt'], reason: 'the old installer is swept, the note stays');
+
+      // a different file (the feed was put right) is demanded again
+      host2.feed = feed(build: 51, minBuild: 51, sha: 'cd' * 32);
+      await next.check();
+      expect(next.required, isTrue);
+    });
+
+    test('a note that is not a hash is ignored', () async {
+      File('${dir.path}/started.txt').writeAsStringSync('../../something');
+      host.feed = feed(build: 50, minBuild: 50);
+      update.start();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(update.required, isTrue);
     });
 
     test('a file that is not the announced one is removed and never started', () async {

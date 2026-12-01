@@ -120,7 +120,13 @@ class WindowsReleaseTests(unittest.TestCase):
     def test_installer_script_waits_for_the_program_only_in_update_mode(self):
         script = (ROOT / 'infra/windows/humtrack.iss').read_text(encoding='utf-8')
         self.assertIn("ExpandConstant('{param:UPDATE|0}') = '1'", script)
-        self.assertIn('Flags: nowait; Check: UpdateMode', script)
+        self.assertIn('Flags: nowait runasoriginaluser; Check: UpdateMode', script)
+        # "is it running" is the name the program holds, never a window title
+        # (a folder window named HumTrack would stop every update)
+        self.assertIn("CheckForMutexes('HumTrackProgramRunning')", script)
+        self.assertNotIn('FindWindowByWindowName', script)
+        runner = (ROOT / 'mobile/windows/runner/main.cpp').read_text(encoding='utf-8')
+        self.assertIn('L"HumTrackProgramRunning"', runner)
         self.assertIn('Flags: nowait postinstall skipifsilent', script)
         # the program's updater passes exactly this switch
         dart = (ROOT / 'mobile/lib/services/app_update.dart').read_text(encoding='utf-8')
