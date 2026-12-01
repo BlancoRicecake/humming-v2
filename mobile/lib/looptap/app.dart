@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../services/locale_service.dart';
+import 'screens/sign_in_gate.dart';
 import 'screens/songs_screen.dart';
 import 'state/cloud_auto_backup.dart';
 import 'state/loop_store.dart';
@@ -47,7 +48,8 @@ class LoopTapApp extends StatelessWidget {
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
           scaffoldMessengerKey: rootMessengerKey,
-          home: const _AuthEventListener(child: SongsScreen()),
+          // biz-002: on Windows the song list is behind the sign-in screen
+          home: const _AuthEventListener(child: SignInGate(child: SongsScreen())),
         ),
       ),
     );

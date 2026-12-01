@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1375;
+const int kLongL10nTexts = 1402;
 
 class LongL10n extends L10nKo {
   @override
@@ -2436,6 +2436,44 @@ class LongL10n extends L10nKo {
   @override
   String get editInstrumentLimit => longText(super.editInstrumentLimit);
   @override
+  String get gateTitle => longText(super.gateTitle);
+  @override
+  String get gateSub => longText(super.gateSub);
+  @override
+  String get gateWaiting => longText(super.gateWaiting);
+  @override
+  String get ltFirstSongHintSignedIn => longText(super.ltFirstSongHintSignedIn);
+  @override
+  String get updateTitle => longText(super.updateTitle);
+  @override
+  String get updateNow => longText(super.updateNow);
+  @override
+  String get updateLater => longText(super.updateLater);
+  @override
+  String get updateRequiredTitle => longText(super.updateRequiredTitle);
+  @override
+  String get updateRequiredBody => longText(super.updateRequiredBody);
+  @override
+  String get updateDialogBody => longText(super.updateDialogBody);
+  @override
+  String get updateVerifying => longText(super.updateVerifying);
+  @override
+  String get updateStarting => longText(super.updateStarting);
+  @override
+  String get updateFailDownload => longText(super.updateFailDownload);
+  @override
+  String get updateFailDamaged => longText(super.updateFailDamaged);
+  @override
+  String get updateFailStart => longText(super.updateFailStart);
+  @override
+  String get updateFromWeb => longText(super.updateFromWeb);
+  @override
+  String get updateQuit => longText(super.updateQuit);
+  @override
+  String get settingsVersion => longText(super.settingsVersion);
+  @override
+  String get updateCheck => longText(super.updateCheck);
+  @override
   String projectDeleteTitle(String title) => longText(super.projectDeleteTitle(title));
   @override
   String editSaveAt(String time) => longText(super.editSaveAt(time));
@@ -2799,4 +2837,20 @@ class LongL10n extends L10nKo {
   String soloIssueQuiet(int min, int max) => longText(super.soloIssueQuiet(min, max));
   @override
   String sectionLinkedNotice(int count) => longText(super.sectionLinkedNotice(count));
+  @override
+  String gateFree(int n) => longText(super.gateFree(n));
+  @override
+  String updateBannerTitle(String version) => longText(super.updateBannerTitle(version));
+  @override
+  String updateSize(String version, String mb) => longText(super.updateSize(version, mb));
+  @override
+  String updateDownloading(int percent) => longText(super.updateDownloading(percent));
+  @override
+  String updateChecking(String version) => longText(super.updateChecking(version));
+  @override
+  String updateUpToDate(String version) => longText(super.updateUpToDate(version));
+  @override
+  String updateAvailableSub(String version, String next) => longText(super.updateAvailableSub(version, next));
+  @override
+  String updateCheckFailed(String version) => longText(super.updateCheckFailed(version));
 }

@@ -13,6 +13,7 @@ import 'dart:io' show Directory, Platform;
 //   2. LoopPrefs / LocaleService 로 사용자 분석 동의와 locale 을 복원.
 //   3. ProductAnalytics 를 초기화한 뒤 AuthService / IapService 를 시작해,
 //      부팅 중 복원되는 로그인·pending 결제 이벤트도 놓치지 않는다.
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -27,6 +28,7 @@ import 'services/iap_service.dart';
 import 'services/locale_service.dart';
 import 'services/observability_service.dart';
 import 'services/app_log.dart';
+import 'services/app_update.dart';
 import 'services/product_analytics.dart';
 import 'services/third_party_licenses.dart';
 
@@ -139,5 +141,7 @@ Future<void> main() async {
     // 상품 가격은 첫 화면 이후 백그라운드로 — paywall 진입 시 스토어 가격
     // (ProductDetails.price) 이 대개 이미 준비돼 있고, 아니면 paywall 이 다시 로드.
     unawaited(IapService.instance.loadProducts());
+    // ops-002: is there a newer version (Windows; asked now and every six hours)
+    if (AppUpdate.supported(defaultTargetPlatform)) AppUpdate.instance.start();
   });
 }

@@ -63,6 +63,13 @@ Name: "{autoprograms}\HumTrack"; Filename: "{app}\HumTrack.exe"; WorkingDir: "{a
 Name: "{autodesktop}\HumTrack"; Filename: "{app}\HumTrack.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 #endif
 
+[Run]
+; By hand: a box on the last page starts the program. Never in a silent install.
+Filename: "{app}\HumTrack.exe"; Description: "{cm:LaunchProgram,HumTrack}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+; Started by the program's own updater (/UPDATE=1, ops-002): the new version
+; opens by itself when the files are in place.
+Filename: "{app}\HumTrack.exe"; WorkingDir: "{app}"; Flags: nowait; Check: UpdateMode
+
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\{#ProtocolScheme}"; ValueType: string; ValueName: ""; ValueData: "URL:HumTrack"
 Root: HKCU; Subkey: "Software\Classes\{#ProtocolScheme}"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
@@ -70,8 +77,27 @@ Root: HKCU; Subkey: "Software\Classes\{#ProtocolScheme}\DefaultIcon"; ValueType:
 Root: HKCU; Subkey: "Software\Classes\{#ProtocolScheme}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\HumTrack.exe"" ""%1"""
 
 [Code]
-function InitializeSetup(): Boolean;
+{ ops-002: the program started this installer to update itself. }
+function UpdateMode(): Boolean;
 begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
+function InitializeSetup(): Boolean;
+var Waited: Integer;
+begin
+  if UpdateMode() then
+  begin
+    { The program closes right after it started us: give it up to 20 seconds,
+      then a moment more for its files to be let go. }
+    Waited := 0;
+    while (FindWindowByWindowName('HumTrack') <> 0) and (Waited < 20000) do
+    begin
+      Sleep(250);
+      Waited := Waited + 250;
+    end;
+    Sleep(1500);
+  end;
   Result := FindWindowByWindowName('HumTrack') = 0;
   if not Result then
     SuppressibleMsgBox('Please save your work and close HumTrack before installing. / 작업을 저장하고 HumTrack을 종료한 뒤 설치해 주세요.', mbInformation, MB_OK, IDOK);

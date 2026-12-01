@@ -8352,6 +8352,168 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'독립 악기 채널을 모두 쓰고 있습니다.'**
   String get editInstrumentLimit;
+
+  /// No description provided for @gateTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인하고 시작해요'**
+  String get gateTitle;
+
+  /// No description provided for @gateSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'폰 앱에서 구독한 계정으로 로그인하면 PC에서도 PRO예요. 처음이라면 Google이나 Apple 계정으로 바로 시작할 수 있어요.'**
+  String get gateSub;
+
+  /// No description provided for @gateFree.
+  ///
+  /// In ko, this message translates to:
+  /// **'무료 계정은 곡 {n}개까지 만들 수 있어요.'**
+  String gateFree(int n);
+
+  /// No description provided for @gateWaiting.
+  ///
+  /// In ko, this message translates to:
+  /// **'브라우저에서 로그인을 마치면 여기로 돌아와요. 브라우저가 안 열렸으면 버튼을 다시 눌러 주세요.'**
+  String get gateWaiting;
+
+  /// No description provided for @ltFirstSongHintSignedIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 → 저장\n무료로 시작해요.'**
+  String get ltFirstSongHintSignedIn;
+
+  /// No description provided for @updateBannerTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 버전이 나왔어요 ({version})'**
+  String updateBannerTitle(String version);
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 버전이 나왔어요'**
+  String get updateTitle;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In ko, this message translates to:
+  /// **'업데이트'**
+  String get updateNow;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In ko, this message translates to:
+  /// **'나중에'**
+  String get updateLater;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'업데이트가 필요해요'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 버전은 더 쓸 수 없어요. 새 버전으로 업데이트해 주세요.'**
+  String get updateRequiredBody;
+
+  /// No description provided for @updateDialogBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'설치하는 동안 프로그램이 닫혔다가 새 버전으로 다시 켜져요. 만든 곡은 그대로 있어요.'**
+  String get updateDialogBody;
+
+  /// No description provided for @updateSize.
+  ///
+  /// In ko, this message translates to:
+  /// **'{version} · {mb}MB'**
+  String updateSize(String version, String mb);
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In ko, this message translates to:
+  /// **'내려받는 중 {percent}%'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateVerifying.
+  ///
+  /// In ko, this message translates to:
+  /// **'받은 파일을 확인하는 중'**
+  String get updateVerifying;
+
+  /// No description provided for @updateStarting.
+  ///
+  /// In ko, this message translates to:
+  /// **'설치를 시작해요. 프로그램이 닫혀요.'**
+  String get updateStarting;
+
+  /// No description provided for @updateFailDownload.
+  ///
+  /// In ko, this message translates to:
+  /// **'내려받지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.'**
+  String get updateFailDownload;
+
+  /// No description provided for @updateFailDamaged.
+  ///
+  /// In ko, this message translates to:
+  /// **'받은 파일이 올바르지 않아서 지웠어요. 다시 해 주세요.'**
+  String get updateFailDamaged;
+
+  /// No description provided for @updateFailStart.
+  ///
+  /// In ko, this message translates to:
+  /// **'설치를 시작하지 못했어요. 홈페이지에서 설치 파일을 받아 주세요.'**
+  String get updateFailStart;
+
+  /// No description provided for @updateFromWeb.
+  ///
+  /// In ko, this message translates to:
+  /// **'홈페이지에서 받기'**
+  String get updateFromWeb;
+
+  /// No description provided for @updateQuit.
+  ///
+  /// In ko, this message translates to:
+  /// **'프로그램 닫기'**
+  String get updateQuit;
+
+  /// No description provided for @settingsVersion.
+  ///
+  /// In ko, this message translates to:
+  /// **'버전'**
+  String get settingsVersion;
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In ko, this message translates to:
+  /// **'업데이트 확인'**
+  String get updateCheck;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In ko, this message translates to:
+  /// **'{version} · 확인하는 중'**
+  String updateChecking(String version);
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'{version} · 최신 버전이에요'**
+  String updateUpToDate(String version);
+
+  /// No description provided for @updateAvailableSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'{version} → {next} 업데이트가 있어요'**
+  String updateAvailableSub(String version, String next);
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'{version} · 확인하지 못했어요'**
+  String updateCheckFailed(String version);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

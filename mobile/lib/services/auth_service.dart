@@ -69,6 +69,10 @@ const String kAuthCallbackScheme =
     String.fromEnvironment('HUMTRACK_AUTH_SCHEME', defaultValue: 'humtrack');
 const String kAuthCallbackUrl = '$kAuthCallbackScheme://auth/callback';
 
+/// biz-002: the Windows program starts signed in (the song list is behind
+/// the sign-in screen). Phones and the Mac start without an account.
+bool signInFirst(TargetPlatform platform) => platform == TargetPlatform.windows;
+
 class AuthService {
   AuthService._();
   static final AuthService instance = AuthService._();

@@ -4863,4 +4863,109 @@ class L10nEn extends L10n {
 
   @override
   String get editInstrumentLimit => 'Independent instrument limit reached.';
+
+  @override
+  String get gateTitle => 'Sign in to start';
+
+  @override
+  String get gateSub =>
+      'Sign in with the account you subscribed with in the phone app and you have PRO here too. New here? A Google or Apple account gets you started right away.';
+
+  @override
+  String gateFree(int n) {
+    return 'A free account can make up to $n songs.';
+  }
+
+  @override
+  String get gateWaiting =>
+      'Finish signing in in your browser and you come back here. If no browser opened, press the button again.';
+
+  @override
+  String get ltFirstSongHintSignedIn => 'Record → save\nStart free.';
+
+  @override
+  String updateBannerTitle(String version) {
+    return 'A new version is out ($version)';
+  }
+
+  @override
+  String get updateTitle => 'A new version is out';
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get updateRequiredTitle => 'This version needs an update';
+
+  @override
+  String get updateRequiredBody =>
+      'This version can no longer be used. Please update to the new version.';
+
+  @override
+  String get updateDialogBody =>
+      'The program closes while it installs and opens again as the new version. Your songs stay as they are.';
+
+  @override
+  String updateSize(String version, String mb) {
+    return '$version · $mb MB';
+  }
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get updateVerifying => 'Checking the downloaded file';
+
+  @override
+  String get updateStarting =>
+      'Starting the installer. The program will close.';
+
+  @override
+  String get updateFailDownload =>
+      'Could not download. Check your internet connection and try again.';
+
+  @override
+  String get updateFailDamaged =>
+      'The downloaded file was not right, so it was removed. Please try again.';
+
+  @override
+  String get updateFailStart =>
+      'Could not start the installer. Please get the installer from the website.';
+
+  @override
+  String get updateFromWeb => 'Get it from the website';
+
+  @override
+  String get updateQuit => 'Close the program';
+
+  @override
+  String get settingsVersion => 'Version';
+
+  @override
+  String get updateCheck => 'Check for updates';
+
+  @override
+  String updateChecking(String version) {
+    return '$version · Checking';
+  }
+
+  @override
+  String updateUpToDate(String version) {
+    return '$version · Up to date';
+  }
+
+  @override
+  String updateAvailableSub(String version, String next) {
+    return '$version → $next update available';
+  }
+
+  @override
+  String updateCheckFailed(String version) {
+    return '$version · Could not check';
+  }
 }

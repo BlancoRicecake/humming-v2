@@ -138,7 +138,7 @@ class _AccountSheetState extends State<_AccountSheet> {
     }
   }
 
-  /// Email sign-in 진입 — _EmailLoginForm 이 직접 호출.
+  /// Email sign-in 진입 — EmailLoginForm 이 직접 호출.
   Future<bool> _signInEmail(LoopStore store, String email, String pw) async {
     if (_busyProvider != null) return false;
     setState(() => _busyProvider = 'email');
@@ -426,7 +426,15 @@ class _AccountSheetState extends State<_AccountSheet> {
         alignment: Alignment.centerRight,
         child: OutlinedButton(
           key: const ValueKey('account-sign-out'),
-          onPressed: () => store.signOut(),
+          onPressed: () async {
+            final navigator = Navigator.of(context);
+            await store.signOut();
+            // biz-002: the sign-in screen takes the song list's place, so
+            // this window goes (it would only repeat that screen)
+            if (signInFirst(defaultTargetPlatform) && navigator.mounted) {
+              navigator.maybePop();
+            }
+          },
           style: OutlinedButton.styleFrom(
             foregroundColor: LT.danger,
             minimumSize: const Size(0, 38),
@@ -738,7 +746,7 @@ class _SignedOutViewState extends State<_SignedOutView> {
         ),
         const SizedBox(height: 18),
         // 공식 브랜드 가이드라인 준수 버튼 (legacy widgets/social_sign_in_buttons.dart 재사용).
-        _SocialButtonWrapper(
+        SocialButtonBusy(
           busy: busy == 'apple',
           disabled: busy != null && busy != 'apple',
           child: AppleSignInButton(
@@ -746,7 +754,7 @@ class _SignedOutViewState extends State<_SignedOutView> {
             onPressed: () => widget.onSocial('apple'),
           ),
         ),
-        _SocialButtonWrapper(
+        SocialButtonBusy(
           busy: busy == 'google',
           disabled: busy != null && busy != 'google',
           child: GoogleSignInButton(
@@ -767,7 +775,7 @@ class _SignedOutViewState extends State<_SignedOutView> {
             ),
           )
         else
-          _EmailLoginForm(
+          EmailLoginForm(
             busy: busy == 'email',
             onSubmit: widget.onEmail,
           ),
@@ -779,16 +787,16 @@ class _SignedOutViewState extends State<_SignedOutView> {
 /// Email/password sign-in — login only, NO sign-up. Supabase
 /// signInWithPassword 로 실제 인증. public sign-up 은 backend에서 비활성
 /// 이므로 사전 생성된 review 계정만 통과.
-class _EmailLoginForm extends StatefulWidget {
-  const _EmailLoginForm({required this.busy, required this.onSubmit});
+class EmailLoginForm extends StatefulWidget {
+  const EmailLoginForm({super.key, required this.busy, required this.onSubmit});
   final bool busy;
   final Future<bool> Function(String email, String password) onSubmit;
 
   @override
-  State<_EmailLoginForm> createState() => _EmailLoginFormState();
+  State<EmailLoginForm> createState() => _EmailLoginFormState();
 }
 
-class _EmailLoginFormState extends State<_EmailLoginForm> {
+class _EmailLoginFormState extends State<EmailLoginForm> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   String? _error;
@@ -890,8 +898,9 @@ class _Field extends StatelessWidget {
 }
 
 /// busy / disabled 상태를 공식 브랜드 버튼 위에 입히는 얇은 wrapper.
-class _SocialButtonWrapper extends StatelessWidget {
-  const _SocialButtonWrapper({
+class SocialButtonBusy extends StatelessWidget {
+  const SocialButtonBusy({
+    super.key,
     required this.child,
     this.busy = false,
     this.disabled = false,

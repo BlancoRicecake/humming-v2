@@ -1,10 +1,17 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../services/auth_service.dart' show signInFirst;
 import '../../services/product_analytics.dart';
 import '../theme/tokens.dart';
 
 /// Shown before the demos until the library contains the user's own work.
+/// The line under the title. Where the program starts signed in (biz-002,
+/// Windows) it does not say "no sign-in needed".
+String firstSongHint(L10n l) =>
+    signInFirst(defaultTargetPlatform) ? l.ltFirstSongHintSignedIn : l.ltFirstSongHint;
+
 class FirstSongCard extends StatefulWidget {
   const FirstSongCard({super.key, required this.onStart, this.desktop = false});
   final VoidCallback onStart;
@@ -48,7 +55,7 @@ class _FirstSongCardState extends State<FirstSongCard> {
           ),
           const SizedBox(height: 8),
           Text(
-            l.ltFirstSongHint,
+            firstSongHint(l),
             style: const TextStyle(color: LT.t2, fontSize: 11, height: 1.4),
           ),
           const Spacer(),

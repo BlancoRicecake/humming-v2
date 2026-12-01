@@ -6,9 +6,8 @@
 // the rest of the LoopTap DAW UI stays English.
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:provider/provider.dart';
@@ -30,11 +29,11 @@ import '../../state/cloud_backup.dart' show kCloudBackupEnabled;
 import '../project_backup_actions.dart';
 import 'lt_modal.dart';
 import 'export_library_screen.dart';
-import '../../../services/app_log.dart';
+import '../../../services/app_update.dart';
+import '../support_mail.dart';
+import '../update_notice.dart';
 
 /// Support contact — same address published in the legal docs.
-const String _kSupportEmail = 'humtrack@gmail.com';
-
 /// [desktop] (ui-013 C): no haptics, no "Exported files", no "Open backup"
 /// (that one is on the song list), and the five legal documents sit behind
 /// one "Terms and policies" row.
@@ -85,48 +84,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     LocaleService.instance.setLocale(Locale(i == 0 ? 'ko' : 'en'));
   }
 
-  Future<void> _contact() async {
-    final l = L10n.of(context);
-    // ops-001: the mail says which version and system it is about, and on
-    // the PC where the record of failures is, so that it can be attached
-    var version = '';
-    try {
-      final info = await PackageInfo.fromPlatform();
-      version = '${info.version}+${info.buildNumber}';
-    } catch (_) {}
-    final log = AppLog.instance.folder;
-    final body = [
-      l.settingsContactBody(version, '${Platform.operatingSystem} ${Platform.operatingSystemVersion}'),
-      if (log != null) l.settingsContactLog('$log${Platform.pathSeparator}humtrack.log'),
-    ].join('\n');
-    final uri = Uri(
-      scheme: 'mailto',
-      path: _kSupportEmail,
-      query: 'subject=HumTrack&body=${Uri.encodeComponent(body)}',
-    );
-    // canLaunchUrl 은 Info.plist 의 LSApplicationQueriesSchemes 와 디바이스의
-    // 기본 mail handler 에 의존. 시뮬레이터/Mail 미설정 디바이스 등에서
-    // false 가 떨어지므로 *시도* 한 뒤 실패하면 클립보드 복사 + 안내로 fallback.
-    var launched = false;
-    try {
-      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
-      launched = false;
-    }
-    if (launched || !mounted) return;
-    await Clipboard.setData(const ClipboardData(text: _kSupportEmail));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: LT.surface2,
-        content: Text(
-          l.settingsContactCopied(_kSupportEmail),
-          style: LTType.inter(size: 13, color: LT.t1),
-        ),
-        duration: const Duration(seconds: 4),
-      ),
-    );
-  }
+  Future<void> _contact() => openSupportMail(context);
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +215,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     final contact = _Row(
       icon: LtIcons.mail,
       title: l.ltSettingsContact,
-      sub: _kSupportEmail,
+      sub: kSupportEmail,
       onTap: _contact,
     );
     final about = _Row(
@@ -315,6 +273,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             onTap: () => setState(() => _legal = true),
           ),
           contact,
+          // ops-002: which version this is, and the update when there is one
+          if (AppUpdate.supported(defaultTargetPlatform)) const _VersionRow(),
         ] else ...[
           metro,
           haptics,
@@ -485,6 +445,66 @@ class _SettingsSheetState extends State<_SettingsSheet> {
           margin: const EdgeInsets.all(16),
         ),
       );
+  }
+}
+
+/// ops-002 (Windows): the version, what the last check said, and the way to
+/// check again or to update.
+class _VersionRow extends StatefulWidget {
+  const _VersionRow();
+
+  @override
+  State<_VersionRow> createState() => _VersionRowState();
+}
+
+class _VersionRowState extends State<_VersionRow> {
+  late final Future<String> _version = appVersionText();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final update = AppUpdate.instance;
+    return FutureBuilder<String>(
+      future: _version,
+      builder: (context, snap) => ListenableBuilder(
+        listenable: update,
+        builder: (context, _) {
+          final version = snap.data ?? '';
+          final info = update.available;
+          final sub =
+              update.checking
+                  ? l.updateChecking(version)
+                  : info != null
+                  ? l.updateAvailableSub(version, info.version)
+                  : switch (update.lastCheckOk) {
+                    true => l.updateUpToDate(version),
+                    false => l.updateCheckFailed(version),
+                    null => version,
+                  };
+          return _Row(
+            key: const ValueKey('settings-version'),
+            icon: LtIcons.info,
+            title: l.settingsVersion,
+            sub: sub,
+            right: Text(
+              info != null ? l.updateNow : l.updateCheck,
+              key: const ValueKey('settings-version-action'),
+              style: LTType.inter(
+                size: 12,
+                weight: FontWeight.w700,
+                color: info != null ? LT.lime : LT.t2,
+              ),
+            ),
+            onTap:
+                update.checking
+                    ? null
+                    : info != null
+                    ? () => showUpdateDialog(context, update: update)
+                    : () => update.check(),
+          );
+        },
+      ),
+    );
   }
 }
 

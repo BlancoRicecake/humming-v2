@@ -4582,4 +4582,104 @@ class L10nKo extends L10n {
 
   @override
   String get editInstrumentLimit => '독립 악기 채널을 모두 쓰고 있습니다.';
+
+  @override
+  String get gateTitle => '로그인하고 시작해요';
+
+  @override
+  String get gateSub =>
+      '폰 앱에서 구독한 계정으로 로그인하면 PC에서도 PRO예요. 처음이라면 Google이나 Apple 계정으로 바로 시작할 수 있어요.';
+
+  @override
+  String gateFree(int n) {
+    return '무료 계정은 곡 $n개까지 만들 수 있어요.';
+  }
+
+  @override
+  String get gateWaiting =>
+      '브라우저에서 로그인을 마치면 여기로 돌아와요. 브라우저가 안 열렸으면 버튼을 다시 눌러 주세요.';
+
+  @override
+  String get ltFirstSongHintSignedIn => '녹음 → 저장\n무료로 시작해요.';
+
+  @override
+  String updateBannerTitle(String version) {
+    return '새 버전이 나왔어요 ($version)';
+  }
+
+  @override
+  String get updateTitle => '새 버전이 나왔어요';
+
+  @override
+  String get updateNow => '업데이트';
+
+  @override
+  String get updateLater => '나중에';
+
+  @override
+  String get updateRequiredTitle => '업데이트가 필요해요';
+
+  @override
+  String get updateRequiredBody => '이 버전은 더 쓸 수 없어요. 새 버전으로 업데이트해 주세요.';
+
+  @override
+  String get updateDialogBody =>
+      '설치하는 동안 프로그램이 닫혔다가 새 버전으로 다시 켜져요. 만든 곡은 그대로 있어요.';
+
+  @override
+  String updateSize(String version, String mb) {
+    return '$version · ${mb}MB';
+  }
+
+  @override
+  String updateDownloading(int percent) {
+    return '내려받는 중 $percent%';
+  }
+
+  @override
+  String get updateVerifying => '받은 파일을 확인하는 중';
+
+  @override
+  String get updateStarting => '설치를 시작해요. 프로그램이 닫혀요.';
+
+  @override
+  String get updateFailDownload => '내려받지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.';
+
+  @override
+  String get updateFailDamaged => '받은 파일이 올바르지 않아서 지웠어요. 다시 해 주세요.';
+
+  @override
+  String get updateFailStart => '설치를 시작하지 못했어요. 홈페이지에서 설치 파일을 받아 주세요.';
+
+  @override
+  String get updateFromWeb => '홈페이지에서 받기';
+
+  @override
+  String get updateQuit => '프로그램 닫기';
+
+  @override
+  String get settingsVersion => '버전';
+
+  @override
+  String get updateCheck => '업데이트 확인';
+
+  @override
+  String updateChecking(String version) {
+    return '$version · 확인하는 중';
+  }
+
+  @override
+  String updateUpToDate(String version) {
+    return '$version · 최신 버전이에요';
+  }
+
+  @override
+  String updateAvailableSub(String version, String next) {
+    return '$version → $next 업데이트가 있어요';
+  }
+
+  @override
+  String updateCheckFailed(String version) {
+    return '$version · 확인하지 못했어요';
+  }
 }

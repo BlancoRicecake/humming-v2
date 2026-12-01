@@ -1,0 +1,420 @@
+// ops-002 (docs/specs/ops/ops-002-update-notice.md): what the Windows program
+// accepts as "a new version is out", and what it does with the installer.
+// No network, no installer and no closing of anything: the host is a
+// stand-in, the files are in a scratch folder.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/services/app_update.dart';
+
+class _Host implements UpdateHost {
+  _Host(this.dir);
+  final Directory dir;
+
+  int? build = 48;
+
+  /// The feed as the website would answer (a Map), or what fetching throws.
+  Object? feed;
+  int fetches = 0;
+
+  /// What the installer URL serves.
+  List<int> payload = const [];
+  Object? downloadError;
+
+  /// Completed by the test to let the download go on after its first part.
+  Completer<void>? hold;
+  final launched = <(String, List<String>)>[];
+  Object? launchError;
+  int quits = 0;
+
+  @override
+  Future<int?> currentBuild() async => build;
+
+  @override
+  Future<List<int>> fetchFeed(Uri url) async {
+    fetches++;
+    final f = feed;
+    if (f is Map) return utf8.encode(jsonEncode(f));
+    if (f is List<int>) return f;
+    throw f ?? const SocketException('offline');
+  }
+
+  @override
+  Future<Directory> folder() async => dir;
+
+  @override
+  Future<void> download(
+    Uri url,
+    File file, {
+    required int limit,
+    required void Function(int received) onProgress,
+    required bool Function() cancelled,
+  }) async {
+    if (downloadError != null) throw downloadError!;
+    final sink = file.openWrite();
+    try {
+      var sent = 0;
+      final step = (payload.length / 4).ceil().clamp(1, 1 << 30);
+      while (sent < payload.length) {
+        if (cancelled()) return;
+        final end = (sent + step).clamp(0, payload.length);
+        sink.add(payload.sublist(sent, end));
+        sent = end;
+        if (sent > limit) throw const HttpException('larger than announced');
+        onProgress(sent);
+        if (hold != null && !hold!.isCompleted) await hold!.future;
+      }
+    } finally {
+      await sink.flush();
+      await sink.close();
+    }
+  }
+
+  @override
+  Future<void> launch(File installer, List<String> args) async {
+    if (launchError != null) throw launchError!;
+    launched.add((installer.path, args));
+  }
+
+  @override
+  void quit() => quits++;
+}
+
+void main() {
+  final payload = List<int>.generate(4000, (i) => i % 251);
+  final hash = sha256.convert(payload).toString();
+
+  Map<String, Object?> feed({
+    int build = 50,
+    Object? minBuild,
+    String url = 'https://download.hum-track.com/windows/HumTrack-1.1.0-50-windows-x64-setup.exe',
+    String? sha,
+    Object? size,
+  }) => {
+    'schema': 1,
+    'version': '1.1.0',
+    'build': build,
+    if (minBuild != null) 'min_build': minBuild,
+    'url': url,
+    'sha256': sha ?? hash,
+    'size': size ?? payload.length,
+    'notes_ko': '노트 탭이 더 잘 보여요.',
+    'notes_en': 'The notes tab is easier to read.',
+  };
+
+  group('the feed', () {
+    test('a good one is read', () {
+      final info = UpdateInfo.parse(feed(minBuild: 49))!;
+      expect(info.version, '1.1.0');
+      expect(info.build, 50);
+      expect(info.minBuild, 49);
+      expect(info.url.host, 'download.hum-track.com');
+      expect(info.sha256, hash);
+      expect(info.size, payload.length);
+      expect(info.notes('ko'), '노트 탭이 더 잘 보여요.');
+      expect(info.notes('en'), 'The notes tab is easier to read.');
+      expect(info.fileName, 'HumTrack-1.1.0-50-setup.exe');
+    });
+
+    test('the installer may only come from hum-track.com over https', () {
+      for (final url in [
+        'http://download.hum-track.com/a.exe',
+        'https://hum-track.com.evil.example/a.exe',
+        'https://evil.example/hum-track.com/a.exe',
+        'https://nothum-track.com/a.exe',
+        'https://user@hum-track.com/a.exe',
+        'https://hum-track.com:8443/a.exe',
+        'file:///C:/a.exe',
+        'https://hum-track.com/a.zip',
+        'not a url at all',
+      ]) {
+        expect(UpdateInfo.parse(feed(url: url)), isNull, reason: url);
+      }
+      expect(UpdateInfo.parse(feed(url: 'https://hum-track.com/download/a.exe')), isNotNull);
+      expect(UpdateInfo.parse(feed(url: 'https://Download.Hum-Track.com/a.EXE')), isNotNull);
+    });
+
+    test('anything else that is off drops the whole feed', () {
+      expect(UpdateInfo.parse(null), isNull);
+      expect(UpdateInfo.parse(const []), isNull);
+      expect(UpdateInfo.parse({...feed(), 'schema': 2}), isNull);
+      expect(UpdateInfo.parse({...feed(), 'version': '1.1'}), isNull);
+      expect(UpdateInfo.parse({...feed(), 'build': '50'}), isNull);
+      expect(UpdateInfo.parse({...feed(), 'build': 0}), isNull);
+      expect(UpdateInfo.parse(feed(minBuild: 51)), isNull, reason: 'nobody could ever satisfy it');
+      expect(UpdateInfo.parse(feed(minBuild: 'x')), isNull);
+      expect(UpdateInfo.parse(feed(sha: 'abc')), isNull);
+      expect(UpdateInfo.parse(feed(sha: 'z' * 64)), isNull);
+      expect(UpdateInfo.parse(feed(size: 0)), isNull);
+      expect(UpdateInfo.parse(feed(size: kUpdateMaxInstallerBytes + 1)), isNull);
+      expect(UpdateInfo.parse(feed(size: '4000')), isNull);
+    });
+
+    test('notes are optional; a too long note is left out, the update stays', () {
+      final info = UpdateInfo.parse({...feed(), 'notes_ko': 'x' * (kUpdateMaxNotes + 1), 'notes_en': null})!;
+      expect(info.notesKo, isNull);
+      expect(info.notes('ko'), isNull);
+      // one language only: the other reads it
+      final one = UpdateInfo.parse({...feed(), 'notes_en': null})!;
+      expect(one.notes('en'), '노트 탭이 더 잘 보여요.');
+    });
+
+    test('upper-case hex is the same file', () {
+      expect(UpdateInfo.parse(feed(sha: hash.toUpperCase()))!.sha256, hash);
+    });
+  });
+
+  test('only the Windows program updates itself', () {
+    expect(AppUpdate.supported(TargetPlatform.windows), isTrue);
+    for (final p in [TargetPlatform.macOS, TargetPlatform.linux, TargetPlatform.android, TargetPlatform.iOS]) {
+      expect(AppUpdate.supported(p), isFalse, reason: p.name);
+    }
+  });
+
+  group('the program', () {
+    late Directory dir;
+    late _Host host;
+    late AppUpdate update;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('humtrack_update_test_');
+      host = _Host(dir)..payload = payload;
+      update = AppUpdate(
+        host: host,
+        feed: Uri.parse('https://hum-track.com/download/windows/latest.json'),
+        quitDelay: Duration.zero,
+      );
+    });
+    tearDown(() async {
+      update.dispose();
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+
+    List<String> files() => [for (final e in dir.listSync()) e.uri.pathSegments.last]..sort();
+
+    test('a higher build is announced; the same or a lower one is not', () async {
+      host.feed = feed(build: 50);
+      expect(await update.check(), isTrue);
+      expect(update.available?.version, '1.1.0');
+      expect(update.showBanner, isTrue);
+      expect(update.required, isFalse);
+      expect(update.lastCheckOk, isTrue);
+
+      host.feed = feed(build: 48);
+      expect(await update.check(), isTrue);
+      expect(update.available, isNull);
+      expect(update.showBanner, isFalse);
+
+      host.feed = feed(build: 47);
+      await update.check();
+      expect(update.available, isNull);
+    });
+
+    test('a check that fails shows nothing and keeps what was known', () async {
+      host.feed = null; // offline
+      expect(await update.check(), isFalse);
+      expect(update.available, isNull);
+      expect(update.lastCheckOk, isFalse);
+
+      host.feed = feed();
+      await update.check();
+      expect(update.available, isNotNull);
+
+      for (final bad in <Object>[
+        const SocketException('offline'),
+        utf8.encode('<html>not found</html>'),
+        utf8.encode('{"schema": 1}'),
+        List<int>.filled(kUpdateMaxFeedBytes + 1, 32),
+      ]) {
+        host.feed = bad;
+        expect(await update.check(), isFalse, reason: '$bad'.substring(0, 20));
+        expect(update.available?.build, 50, reason: 'still known');
+        expect(update.lastCheckOk, isFalse);
+      }
+    });
+
+    test('a feed that points somewhere else is not an update', () async {
+      host.feed = feed(url: 'https://evil.example/HumTrack-setup.exe');
+      expect(await update.check(), isFalse);
+      expect(update.available, isNull);
+    });
+
+    test('checks that overlap are one request', () async {
+      host.feed = feed();
+      final a = update.check(), b = update.check();
+      expect(update.checking, isTrue);
+      await Future.wait([a, b]);
+      expect(host.fetches, 1);
+      expect(update.checking, isFalse);
+    });
+
+    test('"later" hides the line until a still newer build appears', () async {
+      host.feed = feed(build: 50);
+      await update.check();
+      update.later();
+      expect(update.showBanner, isFalse);
+      expect(update.available, isNotNull, reason: 'the settings window still shows it');
+      await update.check();
+      expect(update.showBanner, isFalse, reason: 'the same build again');
+      host.feed = {...feed(build: 51), 'version': '1.1.1'};
+      await update.check();
+      expect(update.showBanner, isTrue);
+    });
+
+    test('a build below min_build must update; without min_build nobody must', () async {
+      host.feed = feed(build: 50, minBuild: 49);
+      await update.check();
+      expect(update.required, isTrue);
+      expect(update.showBanner, isFalse, reason: 'the window says it, not the line');
+
+      host.build = 49;
+      final other = AppUpdate(host: host, feed: Uri.parse('https://hum-track.com/x.json'));
+      addTearDown(other.dispose);
+      await other.check();
+      expect(other.available, isNotNull);
+      expect(other.required, isFalse, reason: '49 is not below 49');
+    });
+
+    test('without the internet nobody is told to update (nothing is kept on disk)', () async {
+      host.feed = feed(build: 50, minBuild: 50);
+      await update.check();
+      expect(update.required, isTrue);
+      // the next run of the program, offline
+      final next = AppUpdate(host: _Host(dir), feed: Uri.parse('https://hum-track.com/x.json'));
+      addTearDown(next.dispose);
+      await next.check();
+      expect(next.required, isFalse);
+      expect(next.available, isNull);
+    });
+
+    test('install: downloaded, checked, started with the update arguments, and the program closes', () async {
+      host.feed = feed();
+      await update.check();
+      final stages = <UpdateStage>[];
+      update.addListener(() {
+        if (stages.isEmpty || stages.last != update.stage) stages.add(update.stage);
+      });
+      await update.install();
+      expect(stages, [UpdateStage.downloading, UpdateStage.verifying, UpdateStage.starting]);
+      expect(host.launched, hasLength(1));
+      final (path, args) = host.launched.single;
+      expect(path, endsWith('HumTrack-1.1.0-50-setup.exe'));
+      expect(args, ['/SILENT', '/SP-', '/SUPPRESSMSGBOXES', '/NORESTART', '/UPDATE=1']);
+      expect(File(path).readAsBytesSync(), payload);
+      expect(files(), ['HumTrack-1.1.0-50-setup.exe']);
+      expect(host.quits, 1);
+      expect(update.progress, 1);
+    });
+
+    test('a file that is not the announced one is removed and never started', () async {
+      // the right size, other bytes
+      host.feed = feed();
+      await update.check();
+      host.payload = List<int>.filled(payload.length, 7);
+      await update.install();
+      expect(update.stage, UpdateStage.failed);
+      expect(update.failure, UpdateFailure.damaged);
+      expect(host.launched, isEmpty);
+      expect(host.quits, 0);
+      expect(files(), isEmpty);
+
+      // shorter than announced
+      update.reset();
+      expect(update.stage, UpdateStage.idle);
+      host.payload = payload.sublist(0, 100);
+      await update.install();
+      expect(update.failure, UpdateFailure.damaged);
+      expect(host.launched, isEmpty);
+      expect(files(), isEmpty);
+    });
+
+    test('more bytes than announced stops the download', () async {
+      host.feed = feed();
+      await update.check();
+      host.payload = [...payload, ...payload];
+      await update.install();
+      expect(update.stage, UpdateStage.failed);
+      expect(update.failure, UpdateFailure.download);
+      expect(host.launched, isEmpty);
+      expect(files(), isEmpty);
+    });
+
+    test('a download that fails says so; trying again works', () async {
+      host.feed = feed();
+      await update.check();
+      host.downloadError = const SocketException('gone');
+      await update.install();
+      expect(update.failure, UpdateFailure.download);
+      expect(host.quits, 0);
+      host.downloadError = null;
+      update.reset();
+      await update.install();
+      expect(host.launched, hasLength(1));
+      expect(host.quits, 1);
+    });
+
+    test('cancel: the part is removed, nothing is started, and one can start again', () async {
+      host.feed = feed();
+      await update.check();
+      host.hold = Completer<void>();
+      final running = update.install();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(update.stage, UpdateStage.downloading);
+      expect(update.progress, greaterThan(0));
+      expect(update.progress, lessThan(1));
+      update.cancel();
+      host.hold!.complete();
+      await running;
+      expect(update.stage, UpdateStage.idle);
+      expect(host.launched, isEmpty);
+      expect(files(), isEmpty);
+      host.hold = null;
+      await update.install();
+      expect(host.launched, hasLength(1));
+    });
+
+    test('an installer that does not start: the program stays open', () async {
+      host.feed = feed();
+      await update.check();
+      host.launchError = const ProcessException('setup.exe', []);
+      await update.install();
+      expect(update.stage, UpdateStage.failed);
+      expect(update.failure, UpdateFailure.start);
+      expect(host.quits, 0);
+    });
+
+    test('a new check does not change the version while its installer is on the way', () async {
+      host.feed = feed();
+      await update.check();
+      host.hold = Completer<void>();
+      final running = update.install();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      host.feed = {...feed(build: 51, sha: 'a' * 64), 'version': '1.1.1'};
+      await update.check();
+      expect(update.available?.build, 50);
+      host.hold!.complete();
+      await running;
+      expect(host.launched.single.$1, endsWith('HumTrack-1.1.0-50-setup.exe'));
+    });
+
+    test('nothing to install: nothing happens', () async {
+      await update.install();
+      expect(update.stage, UpdateStage.idle);
+      expect(host.launched, isEmpty);
+    });
+
+    test('starting sweeps the installers of earlier updates', () async {
+      File('${dir.path}/HumTrack-1.0.0-1-setup.exe').writeAsBytesSync([1, 2, 3]);
+      File('${dir.path}/HumTrack-1.0.0-1-setup.exe.part').writeAsBytesSync([1]);
+      host.feed = feed(build: 48);
+      update.start();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(files(), isEmpty);
+      expect(host.fetches, 1);
+    });
+  });
+}

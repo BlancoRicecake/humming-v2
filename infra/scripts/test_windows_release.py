@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from build_windows_candidate import read_config
-from package_windows import ROOT, REQUIRED, digest, package
+from package_windows import ROOT, REQUIRED, digest, package, update_feed
 from check_android_native_alignment import segments
 
 
@@ -100,6 +100,32 @@ class WindowsReleaseTests(unittest.TestCase):
         values['SUPABASE_ANON_KEY'] = 'sb_secret_' + 'x' * 30
         f.write_text(json.dumps(values))
         with self.assertRaises(ValueError): read_config(f)
+
+    def test_update_feed_describes_the_installer_and_only_our_host(self):
+        installer = self.root / 'HumTrack-1.1.0-50-windows-x64-setup.exe'
+        installer.write_bytes(b'fixture installer')
+        feed = update_feed('1.1.0+50', installer)
+        self.assertEqual(feed, {
+            'schema': 1, 'version': '1.1.0', 'build': 50,
+            'url': 'https://download.hum-track.com/windows/HumTrack-1.1.0-50-windows-x64-setup.exe',
+            'sha256': digest(installer), 'size': 17,
+        })
+        self.assertEqual(update_feed('1.1.0+50', installer, 'https://hum-track.com/dl/')['url'],
+                         'https://hum-track.com/dl/HumTrack-1.1.0-50-windows-x64-setup.exe')
+        for base in ['http://download.hum-track.com/windows/', 'https://example.com/windows/',
+                     'https://hum-track.com.example.com/', 'https://download.hum-track.com:8443/w/',
+                     'https://user@download.hum-track.com/w/', 'https://download.hum-track.com/windows']:
+            with self.assertRaises(ValueError, msg=base): update_feed('1.1.0+50', installer, base)
+
+    def test_installer_script_waits_for_the_program_only_in_update_mode(self):
+        script = (ROOT / 'infra/windows/humtrack.iss').read_text(encoding='utf-8')
+        self.assertIn("ExpandConstant('{param:UPDATE|0}') = '1'", script)
+        self.assertIn('Flags: nowait; Check: UpdateMode', script)
+        self.assertIn('Flags: nowait postinstall skipifsilent', script)
+        # the program's updater passes exactly this switch
+        dart = (ROOT / 'mobile/lib/services/app_update.dart').read_text(encoding='utf-8')
+        self.assertIn("'/UPDATE=1'", dart)
+        self.assertIn("'/SILENT'", dart)
 
     def test_elf_checker_refuses_4kb_segments_and_accepts_16kb(self):
         elf = bytearray(120)

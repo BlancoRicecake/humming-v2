@@ -15,6 +15,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 NATIVE = {
@@ -30,6 +31,9 @@ REQUIRED = {'HumTrack.exe', 'flutter_windows.dll', 'data/app.so',
             'data/icudtl.dat', 'data/flutter_assets/NOTICES.Z',
             'data/flutter_assets/assets/legal/GeneralUser-GS-LICENSE.txt'}
 CONFIG = {'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'ENGINE_URL', 'SENTRY_DSN_MOBILE'}
+# ops-002: where the public installer is served from. The program accepts an
+# installer only over https from hum-track.com or a subdomain of it.
+DOWNLOAD_BASE = 'https://download.hum-track.com/windows/'
 
 
 def digest(path: pathlib.Path) -> str:
@@ -94,7 +98,8 @@ def package(build: pathlib.Path, output: pathlib.Path, crt: pathlib.Path) -> dic
     (payload / 'README.txt').write_text(
         'HumTrack for Windows\nhttps://hum-track.com\nSupport: humtrack@gmail.com\n\n'
         'Basic instruments are included. Additional sounds download from inside the app.\n'
-        'Save and close HumTrack before installing an update.\n'
+        'Updates: HumTrack tells you when a new version is out and installs it for you.\n'
+        'Installing by hand: save and close HumTrack first.\n'
         'Uninstalling removes the application, not your saved music.\n'
         'Subscriptions: use the phone app, then sign in with the same account.\n'
         'Open Settings > Licenses for third-party notices.\n', encoding='utf-8')
@@ -106,12 +111,38 @@ def package(build: pathlib.Path, output: pathlib.Path, crt: pathlib.Path) -> dic
     return manifest
 
 
+def update_feed(version: str, installer: pathlib.Path, base: str = DOWNLOAD_BASE) -> dict:
+    """The file the program reads to learn of this version (ops-002).
+
+    It goes to https://hum-track.com/download/windows/latest.json once the
+    installer itself is at ``url``. Add ``notes_ko`` / ``notes_en`` (what
+    changed, at most 300 characters each) by hand, and ``min_build`` only to
+    retire older builds.
+    """
+    name, build = version.split('+')
+    parts = urllib.parse.urlsplit(base)
+    host = (parts.hostname or '').lower()
+    if (parts.scheme != 'https' or parts.port or parts.username
+            or not (host == 'hum-track.com' or host.endswith('.hum-track.com'))
+            or not base.endswith('/')):
+        raise ValueError('The installer must be served over https from hum-track.com')
+    return {
+        'schema': 1,
+        'version': name,
+        'build': int(build),
+        'url': base + urllib.parse.quote(installer.name),
+        'sha256': digest(installer),
+        'size': installer.stat().st_size,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-dir', type=pathlib.Path, default=ROOT / 'mobile/build/windows/x64/runner/Release')
     parser.add_argument('--output', required=True, type=pathlib.Path)
     parser.add_argument('--crt-dir', required=True, type=pathlib.Path)
     parser.add_argument('--iscc', required=True, type=pathlib.Path)
+    parser.add_argument('--download-base', default=DOWNLOAD_BASE)
     args = parser.parse_args()
     manifest = package(args.build_dir, args.output, args.crt_dir)
     version, build = manifest['version'].split('+')
@@ -121,6 +152,9 @@ def main() -> None:
                     str(ROOT / 'infra/windows/humtrack.iss')], check=True)
     installer = next(args.output.glob('*-setup.exe'))
     (args.output / 'SHA256SUMS.txt').write_text(f'{digest(installer)}  {installer.name}\n', encoding='utf-8')
+    (args.output / 'latest.json').write_text(
+        json.dumps(update_feed(manifest['version'], installer, args.download_base), ensure_ascii=False, indent=2) + '\n',
+        encoding='utf-8')
     print(json.dumps({'installer': str(installer), 'sha256': digest(installer), 'public_release_ready': False}))
 
 

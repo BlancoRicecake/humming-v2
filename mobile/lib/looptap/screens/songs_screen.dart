@@ -22,6 +22,7 @@ import '../announcements/announcement_service.dart';
 import '../announcements/announcement_widgets.dart';
 import '../widgets/library_notice.dart';
 import '../widgets/pro_offline_banner.dart';
+import '../widgets/update_notice.dart';
 import '../widgets/project_backup_actions.dart';
 import '../widgets/policy_notice.dart';
 import '../widgets/sheets/account_sheet.dart';
@@ -302,6 +303,8 @@ class _SongsScreenState extends State<SongsScreen> {
               if (store.loaded) const LibraryNoticeBanner(),
               // biz-001 A.4: Pro could not be checked (Windows)
               if (store.loaded) const ProOfflineBanner(),
+              // ops-002: a new version is out (Windows)
+              if (store.loaded) const UpdateBanner(),
               // remote announcements (one banner; critical popup gate)
               // popup only (critical); no banners over the songs
               if (store.loaded) const AnnouncementHomeBanner(showBanner: false),
@@ -733,7 +736,7 @@ class _Grid extends StatelessWidget {
       final l = L10n.of(context);
       final buttonHeight = (textHeight(l.ltGuidedStart, 12, 1.4, inset: 78) + 24).clamp(48.0, double.infinity);
       final needed = 28 + textHeight(l.ltFirstSongTitle, 16, 1.4, weight: FontWeight.w800) +
-          8 + textHeight(l.ltFirstSongHint, 11, 1.4) + 12 + buttonHeight;
+          8 + textHeight(firstSongHint(l), 11, 1.4) + 12 + buttonHeight;
       return GridView.builder(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: columns,
