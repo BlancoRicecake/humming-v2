@@ -16,6 +16,19 @@ Deployment: .github/workflows/deploy-landing.yml deploys landing changes on main
 
 When publishing a desktop build in future, verify its public download URL and distribution readiness before adding an install button. Update platform status and FAQ together.
 
+## Windows download page (2026-12-02, not published yet)
+
+- `/download` (download/index.html + assets/download-common.js) shows what `/download/windows/latest.json` says: the download button, version, size, required Windows, what changed and the SHA-256. It is the same file the program's updater reads (docs/specs/ops/ops-002-update-notice.md) and the page holds it to the same rules: https, hum-track.com or a subdomain, an .exe, a 64-character hash, at most 600 MB. A file that fails any of them gives no download link.
+- **There is no `latest.json` yet.** Until there is, the page says only that the Windows program is on its way, has no button, and carries `noindex`. So this folder can reach main (which deploys it) before the first installer exists.
+- On the day the first installer is published, in one change:
+  1. upload the installer to `https://download.hum-track.com/windows/` and open that address once in a browser;
+  2. copy the `latest.json` that `infra/scripts/package_windows.py` wrote next to the installer to `landing/download/windows/latest.json`, and add `notes_ko` / `notes_en` (what changed, at most 300 characters each) by hand;
+  3. remove the `noindex` line from download/index.html and add `https://hum-track.com/download` to sitemap.xml;
+  4. add the download link to the homepage's platform status / download section, and update its FAQ (see the paragraph above about publishing a desktop build).
+- For every later version only step 1 and 2 are needed. The program tells its users within six hours, or at their next start.
+- Never edit `url`, `sha256` or `size` by hand: they must describe the file that is actually at the address, or the program refuses the update as damaged.
+- Tests: `node --test landing/tests/` (download-feed.test.cjs). Preview with a sample feed: copy landing/ somewhere under artifacts/, add download/windows/latest.json there, and serve that copy.
+
 ## Contacts and verification (2026-10-30)
 
 - Contact: mailto:humtrack@gmail.com on both languages and existing policy pages.

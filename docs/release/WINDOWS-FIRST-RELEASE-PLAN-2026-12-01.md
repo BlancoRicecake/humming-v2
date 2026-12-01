@@ -241,7 +241,7 @@ PC 프로그램이 쓰는 서버 기능은 하나만 빼고 모두 이미 운영
 
 ### 4단계. 내기
 
-1. 다운로드 페이지 `https://hum-track.com/download`(설치 파일, 버전, 필요한 Windows 버전, 크기, SHA-256, 바뀐 점, 문의 주소)와 `https://hum-track.com/download/windows/latest.json`. 프로그램의 업데이트 창이 이 주소들을 쓴다(ops-002). 설치 파일은 `https://download.hum-track.com/windows/`에.
+1. 다운로드 페이지 `https://hum-track.com/download`(설치 파일, 버전, 필요한 Windows 버전, 크기, SHA-256, 바뀐 점, 문의 주소. **쪽은 2026-12-02에 만들어 둠: `landing/download/`, 배포 전. 내는 날 할 일은 `landing/README.md`**)와 `https://hum-track.com/download/windows/latest.json`. 프로그램의 업데이트 창이 이 주소들을 쓴다(ops-002). 설치 파일은 `https://download.hum-track.com/windows/`에.
 2. 공지사항.
 3. 문제가 생겼을 때의 절차(공지로 알리기, 설치 파일 내리기, 되돌릴 버전).
 4. Heo의 출시 결정.

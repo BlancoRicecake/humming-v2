@@ -84,7 +84,7 @@
 
 - **코드 서명을 확인하지 않는다.** 지금은 설치 파일에 서명이 없어서 SHA-256만 본다. 홈페이지가 통째로 남의 손에 넘어가면 가짜 `latest.json`과 가짜 설치 파일을 같이 줄 수 있다. 코드 서명을 하게 되면 "우리 서명이 맞는지"도 확인하도록 더한다.
 - **설치 파일을 실제로 올릴 곳**(`download.hum-track.com`)은 아직 없다. Cloudflare R2에 공개 주소를 여는 일은 Heo의 몫이다(출시 계획 5단계).
-- 홈페이지의 내려받기 쪽(`landing/`)도 아직 없다.
+- 홈페이지의 내려받기 쪽은 만들었다(2026-12-02, `landing/download/index.html`, 배포 전). 같은 `latest.json`을 읽어 내려받기 버튼, 버전, 크기, 필요한 Windows, 바뀐 점, SHA-256을 보여 주고, 프로그램과 같은 규칙으로 파일을 검사한다(`landing/assets/download-common.js`). `latest.json`이 아직 없으면 "Windows용 프로그램을 준비하고 있어요."만 보인다. **`landing/`은 main에 합쳐지면 저절로 배포된다**(`.github/workflows/deploy-landing.yml`). 그래서 첫 설치 파일을 내기 전에 합쳐져도 버튼 없는 "준비 중"만 보이게 했고, 검색에도 안 잡히게 해 뒀다. 내는 날 할 일은 `landing/README.md`의 "Windows download page"에 있다.
 
 ## HumTrack design
 
