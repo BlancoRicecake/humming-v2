@@ -20,6 +20,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app_log.dart';
 import 'observability_service.dart';
+import 'update_signature.dart';
 
 /// Where the newest Windows build is described.
 const String kUpdateFeedUrl = 'https://hum-track.com/download/windows/latest.json';
@@ -279,6 +280,13 @@ class _IoHost implements UpdateHost {
   void quit() => exit(0);
 }
 
+/// The feed carries no signature of a key this program has.
+class UpdateNotSigned implements Exception {
+  const UpdateNotSigned();
+  @override
+  String toString() => 'the update feed is not signed by a known key';
+}
+
 enum UpdateStage { idle, downloading, verifying, starting, failed }
 
 enum UpdateFailure {
@@ -292,16 +300,25 @@ enum UpdateFailure {
   start,
 }
 
+/// Was this feed signed by a key the program carries? ([feed]: its bytes as
+/// they came; [signature]: the file beside it.)
+typedef UpdateVerifier = bool Function(List<int> feed, List<int> signature);
+
 class AppUpdate extends ChangeNotifier {
   AppUpdate({
     UpdateHost host = const _IoHost(),
     Uri? feed,
     bool Function(Uri url)? allow,
+    UpdateVerifier? verifier,
     this.interval = const Duration(hours: 6),
     this.quitDelay = const Duration(milliseconds: 400),
   }) : _host = host,
        _feed = feed,
-       _allow = allow;
+       _allow = allow,
+       _verifier = verifier ?? verifyUpdateSignature;
+
+  /// Where the signature of a feed is: the feed's own address + ".sig".
+  static Uri signatureOf(Uri feed) => feed.replace(path: '${feed.path}.sig');
 
   static AppUpdate _instance = AppUpdate();
   static AppUpdate get instance => _instance;
@@ -319,6 +336,7 @@ class AppUpdate extends ChangeNotifier {
   final UpdateHost _host;
   final Uri? _feed;
   final bool Function(Uri url)? _allow;
+  final UpdateVerifier _verifier;
 
   /// How often a running program asks again.
   final Duration interval;
@@ -413,21 +431,23 @@ class AppUpdate extends ChangeNotifier {
     super.dispose();
   }
 
-  /// The feed and who may serve the installer. An internal build may be
-  /// pointed at a feed on this PC (HUMTRACK_UPDATE_FEED), a public one never.
-  ({Uri feed, bool Function(Uri) allow}) _source() {
+  /// The feed, who may serve the installer, and whether the feed must be
+  /// signed. An internal build may be pointed at a feed on this PC
+  /// (HUMTRACK_UPDATE_FEED, the one feed that needs no signature: the key is
+  /// not on the PC of whoever tries a build), a public one never.
+  ({Uri feed, bool Function(Uri) allow, bool signed}) _source() {
     final feed = _feed;
-    if (feed != null) return (feed: feed, allow: _allow ?? updateHostAllowed);
+    if (feed != null) return (feed: feed, allow: _allow ?? updateHostAllowed, signed: true);
     // only the builds made for checking by hand ("internal") and debug runs:
     // a packaged build of any other name never reads the variable
     if (_environment == 'internal' || !kReleaseMode) {
       final raw = Platform.environment['HUMTRACK_UPDATE_FEED'];
       final local = raw == null ? null : Uri.tryParse(raw);
       if (local != null && _loopback(local)) {
-        return (feed: local, allow: (u) => updateHostAllowed(u) || _loopback(u));
+        return (feed: local, allow: (u) => updateHostAllowed(u) || _loopback(u), signed: false);
       }
     }
-    return (feed: Uri.parse(kUpdateFeedUrl), allow: updateHostAllowed);
+    return (feed: Uri.parse(kUpdateFeedUrl), allow: updateHostAllowed, signed: true);
   }
 
   /// Asks once now and then every [interval]; clears installers of earlier
@@ -475,6 +495,12 @@ class AppUpdate extends ChangeNotifier {
       final source = _source();
       final bytes = await _host.fetchFeed(source.feed).timeout(const Duration(seconds: 12));
       if (bytes.length > kUpdateMaxFeedBytes) throw const FormatException('too large');
+      if (source.signed) {
+        // before a single field is believed: was it signed by a key this
+        // program carries? (the website alone cannot say what gets installed)
+        final signature = await _host.fetchFeed(signatureOf(source.feed)).timeout(const Duration(seconds: 12));
+        if (!_verifier(bytes, signature)) throw const UpdateNotSigned();
+      }
       final info = UpdateInfo.parse(jsonDecode(utf8.decode(bytes)), allow: source.allow);
       if (info == null) throw const FormatException('not a valid update feed');
       // while an installer of the known version is on its way, that stands
@@ -487,7 +513,13 @@ class AppUpdate extends ChangeNotifier {
     } catch (e) {
       // what was known stays; nothing is shown for a failed check
       _lastCheckOk = false;
-      AppLog.instance.write('update', 'check failed: ${e.runtimeType}');
+      if (e is UpdateNotSigned) {
+        // a feed that is there but not ours: a mistake when publishing, or
+        // someone else writing on the website. Worth knowing about either way.
+        ObservabilityService.instance.report('update', e, null, hint: 'feed signature');
+      } else {
+        AppLog.instance.write('update', 'check failed: ${e.runtimeType}');
+      }
       return false;
     }
   }

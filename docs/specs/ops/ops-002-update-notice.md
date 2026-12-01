@@ -85,6 +85,7 @@
 
 ## 아직 없는 것 / 알아 둘 것
 
+- (2026-12-02: `latest.json` 자체에 서명을 넣어서 아래의 "홈페이지가 통째로 넘어가면"은 이미 설치된 프로그램에는 더는 해당하지 않는다. "서명" 절.)
 - **코드 서명을 확인하지 않는다.** 지금은 설치 파일에 서명이 없어서 SHA-256만 본다. 홈페이지가 통째로 남의 손에 넘어가면 가짜 `latest.json`과 가짜 설치 파일을 같이 줄 수 있다. 코드 서명을 하게 되면 "우리 서명이 맞는지"도 확인하도록 더한다.
 - **설치 파일을 실제로 올릴 곳**(`download.hum-track.com`)은 아직 없다. Cloudflare R2에 공개 주소를 여는 일은 Heo의 몫이다(출시 계획 5단계).
 - 홈페이지의 내려받기 쪽은 만들었다(2026-12-02, `landing/download/index.html`, 배포 전). 같은 `latest.json`을 읽어 내려받기 버튼, 버전, 크기, 필요한 Windows, 바뀐 점, SHA-256을 보여 주고, 프로그램과 같은 규칙으로 파일을 검사한다(`landing/assets/download-common.js`). `latest.json`이 아직 없으면 "Windows용 프로그램을 준비하고 있어요."만 보인다. **`landing/`은 main에 합쳐지면 저절로 배포된다**(`.github/workflows/deploy-landing.yml`). 그래서 첫 설치 파일을 내기 전에 합쳐져도 버튼 없는 "준비 중"만 보이게 했고, 검색에도 안 잡히게 해 뒀다. 내는 날 할 일은 `landing/README.md`의 "Windows download page"에 있다.
@@ -105,11 +106,30 @@
 | 설치가 "프로그램이 켜져 있는가"를 창 제목으로 봤다 | 고침: 프로그램이 쥐고 있는 이름으로 본다(위 "설치 파일 쪽") |
 | 업데이트 뒤에 프로그램을 켤 때 관리자 권한이 딸려 갈 수 있었다(설치를 관리자로 시작한 드문 경우) | 고침: 원래 사용자로 켠다 |
 
-**남긴 것 (Heo가 정할 것)**
+**남겼다가 넣은 것 (Heo, 2026-12-02: "권장하는대로 진행해")**
 
-- **`latest.json`에 서명이 없다.** 홈페이지에 글을 올릴 수 있는 사람(저장소, Vercel 계정, 도메인 설정)은 가짜 `latest.json`과 가짜 설치 파일로 모든 PC에서 프로그램을 바꿔치기할 수 있다. `min_build`가 있으면 "누르면"이 아니라 "안 하면 못 씀"이 된다. 코드 서명 인증서 없이도 막는 방법이 있다: `latest.json`을 따로 보관한 열쇠로 서명하고 프로그램이 그 서명을 확인하는 것. 새 부품(서명 확인 라이브러리)이 필요해서 이번에는 넣지 않았다. 권장: 첫 출시 전에 넣는다. 그 전까지는 GitHub · Vercel · 도메인 계정에 2단계 인증이 켜져 있는지 확인한다.
-- **프로그램을 두 번 켜면 두 개가 뜬다.** 둘이 같은 곡 보관함을 쓴다(전부터 그랬다). 하나만 켜지게 하는 것은 동작이 바뀌는 일이라 넣지 않았다. 권장: 첫 출시 전에 넣는다(두 번째로 켜면 첫 번째 창을 앞으로).
+- **`latest.json`에 서명을 넣었다.** 아래 "서명".
+- **프로그램은 하나만 켜진다.** 다시 켜면 이미 켜져 있는 창이 앞으로 나온다. 둘이 같은 곡 보관함을 쓰면 나중에 저장한 쪽이 이기기 때문이다. 켜져 있는 쪽이 2초 안에 창을 보이지 않으면(멈췄거나 닫히는 중) 새로 켠 쪽이 그냥 켜진다. 확인용으로 따로 켜는 복사본(환경 변수 `HUMTRACK_QA_SECOND_INSTANCE=1`, 자기 폴더를 쓴다)과 도구 창(`--vocal-compare` 등)은 해당 없다. `mobile/windows/runner/main.cpp`.
 - 검토가 "괜찮다"고 본 것: 해시와 설치 파일이 다른 주소에서 오는 것, 받은 파일과 실행하는 파일이 같은지, 파일 이름 · 실행 인자에 끼워 넣기, 예전 버전으로 되돌리기, 크기 · 시간 제한, 남의 로그인 정보를 끼워 넣기(PKCE), 레지스트리.
+
+## 서명 (2026-12-02)
+
+`latest.json`은 "모든 PC가 무엇을 설치할지"를 정하는 파일이다. 그래서 홈페이지에 글을 올릴 수 있는 계정(저장소, Vercel, 도메인) 하나가 남의 손에 들어가면, 가짜 `latest.json`과 가짜 설치 파일로 프로그램을 바꿔치기할 수 있었다. `min_build`까지 적으면 "업데이트를 누르면"이 아니라 "안 하면 못 씀"이 된다.
+
+- **프로그램은 서명이 맞는 `latest.json`만 믿는다.** 서명은 옆의 파일 `latest.json.sig`에 있다. 서명이 없거나, 서명한 뒤에 한 글자라도 바뀌었거나, 프로그램이 모르는 열쇠로 서명했으면 그 파일은 없는 것과 같다: 알림도, 업데이트도, 꼭 업데이트도 없다(프로그램은 그대로 쓸 수 있다). 기록 파일과 오류 보고에 남는다.
+- **서명하는 열쇠는 어느 서버에도 없다.** 이 PC의 `C:\src\humming-v2\backend\secrets\update-signing\primary.key`(쓰는 것)와 `backup.key`(예비)다. 저장소에 올라가지 않는 폴더다(`.gitignore`의 `backend/secrets/`). 프로그램에는 두 열쇠의 **공개 쪽**만 들어 있다(`mobile/lib/services/update_signature.dart`의 `kUpdateFeedKeys`).
+- **열쇠를 잃으면 이미 설치된 프로그램을 더는 업데이트할 수 없다.** 그래서 두 개다. 하나를 잃어도 다른 하나로 서명한 업데이트에 새 열쇠를 넣어 보낼 수 있다. 둘 다 잃으면 사람들이 홈페이지에서 새로 받아 설치해야 한다.
+- **열쇠가 남의 손에 들어가면** 홈페이지 계정까지 같이 털렸을 때 가짜 업데이트를 보낼 수 있다(둘 다 있어야 한다). 그럴 때는 남은 열쇠로 서명해, 털린 열쇠를 뺀 새 버전을 보낸다.
+- 방식: ES256(P-256 곡선의 ECDSA, SHA-256). 프로그램에 이미 들어 있던 부품(pointycastle, Supabase가 쓰던 것)으로 확인한다. 새로 내려받은 것은 없다. 서명이 표준대로 나오는지는 공개된 예제(RFC 6979 A.2.5)와 똑같은 값이 나오는 것으로 확인했다.
+- 도구: `mobile/tool/update_feed.dart`(`keygen` · `public` · `sign` · `verify`). 서명은 `latest.json`을 마지막으로 고친 **뒤에** 한다. 내는 날의 순서는 `landing/README.md`.
+- 시험용 주소(`HUMTRACK_UPDATE_FEED`, `internal` 실행본만, 이 PC 안의 주소만)는 서명이 없어도 된다. 실행본을 확인하는 사람의 PC에는 열쇠가 없기 때문이다.
+- 홈페이지의 내려받기 쪽은 서명을 확인하지 않는다(홈페이지가 털리면 그 쪽 자체를 바꿀 수 있어서 의미가 없다). 이미 설치된 프로그램을 지키는 장치다. 홈페이지에서 처음 받는 사람을 지키는 것은 코드 서명(출시 계획 11장)이다.
+
+**Heo가 할 것**
+
+1. **두 열쇠 파일을 다른 곳에 복사해 둔다.** 이 PC가 고장 나면 열쇠도 사라진다. `primary.key`는 비밀번호 관리 프로그램이나 암호를 건 저장소에, `backup.key`는 그와 다른 곳(예: USB 메모리)에. 메일 · 메신저 · 클라우드 문서에 그대로 붙이지 않는다.
+2. 복사한 뒤 `backup.key`는 이 PC에서 지워도 된다(권장: 지운다. 한곳에 둘 다 있으면 예비의 뜻이 줄어든다). Claude는 지우지 않았다.
+3. GitHub · Vercel · 도메인(가비아 등) 계정에 2단계 인증이 켜져 있는지 확인한다. 서명이 있어도 홈페이지에서 처음 받는 사람은 이 계정들이 지킨다.
 
 ## HumTrack design
 
@@ -117,6 +137,7 @@
   - `UpdateInfo.parse(json, allow:)`: 위 파일을 읽어 검사한다. 하나라도 틀리면 null.
   - `UpdateHost`: 밖과 닿는 일(파일 읽기, 내려받기, 설치 파일 실행, 프로그램 닫기)을 한곳에. 테스트와 QA는 대역을 끼운다.
   - `AppUpdate`(ChangeNotifier): `start()`, `check({force})`, `available`, `required`, `stage`, `progress`, `install()`, `cancel()`, `later()`.
+- `mobile/lib/services/update_signature.dart`: `kUpdateFeedKeys`(공개 열쇠 둘), `verifyUpdateSignature(feed, signatureFile)`. Flutter를 쓰지 않는 코드라 서명 도구(`mobile/tool/update_feed.dart`)가 같이 쓴다.
 - `mobile/lib/looptap/widgets/update_notice.dart`: 곡 목록의 한 줄(`UpdateBanner`), 업데이트 창(`showUpdateDialog`), 꼭 업데이트 창.
 - `songs_screen.dart`: 한 줄을 넣는다(Windows). `settings_sheet.dart`: "버전" 줄.
 - `infra/windows/humtrack.iss`: `/UPDATE=1`. `infra/scripts/package_windows.py`: `latest.json`.
@@ -136,6 +157,8 @@
 8. 포장 도구가 `latest.json`을 만들고 그 값이 설치 파일과 맞는다.
 9. 넘겨지는 주소: `hum-track.com`(https)이나 같은 서버만.
 10. 설치 스크립트는 프로그램이 쥔 이름으로 "켜져 있는가"를 본다(창 제목이 아님).
+11. 서명: 공개된 예제와 같은 값이 나온다. 한 바이트가 바뀌거나, 다른 열쇠이거나, 서명 파일이 없거나 이상하면 받지 않는다. 서명한 뒤에 바뀐 `latest.json`(`min_build`를 끼워 넣은 것 등)은 없는 것으로 친다. 전에 알던 새 버전은 그대로 남는다.
+12. `latest.json`과 `latest.json.sig`는 같이 있거나 같이 없다(`landing/tests/download-feed.test.cjs`).
 
 ## Out of scope
 

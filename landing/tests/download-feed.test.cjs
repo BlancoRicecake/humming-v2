@@ -155,10 +155,20 @@ test('the page loads the shared script and reads the address the program reads',
   assert.ok(dart.includes('https://hum-track.com/download'));
 });
 
-test('the feed is never served from a long cache', () => {
+test('the feed and its signature are never served from a long cache', () => {
   const vercel = JSON.parse(fs.readFileSync(path.join(__dirname, '../vercel.json'), 'utf8'));
-  const rule = vercel.headers.find((h) => h.source === '/download/windows/latest.json');
-  assert.ok(rule, 'a header rule for the feed');
-  const cache = rule.headers.find((h) => h.key === 'Cache-Control').value;
-  assert.ok(/no-cache/.test(cache) && /must-revalidate/.test(cache));
+  // a new feed with an old signature (or the other way round) is refused by the program
+  for (const source of ['/download/windows/latest.json', '/download/windows/latest.json.sig']) {
+    const rule = vercel.headers.find((h) => h.source === source);
+    assert.ok(rule, 'a header rule for ' + source);
+    const cache = rule.headers.find((h) => h.key === 'Cache-Control').value;
+    assert.ok(/no-cache/.test(cache) && /must-revalidate/.test(cache), source);
+  }
+});
+
+test('a published feed always has its signature beside it', () => {
+  const dir = path.join(__dirname, '../download/windows');
+  const feed = fs.existsSync(path.join(dir, 'latest.json'));
+  const sig = fs.existsSync(path.join(dir, 'latest.json.sig'));
+  assert.equal(sig, feed, 'latest.json and latest.json.sig are published together or not at all');
 });

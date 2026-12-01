@@ -10,6 +10,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/services/app_update.dart';
+import 'package:humming/services/update_signature.dart';
+
+import '../../tool/update_feed.dart' as tool;
 
 class _Host implements UpdateHost {
   _Host(this.dir);
@@ -34,8 +37,18 @@ class _Host implements UpdateHost {
   @override
   Future<int?> currentBuild() async => build;
 
+  /// What `latest.json.sig` serves (bytes), or what fetching it throws.
+  Object? signature = utf8.encode('{"alg":"ES256","sig":"a stand-in"}');
+  final signatureAsked = <Uri>[];
+
   @override
   Future<List<int>> fetchFeed(Uri url) async {
+    if (url.path.endsWith('.sig')) {
+      signatureAsked.add(url);
+      final s = signature;
+      if (s is List<int>) return s;
+      throw s ?? const HttpException('update feed: HTTP 404');
+    }
     fetches++;
     final f = feed;
     if (f is Map) return utf8.encode(jsonEncode(f));
@@ -83,6 +96,11 @@ class _Host implements UpdateHost {
   @override
   void quit() => quits++;
 }
+
+/// Most tests here are about what happens once a feed is believed: any
+/// signature file will do. What a signature must be is in the group
+/// "the signature".
+bool _anySignature(List<int> feed, List<int> signature) => signature.isNotEmpty;
 
 void main() {
   final payload = List<int>.generate(4000, (i) => i % 251);
@@ -201,6 +219,192 @@ void main() {
     }
   });
 
+  // The feed says which file every PC installs. It is believed only with a
+  // signature made by a key that is on no server.
+  group('the signature', () {
+    List<int> hex(String s) => [for (var i = 0; i < s.length; i += 2) int.parse(s.substring(i, i + 2), radix: 16)];
+
+    // RFC 6979, A.2.5: ECDSA, P-256, SHA-256, message "sample"
+    final rfcKey = base64.encode(hex('C9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721'));
+    final rfcPublic = base64.encode(
+      hex(
+        '04'
+        '60FED4BA255A9D31C961EB74C6356D68C049B8923B61FA6CE669622E60F29FB6'
+        '7903FE1008B8BC99A41AE9E95628BC64F2F1B20C2D7E9F5177A3C294D4462299',
+      ),
+    );
+    final rfcSignature = base64.encode(
+      hex(
+        'EFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716'
+        'F7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8',
+      ),
+    );
+    final sample = utf8.encode('sample');
+
+    test('signing is the standard one (the published example comes out exactly)', () {
+      expect(tool.updatePublicKey(rfcKey), rfcPublic);
+      final file = tool.signUpdateFeed(sample, rfcKey);
+      expect(jsonDecode(file), {'alg': 'ES256', 'sig': rfcSignature});
+      expect(verifyUpdateSignature(sample, utf8.encode(file), keys: [rfcPublic]), isTrue);
+    });
+
+    test('one changed byte, another key, or no key: not accepted', () {
+      final file = utf8.encode(tool.signUpdateFeed(sample, rfcKey));
+      expect(verifyUpdateSignature(utf8.encode('Sample'), file, keys: [rfcPublic]), isFalse);
+      expect(verifyUpdateSignature([...sample, 10], file, keys: [rfcPublic]), isFalse);
+      final other = tool.updatePublicKey(tool.newUpdateKey());
+      expect(verifyUpdateSignature(sample, file, keys: [other]), isFalse);
+      expect(verifyUpdateSignature(sample, file, keys: const []), isFalse);
+      // the right key among others is enough
+      expect(verifyUpdateSignature(sample, file, keys: [other, 'not a key', rfcPublic]), isTrue);
+    });
+
+    test('whatever is not a signature file is "no", never an error', () {
+      Map<String, Object?> good() => {'alg': 'ES256', 'sig': rfcSignature};
+      final zeros = base64.encode(List<int>.filled(64, 0));
+      final ones = base64.encode(List<int>.filled(64, 255));
+      for (final file in <Object>[
+        '',
+        'not json',
+        '[]',
+        jsonEncode({...good(), 'alg': 'none'}),
+        jsonEncode({...good(), 'alg': 'HS256'}),
+        jsonEncode({'alg': 'ES256'}),
+        jsonEncode({'alg': 'ES256', 'sig': 42}),
+        jsonEncode({'alg': 'ES256', 'sig': 'not base64 !!'}),
+        jsonEncode({'alg': 'ES256', 'sig': base64.encode(hex('00' * 63))}),
+        jsonEncode({'alg': 'ES256', 'sig': zeros}),
+        jsonEncode({'alg': 'ES256', 'sig': ones}),
+        jsonEncode({...good(), 'pad': 'x' * 2000}),
+      ]) {
+        expect(verifyUpdateSignature(sample, utf8.encode(file as String), keys: [rfcPublic]), isFalse, reason: file);
+      }
+      expect(verifyUpdateSignature(sample, const [0xff, 0xfe, 0x00], keys: [rfcPublic]), isFalse);
+    });
+
+    test('a new key signs, and only its own public half accepts', () {
+      final key = tool.newUpdateKey(), public = tool.updatePublicKey(key);
+      expect(base64.decode(key), hasLength(32));
+      expect(base64.decode(public), hasLength(65));
+      final feedBytes = utf8.encode(jsonEncode(feed()));
+      final file = utf8.encode(tool.signUpdateFeed(feedBytes, key));
+      expect(verifyUpdateSignature(feedBytes, file, keys: [public]), isTrue);
+      expect(tool.signUpdateFeed(feedBytes, key), tool.signUpdateFeed(feedBytes, key), reason: 'no randomness when signing');
+      expect(tool.newUpdateKey(), isNot(key));
+      // not with the keys the program carries: this key is not one of them
+      expect(verifyUpdateSignature(feedBytes, file), isFalse);
+    });
+
+    test('the program carries two keys (one in use, one in reserve), well-formed and different', () {
+      expect(kUpdateFeedKeys, hasLength(2));
+      expect(kUpdateFeedKeys.toSet(), hasLength(2));
+      for (final key in kUpdateFeedKeys) {
+        final bytes = base64.decode(key);
+        expect(bytes, hasLength(65));
+        expect(bytes.first, 4, reason: 'an uncompressed curve point');
+      }
+    });
+
+    test('the signature is asked for beside the feed', () {
+      expect(
+        AppUpdate.signatureOf(Uri.parse('https://hum-track.com/download/windows/latest.json')).toString(),
+        'https://hum-track.com/download/windows/latest.json.sig',
+      );
+    });
+
+    group('in the program', () {
+      late Directory dir;
+      late _Host host;
+      final key = tool.newUpdateKey(), public = tool.updatePublicKey(key);
+      AppUpdate make() => AppUpdate(
+        host: host,
+        feed: Uri.parse('https://hum-track.com/download/windows/latest.json'),
+        verifier: (f, s) => verifyUpdateSignature(f, s, keys: [public]),
+      );
+
+      setUp(() async {
+        dir = await Directory.systemTemp.createTemp('humtrack_update_sig_test_');
+        host = _Host(dir)..payload = payload;
+      });
+      tearDown(() async {
+        if (await dir.exists()) await dir.delete(recursive: true);
+      });
+
+      test('a signed feed is an update', () async {
+        final bytes = utf8.encode(jsonEncode(feed()));
+        host
+          ..feed = bytes
+          ..signature = utf8.encode(tool.signUpdateFeed(bytes, key));
+        final update = make();
+        addTearDown(update.dispose);
+        expect(await update.check(), isTrue);
+        expect(update.available?.build, 50);
+        expect(host.signatureAsked.single.toString(), 'https://hum-track.com/download/windows/latest.json.sig');
+      });
+
+      test('a feed changed after it was signed is nothing: no update, and nobody is made to update', () async {
+        final signed = utf8.encode(jsonEncode(feed()));
+        host
+          // the same feed with min_build added and another installer named
+          ..feed = utf8.encode(jsonEncode(feed(minBuild: 50, url: 'https://download.hum-track.com/windows/other-setup.exe')))
+          ..signature = utf8.encode(tool.signUpdateFeed(signed, key));
+        final update = make();
+        addTearDown(update.dispose);
+        expect(await update.check(), isFalse);
+        expect(update.available, isNull);
+        expect(update.required, isFalse);
+        expect(update.lastCheckOk, isFalse);
+      });
+
+      test('signed by a key the program does not carry: nothing', () async {
+        final bytes = utf8.encode(jsonEncode(feed(minBuild: 50)));
+        host
+          ..feed = bytes
+          ..signature = utf8.encode(tool.signUpdateFeed(bytes, tool.newUpdateKey()));
+        final update = make();
+        addTearDown(update.dispose);
+        expect(await update.check(), isFalse);
+        expect(update.available, isNull);
+      });
+
+      test('no signature file: nothing', () async {
+        host
+          ..feed = feed(minBuild: 50)
+          ..signature = null;
+        final update = make();
+        addTearDown(update.dispose);
+        expect(await update.check(), isFalse);
+        expect(update.available, isNull);
+        expect(update.required, isFalse);
+      });
+
+      test('with the keys the program really carries, a feed nobody signed with them is nothing', () async {
+        final bytes = utf8.encode(jsonEncode(feed()));
+        host
+          ..feed = bytes
+          ..signature = utf8.encode(tool.signUpdateFeed(bytes, key));
+        final update = AppUpdate(host: host, feed: Uri.parse('https://hum-track.com/download/windows/latest.json'));
+        addTearDown(update.dispose);
+        expect(await update.check(), isFalse);
+        expect(update.available, isNull);
+      });
+
+      test('what was known stays when a later feed is not signed', () async {
+        final bytes = utf8.encode(jsonEncode(feed()));
+        host
+          ..feed = bytes
+          ..signature = utf8.encode(tool.signUpdateFeed(bytes, key));
+        final update = make();
+        addTearDown(update.dispose);
+        await update.check();
+        host.feed = utf8.encode(jsonEncode(feed(build: 99, minBuild: 99)));
+        expect(await update.check(), isFalse);
+        expect(update.available?.build, 50);
+        expect(update.required, isFalse);
+      });
+    });
+  });
+
   group('the program', () {
     late Directory dir;
     late _Host host;
@@ -210,6 +414,7 @@ void main() {
       dir = await Directory.systemTemp.createTemp('humtrack_update_test_');
       host = _Host(dir)..payload = payload;
       update = AppUpdate(
+        verifier: _anySignature,
         host: host,
         feed: Uri.parse('https://hum-track.com/download/windows/latest.json'),
         quitDelay: Duration.zero,
@@ -298,7 +503,7 @@ void main() {
       expect(update.showBanner, isFalse, reason: 'the window says it, not the line');
 
       host.build = 49;
-      final other = AppUpdate(host: host, feed: Uri.parse('https://hum-track.com/x.json'));
+      final other = AppUpdate(verifier: _anySignature, host: host, feed: Uri.parse('https://hum-track.com/x.json'));
       addTearDown(other.dispose);
       await other.check();
       expect(other.available, isNotNull);
@@ -310,7 +515,7 @@ void main() {
       await update.check();
       expect(update.required, isTrue);
       // the next run of the program, offline
-      final next = AppUpdate(host: _Host(dir), feed: Uri.parse('https://hum-track.com/x.json'));
+      final next = AppUpdate(verifier: _anySignature, host: _Host(dir), feed: Uri.parse('https://hum-track.com/x.json'));
       addTearDown(next.dispose);
       await next.check();
       expect(next.required, isFalse);
@@ -363,7 +568,7 @@ void main() {
       expect(host.quits, 0);
 
       // the next run asks again
-      final next = AppUpdate(host: host, feed: Uri.parse('https://hum-track.com/x.json'));
+      final next = AppUpdate(verifier: _anySignature, host: host, feed: Uri.parse('https://hum-track.com/x.json'));
       addTearDown(next.dispose);
       await next.check();
       expect(next.required, isTrue);
@@ -390,7 +595,7 @@ void main() {
       final host2 = _Host(dir)
         ..payload = payload
         ..feed = feed(build: 51, minBuild: 51);
-      final next = AppUpdate(host: host2, feed: Uri.parse('https://hum-track.com/x.json'), quitDelay: Duration.zero);
+      final next = AppUpdate(verifier: _anySignature, host: host2, feed: Uri.parse('https://hum-track.com/x.json'), quitDelay: Duration.zero);
       addTearDown(next.dispose);
       next.start();
       await Future<void>.delayed(const Duration(milliseconds: 200));

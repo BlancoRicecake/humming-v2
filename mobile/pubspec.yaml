@@ -82,6 +82,9 @@ dependencies:
   # 6.1.6 은 CocoaPods 호환 + 동일 Dart API. 향후 Xcode 업데이트로 SPM 수정되면 복귀.
   google_sign_in: 6.1.6
   crypto: ^3.0.3
+  # ops-002: checks the signature of the update feed (ECDSA P-256). Already
+  # in the lock as a transitive dependency (supabase's JWT checks); MIT.
+  pointycastle: ^4.0.0
   # .humtrack project backups (ZIP) - storage audit 2026-10-30; already
   # in the lock as a transitive dependency.
   archive: ^4.0.9

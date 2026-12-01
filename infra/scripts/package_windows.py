@@ -118,6 +118,11 @@ def update_feed(version: str, installer: pathlib.Path, base: str = DOWNLOAD_BASE
     installer itself is at ``url``. Add ``notes_ko`` / ``notes_en`` (what
     changed, at most 300 characters each) by hand, and ``min_build`` only to
     retire older builds.
+
+    The program takes the feed only with its signature beside it
+    (``latest.json.sig``). Sign AFTER the last edit, from mobile/:
+    ``dart run tool/update_feed.dart sign <key file> <latest.json>``.
+    Any change to the feed afterwards, even a space, needs signing again.
     """
     name, build = version.split('+')
     parts = urllib.parse.urlsplit(base)
