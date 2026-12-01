@@ -22,6 +22,8 @@ SPECS = [
     ('WO-10 문구 옮기기와 단축키 정리', 'docs/specs/ui/ui-014-l10n-and-shortcuts.md'),
     ('추가: 보컬 소리의 품질', 'docs/specs/audio/audio-001-vocal-sound-quality.md'),
     ('추가: 오류 기록', 'docs/specs/ops/ops-001-error-recording.md'),
+    ('추가: PC 프로그램은 로그인하고 시작', 'docs/specs/biz/biz-002-desktop-sign-in-first.md'),
+    ('추가: 새 버전 알림과 업데이트', 'docs/specs/ops/ops-002-update-notice.md'),
 ]
 HEAD = re.compile(r'^(#{1,6}) (.*)$')
 
