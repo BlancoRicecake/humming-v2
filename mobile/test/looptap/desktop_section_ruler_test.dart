@@ -398,10 +398,11 @@ void main() {
       testWidgets('phone ${size.width.toInt()}x${size.height.toInt()}: SectionBar, AuditionBar from the loop button, no band', (tester) async {
         await open(tester, size: size, desktop: false);
         expect(find.byType(SectionBar), findsOneWidget);
-        // 2026-11-02: no audition row over the editor; the transport's
-        // loop button opens it in a sheet
+        // 2026-11-02: no audition row over the editor; the playback
+        // settings' loop row opens it in a sheet (ui-020 H: the settings
+        // open from the top bar's BPM chip)
         expect(find.byType(AuditionBar), findsNothing);
-        await tester.tap(find.byKey(const ValueKey('transport-settings')));
+        await tester.tap(find.byKey(const ValueKey('phone-bpm')));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.byKey(const ValueKey('transport-loop-options')));
         await tester.tap(find.byKey(const ValueKey('transport-loop-options')));

@@ -112,7 +112,8 @@ import '../widgets/surfaces/fill_launchpad.dart';
 import '../widgets/surfaces/live_pads.dart';
 import '../widgets/surfaces/step_grid.dart';
 import '../widgets/surfaces/vocal_surface.dart';
-import '../widgets/transport_bar.dart';
+import '../widgets/transport_bar.dart' show showPlaybackSettings;
+import '../widgets/phone_top_bar.dart';
 import '../../services/product_analytics.dart';
 
 
@@ -1283,7 +1284,6 @@ class _EditScreenState extends State<EditScreen>
   // 12초마다 silent autosave (LoopStore.upsert 가 idempotent — dirty 추적 정밀도
   // 가 낮은 데이터플로우 회피용 always-save 패턴).
   // _savedAt: 가장 최근 저장 시각 (UI 표시용).
-  // _savedFlash: 명시적 Save 버튼 누른 직후 lime 강조 (2초간) 플래그.
   // _dirty: 명시적 Save / autosave 이후 추가 입력 여부 — 모든 편집은 _pushUndo
   // 를 지나므로 거기서 true, 저장 시 false (C24).
   Timer? _autosaveTimer;
@@ -1303,7 +1303,6 @@ class _EditScreenState extends State<EditScreen>
     if (_editRev == rev) _dirtyFlag = false;
   }
   DateTime? _savedAt;
-  bool _savedFlash = false;
   // ui-013 A: the top bar tells a Ctrl+S save ("Saved") from the 12 s /
   // on-leave one ("Auto-saved"), and shows a failed attempt in red until a
   // save lands.
@@ -1376,7 +1375,6 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
-  Timer? _flashTimer;
 
   @override
   void initState() {
@@ -1468,7 +1466,6 @@ class _EditScreenState extends State<EditScreen>
     _commandsFocus.dispose();
     _titleCtl.dispose();
     _autosaveTimer?.cancel();
-    _flashTimer?.cancel();
     for (final t in _strumTimers) {
       t.cancel();
     }
@@ -1542,10 +1539,7 @@ class _EditScreenState extends State<EditScreen>
       } catch (e) {
         debugPrint('[edit] save on window close failed: ${e.runtimeType}');
         if (!mounted) return AppExitResponse.cancel;
-        setState(() {
-          _savedFlash = false;
-          _saveFailed = true;
-        });
+        setState(() => _saveFailed = true);
         switch (await _askExitAfterSaveFailure()) {
           case _ExitChoice.retry:
             continue;
@@ -8038,14 +8032,7 @@ class _EditScreenState extends State<EditScreen>
     }
     if (!mounted) return;
     _saveErrorShown = false;
-    setState(() {
-      _markSaved(rev, byHand: true);
-      _savedFlash = true;
-    });
-    _flashTimer?.cancel();
-    _flashTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _savedFlash = false);
-    });
+    setState(() => _markSaved(rev, byHand: true));
   }
 
   /// A brand-new song the user never touched — not in the library yet, no
@@ -8078,7 +8065,6 @@ class _EditScreenState extends State<EditScreen>
     if (!mounted) return;
     setState(() {
       _dirty = true;
-      _savedFlash = false;
       _saveFailed = true;
     });
     if (!_saveErrorShown) showSongSaveError(context);
@@ -8216,18 +8202,6 @@ class _EditScreenState extends State<EditScreen>
     setState(() => _variationSeed = next);
     if (_songSection != null) _reflattenSong();
     return next;
-  }
-
-  /// Save indicator 텍스트 — "Saved" (방금) / "Saved · 13:42" (시간 표시) /
-  /// "Unsaved" (dirty).
-  String _saveLabel(L10n l) {
-    if (_savedFlash) return l.ltEditorSaved;
-    if (_dirty) return l.ltEditorUnsaved;
-    final t = _savedAt;
-    if (t == null) return '';
-    final hh = t.hour.toString().padLeft(2, '0');
-    final mm = t.minute.toString().padLeft(2, '0');
-    return l.editSaveAt('$hh:$mm');
   }
 
   // ── build ─────────────────────────────────────────────────────────
@@ -8427,8 +8401,9 @@ class _EditScreenState extends State<EditScreen>
                   Column(
                     children: [
                       // ui-001 stage 1: desktop = one 52 px top bar with the
-                      // transport; phone/tablet keep _topBar + TransportBar.
-                      if (_desktop) _desktopTopBar() else _topBar(),
+                      // transport. ui-020 A: the phone has its own one-row
+                      // top bar with the transport, too.
+                      if (_desktop) _desktopTopBar() else _phoneTopBar(),
                       // ui-001 stage 2: on desktop the sections live in the
                       // track header's section band (Arrangement.sectionBand).
                       if (!_desktop)
@@ -8540,43 +8515,6 @@ class _EditScreenState extends State<EditScreen>
                         ),
                       ),
                       ],
-                      if (!_desktop)
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                        decoration: const BoxDecoration(
-                          border: Border(top: BorderSide(color: LT.border)),
-                        ),
-                        child: TransportBar(
-                          rangeLoop: _rangeLoop && _songSection == null,
-                          onLoop: _openAuditionSheet,
-                          playing: _playing,
-                          recording: _recording,
-                          onPlay: _togglePlay,
-                          onStop: _stopAll,
-                          onRec: _armRecord,
-                          bpm: _bpm,
-                          onBpm: _setBpm,
-                          metro: _metro,
-                          onMetro: (v) {
-                            setState(() => _metro = v);
-                            LoopPrefs.instance.setMetro(
-                              v,
-                            ); // keep Settings in sync + persist
-                          },
-                          countIn: _countIn,
-                          onCountIn: (v) => setState(() => _countIn = v),
-                          onClear: _clearTrack,
-                          swing: _swing,
-                          onSwing: (v) {
-                            _pushUndo(coalesce: true);
-                            setState(() => _swing = v);
-                          },
-                          bars: _bars,
-                          onBars: _setBars,
-                          showRecord:
-                              trackById(_activeType).kind != TrackKind.vocal,
-                        ),
-                      ),
                     ],
                   ),
                 // Hide the overlay on the final "1" beat (not at 0) so the input
@@ -8668,83 +8606,127 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
-  Widget _topBar() {
+  // ── ui-020: the phone editor ──────────────────────────────────────
+  /// ui-020 A: the phone top bar (one row: back, title + save state,
+  /// stop / play / record, the BPM and key chips, undo, redo, mixer,
+  /// export). The bottom transport row is gone from the phone.
+  Widget _phoneTopBar() {
     final l = L10n.of(context);
-    Widget title() => TextField(
-      key: const ValueKey('phone-song-title'),
-      controller: _titleCtl,
-      onChanged: (v) {
-        final wasDirty = _dirty;
-        _pushUndo(coalesce: true);
-        _title = v;
-        if (!wasDirty) setState(() {});
-      },
-      cursorColor: LT.lime,
-      style: LTType.inter(size: 14, weight: FontWeight.w700),
-      decoration: const InputDecoration(isDense: true,
-        contentPadding: EdgeInsets.symmetric(vertical: 10), border: InputBorder.none),
-    );
-    final back = IconBtn(icon: LtIcons.arrowBack, size: 30, tooltip: l.ltEditorBack, onTap: _backWithSave);
-    final undo = _undoRedoBtn(LtIcons.undo, l.ltEditorUndo, _undo.isNotEmpty, _undoAction);
-    final redo = _undoRedoBtn(LtIcons.redo, l.ltEditorRedo, _redo.isNotEmpty, _redoAction);
-    final actions = <String, VoidCallback>{
-      'save': _saveNow, 'mixer': _openMixer, 'key': _openKey, 'export': _exportOrPaywall,
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: LT.border))),
-      child: LayoutBuilder(builder: (context, constraints) {
-        final compact = constraints.maxWidth < 740 || MediaQuery.textScalerOf(context).scale(14) > 20;
-        return Row(children: [
-          back,
-          const SizedBox(width: 8),
-          Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            title(),
-            Semantics(liveRegion: _savedFlash, child: Text(_saveLabel(l),
-              style: LTType.mono(size: 11, color: _savedFlash ? LT.lime : LT.t3))),
-          ])),
-          undo, redo,
-          if (compact)
-            PopupMenuButton<String>(
-              key: const ValueKey('phone-editor-more'),
-              tooltip: l.topBarMore,
-              constraints: const BoxConstraints(minWidth: 200, maxWidth: 320),
-              onSelected: (value) => actions[value]?.call(),
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'save', child: Text(l.save)),
-                PopupMenuItem(value: 'mixer', child: Text(l.ltMixerTitle)),
-                PopupMenuItem(value: 'key', child: Text(l.ltGuidedKey)),
-                PopupMenuItem(value: 'export', child: Text(l.projectOptionExport)),
-              ],
-            )
-          else ...[
-            IconBtn(icon: LtIcons.save, size: 30, tooltip: l.save, onTap: _saveNow),
-            IconBtn(icon: LtIcons.tune, size: 30, tooltip: l.ltMixerTitle, onTap: _openMixer),
-            TextButton(onPressed: _openKey, style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-              child: Text('$_keyRoot ${ltScaleLabel(l, _scale)}')),
-            IconBtn(icon: LtIcons.iosShare, size: 30, active: true, tooltip: l.projectOptionExport, onTap: _exportOrPaywall),
-          ],
-        ]);
-      }),
+    final vocal = _meta.kind == TrackKind.vocal;
+    return PhoneTopBar(
+      title: _title,
+      onTitle: _renameSongAsk,
+      dirty: _dirty || _unsavedNewSong(),
+      saveFailed: _saveFailed,
+      onRetrySave: _saveNow,
+      onBack: _backWithSave,
+      playing: _playing,
+      recording: _recording,
+      // a vocal track records on its own screen
+      canRecord: !vocal,
+      playTip: l.topPlaySection,
+      onPlay: _togglePlay,
+      onStop: _stopAll,
+      onRec: _armRecord,
+      bpm: _bpm,
+      onBpm: _openPlaybackSettings,
+      keyRoot: _keyRoot,
+      keyScale: ltScaleLabel(l, _scale),
+      onKey: _openKey,
+      canUndo: _undo.isNotEmpty,
+      canRedo: _redo.isNotEmpty,
+      onUndo: _undoAction,
+      onRedo: _redoAction,
+      mixerOpen: false,
+      onMixer: _openMixer,
+      onExport: _exportOrPaywall,
     );
   }
 
-  Widget _undoRedoBtn(
-    IconData icon,
-    String tip,
-    bool enabled,
-    VoidCallback onTap,
-  ) {
-    return Opacity(
-      opacity: enabled ? 1 : 0.35,
-      // _topBar 내부 컴팩트 사이즈 (기본 36 → 30).
-      child: IconBtn(
-        icon: icon,
-        size: 30,
-        tooltip: tip,
-        onTap: enabled ? onTap : null,
+  /// ui-020 H: the BPM chip opens the playback settings the bottom
+  /// transport row used to open (same contents, same handlers).
+  void _openPlaybackSettings() {
+    showPlaybackSettings(
+      context,
+      bpm: _bpm,
+      onBpm: _setBpm,
+      metro: _metro,
+      onMetro: (v) {
+        setState(() => _metro = v);
+        LoopPrefs.instance.setMetro(v); // keep Settings in sync + persist
+      },
+      countIn: _countIn,
+      onCountIn: (v) => setState(() => _countIn = v),
+      swing: _swing,
+      onSwing: (v) {
+        _pushUndo(coalesce: true);
+        setState(() => _swing = v);
+      },
+      bars: _bars,
+      onBars: _setBars,
+      onClear: _clearTrack,
+      rangeLoop: _rangeLoop && _songSection == null,
+      onLoop: _openAuditionSheet,
+    );
+  }
+
+  /// ui-020 A: a press on the title renames the song (one undo step).
+  Future<void> _renameSongAsk() async {
+    final l = L10n.of(context);
+    final field = TextEditingController(text: _title)
+      ..selection = TextSelection(baseOffset: 0, extentOffset: _title.length);
+    final typed = await showLtModal<String>(
+      context,
+      width: 380,
+      child: Builder(
+        builder:
+            (context) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const ValueKey('phone-title-field'),
+                  controller: field,
+                  autofocus: true,
+                  maxLines: 1,
+                  cursorColor: LT.lime,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (v) => Navigator.of(context).pop(v),
+                  style: LTType.inter(size: 15, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(minimumSize: const Size(64, 44)),
+                      child: Text(l.cancel),
+                    ),
+                    FilledButton(
+                      key: const ValueKey('phone-title-ok'),
+                      onPressed: () => Navigator.of(context).pop(field.text),
+                      style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
+                      child: Text(l.ok),
+                    ),
+                  ],
+                ),
+              ],
+            ),
       ),
     );
+    // (the window's closing animation still shows the field)
+    WidgetsBinding.instance.addPostFrameCallback((_) => field.dispose());
+    if (typed == null || !mounted) return;
+    final next = typed.trim();
+    if (next == _title) return;
+    _pushUndo();
+    setState(() {
+      _title = next;
+      _titleCtl.text = next;
+    });
   }
 
   Widget _surfaceHeader(bool pitched) {

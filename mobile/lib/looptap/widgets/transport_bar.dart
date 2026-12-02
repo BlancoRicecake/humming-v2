@@ -125,116 +125,22 @@ class TransportBar extends StatelessWidget {
     );
   }
 
-  Future<void> _settings(BuildContext context) async {
-    var currentBpm = bpm;
-    var currentMetro = metro;
-    var currentCount = countIn;
-    var currentSwing = swing;
-    var currentBars = bars;
-    await showLtModal(
-      context,
-      width: 440,
-      child: StatefulBuilder(
-        builder: (context, update) {
-          final l = L10n.of(context);
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l.ltTransportSettings,
-                style: LTType.inter(size: 18, weight: FontWeight.w800),
-              ),
-              const SizedBox(height: 12),
-              Center(
-                child: BpmStepper(
-                  bpm: currentBpm,
-                  onBpm: (v) {
-                    update(() => currentBpm = v);
-                    onBpm(v);
-                  },
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.metronomeTitle),
-                value: currentMetro,
-                onChanged: (v) {
-                  update(() => currentMetro = v);
-                  onMetro(v);
-                },
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.ltTransportCountIn),
-                value: currentCount,
-                onChanged: (v) {
-                  update(() => currentCount = v);
-                  onCountIn(v);
-                },
-              ),
-              ListTile(
-                key: const ValueKey('transport-loop-options'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.ltTransportLoop),
-                selected: rangeLoop,
-                trailing: const Icon(Icons.chevron_right),
-                onTap:
-                    onLoop == null
-                        ? null
-                        : () {
-                          Navigator.of(context).pop();
-                          onLoop!();
-                        },
-              ),
-              Text('${l.ltTransportSwing} · ${(currentSwing * 100).round()}%'),
-              Semantics(
-                label: l.ltTransportSwing,
-                child: Slider(
-                  value: (currentSwing * 100).clamp(0, 60),
-                  min: 0,
-                  max: 60,
-                  label: '${(currentSwing * 100).round()}%',
-                  semanticFormatterCallback: (v) => '${v.round()}%',
-                  onChanged: (v) {
-                    update(() => currentSwing = v / 100);
-                    onSwing(v / 100);
-                  },
-                ),
-              ),
-              Text(l.ltTransportBars),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final value in const [1, 2, 4, 8, 16])
-                    ChoiceChip(
-                      label: Text('$value'),
-                      selected: currentBars == value,
-                      onSelected: (_) {
-                        update(() => currentBars = value);
-                        onBars(value);
-                      },
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  onClear();
-                },
-                child: Text(l.ltTransportClearTrack),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l.close),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
+  Future<void> _settings(BuildContext context) => showPlaybackSettings(
+    context,
+    bpm: bpm,
+    onBpm: onBpm,
+    metro: metro,
+    onMetro: onMetro,
+    countIn: countIn,
+    onCountIn: onCountIn,
+    swing: swing,
+    onSwing: onSwing,
+    bars: bars,
+    onBars: onBars,
+    onClear: onClear,
+    rangeLoop: rangeLoop,
+    onLoop: onLoop,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -343,6 +249,136 @@ class TransportBar extends StatelessWidget {
       },
     );
   }
+}
+
+/// The phone's "Playback settings" window: BPM, metronome, count-in, the
+/// loop / range listening row, swing, the bar count and "clear track".
+/// ui-020 H: the phone top bar's BPM chip opens it (the bottom transport row
+/// that used to is gone from the phone editor).
+Future<void> showPlaybackSettings(
+  BuildContext context, {
+  required int bpm,
+  required ValueChanged<int> onBpm,
+  required bool metro,
+  required ValueChanged<bool> onMetro,
+  required bool countIn,
+  required ValueChanged<bool> onCountIn,
+  required double swing,
+  required ValueChanged<double> onSwing,
+  required int bars,
+  required ValueChanged<int> onBars,
+  required VoidCallback onClear,
+  bool rangeLoop = false,
+  VoidCallback? onLoop,
+}) async {
+  var currentBpm = bpm;
+  var currentMetro = metro;
+  var currentCount = countIn;
+  var currentSwing = swing;
+  var currentBars = bars;
+  await showLtModal(
+    context,
+    width: 440,
+    child: StatefulBuilder(
+      builder: (context, update) {
+        final l = L10n.of(context);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.ltTransportSettings,
+              style: LTType.inter(size: 18, weight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: BpmStepper(
+                bpm: currentBpm,
+                onBpm: (v) {
+                  update(() => currentBpm = v);
+                  onBpm(v);
+                },
+              ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.metronomeTitle),
+              value: currentMetro,
+              onChanged: (v) {
+                update(() => currentMetro = v);
+                onMetro(v);
+              },
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.ltTransportCountIn),
+              value: currentCount,
+              onChanged: (v) {
+                update(() => currentCount = v);
+                onCountIn(v);
+              },
+            ),
+            ListTile(
+              key: const ValueKey('transport-loop-options'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.ltTransportLoop),
+              selected: rangeLoop,
+              trailing: const Icon(Icons.chevron_right),
+              onTap:
+                  onLoop == null
+                      ? null
+                      : () {
+                        Navigator.of(context).pop();
+                        onLoop();
+                      },
+            ),
+            Text('${l.ltTransportSwing} · ${(currentSwing * 100).round()}%'),
+            Semantics(
+              label: l.ltTransportSwing,
+              child: Slider(
+                value: (currentSwing * 100).clamp(0, 60),
+                min: 0,
+                max: 60,
+                label: '${(currentSwing * 100).round()}%',
+                semanticFormatterCallback: (v) => '${v.round()}%',
+                onChanged: (v) {
+                  update(() => currentSwing = v / 100);
+                  onSwing(v / 100);
+                },
+              ),
+            ),
+            Text(l.ltTransportBars),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final value in const [1, 2, 4, 8, 16])
+                  ChoiceChip(
+                    label: Text('$value'),
+                    selected: currentBars == value,
+                    onSelected: (_) {
+                      update(() => currentBars = value);
+                      onBars(value);
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                onClear();
+              },
+              child: Text(l.ltTransportClearTrack),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l.close),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 const int _kBpmMin = 40, _kBpmMax = 220;

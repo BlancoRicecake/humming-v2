@@ -16,6 +16,7 @@ import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/widgets/desktop_top_bar.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
+import 'package:humming/looptap/widgets/phone_top_bar.dart';
 import 'package:humming/looptap/widgets/shortcut_help.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
 import 'package:humming/looptap/widgets/transport_bar.dart';
@@ -182,10 +183,13 @@ void main() {
       }
     }
 
-    editorTest('phone 844x390 keeps the old top bar and TransportBar', (tester) async {
+    // ui-020 A: the phone has its own one-row top bar with the transport
+    // (test/looptap/phone_editor_skeleton_test.dart); the bottom row is gone
+    editorTest('phone 844x390 has its own top bar and no TransportBar', (tester) async {
       await open(tester, const Size(844, 390), desktop: false);
       expect(find.byType(DesktopTopBar), findsNothing);
-      expect(find.byType(TransportBar), findsOneWidget);
+      expect(find.byType(PhoneTopBar), findsOneWidget);
+      expect(find.byType(TransportBar), findsNothing);
     });
 
     editorTest('the timeline header no longer repeats the shortcut hint', (tester) async {

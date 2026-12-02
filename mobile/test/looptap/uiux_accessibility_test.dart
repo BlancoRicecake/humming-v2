@@ -390,7 +390,7 @@ void main() {
       });
 
       testWidgets(
-        'home and phone editor $lang ${scale}x preserve enlarged text and save access',
+        'home and phone editor $lang ${scale}x preserve enlarged text and the save line',
         (tester) async {
           await host(
             tester,
@@ -413,16 +413,14 @@ void main() {
             MediaQuery.textScalerOf(tester.element(title)).scale(14),
             14 * scale,
           );
-          final more = find.byKey(const ValueKey('phone-editor-more'));
-          if (more.evaluate().isNotEmpty) {
-            await tester.tap(more);
-            await tester.pumpAndSettle();
-          }
-          final saveLabel = lang == 'ko' ? '저장' : 'Save';
+          // ui-020 A: no save button on the phone (autosave, and the save on
+          // leaving); the line under the title says where the song stands
           expect(
-            find.text(saveLabel).evaluate().isNotEmpty ||
-                find.byTooltip(saveLabel).evaluate().isNotEmpty,
-            isTrue,
+            find.descendant(
+              of: find.byKey(const ValueKey('phone-save-state')),
+              matching: find.text(lang == 'ko' ? '저장됨' : 'Saved'),
+            ),
+            findsOneWidget,
           );
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox.shrink());

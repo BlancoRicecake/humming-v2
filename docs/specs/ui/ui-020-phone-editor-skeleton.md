@@ -1,6 +1,6 @@
 # ui-020 폰 편집기 뼈대 (PWO-01)
 
-- **Status:** draft (2026-12-02). Heo의 확인을 기다린다. 확인 전에는 코드를 고치지 않는다.
+- **Status:** 확인됨 (2026-12-02, Heo "시작"). 구현 중.
 - **시작한 까닭:** 작업 지시서 `docs/work-orders/humtrack-phone-work-orders.md`의 PWO-01. 그림은 `docs/work-orders/screens-phone/PWO-01_skeleton/`(01~06)과 `PWO-extra/`의 02(트랙 창), 03(트랙 추가), 09(작은 폰).
 - **같이 읽을 것:** `docs/work-orders/phone-work-orders-code-check.md`(지시서를 코드와 맞춰 본 결과). 이 계획서는 그 결과를 반영해 지시서와 다르게 하는 곳을 "Claude가 정한 것"에 모았다.
 - **범위:** 폰 화면 구성만(`EditScreen.desktopUi`가 거짓). PC 화면은 바꾸지 않는다. 작업 화면 안쪽(패드, 그리드, 보컬)은 지금 것을 새 자리에 넣기만 한다(PWO-02~04).
