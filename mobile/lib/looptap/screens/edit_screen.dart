@@ -5,6 +5,7 @@ import '../widgets/timeline_minimap.dart';
 import '../widgets/surfaces/pitch_grid_surface.dart'
     show PitchGridLook, GridReveal, PitchGridViewLink, PitchKeyHighlight;
 import '../widgets/surfaces/grid_chrome.dart';
+import '../widgets/surfaces/phone_grid_tools.dart';
 import '../widgets/desktop_inspector.dart';
 import '../widgets/desktop_mixer_panel.dart';
 import '../widgets/desktop_song_sections.dart';
@@ -362,6 +363,10 @@ class _EditScreenState extends State<EditScreen>
   // editor commands' focus (Tab / Enter after a view switch) and which
   // instance of a repeated section the minimap marks.
   final PitchGridViewLink _rollView = PitchGridViewLink();
+
+  /// ui-021 C (phone): the grid's tool and single | chord, shared by the
+  /// tool row and the roll.
+  final PhoneGridTools _phoneGrid = PhoneGridTools();
   final DesktopTimelineMemory _timelineMemory = DesktopTimelineMemory();
   final FocusNode _commandsFocus = FocusNode(debugLabel: 'editor commands');
   int _minimapRepeat = 0;
@@ -1487,6 +1492,7 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.inspectorOpen.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.gridInKeyOnly.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.phoneGridRow.addListener(_layoutPrefsChanged);
+    _phoneGrid.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.editTracksFolded.addListener(_layoutPrefsChanged);
     _gridChrome.addListener(_gridChromeChanged);
     MySoundLibrary.instance.addListener(_padLibraryChanged);
@@ -1567,6 +1573,7 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.inspectorOpen.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.gridInKeyOnly.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.phoneGridRow.removeListener(_layoutPrefsChanged);
+    _phoneGrid.dispose();
     LoopPrefs.instance.editTracksFolded.removeListener(_layoutPrefsChanged);
     _gridChrome.removeListener(_gridChromeChanged);
     _gridChrome.dispose();
@@ -9151,6 +9158,39 @@ class _EditScreenState extends State<EditScreen>
             ],
           ),
         ],
+        // ui-021 B, C: the grid's three tools, and what the add tool puts
+        // in (one note, or the chord on it: a long press picks its kind)
+        if (pitched && !pads) ...[
+          const SizedBox(width: 6),
+          PhoneSegments<PhoneGridTool>(
+            id: 'phone-tool',
+            height: height,
+            value: _phoneGrid.tool,
+            onChanged: (v) => _phoneGrid.tool = v,
+            options: [
+              PhoneSegment(PhoneGridTool.add, 'add', icon: LtIcons.edit, tooltip: l.gridToolAdd),
+              PhoneSegment(PhoneGridTool.pick, 'pick', icon: LtIcons.selectTool, tooltip: l.gridToolPick),
+              PhoneSegment(PhoneGridTool.erase, 'erase', icon: LtIcons.eraser, tooltip: l.gridToolErase),
+            ],
+          ),
+          const SizedBox(width: 6),
+          PhoneSegments<bool>(
+            id: 'phone-add',
+            height: height,
+            enabled: _phoneGrid.tool == PhoneGridTool.add,
+            value: _phoneGrid.chord,
+            onChanged: (v) => _phoneGrid.chord = v,
+            options: [
+              PhoneSegment(false, 'single', label: l.gridAddSingle),
+              PhoneSegment(
+                true,
+                'chord',
+                label: l.gridAddChord,
+                onLongPress: () => _phoneGrid.chordSettings?.call(),
+              ),
+            ],
+          ),
+        ],
         if (pitched && pads) ...[
           const SizedBox(width: 6),
           PhoneOctave(
@@ -9662,6 +9702,7 @@ class _EditScreenState extends State<EditScreen>
                         : PitchGridLook(
                           rowHeight: LoopPrefs.instance.phoneGridRow.value,
                         ),
+                phoneTools: _desktop ? null : _phoneGrid,
                 // ui-009 G: past the section's end = a longer section
                 growSteps: _desktop ? stepsForBars(kSectionBarChoices.last) : null,
                 showChance: false, // ui-011 D

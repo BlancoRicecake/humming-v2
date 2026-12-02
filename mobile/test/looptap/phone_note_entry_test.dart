@@ -15,6 +15,7 @@ import 'package:humming/looptap/music/theory.dart';
 import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/widgets/surfaces/live_pads.dart';
+import 'package:humming/looptap/widgets/surfaces/phone_grid_tools.dart';
 import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
 
@@ -469,6 +470,244 @@ void main() {
       await openGrid(tester, s, track: 'bass');
       expect(roll(tester).look!.rowHeight, 35);
       expect(rows(tester).where((m) => m >= 36 && m < 48), hasLength(7));
+    });
+  });
+
+  // ── the tools ─────────────────────────────────────────────────────
+  /// The melody's notes as (midi, step, length) in step order.
+  List<(int, int, int)> melody(WidgetTester tester) {
+    final notes = [...h.editor(tester).debugSections.first.tracks['melody']!.pitchNotes]
+      ..sort((a, b) => a.step != b.step ? a.step.compareTo(b.step) : a.midi.compareTo(b.midi));
+    return [for (final n in notes) (n.midi, n.step, n.dur)];
+  }
+
+  Set<int> picked(WidgetTester tester) => {for (final n in roll(tester).selected) n.midi};
+
+  /// The point of [step] (a fraction is inside the cell) on [midi]'s row.
+  Offset at(WidgetTester tester, double step, int midi) {
+    final lane = tester.getRect(k('pitch-grid-lane'));
+    final highToLow = rows(tester).reversed.toList();
+    final row = highToLow.indexOf(midi);
+    expect(row, isNot(-1), reason: 'the row of $midi is in the roll');
+    return Offset(
+      lane.left + step * lane.width / roll(tester).steps,
+      lane.top + (row + .5) * roll(tester).look!.rowHeight,
+    );
+  }
+
+  double stepWidth(WidgetTester tester) => tester.getRect(k('pitch-grid-lane')).width / roll(tester).steps;
+
+  Future<void> tapAt(WidgetTester tester, double step, int midi) async {
+    await tester.tapAt(at(tester, step, midi));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+
+  Future<void> drag(WidgetTester tester, Offset from, Offset by) async {
+    final g = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 30));
+    for (var i = 1; i <= 4; i++) {
+      await g.moveBy(by / 4);
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await g.up();
+    await tester.pump(const Duration(milliseconds: 500)); // (a flick glides on a little)
+  }
+
+  Future<void> tool(WidgetTester tester, String name) async {
+    await tester.tap(k('phone-tool-$name'));
+    await tester.pump();
+  }
+
+  Future<void> undo(WidgetTester tester) async {
+    await tester.tap(k('phone-undo'));
+    await tester.pump();
+  }
+
+  /// A4 for a beat, C5 for a beat, E5 for half a beat (two bars: a step is
+  /// about 24 px on an 844 px screen).
+  List<PitchNote> three() => [note(69, 0, dur: 4), note(72, 8, dur: 4), note(76, 16, dur: 2)];
+
+  group('C. the tools', () {
+    testWidgets('the tool row of the grid: add | pick | erase with names on a long press, single | chord', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      for (final (name, tip) in [('add', '넣기'), ('pick', '고르기'), ('erase', '지우기')]) {
+        expect(find.descendant(of: find.byTooltip(tip), matching: k('phone-tool-$name')), findsOneWidget);
+        expect(tester.getSize(k('phone-tool-$name')).height, 40);
+      }
+      expect(segmentOn(tester, 'phone-tool-add'), isTrue, reason: 'the add tool first');
+      expect(find.text('한 음'), findsOneWidget);
+      expect(find.text('코드'), findsOneWidget);
+      expect(find.text('파워'), findsNothing, reason: 'the pads\' only');
+      // single | chord belongs to the add tool
+      await tool(tester, 'pick');
+      expect(segmentOn(tester, 'phone-tool-pick'), isTrue);
+      await tester.tap(k('phone-add-chord'), warnIfMissed: false);
+      await tester.pump();
+      expect(segmentOn(tester, 'phone-add-chord'), isFalse, reason: 'off limits outside the add tool');
+      await tool(tester, 'add');
+      await tester.tap(k('phone-add-chord'));
+      await tester.pump();
+      expect(segmentOn(tester, 'phone-add-chord'), isTrue);
+      // the tool stays when the track changes
+      await tool(tester, 'erase');
+      await phoneEditTrack(tester, 'bass');
+      expect(segmentOn(tester, 'phone-tool-erase'), isTrue);
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('8. add: a tap puts in a one-step note that is not picked; a drag moves the roll and adds nothing', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      midi.notes.clear();
+      await tapAt(tester, 12.5, 71);
+      expect(melody(tester), contains((71, 12, 1)));
+      expect(melody(tester), hasLength(4));
+      expect(picked(tester), isEmpty, reason: 'the new note is not picked');
+      expect(midi.notes, [71], reason: 'it sounds once');
+      // a drag of more than 8 px: the roll moves, nothing is added
+      final before = melody(tester);
+      final top = tester.getRect(k('pitch-grid-lane')).top;
+      await drag(tester, at(tester, 20.5, 71), const Offset(0, -60));
+      expect(melody(tester), before);
+      expect(tester.getRect(k('pitch-grid-lane')).top, lessThan(top), reason: 'the rows moved up');
+      // less than 8 px is still a tap
+      await drag(tester, at(tester, 24.5, 71), const Offset(3, 2));
+      expect(melody(tester), contains((71, 24, 1)));
+    });
+
+    testWidgets('8. add: with a note picked, one tap on empty space still adds (and lets the pick go)', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tapAt(tester, 1.5, 69);
+      expect(picked(tester), {69}, reason: 'a tap on a note picks it');
+      expect(melody(tester), hasLength(3));
+      await tapAt(tester, 12.5, 71);
+      expect(melody(tester), contains((71, 12, 1)), reason: 'added by the first tap');
+      expect(picked(tester), isEmpty);
+    });
+
+    testWidgets('9. add: the right end of a note that is not picked changes its length; its middle moves it', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      final w = stepWidth(tester);
+      expect(w, greaterThan(20), reason: 'a step is wide enough to have a handle');
+      // 6 px inside the end of A4 (steps 0..4)
+      await drag(tester, at(tester, 4, 69) - const Offset(6, 0), Offset(w * 2, 0));
+      expect(melody(tester), contains((69, 0, 6)), reason: 'two steps longer');
+      // its middle: moved by two steps, the length kept
+      await drag(tester, at(tester, 2, 69), Offset(w * 2, 0));
+      expect(melody(tester), contains((69, 2, 6)));
+      // a one-step note: the last part is the handle, the first part moves it
+      await tapAt(tester, 18.5, 71);
+      expect(melody(tester), contains((71, 18, 1)));
+      await drag(tester, at(tester, 18, 71) + const Offset(4, 0), Offset(-w * 2, 0));
+      expect(melody(tester), contains((71, 16, 1)), reason: 'the front half moves it');
+      await drag(tester, at(tester, 17, 71) - const Offset(3, 0), Offset(w * 2, 0));
+      expect(melody(tester), contains((71, 16, 3)), reason: 'the back half is the handle');
+    });
+
+    testWidgets('9. add: a note shorter than 20 px only moves', (tester) async {
+      // 16 bars: a step is about 3 px, a four-step note about 12 px
+      final s = song();
+      s.sections.first.bars = 16;
+      await openGrid(tester, withMelody(s, [note(69, 8, dur: 4)]));
+      final w = stepWidth(tester);
+      expect(w * 4, lessThan(20));
+      await drag(tester, at(tester, 12, 69) - const Offset(2, 0), Offset(w * 8, 0));
+      expect(melody(tester), [(69, 16, 4)], reason: 'moved from its end, not made longer');
+    });
+
+    testWidgets('10. pick: a tap adds a note to the pick or takes it out; an area; a tap on empty space lets go', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tool(tester, 'pick');
+      await tapAt(tester, 1.5, 69);
+      expect(picked(tester), {69});
+      await tapAt(tester, 9.5, 72);
+      expect(picked(tester), {69, 72}, reason: 'added');
+      await tapAt(tester, 1.5, 69);
+      expect(picked(tester), {72}, reason: 'a second tap takes it out');
+      expect(melody(tester), hasLength(3), reason: 'nothing was added or moved');
+      // empty space: nothing picked, nothing added
+      await tapAt(tester, 20.5, 71);
+      expect(picked(tester), isEmpty);
+      expect(melody(tester), hasLength(3));
+      // an area over C5 and E5 (not A4)
+      final from = at(tester, 7, 77) - const Offset(0, 10);
+      await drag(tester, from, at(tester, 19, 71) - from);
+      expect(picked(tester), {72, 76});
+      // an area adds to what is picked
+      final from2 = at(tester, .2, 71);
+      await drag(tester, from2, at(tester, 3, 67) - from2);
+      expect(picked(tester), {69, 72, 76});
+      expect(melody(tester), hasLength(3));
+    });
+
+    testWidgets('10. pick: dragging a picked note moves everything picked; the end of one changes their length', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tool(tester, 'pick');
+      await tapAt(tester, 1.5, 69);
+      await tapAt(tester, 9.5, 72);
+      final w = stepWidth(tester);
+      await drag(tester, at(tester, 9.5, 72), Offset(w * 2, 0));
+      expect(melody(tester), [(69, 2, 4), (72, 10, 4), (76, 16, 2)]);
+      expect(picked(tester), {69, 72}, reason: 'still picked after the move');
+      await undo(tester);
+      expect(melody(tester), [(69, 0, 4), (72, 8, 4), (76, 16, 2)], reason: 'one undo');
+    });
+
+    testWidgets('11. erase: a tap takes the whole note away; undo brings it back; empty space does nothing', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tool(tester, 'erase');
+      // the third step of the four-step A4: the whole note goes, not a cell
+      await tapAt(tester, 2.5, 69);
+      expect(melody(tester), [(72, 8, 4), (76, 16, 2)]);
+      await undo(tester);
+      expect(melody(tester), [(69, 0, 4), (72, 8, 4), (76, 16, 2)]);
+      await tapAt(tester, 20.5, 71);
+      expect(melody(tester), hasLength(3), reason: 'nothing on empty space');
+      // a drag that starts on a note moves the roll; the note stays
+      final top = tester.getRect(k('pitch-grid-lane')).top;
+      await drag(tester, at(tester, 9.5, 72), const Offset(0, -60));
+      expect(melody(tester), hasLength(3));
+      expect(tester.getRect(k('pitch-grid-lane')).top, lessThan(top));
+      expect(picked(tester), isEmpty);
+    });
+
+    testWidgets('11. erase lets go of what was picked', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tapAt(tester, 1.5, 69);
+      expect(picked(tester), {69});
+      await tool(tester, 'erase');
+      expect(picked(tester), isEmpty);
+      expect(melody(tester), hasLength(3));
+    });
+
+    testWidgets('18. chord: three notes at once, picked; one undo takes them away', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tester.tap(k('phone-add-chord'));
+      await tester.pump();
+      midi.notes.clear();
+      await tapAt(tester, 24.5, 69);
+      final added = melody(tester).where((n) => n.$2 == 24).toList();
+      expect(added, hasLength(3), reason: 'the key\'s triad on A');
+      expect([for (final n in added) n.$1], [69, 72, 76]);
+      expect(midi.notes.toSet(), {69, 72, 76});
+      expect(picked(tester), {69, 72, 76}, reason: 'a chord that was put in is picked');
+      await undo(tester);
+      expect(melody(tester), [(69, 0, 4), (72, 8, 4), (76, 16, 2)]);
+      // a long press on "chord": its kind. (The window is the one there
+      // was; with the wide test font it does not fit a landscape phone.
+      // Its frame is PWO-10 D's.)
+      final onError = FlutterError.onError;
+      FlutterError.onError = (d) {
+        if (!d.toString().contains('chord_type_sheet.dart')) onError?.call(d);
+      };
+      addTearDown(() => FlutterError.onError = onError);
+      await tester.longPress(k('phone-add-chord'));
+      await tester.pumpAndSettle();
+      expect(find.text('코드 종류'), findsWidgets);
+      FlutterError.onError = onError;
+    });
+
+    testWidgets('the tools are the phone\'s: PhoneGridTools has add, pick, erase', (tester) async {
+      expect(PhoneGridTool.values, hasLength(3));
     });
   });
 }

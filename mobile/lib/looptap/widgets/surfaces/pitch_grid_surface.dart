@@ -316,6 +316,7 @@ class PitchGridSurface extends StatefulWidget {
     this.onLongPressGesture,
     this.panEmpty = false,
     this.onEmptyTap,
+    this.onNoteTap,
     this.longPressDelay = const Duration(milliseconds: 400),
     this.selected = const {},
     this.marquee,
@@ -386,6 +387,11 @@ class PitchGridSurface extends StatefulWidget {
   /// [onLongPressGesture] (an area selection).
   final bool panEmpty;
   final ValueChanged<GridPointer>? onEmptyTap;
+
+  /// ui-021 C (phone, the erase tool): with [panEmpty], a press on a note
+  /// is like one on empty space (a drag moves the roll) and a tap on it
+  /// comes here.
+  final ValueChanged<GridPointer>? onNoteTap;
   final Duration longPressDelay;
   final Set<PitchNote> selected;
   final Rect? marquee;
@@ -438,6 +444,9 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
   /// panEmpty: the last pointer position, and whether the press moved.
   Offset? _panLast;
   bool _panMoved = false;
+
+  /// The moving press began on a note ([PitchGridSurface.onNoteTap]).
+  bool _panOnNote = false;
 
   /// panEmpty (2026-11-02): a flick keeps the roll gliding, slowing down.
   VelocityTracker? _panTracker;
@@ -646,6 +655,9 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
     _pointer = e.pointer;
     _routed = false;
     _longPress?.cancel();
+    // (where the press began: a moving press and its tap need it also when
+    // there is no long press to wait for)
+    _downAt = e.position;
     if (widget.onGestureStart != null) {
       final point = _point(e.position);
       final claim = widget.claimGesture;
@@ -676,8 +688,11 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
     if (h == null) return;
     final rung = _rows[h.row];
     final existing = _noteAt(rung.midi, h.step);
-    if (widget.panEmpty && existing == null && !widget.eraseMode) {
+    if (widget.panEmpty &&
+        (existing == null || widget.onNoteTap != null) &&
+        !widget.eraseMode) {
       _mode = 'pan';
+      _panOnNote = existing != null;
       _panLast = e.position;
       _panMoved = false;
       _panTracker = VelocityTracker.withKind(e.kind)
@@ -750,7 +765,9 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
       final at = _downAt;
       if (!_panMoved && at != null) {
         final point = _point(at);
-        if (point != null) widget.onEmptyTap?.call(point);
+        if (point != null) {
+          (_panOnNote ? widget.onNoteTap : widget.onEmptyTap)?.call(point);
+        }
       } else if (_panMoved) {
         final v = _panTracker?.getVelocity().pixelsPerSecond;
         if (v != null) _startFling(v);

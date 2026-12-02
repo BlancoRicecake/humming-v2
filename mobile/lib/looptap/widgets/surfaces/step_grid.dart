@@ -27,6 +27,7 @@ import '../sheets/note_tool_sheets.dart';
 import '../shortcut_help.dart' show shortcutKey;
 import 'grid_chrome.dart';
 import 'notes_tab_parts.dart';
+import 'phone_grid_tools.dart';
 import 'pitch_grid_surface.dart';
 import 'velocity_lane.dart';
 
@@ -65,6 +66,7 @@ class StepGrid extends StatefulWidget {
     this.keyHighlight,
     this.inKeyDraw = false,
     this.phoneLook,
+    this.phoneTools,
     this.growSteps,
     this.onEditGrow,
     this.showChance = true,
@@ -88,6 +90,10 @@ class StepGrid extends StatefulWidget {
   /// ui-021 B (phone): the roll's sizes (taller rows, a wider key column
   /// with the desktop's piano keys, a thinner ruler).
   final PitchGridLook? phoneLook;
+
+  /// ui-021 C (phone): the tool of the editor's tool row (add | pick |
+  /// erase) and its single | chord. Null: the add tool.
+  final PhoneGridTools? phoneTools;
 
   /// The width left of the lane: the keys (and the pad-range rail).
   double get _gutterWidth => PitchGridAxis.gutterWidth(
@@ -270,6 +276,47 @@ class _StepGridState extends State<StepGrid> {
   /// Chord stamp mode (harmony-001): drawing places a chord, not one note.
   bool _chordStamp = false;
 
+  // ── ui-021 C: the phone's tools ──
+  /// The phone's tool (null on the desktop).
+  PhoneGridTool? get _tool =>
+      widget.phoneSimple
+          ? (widget.phoneTools?.tool ?? PhoneGridTool.add)
+          : null;
+
+  /// The pick tool: the picked note pressed now; let go without a drag, it
+  /// leaves the selection (a drag moves everything picked).
+  PitchNote? _toggleOff;
+
+  void _attachTools(PhoneGridTools? tools) {
+    if (tools == null) return;
+    tools
+      ..addListener(_toolsChanged)
+      ..claim(this)
+      ..paste = _paste
+      ..selectAll = (() {
+        if (mounted) setState(() => _selected = widget.notes.toSet());
+      })
+      ..chordSettings = _chordSheet
+      ..canPaste = () => !_clipboard.isEmpty;
+    _chordStamp = tools.chord;
+  }
+
+  void _detachTools(PhoneGridTools? tools) {
+    tools
+      ?..removeListener(_toolsChanged)
+      ..release(this);
+  }
+
+  void _toolsChanged() {
+    if (!mounted) return;
+    setState(() {
+      _chordStamp = widget.phoneTools?.chord ?? false;
+      _resetGesture();
+      // the erase tool has nothing picked (a tap there takes a note away)
+      if (_tool == PhoneGridTool.erase) _selected.clear();
+    });
+  }
+
   /// gt-002: show string numbers and flag notes without a string (turned
   /// on by an assignment, toggled in the expanded guitar panel).
   bool _stringView = false;
@@ -313,6 +360,7 @@ class _StepGridState extends State<StepGrid> {
     _clipboard.addListener(_clipboardChanged);
     widget.viewLink?.attach(_view);
     widget.chrome?.attach(_chromeContent);
+    _attachTools(widget.phoneTools);
   }
 
   // ui-001 stage 4: what the desktop tool row / Notes tab draw (this state's
@@ -360,6 +408,7 @@ class _StepGridState extends State<StepGrid> {
     _localClipboard.dispose();
     widget.chrome?.detach(_chromeContent);
     widget.viewLink?.detach(_view);
+    _detachTools(widget.phoneTools);
     _view.dispose();
     _toolScroll.dispose();
     _inspectorScroll.dispose();
@@ -384,6 +433,10 @@ class _StepGridState extends State<StepGrid> {
     if (oldWidget.chrome != widget.chrome) {
       oldWidget.chrome?.detach(_chromeContent);
       widget.chrome?.attach(_chromeContent);
+    }
+    if (oldWidget.phoneTools != widget.phoneTools) {
+      _detachTools(oldWidget.phoneTools);
+      _attachTools(widget.phoneTools);
     }
     _view.steps = widget.steps;
     if (!listEquals(_known, widget.notes) ||
@@ -447,6 +500,10 @@ class _StepGridState extends State<StepGrid> {
       _preSelection = Set.of(_selected);
       _held = false;
       _holdTimer?.cancel();
+    }
+    // (the hold that adds a note to the selection is the add tool's: in the
+    // pick tool a tap does that)
+    if (_tool == PhoneGridTool.add) {
       _holdTimer = Timer(const Duration(milliseconds: 400), () {
         if (!mounted ||
             _origin == null ||
@@ -466,8 +523,10 @@ class _StepGridState extends State<StepGrid> {
       });
     }
     _focus.requestFocus();
+    final picking = _tool == PhoneGridTool.pick;
     final additive =
         _multiple ||
+        picking ||
         HardwareKeyboard.instance.isShiftPressed ||
         HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
@@ -490,6 +549,14 @@ class _StepGridState extends State<StepGrid> {
         return;
       }
       final already = _selected.contains(note);
+      if (picking && already) {
+        // ui-021 C (the pick tool): let go without a drag, the note leaves
+        // the selection; a drag moves everything picked
+        _toggleOff = note;
+        _anchor = note;
+        _resizing = _onEnd(note, p);
+        return;
+      }
       if (additive && already) {
         _selected.remove(note);
         _resetGesture();
@@ -499,15 +566,27 @@ class _StepGridState extends State<StepGrid> {
       _selected.add(note);
       _anchor = note;
       // ui-009 F.5: on desktop a note that was not picked resizes from its
-      // end too (the phone / legacy rows: only a picked one)
-      _resizing = (already || widget.chrome != null) && _onEnd(note, p);
+      // end too; ui-021 C: on the phone as well (before: only a picked one)
+      _resizing =
+          (already || widget.chrome != null || widget.phoneSimple) &&
+          _onEnd(note, p);
     });
   }
 
   /// [p] is on [note]'s length handle: within 8 px of its end, and the note
   /// is longer than 12 px on screen (a shorter one only moves).
+  ///
+  /// ui-021 C (phone, a finger): the last 16 px of the note, at most half of
+  /// it (so a one-step note keeps a half to move it by), and up to 8 px past
+  /// its end; a note shorter than 20 px only moves.
   bool _onEnd(PitchNote note, GridPointer p) {
     final unit = p.unitFor(widget.steps);
+    if (widget.phoneSimple) {
+      final width = note.soundingSteps * unit;
+      if (width < 20) return false;
+      final fromEnd = (note.endSteps - p.position) * unit;
+      return fromEnd >= -8 && fromEnd <= math.min(16.0, width / 2);
+    }
     return note.soundingSteps * unit > 12 &&
         (p.position - note.endSteps).abs() * unit <= 8;
   }
@@ -523,16 +602,17 @@ class _StepGridState extends State<StepGrid> {
         : MouseCursor.defer;
   }
 
-  /// phoneSimple: a tap on empty space adds a note — or, with notes
-  /// selected, only clears the selection.
+  /// phoneSimple, the add tool: a tap on empty space adds a one-step note.
+  /// ui-021 C: always (before, with notes selected the first tap only
+  /// cleared the selection); what was picked is let go. The erase tool:
+  /// nothing.
   void _emptyTap(GridPointer p) {
-    if (!widget.enabled) return;
+    if (!widget.enabled || _tool == PhoneGridTool.erase) return;
     if (_selected.isNotEmpty) {
       setState(() {
         _resetGesture();
         _selected.clear();
       });
-      return;
     }
     final step = p.position.floor().clamp(0, widget.steps - 1);
     _place(p.rung, step, step);
@@ -1067,6 +1147,28 @@ class _StepGridState extends State<StepGrid> {
     // when nothing was selected (with a selection it only clears it); a
     // drag there selected an area instead
     final origin = _origin;
+    final toggleOff = _toggleOff;
+    _toggleOff = null;
+    // ui-021 C (the pick tool): a tap on empty space lets everything go
+    if (_tool == PhoneGridTool.pick &&
+        origin != null &&
+        _anchor == null &&
+        _marquee == null &&
+        preview == null) {
+      setState(() {
+        _resetGesture();
+        _selected.clear();
+      });
+      return;
+    }
+    // … and a tap on a picked note takes it out of the selection
+    if (_tool == PhoneGridTool.pick && toggleOff != null && preview == null) {
+      setState(() {
+        _resetGesture();
+        _selected.remove(toggleOff);
+      });
+      return;
+    }
     if (widget.phoneSimple &&
         origin != null &&
         _anchor == null &&
@@ -3129,9 +3231,16 @@ class _StepGridState extends State<StepGrid> {
         // phone (2026-11-02): a note drags / selects; empty space MOVES the
         // roll (sideways, up / down); a tap there adds a note (or clears a
         // selection); held 1 s there, a drag selects an area
+        // ui-021 C: the pick tool takes every press (a drag on empty space
+        // picks an area); the erase tool none (a tap on a note takes it
+        // away, a drag moves the roll)
         claimGesture:
             widget.phoneSimple && widget.onEdit != null
-                ? (p) => _at(p) != null
+                ? (p) => switch (_tool) {
+                  PhoneGridTool.pick => true,
+                  PhoneGridTool.erase => false,
+                  _ => _at(p) != null,
+                }
                 : _addEdits
                 ? (p) => _at(p, beyondEnd: false) != null
                 : null,
@@ -3139,8 +3248,14 @@ class _StepGridState extends State<StepGrid> {
         cursorAt: widget.chrome != null ? _cursorAt : null,
         panEmpty: widget.phoneSimple && widget.onEdit != null,
         onEmptyTap: widget.phoneSimple && widget.onEdit != null ? _emptyTap : null,
+        onNoteTap:
+            widget.onEdit != null && _tool == PhoneGridTool.erase
+                ? _deleteAt
+                : null,
         onLongPressGesture:
-            widget.phoneSimple && widget.onEdit != null ? _startMarquee : null,
+            widget.onEdit != null && _tool == PhoneGridTool.add
+                ? _startMarquee
+                : null,
         longPressDelay: const Duration(milliseconds: 1000),
         // desktop edit view (chrome): the overlay scrollbar, full lane width
         scrollRail: widget.chrome == null,

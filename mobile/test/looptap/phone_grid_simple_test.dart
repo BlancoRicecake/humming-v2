@@ -103,7 +103,9 @@ void main() {
     expect(host.currentState!.placed.single.$1, 60);
   });
 
-  testWidgets('tap a note selects it; the bar and the note panel appear; tap empty clears without adding', (tester) async {
+  // ui-021 C (2026-12-03): a tap on empty space always adds (before, with a
+  // note picked the first tap only let the pick go)
+  testWidgets('tap a note selects it; the bar and the note panel appear; tap empty lets it go and adds a note', (tester) async {
     await mount(tester, [_n(60, 4)]);
     await tester.tapAt(await at(tester, 4.5, 60));
     await tester.pumpAndSettle();
@@ -115,8 +117,8 @@ void main() {
     await tester.tapAt(await at(tester, 8.5, 67)); // empty, clear of the floating panel
     await tester.pumpAndSettle();
     expect(key('phone-selection-count'), findsNothing);
-    expect(host.currentState!.placed, isEmpty, reason: 'clearing never adds a note');
-    expect(host.currentState!.notes, hasLength(1));
+    expect(host.currentState!.placed, [(67, 8, 8)], reason: 'one tap adds');
+    expect(host.currentState!.notes, hasLength(2));
   });
 
   testWidgets('selection bar: octave up and delete', (tester) async {
