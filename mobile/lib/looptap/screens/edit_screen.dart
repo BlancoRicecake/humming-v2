@@ -114,6 +114,7 @@ import '../widgets/surfaces/step_grid.dart';
 import '../widgets/surfaces/vocal_surface.dart';
 import '../widgets/transport_bar.dart' show showPlaybackSettings;
 import '../widgets/phone_top_bar.dart';
+import '../widgets/phone_track_chip.dart';
 import '../../services/product_analytics.dart';
 
 
@@ -234,20 +235,18 @@ class _EditScreenState extends State<EditScreen>
   bool _desktopClosing = false;
   bool get _desktop => EditScreen.desktopUi;
 
-  /// 편집 확대 applies to the pitched piano roll (docs/specs/grid-usability.md).
-  /// 편집 확대 (phone / tablet). ui-001 stage 3: the desktop edit view
-  /// replaces it, so desktop never folds the timeline this way.
-  ///
-  /// 2026-11-02: removed on the phone too — the track list / pad split
-  /// handle gives the grid its room (the button was hard to find and use).
-  /// Kept as a getter so the fold paths stay in one place.
-  bool get _gridFocused => false;
+  // ── ui-020: the phone editor's two views ──
+  /// 'arrange' = the section row and the track rows; 'edit' = the tool row
+  /// and the editing surface (ui-020 B, C). The track list / pad split and
+  /// its handle are gone from the phone (the saved share is left alone).
+  String _phoneView = 'edit';
+  bool get _phoneArrange => !_desktop && _phoneView == 'arrange';
 
-  /// The timeline folds to one row: 편집 확대 (phone / tablet).
-  bool get _timelineFolded => _gridFocused;
-
-  /// Phone: the track list's share of the track list + pad height.
-  double get _phoneShare => LoopPrefs.instance.phoneTimelineShare.value;
+  /// No switch while recording / counting in, as on the desktop.
+  void _setPhoneView(String view) {
+    if (_desktop || _viewLocked || _guided || view == _phoneView) return;
+    setState(() => _phoneView = view);
+  }
 
   /// ui-001 stage 3 (desktop): 'arrange' = the timeline takes the window,
   /// 'edit' = a 44 px minimap above the editing surface.
@@ -322,48 +321,6 @@ class _EditScreenState extends State<EditScreen>
     if (mounted) setState(() {});
   }
 
-  /// One-row stand-in for the folded timeline; ▾ brings it back (and ends
-  /// 편집 확대).
-  Widget _foldedTimeline() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
-      child: SizedBox(
-        height: 28,
-        child: Row(
-          children: [
-            Text(
-              L10n.of(context).editTimelineHidden,
-              style: const TextStyle(color: LT.t2, fontSize: 12),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-                child: Text(
-                  _gridFocused
-                      ? L10n.of(context).editEditorEnlarged
-                      : '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: LT.t3, fontSize: 11),
-                ),
-              ),
-            TextButton.icon(
-              key: const ValueKey('timeline-expand'),
-              onPressed:
-                  () => LoopPrefs.instance.setGridLayout(
-                    focus: false,
-                    timelineCollapsed: false,
-                  ),
-              icon: const Icon(Icons.expand_more, size: 16),
-              label: Text(
-                L10n.of(context).editShowTimeline,
-                style: const TextStyle(fontSize: 11),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
   double _trackLabelWidth = 220;
 
   // ui-001 stage 3: the roll view the minimap follows (owned by the StepGrid),
@@ -1381,7 +1338,6 @@ class _EditScreenState extends State<EditScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     LoopPrefs.instance.gridFocus.addListener(_layoutPrefsChanged);
-    LoopPrefs.instance.phoneTimelineShare.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.timelineCollapsed.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.desktopView.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.inspectorOpen.addListener(_layoutPrefsChanged);
@@ -1452,7 +1408,6 @@ class _EditScreenState extends State<EditScreen>
     WidgetsBinding.instance.removeObserver(this);
     MySoundLibrary.instance.removeListener(_padLibraryChanged);
     LoopPrefs.instance.gridFocus.removeListener(_layoutPrefsChanged);
-    LoopPrefs.instance.phoneTimelineShare.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.timelineCollapsed.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.desktopView.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.inspectorOpen.removeListener(_layoutPrefsChanged);
@@ -8406,22 +8361,6 @@ class _EditScreenState extends State<EditScreen>
                       if (_desktop) _desktopTopBar() else _phoneTopBar(),
                       // ui-001 stage 2: on desktop the sections live in the
                       // track header's section band (Arrangement.sectionBand).
-                      if (!_desktop)
-                      SectionBar(
-                        sections: _sections,
-                        activeIdx: _activeIdx,
-                        songMode: _songSection != null,
-                        onSwitch: _switchSection,
-                        onAdd: _addSection,
-                        onRename: _renameSection,
-                        onRepeats: _setRepeats,
-                        onDelete: _deleteSection,
-                        onLongPress: _openSectionMenu,
-                        onMove: _moveSectionTo,
-                        onPlaySong: _playSong,
-                      ),
-                      // arrangement : surface = 2 : 3 vertical split. lane 영역이
-                      // 화면 커질 때 조금 더 자라도록 1:2 → 2:3 으로 조정 (40% / 60%).
                       if (_desktop)
                         Expanded(
                           // ui-006 D: a click anywhere puts the first-track
@@ -8457,70 +8396,18 @@ class _EditScreenState extends State<EditScreen>
                             ],
                           ),
                         )
-                      else ...[
-                      if (_timelineFolded)
-                        _foldedTimeline()
-                      else ...[
-                        // phone: the track list / pad split is draggable
-                        // (2026-11-02; saved, double-tap resets)
-                        Expanded(
-                          flex: (_phoneShare * 1000).round(),
-                          child: ClipAtMinHeight(
-                            minHeight: 72,
-                            child: _timelinePanel(),
-                          ),
-                        ),
-                        PhoneSplitHandle(
-                          onDelta: (dy) => LoopPrefs.instance.setPhoneTimelineShare(
-                            _phoneShare +
-                                dy / math.max(200.0, MediaQuery.sizeOf(context).height - 220),
-                          ),
-                          onEnd: LoopPrefs.instance.savePhoneTimelineShare,
-                          onReset: () {
-                            LoopPrefs.instance.setPhoneTimelineShare(
-                              LoopPrefs.kPhoneTimelineShareDefault,
-                            );
-                            LoopPrefs.instance.savePhoneTimelineShare();
-                          },
-                        ),
-                      ],
-                      // phone (2026-11-02): no audition row over the
-                      // editor — the transport's loop button opens it
-                      if (!_desktop)
-                      SoloStatusNotice(
-                        issues: soloIssues(
-                          tracks: _effectiveTracks,
-                          metas: _metasFor(_songSection ?? _sec),
-                          solos: _solos,
-                          mutes: _mutes,
-                          volumes: _vol,
-                          range: _playRange,
-                          steps: _steps,
-                          bypass: _bypassSolo,
-                        ),
-                        onOpenVelocity:
-                            _songSection == null
-                                ? (id) => setState(() {
-                                  _activeId = id;
-                                  _inputModes[id] = 'grid';
-                                })
-                                : null,
-                      ),
-                      _surfaceHeader(pitched),
-                      Expanded(
-                        flex: _timelineFolded ? 3 : ((1 - _phoneShare) * 1000).round(),
-                        child: ClipAtMinHeight(
-                          minHeight: 64,
-                          child: _surfacePanel(),
-                        ),
-                      ),
-                      ],
+                      else
+                        // ui-020: the phone's arrange / edit view
+                        Expanded(child: _phoneBody(pitched)),
                     ],
                   ),
                 // Hide the overlay on the final "1" beat (not at 0) so the input
                 // surface is already exposed one beat before recording starts —
                 // the user can see the pads and play right on the downbeat.
-                if (_countDown > 1) _countInOverlay(),
+                // ui-020 A: on the phone the count covers what is under the
+                // top bar only (see _phoneBody), so stop and record still
+                // take a press during the count-in.
+                if (_countDown > 1 && (_desktop || _guided)) _countInOverlay(),
               ],
             ),
           ),
@@ -8620,14 +8507,17 @@ class _EditScreenState extends State<EditScreen>
       saveFailed: _saveFailed,
       onRetrySave: _saveNow,
       onBack: _backWithSave,
+      view: _phoneView,
+      onView: _viewLocked ? null : _setPhoneView,
       playing: _playing,
       recording: _recording,
-      // a vocal track records on its own screen
-      canRecord: !vocal,
-      playTip: l.topPlaySection,
-      onPlay: _togglePlay,
+      // a vocal track records on its own screen (the arrange view's record
+      // goes to the selected track's edit view first)
+      canRecord: _phoneArrange || !vocal,
+      playTip: _phoneArrange ? l.ltSectionPlaySong : l.topPlaySection,
+      onPlay: _phonePlay,
       onStop: _stopAll,
-      onRec: _armRecord,
+      onRec: _phoneRecord,
       bpm: _bpm,
       onBpm: _openPlaybackSettings,
       keyRoot: _keyRoot,
@@ -8729,38 +8619,154 @@ class _EditScreenState extends State<EditScreen>
     });
   }
 
-  Widget _surfaceHeader(bool pitched) {
+  /// ui-020 A: one play button. Playing = pause (a whole-song preview
+  /// stops); stopped = this section in the edit view, the whole song in the
+  /// arrange view. (The desktop has two buttons and no such rule.)
+  void _phonePlay() {
+    if (_noTracks || _takeRunning) return;
+    if (_songSection != null) {
+      _stopAll();
+    } else if (_playing || !_phoneArrange) {
+      _togglePlay();
+    } else {
+      _playSong();
+    }
+  }
+
+  /// ui-020 A: record. From the arrange view it first shows the selected
+  /// track's edit view (the pads have to be on screen); a vocal track only
+  /// gets its screen, where it records.
+  void _phoneRecord() {
+    if (_noTracks) return;
+    if (_phoneArrange && !_recording && _countDown == 0) {
+      setState(() => _phoneView = 'edit');
+    }
+    if (_meta.kind == TrackKind.vocal) return;
+    _armRecord();
+  }
+
+  /// The track chip's list: every track with the names the desktop shows.
+  List<PhoneTrackEntry> _phoneTrackEntries() {
+    final names = _trackDisplayNames;
+    return [
+      for (final m in _orderedMetas(_sec))
+        PhoneTrackEntry(
+          id: m.id,
+          name: names[m.id] ?? m.label,
+          detail:
+              m.kind == TrackKind.vocal
+                  ? ''
+                  : instrumentLabel(
+                    m.kind == TrackKind.drums ? 'drums' : 'melody',
+                    _instruments[m.id] ?? m.defaultProgram,
+                  ),
+          icon: m.icon,
+          color: m.color,
+        ),
+    ];
+  }
+
+  /// ui-020 B, C: everything under the phone top bar.
+  Widget _phoneBody(bool pitched) {
+    final solo = SoloStatusNotice(
+      issues: soloIssues(
+        tracks: _effectiveTracks,
+        metas: _metasFor(_songSection ?? _sec),
+        solos: _solos,
+        mutes: _mutes,
+        volumes: _vol,
+        range: _playRange,
+        steps: _steps,
+        bypass: _bypassSolo,
+      ),
+      onOpenVelocity:
+          _songSection == null
+              ? (id) => setState(() {
+                _activeId = id;
+                _inputModes[id] = 'grid';
+                _phoneView = 'edit';
+              })
+              : null,
+    );
+    return Stack(
+      children: [
+        Positioned.fill(child: _phoneViewBody(pitched, solo)),
+        // (hidden on the final "1" beat, so the pads show one beat early)
+        if (_countDown > 1) _countInOverlay(),
+      ],
+    );
+  }
+
+  Widget _phoneViewBody(bool pitched, Widget solo) {
+    if (_phoneArrange) {
+      return Column(
+        children: [
+          SectionBar(
+            sections: _sections,
+            activeIdx: _activeIdx,
+            songMode: _songSection != null,
+            onSwitch: _switchSection,
+            onAdd: _addSection,
+            onRename: _renameSection,
+            onRepeats: _setRepeats,
+            onDelete: _deleteSection,
+            onLongPress: _openSectionMenu,
+            onMove: _moveSectionTo,
+            onPlaySong: _playSong,
+          ),
+          solo,
+          Expanded(child: ClipAtMinHeight(minHeight: 72, child: _timelinePanel())),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        solo,
+        _phoneToolRow(pitched),
+        Expanded(child: ClipAtMinHeight(minHeight: 64, child: _surfacePanel())),
+      ],
+    );
+  }
+
+  /// ui-020 B: the edit view's tool row (40 px). The track chip and the
+  /// section being edited, then the buttons the surface header had
+  /// (instrument, pads / grid, chord, power, range, octave, hum). When the
+  /// screen is too narrow for them the row scrolls sideways (PWO-02 sorts
+  /// the buttons out).
+  Widget _phoneToolRow(bool pitched) {
+    final l = L10n.of(context);
     final hasInstrument =
         _meta.kind == TrackKind.pitched ||
         _meta.kind == TrackKind.bass ||
         _meta.kind == TrackKind.drums;
-
-    final leftGroup = Row(
+    final height =
+        MediaQuery.textScalerOf(context).scale(13) > 18 ? 48.0 : 40.0;
+    final left = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // 트랙 식별 — melody/bass 는 instrument picker pill 이 라벨 역할까지
-        // 겸함 (아이콘은 트랙 컬러로 칠해 식별성 유지). 그 외 트랙은 기존
-        // 아이콘 + 라벨.
-        if (hasInstrument)
+        PhoneTrackChip(
+          tracks: _phoneTrackEntries(),
+          activeId: _activeId,
+          height: height,
+          // the same as a press on a track row: playback goes on
+          onPick: (id) => setState(() => _activeId = id),
+          onAdd: _songSection == null && !_viewLocked ? _openAddTrack : null,
+        ),
+        PhoneSectionPick(
+          names: [for (final s in _sections) s.name],
+          details: [for (final s in _sections) l.sectionChipBars(s.bars)],
+          activeIdx: _activeIdx,
+          height: height,
+          onPick: _viewLocked ? null : _switchSection,
+        ),
+        if (hasInstrument) ...[
+          const SizedBox(width: 4),
           Pill(
             label: instrumentLabel(
               _activeType,
               _instruments[_instrumentTargetId] ?? _meta.defaultProgram,
             ),
-            icon: _meta.icon,
-            iconColor: _meta.color,
             onTap: _openInstrument,
-          )
-        else ...[
-          Ms(_meta.icon, size: 18, color: _meta.color),
-          const SizedBox(width: 8),
-          Text(
-            _meta.label,
-            style: LTType.inter(
-              size: 14,
-              weight: FontWeight.w800,
-              color: LT.t1,
-            ),
           ),
         ],
         if (_hasInputToggle) ...[const SizedBox(width: 6), _inputToggle()],
@@ -8773,127 +8779,40 @@ class _EditScreenState extends State<EditScreen>
         ],
       ],
     );
-
-    // hint 라벨 — 최대 폭 110dp 슬롯에서:
-    //  1. 기본 9pt 로 시도, 2줄 안에 들어가면 그대로
-    //  2. 안 들어가면 폰트를 0.5pt 씩 줄여 가며 다시 측정 (하한 6pt)
-    //  3. 하한 6pt + 2줄로도 안 들어가면 가로 스크롤로 fallback
-    Widget hintSlot(String text) {
-      final upper = text.toUpperCase();
-      final baseStyle = LTType.microLabel(LT.t3);
-      const slotW = 110.0;
-      const maxFont = 9.0;
-      const minFont = 6.0;
-
-      return SizedBox(
-        width: slotW,
-        child: LayoutBuilder(
-          builder: (context, c) {
-            for (double fs = maxFont; fs >= minFont; fs -= 0.5) {
-              final style = baseStyle.copyWith(fontSize: fs);
-              final tp = TextPainter(
-                text: TextSpan(text: upper, style: style),
-                textDirection: TextDirection.ltr,
-                maxLines: 2,
-              )..layout(maxWidth: slotW);
-              if (!tp.didExceedMaxLines) {
-                return Text(
-                  upper,
-                  maxLines: 2,
-                  softWrap: true,
-                  textAlign: TextAlign.right,
-                  style: style,
-                );
-              }
-            }
-            // 6pt + 2줄로도 안 들어감 → 가로 스크롤로 마저 볼 수 있게.
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              reverse: true,
-              child: Text(
-                upper,
-                maxLines: 1,
-                style: baseStyle.copyWith(fontSize: minFont),
-              ),
-            );
-          },
-        ),
-      );
-    }
-
-    final rightGroup = Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: 8,
+    final right = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         // pitched pads: current swipe-able note range (melody/fill/bass).
         if (pitched && _inputMode == 'pads') _rangeReadout(),
-
         if (pitched) _octaveStepper(),
-        if (trackById(_activeType).kind != TrackKind.vocal) ...[
+        if (_meta.kind != TrackKind.vocal) ...[
           const SizedBox(width: 8),
           Pill(
-            label: L10n.of(context).ltEditorHumToMidi,
+            label: l.ltEditorHumToMidi,
             icon: LtIcons.graphicEq,
             onTap: _openHum,
           ),
         ],
-        const SizedBox(width: 8),
-        // 2026-11-02: the phone shows no grid hint text
-        if (_inputMode == 'grid' && !_desktop)
-          const SizedBox.shrink()
-        else if (_inputMode == 'grid' && _meta.kind == TrackKind.drums)
-          hintSlot(L10n.of(context).ltEditorHintGridDrums)
-        else if (_inputMode == 'grid' && pitched)
-          hintSlot(L10n.of(context).ltEditorHintGridPitched)
-        else
-          // Pads 모드의 짧은 hint — 자연 너비 그대로. 빨간 점과 텍스트 간격이
-          // hintSlot 의 110dp 고정폭 안에 갇히면 멀어지므로 원래 LtLabel 사용.
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: const BoxDecoration(
-                  color: LT.danger,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 5),
-              LtLabel(L10n.of(context).ltEditorHintPads, color: LT.t3),
-            ],
-          ),
       ],
     );
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
-      // Vocal 트랙은 instrument pill/toggle/octave/Hum to MIDI 가 전부 빠져서
-      // Row 자연 높이가 줄어 → 트랙 전환 시 화면이 흔들림. SizedBox(height: 32)
-      // 로 트랙 종류와 무관하게 일정 높이 보장.
-      child: MediaQuery.textScalerOf(context).scale(13) > 18
-        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SingleChildScrollView(scrollDirection: Axis.horizontal, child: leftGroup),
-            const SizedBox(height: 4),
-            Align(alignment: Alignment.centerRight, child: rightGroup),
-          ])
-        : SizedBox(
-        height: 32,
-        child: Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: leftGroup,
+    return SizedBox(
+      key: const ValueKey('phone-tool-row'),
+      height: height,
+      child: LayoutBuilder(
+        builder:
+            (context, box) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: math.max(0, box.maxWidth - 24),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [left, const SizedBox(width: 8), right],
                 ),
               ),
             ),
-            rightGroup,
-          ],
-        ),
       ),
     );
   }
@@ -9085,7 +9004,7 @@ class _EditScreenState extends State<EditScreen>
       capturePointerFocus: _inputMode != 'grid',
       // 편집 확대 and (ui-001 stage 2) the grid mode give the roll the
       // key-hint row's space; pad mode keeps it. Keys still play either way.
-      showKeyHints: !_gridFocused && _inputMode != 'grid',
+      showKeyHints: _inputMode != 'grid',
       group: pitched ? 'piano' : 'drums',
       identity: identity,
       labels:

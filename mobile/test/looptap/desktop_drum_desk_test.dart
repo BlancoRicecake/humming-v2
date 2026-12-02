@@ -262,8 +262,7 @@ void main() {
 
   editorTest('phone: the pad screen and the Pads | Grid switch as they were', (tester) async {
     await open(tester, desktop: false, size: const Size(844, 390));
-    tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('drums');
-    await tester.pumpAndSettle();
+    await phoneEditTrack(tester, 'drums');
     expect(find.byType(DrumSurface), findsOneWidget);
     expect(find.text('Grid'), findsWidgets);
     expect(k('drum-desk-grid'), findsNothing);

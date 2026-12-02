@@ -73,3 +73,31 @@ Future<void> minimizeEditTimeline(WidgetTester tester) async {
   await g.up();
   await tester.pumpAndSettle();
 }
+
+// ── ui-020: the phone editor's two views ──
+
+/// The phone's arrange view (no-op when it is shown).
+Future<void> showPhoneArrange(WidgetTester tester) async {
+  if (find.byType(Arrangement).evaluate().isNotEmpty) return;
+  await tester.tap(find.byKey(const ValueKey('phone-view-arrange')));
+  await tester.pump();
+  await tester.pump();
+}
+
+/// The phone's edit view (no-op when it is shown).
+Future<void> showPhoneEdit(WidgetTester tester) async {
+  if (find.byKey(const ValueKey('phone-tool-row')).evaluate().isNotEmpty) return;
+  await tester.tap(find.byKey(const ValueKey('phone-view-edit')));
+  await tester.pump();
+  await tester.pump();
+}
+
+/// Phone: select track [id] in the arrange view, then show its editing
+/// surface.
+Future<void> phoneEditTrack(WidgetTester tester, String id) async {
+  await showPhoneArrange(tester);
+  tester.widget<Arrangement>(find.byType(Arrangement)).onSelect(id);
+  await tester.pump();
+  await showPhoneEdit(tester);
+  await tester.pumpAndSettle();
+}

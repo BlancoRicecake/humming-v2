@@ -23,7 +23,6 @@ import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
-import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
@@ -263,8 +262,7 @@ void main() {
 
     editorTest('phone: the roll takes no right clicks', (tester) async {
       await open(tester, desktop: false, size: const Size(390, 844));
-      tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('melody');
-      await tester.pumpAndSettle();
+      await phoneEditTrack(tester, 'melody');
       tester.widget<GestureDetector>(find.ancestor(of: find.text('Grid'), matching: find.byType(GestureDetector)).first).onTap!();
       await tester.pumpAndSettle();
       expect(tester.widget<PitchGridSurface>(find.byType(PitchGridSurface)).onSecondaryDown, isNull);
@@ -556,8 +554,7 @@ void main() {
 
     editorTest('phone: edits stop at the end as before', (tester) async {
       await open(tester, desktop: false, size: const Size(390, 844));
-      tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('melody');
-      await tester.pumpAndSettle();
+      await phoneEditTrack(tester, 'melody');
       tester.widget<GestureDetector>(find.ancestor(of: find.text('Grid'), matching: find.byType(GestureDetector)).first).onTap!();
       await tester.pumpAndSettle();
       expect(grid(tester).onEditGrow, isNull);

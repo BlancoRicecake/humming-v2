@@ -4666,4 +4666,19 @@ class L10nKo extends L10n {
   String updateCheckFailed(String version) {
     return '$version · 확인하지 못했어요';
   }
+
+  @override
+  String get phoneSectionHint => '섹션을 누르면 길이 · 반복 · 복제가 나와요';
+
+  @override
+  String get phoneSectionAdd => '섹션 추가';
+
+  @override
+  String get phoneTrackMoveUp => '위로';
+
+  @override
+  String get phoneTrackMoveDown => '아래로';
+
+  @override
+  String get phoneGrooveOff => '그루브 끄기';
 }

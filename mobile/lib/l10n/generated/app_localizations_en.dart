@@ -4952,4 +4952,20 @@ class L10nEn extends L10n {
   String updateCheckFailed(String version) {
     return '$version · Could not check';
   }
+
+  @override
+  String get phoneSectionHint =>
+      'Tap a section for length · repeat · duplicate';
+
+  @override
+  String get phoneSectionAdd => 'Add section';
+
+  @override
+  String get phoneTrackMoveUp => 'Move up';
+
+  @override
+  String get phoneTrackMoveDown => 'Move down';
+
+  @override
+  String get phoneGrooveOff => 'Turn groove off';
 }

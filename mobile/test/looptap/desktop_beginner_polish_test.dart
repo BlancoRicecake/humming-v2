@@ -248,8 +248,7 @@ void main() {
 
     editorTest('phone: no key colours, no filter, the simple roll', (tester) async {
       await open(tester, size: const Size(390, 844), desktop: false);
-      tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('melody');
-      await tester.pumpAndSettle();
+      await phoneEditTrack(tester, 'melody');
       await toGrid(tester);
       expect(grid(tester).keyHighlight, isNull);
       expect(rows(tester), hasLength(128));

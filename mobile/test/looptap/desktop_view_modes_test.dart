@@ -610,7 +610,7 @@ void main() {
       if (desktop) {
         await editTrack(tester, 'melody');
       } else {
-        tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('melody');
+        await phoneEditTrack(tester, 'melody');
       }
       await tester.pumpAndSettle();
       await toGrid(tester);
@@ -652,7 +652,9 @@ void main() {
     // is 22.8 px taller (844x390 60.8 -> 83.6, 390x844 333.2 -> 356.0).
     // UI/UX recovery: 48px touch targets replace the previous shrunken bars.
     // Check usable roll space rather than freezing the old toolbar coordinates.
-    for (final (size, minimumHeight) in const [(Size(844, 390), 60.0), (Size(390, 844), 330.0)]) {
+    // ui-020 B: the phone edit view has no track list over the roll (top
+    // bar 44 + tool row 40): 844x390 83.6 -> about 250.
+    for (final (size, minimumHeight) in const [(Size(844, 390), 200.0), (Size(390, 844), 600.0)]) {
       testWidgets('phone ${size.width.toInt()}x${size.height.toInt()} keeps usable roll space with touch targets', (tester) async {
         final vp = await measure(tester, size, desktop: false);
         expect(vp.height, greaterThanOrEqualTo(minimumHeight));

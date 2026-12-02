@@ -285,6 +285,7 @@ void main() {
 
   editorTest('phone keeps its track list', (tester) async {
     await open(tester, desktop: false, size: const Size(844, 390));
+    await showPhoneArrange(tester); // ui-020: the track rows are in the arrange view
     expect(find.byKey(const ValueKey('arrangement-thin-header')), findsNothing);
     expect(fold, findsNothing);
     expect(lanes(tester).onAddTrack, isNotNull);

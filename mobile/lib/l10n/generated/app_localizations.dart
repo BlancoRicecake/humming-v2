@@ -8490,6 +8490,36 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'{version} · 확인하지 못했어요'**
   String updateCheckFailed(String version);
+
+  /// ui-020 C: 폰 편곡 보기의 섹션 줄 오른쪽 안내. 섹션 도구가 나와 있지 않을 때만
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션을 누르면 길이 · 반복 · 복제가 나와요'**
+  String get phoneSectionHint;
+
+  /// ui-020 C: 폰 섹션 줄의 + 버튼 이름(길게 누르면 나옴)
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션 추가'**
+  String get phoneSectionAdd;
+
+  /// ui-020 F: 폰 트랙 창. 트랙을 한 칸 위로
+  ///
+  /// In ko, this message translates to:
+  /// **'위로'**
+  String get phoneTrackMoveUp;
+
+  /// ui-020 F: 폰 트랙 창. 트랙을 한 칸 아래로
+  ///
+  /// In ko, this message translates to:
+  /// **'아래로'**
+  String get phoneTrackMoveDown;
+
+  /// ui-020 F: 폰 트랙 창. 그루브가 걸린 트랙에만 보인다
+  ///
+  /// In ko, this message translates to:
+  /// **'그루브 끄기'**
+  String get phoneGrooveOff;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -628,7 +628,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      if (find.byType(Arrangement).evaluate().isNotEmpty) {
+      if (desktop == false) {
+        // ui-020: the phone's edit view of the melody track
+        await phoneEditTrack(tester, 'melody');
+      } else if (find.byType(Arrangement).evaluate().isNotEmpty) {
         tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('melody');
       } else {
         // ui-001 stage 3 (desktop edit view): arrange view, double-click the
@@ -696,22 +699,19 @@ void main() {
       LoopPrefs.instance.resetGridLayout();
       await tester.pumpWidget(const SizedBox());
       await openGrid(tester, const Size(390, 844), desktop: false);
-      // phone: no desktop timeline chrome, the 2:3 split stays
+      // phone: no desktop timeline chrome
       expect(find.byType(DesktopTimeline), findsNothing);
       expect(find.byType(DesktopSplitHandle), findsNothing);
-      final phone = laneHeight(tester);
-      // 2026-11-02: 편집 확대 was removed; the track list / pad split handle
-      // gives the roll its room
+      // 2026-11-02: 편집 확대 was removed. ui-020 B: the track list / pad
+      // split handle went too; the edit view gives the roll the screen
       expect(find.byKey(const ValueKey('grid-focus')), findsNothing);
-      await tester.drag(find.byKey(const ValueKey('phone-split-handle')), const Offset(0, -400));
-      await tester.pumpAndSettle();
-      final phoneFocus = laneHeight(tester);
+      expect(find.byKey(const ValueKey('phone-split-handle')), findsNothing);
+      final phone = laneHeight(tester);
       debugPrint(
         '[grid-ux] 1920x1040 lane default=$large focus=$largeFocus; '
-        '390x844 phone default=$phone focus=$phoneFocus',
+        '390x844 phone edit view=$phone',
       );
-      expect(phoneFocus, greaterThan(phone));
-      expect(phoneFocus, greaterThanOrEqualTo(200));
+      expect(phone, greaterThanOrEqualTo(600));
     });
 
     testWidgets('editor piano key previews only (no note, no undo step)', (

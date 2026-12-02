@@ -2,7 +2,13 @@
 // skeleton. The numbers in the test names are the spec's acceptance tests.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/looptap/models/loop_models.dart';
+import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/phone_top_bar.dart';
+import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
+import 'package:humming/looptap/widgets/surfaces/live_pads.dart';
+import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
+import 'package:humming/looptap/theme/atoms.dart';
 import 'package:humming/looptap/widgets/transport_bar.dart';
 
 import '../support/phone_editor.dart';
@@ -11,6 +17,8 @@ const _topBarButtons = [
   'phone-back',
   'phone-song-title',
   'phone-save-state',
+  'phone-view-arrange',
+  'phone-view-edit',
   'phone-stop',
   'phone-play',
   'phone-record',
@@ -70,7 +78,8 @@ void main() {
       // left to right: back, title, transport, BPM, key, then the right end
       double x(String key) => tester.getCenter(phoneKey(key)).dx;
       final order = [
-        'phone-back', 'phone-song-title', 'phone-stop', 'phone-play', 'phone-record',
+        'phone-back', 'phone-song-title', 'phone-view-arrange', 'phone-view-edit',
+        'phone-stop', 'phone-play', 'phone-record',
         'phone-bpm', 'phone-key', 'phone-undo', 'phone-redo', 'phone-mixer', 'phone-export',
       ];
       for (var i = 1; i < order.length; i++) {
@@ -83,7 +92,8 @@ void main() {
     testWidgets('every press area is 44 wide and as tall as the bar', (tester) async {
       await h.open(tester, h.song());
       for (final key in [
-        'phone-back', 'phone-stop', 'phone-play', 'phone-record', 'phone-bpm', 'phone-key',
+        'phone-back', 'phone-view-arrange', 'phone-view-edit',
+        'phone-stop', 'phone-play', 'phone-record', 'phone-bpm', 'phone-key',
         'phone-undo', 'phone-redo', 'phone-mixer', 'phone-export',
       ]) {
         final size = tester.getSize(phoneKey(key));
@@ -107,8 +117,18 @@ void main() {
       expect(h.overflowsIn(['phone_top_bar.dart']), isEmpty);
     });
 
+    testWidgets('13. 667 x 375 in English: nothing is hidden (the view switch shows icons)', (tester) async {
+      await h.open(tester, h.song(), size: kPhoneSmall, locale: 'en');
+      for (final key in _topBarButtons) {
+        expect(phoneKey(key), findsOneWidget, reason: key);
+        expect(tester.getRect(phoneKey(key)).right, lessThanOrEqualTo(667), reason: key);
+      }
+      expect(phoneKey('phone-editor-more'), findsNothing);
+      expect(h.overflowsIn(['phone_top_bar.dart']), isEmpty);
+    });
+
     testWidgets('narrower than the smallest phone: the right end folds into one button', (tester) async {
-      await h.open(tester, h.song(), size: const Size(480, 360));
+      await h.open(tester, h.song(), size: const Size(560, 360));
       expect(phoneKey('phone-editor-more'), findsOneWidget);
       expect(phoneKey('phone-undo'), findsNothing);
       for (final key in ['phone-back', 'phone-stop', 'phone-play', 'phone-record', 'phone-bpm', 'phone-key']) {
@@ -231,6 +251,167 @@ void main() {
       await tester.tap(phoneKey('phone-redo'));
       await tester.pump();
       expect(tester.widget<Text>(phoneKey('phone-song-title')).data, 'Renamed');
+    });
+  });
+
+  group('B. the edit view', () {
+    testWidgets('1. tool row + the surface only; three drum pads are at least 85 px tall', (tester) async {
+      await h.open(tester, h.song(tracks: ['drums']));
+      expect(phoneKey('phone-tool-row'), findsOneWidget);
+      expect(tester.getSize(phoneKey('phone-tool-row')).height, 40);
+      expect(tester.getTopLeft(phoneKey('phone-tool-row')).dy, PhoneTopBar.height);
+      // no section row, no track list, no split handle, no transport row
+      expect(find.byType(Arrangement), findsNothing);
+      expect(phoneKey('section-bar-list'), findsNothing);
+      expect(phoneKey('phone-section-row'), findsNothing);
+      expect(phoneKey('phone-split-handle'), findsNothing);
+      expect(find.byType(TransportBar), findsNothing);
+      expect(find.byType(DrumSurface), findsOneWidget);
+      for (final pad in ['Lkick', 'Lsnare', 'Lhihat', 'Rkick']) {
+        expect(tester.getSize(phoneKey(pad)).height, greaterThanOrEqualTo(85), reason: pad);
+      }
+      // the surface takes the rest of the screen
+      expect(tester.getRect(find.byType(DrumSurface)).bottom, greaterThan(390 - 12));
+    });
+
+    testWidgets('the same on a phone with a notch and a home bar', (tester) async {
+      await h.open(tester, h.song(tracks: ['drums']), insets: kPhoneInsets);
+      expect(tester.getTopLeft(phoneKey('phone-top-bar')).dx, 47);
+      expect(tester.getRect(phoneKey('phone-export')).right, lessThanOrEqualTo(844 - 47));
+      expect(tester.getRect(find.byType(DrumSurface)).bottom, lessThanOrEqualTo(390 - 21));
+      expect(tester.getSize(phoneKey('Lkick')).height, greaterThanOrEqualTo(80));
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('3. the track chip lists every track; a pick shows that track and playback goes on', (tester) async {
+      await h.open(tester, h.song(tracks: ['melody', 'bass', 'drums', 'vocal']));
+      await tester.tap(phoneKey('phone-view-edit'));
+      await tester.pump();
+      // the chip shows the selected track with the desktop's names
+      expect(tester.widget<Text>(phoneKey('phone-track-chip-name')).data, '드럼');
+      expect(find.byType(DrumSurface), findsOneWidget);
+      await tester.tap(phoneKey('phone-play'));
+      await tester.pump();
+      expect(find.byTooltip('일시정지'), findsOneWidget);
+
+      // (the song is playing: the clock never settles)
+      await tester.tap(phoneKey('phone-track-chip'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      for (final id in ['melody', 'bass', 'drums', 'vocal']) {
+        expect(phoneKey('phone-track-item-$id'), findsOneWidget, reason: id);
+        expect(tester.getSize(phoneKey('phone-track-item-$id')).height, greaterThanOrEqualTo(44));
+      }
+      Finder inItem(String id, Finder what) =>
+          find.descendant(of: phoneKey('phone-track-item-$id'), matching: what);
+      expect(inItem('melody', find.text('멜로디')), findsOneWidget);
+      expect(inItem('bass', find.text('베이스')), findsOneWidget);
+      expect(inItem('vocal', find.text('보컬')), findsOneWidget);
+      // the current track has the check
+      expect(inItem('drums', find.byIcon(LtIcons.check)), findsOneWidget);
+      expect(inItem('melody', find.byIcon(LtIcons.check)), findsNothing);
+      expect(phoneKey('phone-track-add'), findsOneWidget);
+
+      await tester.tap(phoneKey('phone-track-item-melody'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.widget<Text>(phoneKey('phone-track-chip-name')).data, '멜로디');
+      expect(find.byType(DrumSurface), findsNothing);
+      expect(find.byType(NotePads), findsOneWidget);
+      expect(find.byTooltip('일시정지'), findsOneWidget, reason: 'still playing');
+      await tester.tap(phoneKey('phone-stop'));
+      await tester.pump();
+      expect(find.byTooltip('이 섹션 재생'), findsOneWidget);
+    });
+
+    testWidgets('3. "Add track" at the end of the list opens the add-track window', (tester) async {
+      await h.open(tester, h.song(tracks: ['drums']));
+      await tester.tap(phoneKey('phone-track-chip'));
+      await tester.pumpAndSettle();
+      await tester.tap(phoneKey('phone-track-add'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('트랙 추가'), findsOneWidget);
+    });
+
+    testWidgets('the section name sits by the chip; with two sections a press lists them', (tester) async {
+      await h.open(tester, h.song(tracks: ['drums']));
+      expect(tester.widget<Text>(phoneKey('phone-section-name')).data, 'A');
+      expect(phoneKey('phone-section-pick'), findsNothing, reason: 'one section: nothing to pick');
+
+      final two = h.song(
+        id: 'two',
+        tracks: ['drums'],
+        sections: [
+          Section(id: 'a', name: 'A', bars: 2),
+          Section(id: 'b', name: 'B', bars: 4),
+        ],
+      );
+      await h.open(tester, two);
+      await tester.tap(phoneKey('phone-view-edit'));
+      await tester.pump();
+      await tester.tap(phoneKey('phone-section-pick'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: phoneKey('phone-section-item-1'), matching: find.text('4마디')),
+        findsOneWidget,
+      );
+      await tester.tap(phoneKey('phone-section-item-1'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(phoneKey('phone-section-name')).data, 'B');
+    });
+
+    testWidgets('4. play in the edit view plays this section', (tester) async {
+      await h.open(tester, h.song(tracks: ['melody', 'drums']));
+      await tester.tap(phoneKey('phone-view-edit'));
+      await tester.pump();
+      expect(find.byTooltip('이 섹션 재생'), findsOneWidget);
+      await tester.tap(phoneKey('phone-play'));
+      await tester.pump();
+      expect(find.byTooltip('일시정지'), findsOneWidget);
+      // not the whole-song preview: the surface still edits
+      expect(find.byType(DrumSurface), findsOneWidget);
+      await tester.tap(phoneKey('phone-play'));
+      await tester.pump();
+      expect(find.byTooltip('이 섹션 재생'), findsOneWidget);
+    });
+
+    for (final (track, mode) in [('drums', '패드'), ('drums', '그리드'), ('melody', '패드'), ('melody', '그리드')]) {
+      testWidgets('12. $track $mode: nothing overflows at 844 x 390, 667 x 375, 932 x 430', (tester) async {
+        for (final size in [kPhone, kPhoneSmall, kPhoneLarge]) {
+          await h.open(tester, h.song(id: '$track-$mode', tracks: [track]), size: size);
+          await tester.tap(find.text(mode).first);
+          await tester.pumpAndSettle();
+          if (mode == '그리드') {
+            expect(find.byType(DrumSurface), findsNothing);
+            expect(find.byType(NotePads), findsNothing);
+          } else {
+            expect(find.byType(StepGrid), findsNothing);
+          }
+          expect(h.overflows, isEmpty, reason: '$size');
+        }
+      });
+    }
+  });
+
+  group('the view switch', () {
+    testWidgets('Arrange shows the track rows, Edit the surface; locked while counting in', (tester) async {
+      await h.open(tester, h.song(tracks: ['melody', 'drums']));
+      await tester.tap(phoneKey('phone-view-arrange'));
+      await tester.pump();
+      expect(find.byType(Arrangement), findsOneWidget);
+      expect(phoneKey('phone-tool-row'), findsNothing);
+      await tester.tap(phoneKey('phone-view-edit'));
+      await tester.pump();
+      expect(find.byType(Arrangement), findsNothing);
+      expect(phoneKey('phone-tool-row'), findsOneWidget);
+      // record: the count-in locks the switch
+      await tester.tap(phoneKey('phone-record'));
+      await tester.pump();
+      expect(onTapOf(tester, 'phone-view-arrange'), isNull);
+      await tester.tap(phoneKey('phone-stop'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(onTapOf(tester, 'phone-view-arrange'), isNotNull);
     });
   });
 }

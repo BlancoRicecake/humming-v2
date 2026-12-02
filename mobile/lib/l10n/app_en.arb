@@ -1654,5 +1654,10 @@
   "updateAvailableSub": "{version} → {next} update available",
   "@updateAvailableSub": {"placeholders": {"version": {"type": "String"}, "next": {"type": "String"}}},
   "updateCheckFailed": "{version} · Could not check",
-  "@updateCheckFailed": {"placeholders": {"version": {"type": "String"}}}
+  "@updateCheckFailed": {"placeholders": {"version": {"type": "String"}}},
+  "phoneSectionHint": "Tap a section for length · repeat · duplicate",
+  "phoneSectionAdd": "Add section",
+  "phoneTrackMoveUp": "Move up",
+  "phoneTrackMoveDown": "Move down",
+  "phoneGrooveOff": "Turn groove off"
 }

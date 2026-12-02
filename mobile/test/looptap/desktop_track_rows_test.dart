@@ -340,6 +340,7 @@ void main() {
 
   editorTest('phone keeps its rows (instrument large, no menu) and its add-track list', (tester) async {
     await open(tester, song(), desktop: false);
+    await showPhoneArrange(tester); // ui-020: the track rows are in the arrange view
     expect(lanes(tester).tools, isNull);
     expect(find.byKey(const ValueKey('track-menu-melody')), findsNothing);
     expect(nameOf(tester, 'melody'), lanes(tester).instrumentNames['melody']);

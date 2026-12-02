@@ -397,11 +397,16 @@ void main() {
     for (final size in const [Size(390, 844), Size(844, 390)]) {
       testWidgets('phone ${size.width.toInt()}x${size.height.toInt()}: SectionBar, AuditionBar from the loop button, no band', (tester) async {
         await open(tester, size: size, desktop: false);
+        await showPhoneArrange(tester); // ui-020: the sections are in the arrange view
         expect(find.byType(SectionBar), findsOneWidget);
         // 2026-11-02: no audition row over the editor; the playback
         // settings' loop row opens it in a sheet (ui-020 H: the settings
         // open from the top bar's BPM chip)
         expect(find.byType(AuditionBar), findsNothing);
+        // (390 wide is narrower than the top bar: it scrolls sideways there;
+        // the app itself is landscape only)
+        await tester.ensureVisible(find.byKey(const ValueKey('phone-bpm')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('phone-bpm')));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.byKey(const ValueKey('transport-loop-options')));
@@ -430,6 +435,7 @@ void main() {
     Navigator.of(tester.element(find.byKey(const ValueKey('section-dup-linked')))).pop();
     await tester.pumpAndSettle();
     await open(tester, size: const Size(390, 844), desktop: false);
+    await showPhoneArrange(tester);
     tester.widget<SectionBar>(find.byType(SectionBar)).onLongPress(0);
     await tester.pumpAndSettle();
     final phoneRow = tester.getSize(find.byKey(const ValueKey('section-dup-linked'))).width;

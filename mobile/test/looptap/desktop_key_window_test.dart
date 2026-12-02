@@ -240,7 +240,8 @@ void main() {
 
   editorTest('phone keeps the instant pick, its hint and the old scale name', (tester) async {
     await open(tester, song(scale: 'chromatic'), desktop: false, size: const Size(844, 390));
-    await tester.tap(find.text('A chromatic'));
+    // ui-020 A: the key is a chip in the phone top bar
+    await tester.tap(find.byKey(const ValueKey('phone-key')));
     await tester.pumpAndSettle();
     expect(sheet, findsOneWidget);
     expect(apply, findsNothing);

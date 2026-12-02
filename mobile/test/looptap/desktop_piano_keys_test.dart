@@ -203,8 +203,7 @@ void main() {
 
     testWidgets('phone: the old keys, 40 px gutter, 24 px rows', (tester) async {
       await open(tester, desktop: false, size: const Size(390, 844));
-      tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('melody');
-      await tester.pumpAndSettle();
+      await phoneEditTrack(tester, 'melody');
       tester.widget<GestureDetector>(find.ancestor(of: find.text('Grid'), matching: find.byType(GestureDetector)).first).onTap!();
       await tester.pumpAndSettle();
       expect(tester.widget<PitchGridSurface>(find.byType(PitchGridSurface)).pianoKeys, isFalse);

@@ -217,6 +217,7 @@ void main() {
 
   editorTest('phone keeps one section per timeline', (tester) async {
     await open(tester, three(), desktop: false, size: const Size(844, 390));
+    await showPhoneArrange(tester); // ui-020: the track rows are in the arrange view
     expect(lanes(tester).song, isNull);
     expect(lanes(tester).steps, 32);
   });

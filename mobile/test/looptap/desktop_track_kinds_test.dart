@@ -22,6 +22,7 @@ import 'package:humming/looptap/widgets/track_kind_cards.dart';
 import 'package:provider/provider.dart';
 
 import '../support/offline_fonts.dart';
+import '../support/desktop_view.dart';
 
 class _Store extends LoopStore {
   Song? saved;
@@ -152,6 +153,7 @@ void main() {
 
   testWidgets('phone: the stored type\'s own icons and colours', (tester) async {
     await open(tester, oldSong(), desktop: false);
+    await showPhoneArrange(tester); // ui-020: the track rows are in the arrange view
     final by = {for (final m in lanes(tester).tracks) m.id: m};
     expect(by['drums']!.icon, kTracks.firstWhere((t) => t.id == 'drums').icon);
     expect(by['beatDec']!.icon, kTracks.firstWhere((t) => t.id == 'beatDec').icon);
