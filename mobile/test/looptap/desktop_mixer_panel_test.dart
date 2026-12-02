@@ -18,7 +18,7 @@ import 'package:humming/looptap/widgets/desktop_inspector.dart';
 import 'package:humming/looptap/widgets/desktop_mixer_panel.dart';
 import 'package:humming/looptap/widgets/desktop_top_bar.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
-import 'package:humming/looptap/widgets/sheets/mixer_sheet.dart';
+import 'package:humming/looptap/widgets/sheets/phone_mixer_panel.dart';
 import 'package:provider/provider.dart';
 
 import '../support/desktop_view.dart';
@@ -319,12 +319,14 @@ void main() {
     });
   });
 
-  editorTest('phone keeps the mixer sheet (with Pan); no docked panel', (tester) async {
+  // ui-020 E: the phone has its own panel under the top bar (no Pan, no
+  // groove: phone_editor_skeleton_test.dart); never the docked desktop one
+  editorTest('phone: its own mixer panel; no docked panel', (tester) async {
     await open(tester, const Size(1100, 800), desktop: false);
     await tester.tap(find.byTooltip('Mixer'));
     await tester.pumpAndSettle();
-    expect(find.byType(MixerSheet), findsOneWidget);
-    expect(find.byKey(const ValueKey('mixer-pan-melody')), findsOneWidget);
+    expect(find.byType(PhoneMixerPanel), findsOneWidget);
+    expect(find.byKey(const ValueKey('mixer-pan-melody')), findsNothing);
     expect(find.byType(DesktopMixerPanel), findsNothing);
   });
 }

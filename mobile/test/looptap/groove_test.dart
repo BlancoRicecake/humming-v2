@@ -1,24 +1,15 @@
 // groove-001: groove templates (apply, extract, non-destructive).
 // docs/specs/groove/gr-001-groove-templates.md
-import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/groove.dart';
 import 'package:humming/looptap/music/midi_export.dart';
 import 'package:humming/looptap/music/midi_import.dart';
 import 'package:humming/looptap/music/song_util.dart';
 import 'package:humming/looptap/music/theory.dart';
-import 'package:humming/looptap/screens/edit_screen.dart';
-import 'package:humming/looptap/state/loop_storage.dart';
-import 'package:humming/looptap/state/loop_store.dart';
-import 'package:humming/looptap/widgets/desktop_workspace.dart';
-import 'package:provider/provider.dart';
 
-import '../support/offline_fonts.dart';
 
 GrooveTemplate builtin(String key) => findGroove('builtin:$key', const [])!;
 
@@ -62,14 +53,6 @@ Set<(int, int)> onsets(Uint8List bytes, int channel) => {
     if (l.channel == channel)
       for (final n in l.notes) (n.pitch, n.tick),
 };
-
-class _Store extends LoopStore {
-  Song? lastSaved;
-  @override
-  Future<void> upsert(Song song) async => lastSaved = song;
-  @override
-  bool get loaded => true;
-}
 
 void main() {
   group('applyGroove', () {
@@ -357,94 +340,11 @@ void main() {
     expect(liveGrooveSlot(3.05, .4, 16).trigger, 2); // before step 3's 3.2
   });
 
-  group('editor', () {
-    late Directory root;
-    setUp(() async {
-      useOfflineTestFonts();
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      for (final channel in [
-        'xyz.luan/audioplayers.global',
-        'xyz.luan/audioplayers.global/events',
-        'xyz.luan/audioplayers',
-      ]) {
-        messenger.setMockMethodCallHandler(
-          MethodChannel(channel),
-          (_) async => null,
-        );
-      }
-      root = await Directory.systemTemp.createTemp('humtrack_groove_');
-      LoopStorage.rootOverride = root;
-      await LoopStorage.ensureDirs();
-    });
-    tearDown(() async {
-      LoopStorage.rootOverride = null;
-      await root.delete(recursive: true);
-    });
-
-    testWidgets('assign → Undo clears trackGrooves, Redo restores', (
-      tester,
-    ) async {
-      // ui-008 G: the desktop editor has no way to the groove sheet any more
-      // (inspector row, Ctrl/Cmd+G). Phones and tablets keep it in the mixer
-      // sheet, which is the path under test.
-      EditScreen.debugDesktopOverride = false;
-      addTearDown(() => EditScreen.debugDesktopOverride = null);
-      await tester.binding.setSurfaceSize(const Size(1100, 800));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      // The transport's BPM readout overflows by a few pixels with the Ahem
-      // test font; unrelated to grooves.
-      final onError = FlutterError.onError;
-      FlutterError.onError = (d) {
-        if (!d.exceptionAsString().contains('overflowed')) onError?.call(d);
-      };
-      final store = _Store();
-      final song = Song(id: 'g', title: 'Groove', sections: song1());
-      await tester.pumpWidget(
-        ChangeNotifierProvider<LoopStore>.value(
-          value: store,
-          child: MaterialApp(
-            localizationsDelegates: L10n.localizationsDelegates,
-            supportedLocales: L10n.supportedLocales,
-            home: EditScreen(song: song),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      DesktopCommands commands() =>
-          tester.widget<DesktopCommands>(find.byType(DesktopCommands));
-      await tester.tap(find.byTooltip('Mixer'));
-      await tester.pumpAndSettle();
-      final chip = find.byKey(const ValueKey('mixer-groove-melody'));
-      await tester.ensureVisible(chip);
-      await tester.pumpAndSettle();
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('groove-builtin:swing8')));
-      await tester.pumpAndSettle();
-      Navigator.of(tester.element(find.byKey(const ValueKey('groove-none'))))
-          .pop();
-      await tester.pumpAndSettle();
-      // ... and the mixer sheet under it
-      Navigator.of(tester.element(chip)).pop();
-      await tester.pumpAndSettle();
-      Future<Map<String, GrooveAssign>> saved() async {
-        await tester.runAsync(() async => commands().save());
-        await tester.pump();
-        return store.lastSaved!.trackGrooves;
-      }
-
-      expect((await saved()).values.single.grooveId, 'builtin:swing8');
-      commands().undo();
-      await tester.pump();
-      expect(await saved(), isEmpty);
-      commands().redo();
-      await tester.pump();
-      expect((await saved()).values.single.grooveId, 'builtin:swing8');
-      await tester.pumpWidget(const SizedBox.shrink());
-      FlutterError.onError = onError;
-    });
-  });
+  // The editor test that set a groove from the phone mixer and took it back
+  // with undo went with that way in (ui-020 E: the phone mixer has no groove
+  // button, and the desktop never had one since ui-008 G). What is left in
+  // the editor is "turn groove off" in the phone's track window, with its
+  // undo: phone_editor_skeleton_test.dart.
 }
 
 int _cmp(int? a, int? b) => (a ?? -1).compareTo(b ?? -1);

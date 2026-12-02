@@ -98,26 +98,31 @@ class PhoneTrackChip extends StatelessWidget {
                 children: [
                   Ms(t.icon, size: 18, color: t.color),
                   const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      t.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: LTType.inter(size: 14, weight: FontWeight.w700),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            t.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: LTType.inter(size: 14, weight: FontWeight.w700),
+                          ),
+                        ),
+                        if (t.detail.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              t.detail,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: LTType.inter(size: 12, color: LT.t3),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  if (t.detail.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        t.detail,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: LTType.inter(size: 12, color: LT.t3),
-                      ),
-                    ),
-                  ],
-                  const Spacer(),
                   if (t.id == activeId) ...[
                     const SizedBox(width: 8),
                     Ms(LtIcons.check, size: 18, color: t.color),
@@ -246,21 +251,26 @@ class PhoneSectionPick extends StatelessWidget {
             height: 44,
             child: Row(
               children: [
-                Flexible(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: LTType.inter(
-                      size: 14,
-                      weight: FontWeight.w800,
-                      color: i == activeIdx ? LT.lime : LT.t1,
-                    ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: LTType.inter(
+                            size: 14,
+                            weight: FontWeight.w800,
+                            color: i == activeIdx ? LT.lime : LT.t1,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(details[i], maxLines: 1, style: LTType.inter(size: 12, color: LT.t3)),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(details[i], maxLines: 1, style: LTType.inter(size: 12, color: LT.t3)),
-                const Spacer(),
                 if (i == activeIdx) ...[
                   const SizedBox(width: 8),
                   const Ms(LtIcons.check, size: 18, color: LT.lime),

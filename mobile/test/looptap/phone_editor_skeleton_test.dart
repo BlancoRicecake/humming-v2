@@ -10,6 +10,7 @@ import 'package:humming/looptap/widgets/guided_hum_panel.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/phone_section_row.dart';
 import 'package:humming/looptap/widgets/phone_top_bar.dart';
+import 'package:humming/looptap/widgets/sheets/phone_mixer_panel.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/live_pads.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
@@ -118,7 +119,7 @@ void main() {
         expect(tester.getRect(phoneKey(key)).right, lessThanOrEqualTo(667), reason: key);
       }
       expect(phoneKey('phone-editor-more'), findsNothing);
-      expect(tester.getSize(phoneKey('phone-song-title')).width, greaterThanOrEqualTo(63));
+      expect(tester.getSize(phoneKey('phone-song-title')).width, greaterThanOrEqualTo(71));
       expect(h.overflowsIn(['phone_top_bar.dart']), isEmpty);
     });
 
@@ -463,12 +464,12 @@ void main() {
       expect(find.text('트랙 추가'), findsOneWidget);
     });
 
-    testWidgets('the Solo and mute buttons of a row are 40 x 40', (tester) async {
+    testWidgets('the Solo and mute buttons of a row are 36 wide and as tall as the row', (tester) async {
       await h.open(tester, h.song(tracks: six));
       await arrange(tester);
       for (final key in ['solo-bass', 'mute-bass']) {
         final size = tester.getSize(phoneKey(key));
-        expect(size.width, 40, reason: key);
+        expect(size.width, 36, reason: key);
         expect(size.height, greaterThanOrEqualTo(38), reason: key);
       }
       await tester.tap(phoneKey('mute-bass'));
@@ -1097,6 +1098,169 @@ void main() {
       expect(phoneKey('phone-top-bar'), findsOneWidget);
       expect(editShown(), isTrue);
       expect(tester.widget<Text>(phoneKey('phone-track-chip-name')).data, '멜로디');
+    });
+  });
+
+  group('E. the mixer', () {
+    const six = ['melody', 'melodyDec', 'bass', 'drums', 'beatDec', 'vocal'];
+
+    Future<void> openMixer(WidgetTester tester) async {
+      await tester.tap(phoneKey('phone-mixer'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('10. a panel under the top bar: six columns without scrolling, no groove, no Pan', (tester) async {
+      await h.open(tester, h.song(tracks: six));
+      await openMixer(tester);
+      expect(find.byType(PhoneMixerPanel), findsOneWidget);
+      final panel = tester.getRect(phoneKey('phone-mixer-panel'));
+      expect(panel.top, greaterThanOrEqualTo(PhoneTopBar.height), reason: 'the top bar is not covered');
+      expect(panel.bottom, lessThanOrEqualTo(390));
+      for (final id in six) {
+        final strip = tester.getRect(phoneKey('mixer-strip-$id'));
+        expect(strip.left, greaterThanOrEqualTo(panel.left), reason: id);
+        expect(strip.right, lessThanOrEqualTo(panel.right + .5), reason: id);
+        expect(phoneKey('mixer-vol-$id'), findsOneWidget);
+        expect(phoneKey('mixer-solo-$id'), findsOneWidget);
+        expect(phoneKey('mixer-mute-$id'), findsOneWidget);
+        for (final key in ['mixer-solo-$id', 'mixer-mute-$id']) {
+          final size = tester.getSize(phoneKey(key));
+          expect(size.width, greaterThanOrEqualTo(44), reason: key);
+          expect(size.height, greaterThanOrEqualTo(44), reason: key);
+        }
+      }
+      // the fader stands upright, 150 px
+      final fader = tester.getSize(find.ancestor(of: phoneKey('mixer-vol-melody'), matching: find.byType(RotatedBox)));
+      expect(fader.height, PhoneMixerPanel.faderHeight);
+      // the desktop's names; no groove, no Pan
+      expect(
+        [for (final id in six) tester.widget<Text>(phoneKey('mixer-name-$id')).data],
+        ['멜로디', '멜로디 2', '베이스', '드럼', '샘플 패드', '보컬'],
+      );
+      expect(find.text('그루브'), findsNothing);
+      expect(phoneKey('mixer-groove-melody'), findsNothing);
+      expect(phoneKey('mixer-pan-melody'), findsNothing);
+      expect(find.text('C'), findsNothing, reason: 'no pan readout');
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('10. play and stop work while it is open; the button, x and back close it', (tester) async {
+      await h.open(tester, h.song(tracks: six));
+      await openMixer(tester);
+      expect(phoneKey('phone-play').hitTestable(), findsOneWidget);
+      await tester.tap(phoneKey('phone-play'));
+      await tester.pump();
+      expect(find.byTooltip('일시정지'), findsOneWidget);
+      expect(find.byType(PhoneMixerPanel), findsOneWidget, reason: 'still open while playing');
+      await tester.tap(phoneKey('phone-stop'));
+      await tester.pump();
+      expect(find.byTooltip('이 섹션 재생'), findsOneWidget);
+
+      await tester.tap(phoneKey('phone-mixer')); // the button again
+      await tester.pump();
+      expect(find.byType(PhoneMixerPanel), findsNothing);
+      await openMixer(tester);
+      await tester.tap(phoneKey('phone-mixer-close'));
+      await tester.pump();
+      expect(find.byType(PhoneMixerPanel), findsNothing);
+      // back: the mixer goes first, the editor stays
+      await openMixer(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.byType(PhoneMixerPanel), findsNothing);
+      expect(phoneKey('phone-top-bar'), findsOneWidget);
+      expect(h.store.saves, 0, reason: 'the editor was not left');
+    });
+
+    testWidgets('10. volume, Solo and mute are the editor\'s; a volume drag is one undo step', (tester) async {
+      await h.open(tester, h.song(tracks: ['melody', 'bass']));
+      await openMixer(tester);
+      expect(tester.widget<Text>(phoneKey('mixer-vol-label-melody')).data, '85');
+      // up = louder (the fader stands upright)
+      final gesture = await tester.startGesture(tester.getCenter(phoneKey('mixer-vol-melody')));
+      for (var i = 0; i < 5; i++) {
+        await gesture.moveBy(const Offset(0, 12));
+        await tester.pump();
+      }
+      await gesture.up();
+      await tester.pump();
+      final lower = (await h.save(tester)).vol['melody']!;
+      expect(lower, lessThan(.85), reason: 'dragged down = quieter');
+      expect(tester.widget<Text>(phoneKey('mixer-vol-label-melody')).data, '${(lower * 100).round()}');
+      h.commands(tester).undo();
+      await tester.pump();
+      expect((await h.save(tester)).vol['melody'] ?? .85, .85);
+
+      await tester.tap(phoneKey('mixer-mute-bass'));
+      await tester.pump();
+      expect((await h.save(tester)).mutes['bass'], isTrue);
+      // no volume drag while muted (the mixer's rule)
+      expect(tester.widget<Slider>(phoneKey('mixer-vol-bass')).onChanged, isNull);
+      await tester.tap(phoneKey('mixer-solo-melody'));
+      await tester.pump();
+      await tester.tap(phoneKey('phone-mixer-close'));
+      await tester.pump();
+      await tester.tap(phoneKey('phone-view-arrange'));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.widget<Arrangement>(find.byType(Arrangement)).solos, {'melody'});
+    });
+
+    testWidgets('10. a song panned before opens with its pan untouched (it is in the track window now)', (tester) async {
+      await h.open(tester, h.song(tracks: ['melody', 'bass'], pan: {'bass': -0.5, 'melody': 0.25}));
+      await openMixer(tester);
+      await tester.tap(phoneKey('mixer-solo-bass'));
+      await tester.pump();
+      expect((await h.save(tester)).pan, {'bass': -0.5, 'melody': 0.25});
+    });
+
+    testWidgets('seven tracks scroll sideways; record puts the mixer away', (tester) async {
+      final song = h.song(tracks: six);
+      song.sections.single
+        ..extras.add(TrackRef('melody_x1', 'melody'))
+        ..tracks['melody_x1'] = TrackData();
+      await h.open(tester, song);
+      await openMixer(tester);
+      final panel = tester.getRect(phoneKey('phone-mixer-panel'));
+      expect(tester.getRect(phoneKey('mixer-strip-melody_x1')).right, greaterThan(panel.right));
+      await tester.drag(phoneKey('mixer-strips'), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(phoneKey('mixer-strip-melody_x1')).right, lessThanOrEqualTo(panel.right + .5));
+      expect(h.overflows, isEmpty);
+
+      await tester.tap(phoneKey('phone-record'));
+      await tester.pump();
+      expect(find.byType(PhoneMixerPanel), findsNothing, reason: 'the pads have to show');
+      await tester.tap(phoneKey('phone-stop'));
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('12. no overflow at 667 x 375, 932 x 430, with a notch, in English, with long texts and large text', (tester) async {
+      const files = ['phone_mixer_panel.dart', 'phone_top_bar.dart'];
+      for (final size in [kPhoneSmall, kPhoneLarge]) {
+        await h.open(tester, h.song(id: 'size-${size.width}', tracks: six), size: size);
+        await openMixer(tester);
+        expect(h.overflows, isEmpty, reason: '$size');
+        // six columns still show without scrolling on the small phone
+        final panel = tester.getRect(phoneKey('phone-mixer-panel'));
+        expect(tester.getRect(phoneKey('mixer-strip-vocal')).right, lessThanOrEqualTo(panel.right + .5), reason: '$size');
+      }
+      await h.open(tester, h.song(id: 'notch', tracks: six), insets: kPhoneInsets);
+      await openMixer(tester);
+      final panel = tester.getRect(phoneKey('phone-mixer-panel'));
+      expect(panel.left, greaterThanOrEqualTo(47));
+      expect(panel.bottom, lessThanOrEqualTo(390 - 21));
+      expect(h.overflows, isEmpty, reason: 'notch');
+      await h.open(tester, h.song(id: 'en', tracks: six), locale: 'en', size: kPhoneSmall);
+      await openMixer(tester);
+      expect(h.overflowsIn(files), isEmpty, reason: 'en');
+      await h.open(tester, h.song(id: 'long', tracks: six), long: true, size: kPhoneSmall);
+      await openMixer(tester);
+      expect(h.overflowsIn(files), isEmpty, reason: 'long');
+      await h.open(tester, h.song(id: 'big', tracks: six), textScale: 2);
+      await openMixer(tester);
+      expect(h.overflowsIn(files), isEmpty, reason: 'large text');
     });
   });
 }

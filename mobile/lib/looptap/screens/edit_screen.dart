@@ -93,7 +93,6 @@ import '../widgets/hum_start_screen.dart';
 import '../widgets/track_clear_notice.dart';
 import '../widgets/phone_section_row.dart';
 import '../widgets/sheets/phone_track_sheet.dart';
-import '../widgets/sheets/groove_sheet.dart';
 import '../widgets/sheets/hum_modal.dart';
 import '../widgets/sheets/paywall_sheet.dart';
 import '../widgets/sheets/desktop_export_drawer.dart';
@@ -103,7 +102,7 @@ import '../widgets/sheets/key_sheet.dart';
 import '../widgets/sheets/lt_modal.dart';
 import '../../audio/headset.dart';
 import '../../audio/synth.dart' show SynthEngine;
-import '../widgets/sheets/mixer_sheet.dart';
+import '../widgets/sheets/phone_mixer_panel.dart';
 import '../widgets/sheets/midi_import_sheet.dart';
 import '../widgets/sheets/vocal_record_modal.dart';
 import '../widgets/sheets/vocal_editor.dart';
@@ -5931,8 +5930,9 @@ class _EditScreenState extends State<EditScreen>
     }
   }
 
-  /// ui-007 G: the desktop mixer panel is open. Screen state only: every
-  /// song opens with it closed.
+  /// ui-007 G / ui-020 E: the mixer panel is open (desktop: docked under
+  /// the work area; phone: over everything under the top bar). Screen state
+  /// only: every song opens with it closed.
   bool _mixerOpen = false;
 
   void _closeMixerPanel() {
@@ -5963,43 +5963,16 @@ class _EditScreenState extends State<EditScreen>
 
   void _openMixer() {
     // ui-007 G: desktop = the docked panel (the button and Ctrl/Cmd+M open
-    // and close it). Phones and tablets keep the sheet below.
-    if (_desktop) {
-      if (_guided) return; // the guided start covers the work area
-      if (_mixerOpen) {
-        _closeMixerPanel();
-      } else {
-        setState(() => _mixerOpen = true);
-      }
-      return;
+    // and close it). ui-020 E: the phone = a panel over everything under
+    // its top bar (the mixer button opens and closes it). The phone's mixer
+    // sheet with Pan and the groove button is gone: Pan is in the track
+    // window, and a groove can only be turned off there.
+    if (_guided) return; // the guided start covers the work area
+    if (_mixerOpen) {
+      _closeMixerPanel();
+    } else {
+      setState(() => _mixerOpen = true);
     }
-    showMixerSheet(
-      context,
-      tracks: _editMetas,
-      vol: _vol,
-      mutes: _mutes,
-      onVol: _setVol,
-      onToggleMute: _toggleMute,
-      solos: _solos,
-      onToggleSolo: _toggleSolo,
-      onGroove: _songSection == null ? _openGrooveSheet : null,
-      grooveLabel: (id) {
-        final a = _trackGrooves[id];
-        return a == null ? null : findGroove(a.grooveId, _grooves)?.name;
-      },
-      pan: _pan,
-      onPan: _setPan,
-      onPanReset: _resetPan,
-    );
-  }
-
-  /// groove-001: the groove sheet for [trackId] (default: the active track).
-  Future<void> _openGrooveSheet([String? trackId]) async {
-    if (_songSection != null) return; // editing disabled while previewing
-    final id = trackId ?? _activeId;
-    final meta = _editMetas.where((m) => m.id == id).firstOrNull;
-    if (meta == null || meta.kind == TrackKind.vocal) return;
-    await showGrooveSheet(context, _EditorGrooveHost(this, id, meta.label));
   }
 
   /// A groove edit: one undo step ([coalesce] for slider drags), then make
@@ -8307,6 +8280,11 @@ class _EditScreenState extends State<EditScreen>
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
+          // ui-020 E (phone): back puts the open mixer away first
+          if (!_desktop && _mixerOpen) {
+            _closeMixerPanel();
+            return;
+          }
           _guidedBack();
         },
         child: Scaffold(
@@ -8587,7 +8565,7 @@ class _EditScreenState extends State<EditScreen>
       canRedo: _redo.isNotEmpty,
       onUndo: _undoAction,
       onRedo: _redoAction,
-      mixerOpen: false,
+      mixerOpen: _mixerOpen,
       onMixer: _openMixer,
       onExport: _exportOrPaywall,
     );
@@ -8816,8 +8794,11 @@ class _EditScreenState extends State<EditScreen>
   /// gets its screen, where it records.
   void _phoneRecord() {
     if (_noTracks) return;
-    if (_phoneArrange && !_recording && _countDown == 0) {
-      setState(() => _phoneView = 'edit');
+    if ((_phoneArrange || _mixerOpen) && !_recording && _countDown == 0) {
+      setState(() {
+        _phoneView = 'edit';
+        _mixerOpen = false; // the pads have to show
+      });
     }
     if (_meta.kind == TrackKind.vocal) return;
     _armRecord();
@@ -8869,6 +8850,21 @@ class _EditScreenState extends State<EditScreen>
     return Stack(
       children: [
         Positioned.fill(child: _phoneViewBody(pitched, solo)),
+        // ui-020 E: the mixer covers the view, never the top bar
+        if (_mixerOpen)
+          Positioned.fill(
+            child: PhoneMixerPanel(
+              tracks: _orderedMetas(_songSection ?? _sec),
+              names: _trackDisplayNames,
+              vol: _vol,
+              mutes: _mutes,
+              solos: _solos,
+              onVol: _setVol,
+              onToggleSolo: _toggleSolo,
+              onToggleMute: _toggleMute,
+              onClose: _closeMixerPanel,
+            ),
+          ),
         // (hidden on the final "1" beat, so the pads show one beat early)
         if (_countDown > 1) _countInOverlay(),
       ],
@@ -9675,103 +9671,6 @@ class _EditScreenState extends State<EditScreen>
 }
 
 /// The editor behind the groove sheet: every change is an undo step.
-class _EditorGrooveHost implements GrooveSheetHost {
-  _EditorGrooveHost(this.s, this.trackId, this.trackLabel);
-  final _EditScreenState s;
-  final String trackId;
-  @override
-  final String trackLabel;
-
-  @override
-  List<GrooveTemplate> get songGrooves => List.of(s._grooves);
-  @override
-  double get amount => s._grooveAmount;
-  @override
-  GrooveAssign? get trackGroove => s._trackGrooves[trackId];
-  @override
-  bool get hasSectionOverride => s._sec.grooveOverrides.containsKey(trackId);
-  @override
-  GrooveAssign? get sectionGroove => s._sec.grooveOverrides[trackId];
-  @override
-  int get defaultLength => s._sec.bars <= 1 ? 16 : 32;
-  @override
-  bool get hasTake => s._lastTakeOnsets?.isNotEmpty ?? false;
-
-  @override
-  void assign(GrooveAssign? a, {required bool section, bool coalesce = false}) =>
-      s._grooveEdit(() {
-        if (section) {
-          s._sec.grooveOverrides[trackId] = a;
-        } else if (a == null) {
-          s._trackGrooves.remove(trackId);
-        } else {
-          s._trackGrooves[trackId] = a;
-        }
-      }, coalesce: coalesce);
-
-  @override
-  void clearSectionOverride() =>
-      s._grooveEdit(() => s._sec.grooveOverrides.remove(trackId));
-
-  @override
-  void setAmount(double v, {bool coalesce = false}) => s._grooveEdit(
-    () => s._grooveAmount = v.clamp(0.0, 1.3).toDouble(),
-    coalesce: coalesce,
-  );
-
-  String _nextName() {
-    var i = 1;
-    final l = L10n.of(s.context);
-    while (s._grooves.any((g) => g.name == l.grooveDefaultName(i))) {
-      i++;
-    }
-    return l.grooveDefaultName(i);
-  }
-
-  String? _add(
-    List<({double steps, int velocity})> beats,
-    int length,
-    String origin,
-  ) {
-    final t = extractGroove(
-      beats,
-      length: length,
-      name: _nextName(),
-      id: 'g${DateTime.now().microsecondsSinceEpoch}',
-      sectionSteps: stepsForBars(s._sec.bars),
-      origin: origin,
-    );
-    if (t == null) return L10n.of(s.context).grooveTooFewBeats;
-    s._grooveEdit(() {
-      s._grooves.add(t);
-      s._trackGrooves[trackId] = GrooveAssign(grooveId: t.id);
-    });
-    return null;
-  }
-
-  @override
-  String? extractFromTake(int length) =>
-      _add(s._lastTakeOnsets ?? const [], length, 'take');
-
-  @override
-  String? extractFromTrack(int length) {
-    final data = s._sec.tracks[trackId];
-    if (data == null) return L10n.of(s.context).grooveTooFewBeats;
-    return _add([
-      for (final n in data.pitchNotes)
-        if (!n.muted) (steps: n.startSteps, velocity: n.velocity ?? 100),
-      for (final n in data.drumNotes)
-        if (!n.muted) (steps: n.startSteps, velocity: n.velocity ?? 100),
-    ], length, 'track');
-  }
-
-  @override
-  void rename(String id, String name) => s._grooveEdit(() {
-    final i = s._grooves.indexWhere((g) => g.id == id);
-    if (i >= 0) s._grooves[i] = s._grooves[i].copyWith(name: name);
-  });
-}
-
 /// Immutable snapshot of the editable song state for undo/redo.
 class _EditSnapshot {
   _EditSnapshot({

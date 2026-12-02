@@ -178,7 +178,8 @@ class Arrangement extends StatelessWidget {
   final bool showHeader;
 
   /// ui-020 C (phone arrange view): the Solo and mute buttons of a row are
-  /// 40 px wide and as tall as the row.
+  /// 36 px wide and as tall as the row (40): finger-sized, and the 170 px
+  /// label still has room for a name like "Sample Pad".
   final bool touchRows;
 
   /// The "+ Track" footer's height (ui-020 C: 40 on the phone).
@@ -807,7 +808,7 @@ class _Row extends StatelessWidget {
       child: Container(
         key: ValueKey('track-label-${meta.id}'),
         width: labelWidth,
-        padding: touch ? const EdgeInsets.only(left: 8) : const EdgeInsets.symmetric(horizontal: 6),
+        padding: touch ? const EdgeInsets.only(left: 6) : const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
           color: selected ? meta.color.withValues(alpha: 0.12) : LT.surface,
           borderRadius: BorderRadius.circular(LTRadius.chip),
@@ -823,8 +824,8 @@ class _Row extends StatelessWidget {
               ),
               const SizedBox(width: 1),
             ],
-            Ms(meta.icon, size: touch ? 15 : 11, color: selected || touch ? meta.color : LT.t2),
-            SizedBox(width: touch ? 7 : 5),
+            Ms(meta.icon, size: touch ? 14 : 11, color: selected || touch ? meta.color : LT.t2),
+            SizedBox(width: touch ? 6 : 5),
             if (oneLine && t != null)
               Expanded(
                 child: ValueListenableBuilder<String?>(
@@ -934,7 +935,7 @@ class _Row extends StatelessWidget {
                   onTap: onToggleSolo,
                   behavior: HitTestBehavior.opaque,
                   child: SizedBox(
-                    width: touch ? 40 : 22,
+                    width: touch ? 36 : 22,
                     height: touch ? double.infinity : 32,
                     child: Center(
                       child: Text(
@@ -957,7 +958,7 @@ class _Row extends StatelessWidget {
                   onTap: onToggleMute,
                   behavior: HitTestBehavior.opaque,
                   child: SizedBox(
-                    width: 40,
+                    width: 36,
                     height: double.infinity,
                     child: Center(
                       child: Ms(

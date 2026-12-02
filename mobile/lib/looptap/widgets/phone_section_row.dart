@@ -98,16 +98,19 @@ class _PhoneSectionRowState extends State<PhoneSectionRow> {
   static TextStyle _toolStyle(Color ink) =>
       LTType.inter(size: 12, weight: FontWeight.w700, color: ink, height: 1.2);
 
+  TextStyle _base = const TextStyle();
+
+  /// [text]'s width as a Text draws it (the inherited letter spacing counts).
   double _width(String text, TextStyle style, TextScaler scaler) {
     final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
+      text: TextSpan(text: text, style: _base.merge(style)),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
       maxLines: 1,
     )..layout();
     final width = painter.width;
     painter.dispose();
-    return width.ceilToDouble() + 1;
+    return width.ceilToDouble() + 2;
   }
 
   String _detail(L10n l, Section s) =>
@@ -117,6 +120,7 @@ class _PhoneSectionRowState extends State<PhoneSectionRow> {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final scaler = MediaQuery.textScalerOf(context);
+    _base = DefaultTextStyle.of(context).style;
     final sections = widget.sections;
     final groups = linkGroupNumbers(sections);
     final active =
@@ -369,7 +373,7 @@ class _PhoneSectionRowState extends State<PhoneSectionRow> {
       );
     }
 
-    Widget step(String key, String glyph, String tip, VoidCallback? onTap) => Tooltip(
+    Widget step(String key, IconData icon, String tip, VoidCallback? onTap) => Tooltip(
       message: tip,
       child: Semantics(
         button: true,
@@ -383,12 +387,7 @@ class _PhoneSectionRowState extends State<PhoneSectionRow> {
           child: SizedBox(
             width: 44,
             height: rowHeight,
-            child: Center(
-              child: Text(
-                glyph,
-                style: LTType.inter(size: 16, weight: FontWeight.w700, color: onTap == null ? LT.t3 : LT.t1),
-              ),
-            ),
+            child: Center(child: Ms(icon, size: 16, color: onTap == null ? LT.t3 : LT.t1)),
           ),
         ),
       ),
@@ -459,7 +458,7 @@ class _PhoneSectionRowState extends State<PhoneSectionRow> {
               ),
             step(
               'phone-section-repeat-less',
-              '−',
+              LtIcons.remove,
               l.sectionToolRepeatLess,
               locked || s.repeats <= 1 ? null : () => widget.onRepeats(s.repeats - 1),
             ),
@@ -476,7 +475,7 @@ class _PhoneSectionRowState extends State<PhoneSectionRow> {
             ),
             step(
               'phone-section-repeat-more',
-              '+',
+              LtIcons.add,
               l.sectionToolRepeatMore,
               locked || s.repeats >= 8 ? null : () => widget.onRepeats(s.repeats + 1),
             ),

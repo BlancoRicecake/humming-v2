@@ -40,7 +40,7 @@ import 'package:humming/looptap/widgets/desktop_inspector.dart';
 import 'package:humming/looptap/widgets/desktop_top_bar.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
-import 'package:humming/looptap/widgets/sheets/mixer_sheet.dart';
+import 'package:humming/looptap/widgets/desktop_mixer_panel.dart';
 import 'package:humming/main.dart' as app;
 import 'package:humming/services/locale_service.dart';
 import 'package:path/path.dart' as p;
@@ -355,13 +355,12 @@ Future<void> main() async {
       c['trackVolume30'] = textOf(const ValueKey('inspector-volume-label')) == '30';
       commands().mixer!();
       await settle(800);
-      c['mixerSameVolume'] = ((find<MixerSheet>()?.vol['melody'] ?? -1) * 100).round() == 30;
+      c['mixerSameVolume'] = ((find<DesktopMixerPanel>()?.vol['melody'] ?? -1) * 100).round() == 30;
       await capture('$lang-04-mixer-same-volume');
-      // close the mixer through its own route (the first navigator found may
-      // not be the one it opened on)
-      Navigator.of(elementOf<MixerSheet>()!).pop();
+      // (ui-007 G: the mixer is a docked panel; the command closes it again)
+      commands().mixer!();
       await settle(800);
-      c['mixerClosed'] = find<MixerSheet>() == null;
+      c['mixerClosed'] = find<DesktopMixerPanel>() == null;
 
       // 5. Ctrl/Cmd+I (the commands' callback): the 40 px bar, saved
       commands().inspector!();

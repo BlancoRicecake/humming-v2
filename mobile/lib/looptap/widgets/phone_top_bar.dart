@@ -8,7 +8,7 @@
 // (as widgets/desktop_top_bar.dart does on the desktop).
 //
 // Width: every part is measured at the current text size. When the row does
-// not fit, it gives way in this order: the title's width (never under 64),
+// not fit, it gives way in this order: the title's width (never under 72),
 // the key chip's scale name (root only), the BPM chip's "BPM", then the view
 // switch shows icons, and as a last resort (narrower than the work order's
 // smallest phone, or very large text) the four right-end buttons fold into
@@ -87,18 +87,21 @@ class PhoneTopBar extends StatelessWidget {
   /// The bar's height at the normal text size.
   static const double height = 44;
   static const double _hit = 44;
-  static const double _minTitle = 64, _maxTitle = 220;
+  // (72: "Not saved" under the title still reads at the narrowest)
+  static const double _minTitle = 72, _maxTitle = 220;
 
-  static double _textWidth(String text, TextStyle style, TextScaler scaler) {
+  /// [text]'s width as a Text draws it under [base] (the inherited default
+  /// style: its letter spacing counts).
+  static double _textWidth(String text, TextStyle style, TextScaler scaler, TextStyle base) {
     final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
+      text: TextSpan(text: text, style: base.merge(style)),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
       maxLines: 1,
     )..layout();
     final width = painter.width;
     painter.dispose();
-    return width.ceilToDouble() + 1;
+    return width.ceilToDouble() + 2;
   }
 
   static TextStyle get _titleStyle =>
@@ -124,6 +127,8 @@ class PhoneTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final scaler = MediaQuery.textScalerOf(context);
+    final base = DefaultTextStyle.of(context).style;
+    double textWidth(String text, TextStyle style) => _textWidth(text, style, scaler, base);
     final barHeight = heightFor(scaler);
     final chipHeight = math.max(30.0, scaler.scale(13) * 1.2 + 12);
 
@@ -145,8 +150,8 @@ class PhoneTopBar extends StatelessWidget {
 
     // ── widths ──
     final titleNatural = math.max(
-      _textWidth(title.isEmpty ? ' ' : title, _titleStyle, scaler),
-      _textWidth(saveText, _saveStyle(ink), scaler) + 13,
+      textWidth(title.isEmpty ? ' ' : title, _titleStyle),
+      textWidth(saveText, _saveStyle(ink)) + 13,
     ).clamp(_minTitle, _maxTitle);
     final viewLabels = [l.viewArrange, l.viewEdit];
     double viewWidth({required bool icons}) =>
@@ -156,18 +161,19 @@ class PhoneTopBar extends StatelessWidget {
                 (icons
                     ? 2 * _hit
                     : viewLabels
-                        .map((t) => math.max(_hit, _textWidth(t, _viewStyle(LT.t2), scaler) + 24))
+                        .map((t) => math.max(_hit, textWidth(t, _viewStyle(LT.t2)) + 24))
                         .fold(0.0, (a, b) => a + b)) +
-                10;
-    final bpmNumber = _textWidth('$bpm', _bpmStyle, scaler);
-    final bpmUnit = _textWidth(' BPM', _bpmUnitStyle, scaler);
+                6;
+    final bpmNumber = textWidth('$bpm', _bpmStyle);
+    final bpmUnit = textWidth(' BPM', _bpmUnitStyle);
     double bpmWidth({required bool unit}) =>
         math.max(_hit, bpmNumber + (unit ? bpmUnit : 0) + 24);
     final keyFull = keyScale.isEmpty ? keyRoot : '$keyRoot $keyScale';
     double keyWidth({required bool scale}) =>
-        math.max(_hit, _textWidth(scale ? keyFull : keyRoot, _keyStyle, scaler) + 24);
-    // left pad + back + gap, transport, gaps around the chips, right pad
-    const fixed = 4.0 + _hit + 2 + 10 + 3 * _hit + 8 + 6 + 8 + 6;
+        math.max(_hit, textWidth(scale ? keyFull : keyRoot, _keyStyle) + 24);
+    // left pad + back + gap, the gap after the title, transport, the gaps
+    // around the chips, the least room before the right end, right pad
+    const fixed = 4.0 + _hit + 2 + 6 + 3 * _hit + 6 + 4 + 4 + 6;
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -202,13 +208,13 @@ class PhoneTopBar extends StatelessWidget {
               height: barHeight,
               child: _titleBlock(l, saveText, dot, ink),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 6),
             if (view != null) ...[
               _viewSwitch(l, barHeight, chipHeight, icons: viewIcons),
-              const SizedBox(width: 10),
+              const SizedBox(width: 6),
             ],
             _transport(l, barHeight),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             _chip(
               key: const ValueKey('phone-bpm'),
               tooltip: l.ltTransportSettings,
@@ -227,7 +233,7 @@ class PhoneTopBar extends StatelessWidget {
                 softWrap: false,
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
             _chip(
               key: const ValueKey('phone-key'),
               tooltip: l.topBarKeyTap,
@@ -242,7 +248,7 @@ class PhoneTopBar extends StatelessWidget {
                 style: _keyStyle,
               ),
             ),
-            const Expanded(child: SizedBox(width: 8)),
+            const Expanded(child: SizedBox(width: 4)),
             if (folded)
               _more(l, barHeight)
             else ...[

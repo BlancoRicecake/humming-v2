@@ -236,28 +236,33 @@ class _PhoneTrackSheetState extends State<_PhoneTrackSheet> {
                 const SizedBox(width: 16),
                 Ms(d.icon, size: 18, color: d.color),
                 const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    d.name,
-                    key: const ValueKey('track-sheet-name'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: LTType.inter(size: 15, weight: FontWeight.w800),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          d.name,
+                          key: const ValueKey('track-sheet-name'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: LTType.inter(size: 15, weight: FontWeight.w800),
+                        ),
+                      ),
+                      if (d.summary.isNotEmpty) ...[
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            d.summary,
+                            key: const ValueKey('track-sheet-summary'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: LTType.inter(size: 12, color: LT.t3),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                if (d.summary.isNotEmpty) ...[
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      d.summary,
-                      key: const ValueKey('track-sheet-summary'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: LTType.inter(size: 12, color: LT.t3),
-                    ),
-                  ),
-                ],
-                const Spacer(),
                 Tooltip(
                   message: l.close,
                   child: Semantics(
