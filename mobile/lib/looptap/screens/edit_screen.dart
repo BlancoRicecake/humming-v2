@@ -173,6 +173,11 @@ class EditScreen extends StatefulWidget {
   @visibleForTesting
   static VocalFxRenderer Function(String songId, String sectionId)? debugVocalFxRenderer;
 
+  /// Test seam (ui-020 D): forget the view each song was last shown in on
+  /// the phone, as an app restart does.
+  @visibleForTesting
+  static void debugForgetPhoneViews() => _EditScreenState._phoneViewOf.clear();
+
   /// The desktop UI is in use (Windows / macOS / Linux; tests may force it).
   /// The song list follows the same rule for its desktop-only parts.
   static bool get desktopUi =>
@@ -240,7 +245,20 @@ class _EditScreenState extends State<EditScreen>
   /// 'arrange' = the section row and the track rows; 'edit' = the tool row
   /// and the editing surface (ui-020 B, C). The track list / pad split and
   /// its handle are gone from the phone (the saved share is left alone).
-  String _phoneView = 'edit';
+  ///
+  /// ui-020 D: a song opened for the first time shows the edit view when it
+  /// has one track or none, or nothing in it yet (a new song), and the
+  /// arrange view otherwise. Opened again while the app runs, it shows the
+  /// view it was last in. (The phone's own memory: the desktop keeps one
+  /// view for every song, also across restarts.)
+  static final Map<String, String> _phoneViewOf = {};
+  String _phoneViewNow = 'edit';
+  String get _phoneView => _phoneViewNow;
+  set _phoneView(String view) {
+    _phoneViewNow = view;
+    _phoneViewOf[widget.song.id] = view;
+  }
+
   bool get _phoneArrange => !_desktop && _phoneView == 'arrange';
 
   /// ui-020 C: the selected section's tools are out in the section row (a
@@ -1356,6 +1374,10 @@ class _EditScreenState extends State<EditScreen>
     MySoundLibrary.instance.addListener(_padLibraryChanged);
     _syncPadSounds();
     _ensureActiveIdValid();
+    // ui-020 D: the view this song was last in, or its first view
+    _phoneViewNow =
+        _phoneViewOf[widget.song.id] ??
+        (_sec.trackMetas.length <= 1 || !_hasSongContent ? 'edit' : 'arrange');
     // ui-006 D: a song without tracks opens in the arrange view (and stays
     // there when its first track is made)
     if (_desktop && (_noTracks || widget.midiOpenedNote != null) && !widget.guidedStart) {

@@ -20,6 +20,7 @@ import 'package:humming/looptap/widgets/desktop_section_band.dart';
 import 'package:provider/provider.dart';
 
 import '../support/offline_fonts.dart';
+import '../support/desktop_view.dart';
 
 class _Store extends LoopStore {
   @override
@@ -163,11 +164,13 @@ void main() {
 
   testWidgets('phone: a side per track, nothing saved', (tester) async {
     await open(tester, desktop: false, size: const Size(844, 390));
+    await showPhoneEdit(tester); // ui-020 D: a song with notes opens in the arrange view
     await side(tester, 'Grid');
     expect(LoopPrefs.instance.editSurface.value, 'pads');
     // a saved grid does not open the phone's tracks on the grid
     LoopPrefs.instance.editSurface.value = 'grid';
     await open(tester, id: 'two', desktop: false, size: const Size(844, 390));
+    await showPhoneEdit(tester);
     expect(find.text('Pads'), findsWidgets);
     expect(find.byKey(const ValueKey('pitch-grid-viewport')), findsNothing);
     expect(find.byKey(const ValueKey('grid-phone-quick')), findsNothing);

@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/groove.dart';
+import 'package:humming/looptap/music/theory.dart';
+import 'package:humming/looptap/screens/edit_screen.dart';
+import 'package:humming/looptap/widgets/guided_hum_panel.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/phone_section_row.dart';
 import 'package:humming/looptap/widgets/phone_top_bar.dart';
@@ -1005,6 +1008,95 @@ void main() {
       for (final name in ['Melody Fill', 'Beat Fill', 'Audio']) {
         expect(find.text(name), findsNothing, reason: name);
       }
+    });
+  });
+
+  group('D. the view a song opens in', () {
+    const six = ['melody', 'melodyDec', 'bass', 'drums', 'beatDec', 'vocal'];
+
+    Song withNotes(String id, List<String> tracks) {
+      final song = h.song(id: id, tracks: tracks);
+      song.sections.single.tracks[tracks.first]!.pitchNotes.add(
+        PitchNote(midi: 60, freq: 261.63, step: 0, dur: 4),
+      );
+      return song;
+    }
+
+    bool arrangeShown() => find.byType(Arrangement).evaluate().isNotEmpty;
+    bool editShown() => phoneKey('phone-tool-row').evaluate().isNotEmpty;
+
+    testWidgets('9. one track: the edit view; two or more with something in them: the arrange view', (tester) async {
+      await h.open(tester, withNotes('one', ['melody']));
+      expect(editShown(), isTrue);
+      expect(arrangeShown(), isFalse);
+      await h.open(tester, withNotes('two', ['melody', 'bass']));
+      expect(arrangeShown(), isTrue);
+      expect(editShown(), isFalse);
+      await h.open(tester, withNotes('six', six));
+      expect(arrangeShown(), isTrue);
+    });
+
+    testWidgets('9. a new song (nothing in it yet) opens in the edit view, whatever its tracks', (tester) async {
+      await h.open(tester, h.store.createNew());
+      expect(editShown(), isTrue);
+      expect(arrangeShown(), isFalse);
+      // the phone's new song still starts on the drum pads
+      expect(find.byType(DrumSurface), findsOneWidget);
+    });
+
+    testWidgets('9. opened again, a song shows the view it was last in (until the app restarts)', (tester) async {
+      await h.open(tester, withNotes('memo', six));
+      expect(arrangeShown(), isTrue);
+      await tester.tap(phoneKey('phone-view-edit'));
+      await tester.pump();
+      await tester.pump();
+      expect(editShown(), isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      await h.open(tester, withNotes('memo', six));
+      expect(editShown(), isTrue, reason: 'the view it was last in');
+      // another song is not touched by that
+      await h.open(tester, withNotes('other', six));
+      expect(arrangeShown(), isTrue);
+      // a press on the selected track is remembered as well
+      await tester.tap(phoneKey('track-name-drums'));
+      await tester.pump();
+      expect(editShown(), isTrue);
+      await h.open(tester, withNotes('other', six));
+      expect(editShown(), isTrue);
+
+      // an app restart forgets
+      EditScreen.debugForgetPhoneViews();
+      await h.open(tester, withNotes('memo', six));
+      expect(arrangeShown(), isTrue);
+    });
+
+    testWidgets('15. a song with no tracks: the plain "add a track" screen, as before', (tester) async {
+      final blank = Song(
+        id: 'blank',
+        title: 'Blank',
+        sections: [
+          Section(id: 'A', name: 'A', removedBaseTracks: {for (final t in kTracks) t.id}),
+        ],
+      );
+      await h.open(tester, blank);
+      expect(phoneKey('phone-top-bar'), findsNothing);
+      expect(find.widgetWithText(FilledButton, '트랙 추가'), findsOneWidget);
+      expect(find.byType(AppBar), findsOneWidget);
+    });
+
+    testWidgets('15. the first-song guide is as it was; leaving it for the editor shows the new skeleton', (tester) async {
+      await tester.binding.setSurfaceSize(kPhone);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await h.openWidget(tester, EditScreen(song: h.store.createNew(), guidedStart: true));
+      expect(find.byType(GuidedHumPanel), findsOneWidget);
+      expect(phoneKey('phone-top-bar'), findsNothing);
+      tester.widget<GuidedHumPanel>(find.byType(GuidedHumPanel)).onEdit();
+      await tester.pumpAndSettle();
+      expect(find.byType(GuidedHumPanel), findsNothing);
+      expect(phoneKey('phone-top-bar'), findsOneWidget);
+      expect(editShown(), isTrue);
+      expect(tester.widget<Text>(phoneKey('phone-track-chip-name')).data, '멜로디');
     });
   });
 }

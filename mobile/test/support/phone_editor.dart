@@ -83,6 +83,7 @@ class PhoneEditorHarness {
     store = PhoneStore();
     LoopPrefs.instance.metro.value = false;
     EditScreen.debugDesktopOverride = false;
+    EditScreen.debugForgetPhoneViews();
     overflows.clear();
     _onError = FlutterError.onError;
     FlutterError.onError = (d) {
@@ -145,9 +146,29 @@ class PhoneEditorHarness {
     EdgeInsets insets = EdgeInsets.zero,
     bool long = false,
   }) async {
-    overflows.clear();
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    await openWidget(
+      tester,
+      // (a new state for every song a test opens)
+      EditScreen(key: ValueKey('editor-${song.id}-${_opened++}'), song: song),
+      locale: locale,
+      textScale: textScale,
+      insets: insets,
+      long: long,
+    );
+  }
+
+  /// [editor] (an EditScreen with its own options) in the test app.
+  Future<void> openWidget(
+    WidgetTester tester,
+    Widget editor, {
+    String locale = 'ko',
+    double textScale = 1,
+    EdgeInsets insets = EdgeInsets.zero,
+    bool long = false,
+  }) async {
+    overflows.clear();
     await tester.pumpWidget(
       ChangeNotifierProvider<LoopStore>.value(
         value: store,
@@ -164,8 +185,7 @@ class PhoneEditorHarness {
                 ),
                 child: child!,
               ),
-          // (a new state for every song a test opens)
-          home: EditScreen(key: ValueKey('editor-${song.id}-${_opened++}'), song: song),
+          home: editor,
         ),
       ),
     );
