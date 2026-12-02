@@ -338,11 +338,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  editorTest('phone keeps its rows (instrument large, no menu) and its add-track list', (tester) async {
+  // ui-020 G: the phone rows read the desktop's names too (no row menu: a
+  // long press opens the track window, phone_editor_skeleton_test.dart)
+  editorTest('phone: the same names on its rows, no row menu', (tester) async {
     await open(tester, song(), desktop: false);
     await showPhoneArrange(tester); // ui-020: the track rows are in the arrange view
     expect(lanes(tester).tools, isNull);
     expect(find.byKey(const ValueKey('track-menu-melody')), findsNothing);
-    expect(nameOf(tester, 'melody'), lanes(tester).instrumentNames['melody']);
+    expect(nameOf(tester, 'melody'), lanes(tester).phoneNames!['melody']);
+    expect(nameOf(tester, 'melody'), isNot(lanes(tester).instrumentNames['melody']));
   });
 }

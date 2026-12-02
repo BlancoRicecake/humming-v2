@@ -92,6 +92,7 @@ import '../widgets/guided_hum_panel.dart';
 import '../widgets/hum_start_screen.dart';
 import '../widgets/track_clear_notice.dart';
 import '../widgets/phone_section_row.dart';
+import '../widgets/sheets/phone_track_sheet.dart';
 import '../widgets/sheets/groove_sheet.dart';
 import '../widgets/sheets/hum_modal.dart';
 import '../widgets/sheets/paywall_sheet.dart';
@@ -2476,6 +2477,12 @@ class _EditScreenState extends State<EditScreen>
           showHeader: _desktop,
           touchRows: !_desktop,
           addTrackHeight: _desktop ? 30 : 40,
+          // ui-020 G: the desktop's track names; C: a long press on a name
+          // opens the track window (the rows are no longer dragged: the
+          // window moves a track up / down)
+          phoneNames: _desktop ? null : _trackDisplayNames,
+          onLabelLongPress:
+              _desktop || _songSection != null ? null : _openPhoneTrackSheet,
           onLabelWidthChanged:
               _desktop
                   ? (width) => setState(() {
@@ -2549,7 +2556,7 @@ class _EditScreenState extends State<EditScreen>
                   ? _deleteTrack
                   : null,
           onReorder:
-              _songSection == null ? _reorderTracks : null,
+              _songSection == null && _desktop ? _reorderTracks : null,
           onMoveClip:
               _songSection == null ? _moveVocalClip : null,
           onConvertClip:
@@ -5832,7 +5839,9 @@ class _EditScreenState extends State<EditScreen>
     showInstrumentSheet(
       context,
       trackId: _activeType, // base type drives the instrument list
-      trackLabel: _meta.label, // instance label (e.g. "Bass 2")
+      // instance label (e.g. "Bass 2"); ui-020 G: the phone shows the
+      // desktop's track name
+      trackLabel: _desktop ? _meta.label : _trackDisplayNames[id] ?? _meta.label,
       currentProgram: _instruments[id] ?? _meta.defaultProgram,
       onPick: (program) {
         // A not-yet-downloaded catalog sound (200–400MB): keep the current
@@ -5987,7 +5996,7 @@ class _EditScreenState extends State<EditScreen>
     if (_playingTake) setState(() => _playingTake = false);
     showHumModal(
       context,
-      trackLabel: _meta.label,
+      trackLabel: _desktop ? _meta.label : _trackDisplayNames[_activeId] ?? _meta.label,
       accent: _meta.color,
       onConvert: _humConvert,
       bpm: _bpm,
@@ -8640,6 +8649,104 @@ class _EditScreenState extends State<EditScreen>
     // (the window's closing animation still shows the field)
     WidgetsBinding.instance.addPostFrameCallback((_) => field.dispose());
     return typed;
+  }
+
+  /// ui-020 F: the track window (a long press on a track's name in the
+  /// arrange view). The desktop track menu's handlers; Pan as the mixer
+  /// sheet had it; move up / down and "turn groove off" are the phone's own.
+  void _openPhoneTrackSheet(String id) {
+    if (_desktop || _guided) return;
+    if (!_orderedMetas(_sec).any((m) => m.id == id)) return;
+    showPhoneTrackSheet(
+      context,
+      read: () {
+        final l = L10n.of(context);
+        final rows = _orderedMetas(_sec);
+        final at = rows.indexWhere((m) => m.id == id);
+        final meta = at < 0 ? _meta : rows[at];
+        final data = _sec.tracks[id] ?? TrackData();
+        final vocal = meta.kind == TrackKind.vocal;
+        final count = switch (meta.kind) {
+          TrackKind.drums => data.drumNotes.length,
+          TrackKind.vocal => data.effectiveClips.length,
+          _ => data.pitchNotes.length,
+        };
+        return PhoneTrackSheetData(
+          name: _trackDisplayNames[id] ?? meta.label,
+          // the desktop inspector's words
+          summary:
+              !vocal
+                  ? l.inspectorSummary(count, _bars)
+                  : count > 0
+                  ? l.inspectorHasTake(_bars)
+                  : l.inspectorNoTake,
+          icon: meta.icon,
+          color: meta.color,
+          instrument:
+              vocal
+                  ? null
+                  : instrumentLabel(
+                    meta.kind == TrackKind.drums ? 'drums' : 'melody',
+                    _instruments[id] ?? meta.defaultProgram,
+                  ),
+          pan: clampPan(_pan[id]),
+          canMoveUp: at > 0,
+          canMoveDown: at >= 0 && at < rows.length - 1,
+          hasGroove: _hasGroove(id),
+          locked: _songSection != null || _viewLocked,
+        );
+      },
+      onRename: () => _renameTrackAsk(id),
+      onInstrument: () {
+        setState(() => _activeId = id);
+        _openInstrument();
+      },
+      onPan: (p) => _setPan(id, p),
+      onPanReset: () => _resetPan(id),
+      onDuplicate: () => _duplicateTrack(id),
+      onClear: () {
+        setState(() => _activeId = id);
+        _clearTrack();
+      },
+      onDelete: () => _deleteTrackAsk(id),
+      onMoveUp: () => _moveTrack(id, -1),
+      onMoveDown: () => _moveTrack(id, 1),
+      onGrooveOff: () => _grooveOff(id),
+    );
+  }
+
+  /// ui-020 F: a blank name goes back to the kind's name (as on the desktop).
+  Future<void> _renameTrackAsk(String id) async {
+    final typed = await _askName(_trackDisplayNames[id] ?? '', key: 'phone-track-name');
+    if (typed == null || !mounted) return;
+    if (typed.trim() == (_trackDisplayNames[id] ?? '')) return;
+    _renameTrack(id, typed);
+  }
+
+  /// ui-020 F: track [id] one row up (-1) or down (1), in every section.
+  void _moveTrack(String id, int dir) {
+    final ids = _orderedMetas(_sec).map((m) => m.id).toList();
+    final at = ids.indexOf(id);
+    final to = at + dir;
+    if (at < 0 || to < 0 || to >= ids.length) return;
+    _reorderTracks(at, to);
+  }
+
+  /// A groove is set on track [id] (song-wide, or for a section).
+  bool _hasGroove(String id) =>
+      _trackGrooves[id] != null ||
+      _sections.any((s) => s.grooveOverrides[id] != null);
+
+  /// ui-020 F: "turn groove off": track [id] plays as written again (the
+  /// song's swing applies to it). One undo step.
+  void _grooveOff(String id) {
+    if (!_hasGroove(id) || _songSection != null) return;
+    _grooveEdit(() {
+      _trackGrooves.remove(id);
+      for (final s in _sections) {
+        s.grooveOverrides.remove(id);
+      }
+    });
   }
 
   /// ui-020 C: the section tools' "Name" (one undo step; a blank name is

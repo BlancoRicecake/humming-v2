@@ -160,7 +160,18 @@ class Arrangement extends StatelessWidget {
     this.showHeader = true,
     this.touchRows = false,
     this.addTrackHeight = _addTrackH,
+    this.phoneNames,
+    this.onLabelLongPress,
   });
+
+  /// ui-020 G (phone): track id -> the name the desktop shows (Melody, Bass,
+  /// Drums, Sample Pad, Vocal, or the user's own). With this a row reads
+  /// "name / instrument" (a vocal lane: the name alone). Null = the old
+  /// phone rows ("instrument / track kind").
+  final Map<String, String>? phoneNames;
+
+  /// ui-020 C (phone): a long press on a track's name (the track window).
+  final ValueChanged<String>? onLabelLongPress;
 
   /// ui-020 C (phone arrange view): false = no header row at all (no "Tracks"
   /// label, no ruler): the rows start at the top.
@@ -366,6 +377,8 @@ class Arrangement extends StatelessWidget {
       tools: tools,
       oneLine: _thin,
       touch: touchRows,
+      phoneName: phoneNames == null ? null : phoneNames![m.id] ?? m.label,
+      onLongPress: onLabelLongPress == null ? null : () => onLabelLongPress!(m.id),
     );
   }
 
@@ -695,9 +708,17 @@ class _Row extends StatelessWidget {
     this.tools,
     this.oneLine = false,
     this.touch = false,
+    this.phoneName,
+    this.onLongPress,
   });
 
   final TrackRowTools? tools;
+
+  /// ui-020 G (phone): the track's name as the desktop shows it.
+  final String? phoneName;
+
+  /// ui-020 C (phone): a long press on the name.
+  final VoidCallback? onLongPress;
 
   /// ui-020 C (phone): finger-sized Solo and mute buttons.
   final bool touch;
@@ -766,19 +787,22 @@ class _Row extends StatelessWidget {
     final t = tools;
     // ui-008 F (desktop): the track's name large, its instrument small (a
     // vocal lane has none). Phones keep "instrument / track kind".
+    final phone = phoneName;
     final name =
         t != null
             ? t.names[meta.id] ?? meta.label
-            : data.label ?? instrument ?? meta.label;
+            : phone ?? data.label ?? instrument ?? meta.label;
     final detail =
-        t != null
+        t != null || phone != null
             ? (meta.kind == TrackKind.vocal ? '' : instrument ?? '')
             : instrument != null && instrument != name
             ? instrument!
             : meta.label;
     Widget chipWith(MenuController? menu) {
     Widget chip = Tooltip(
-      message: t == null ? '$name\n$detail' : '${detail.isEmpty ? name : '$name · $detail'}\n${t.hint}',
+      // (ui-020: the phone row says both itself, and its long press opens
+      // the track window, not a tooltip)
+      message: phone != null ? '' : t == null ? '$name\n$detail' : '${detail.isEmpty ? name : '$name · $detail'}\n${t.hint}',
       waitDuration: t == null ? Duration.zero : const Duration(milliseconds: 700),
       child: Container(
         key: ValueKey('track-label-${meta.id}'),
@@ -1001,6 +1025,9 @@ class _Row extends StatelessWidget {
         index: reorderIndex!,
         child: chip,
       );
+    } else if (onLongPress != null) {
+      // ui-020 C (phone): the track window
+      chip = GestureDetector(onLongPress: onLongPress, child: chip);
     }
     return chip;
     }

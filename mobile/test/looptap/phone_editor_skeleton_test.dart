@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/models/loop_models.dart';
+import 'package:humming/looptap/music/groove.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/phone_section_row.dart';
 import 'package:humming/looptap/widgets/phone_top_bar.dart';
@@ -700,6 +701,310 @@ void main() {
       await tester.tap(phoneKey('phone-section-chip-0'));
       await tester.pumpAndSettle();
       expect(h.overflowsIn(['phone_section_row.dart', 'phone_top_bar.dart', 'arrangement.dart']), isEmpty);
+    });
+  });
+
+  group('F. the track window', () {
+    const six = ['melody', 'melodyDec', 'bass', 'drums', 'beatDec', 'vocal'];
+
+    /// The arrange view, then a long press on [id]'s name.
+    Future<void> openWindow(WidgetTester tester, String id) async {
+      if (find.byType(Arrangement).evaluate().isEmpty) {
+        await tester.tap(phoneKey('phone-view-arrange'));
+        await tester.pump();
+        await tester.pump();
+      }
+      await tester.longPress(phoneKey('track-name-$id'));
+      await tester.pumpAndSettle();
+    }
+
+    List<String> rows(WidgetTester tester) => [
+      for (final m in tester.widget<Arrangement>(find.byType(Arrangement)).tracks) m.id,
+    ];
+
+    testWidgets('7. a long press on a track name opens it: the name, what is in the track, every entry', (tester) async {
+      final song = h.song(tracks: six);
+      song.sections.single.tracks['melody']!.pitchNotes.addAll([
+        PitchNote(midi: 60, freq: 261.63, step: 0, dur: 4),
+        PitchNote(midi: 62, freq: 293.66, step: 4, dur: 4),
+      ]);
+      await h.open(tester, song);
+      await openWindow(tester, 'melody');
+      expect(phoneKey('phone-track-sheet'), findsOneWidget);
+      expect(tester.widget<Text>(phoneKey('track-sheet-name')).data, '멜로디');
+      expect(tester.widget<Text>(phoneKey('track-sheet-summary')).data, '노트 2개 · 2마디');
+      for (final key in [
+        'track-sheet-rename', 'track-sheet-instrument', 'track-sheet-pan', 'track-sheet-up',
+        'track-sheet-down', 'track-sheet-duplicate', 'track-sheet-clear', 'track-sheet-delete',
+      ]) {
+        expect(phoneKey(key), findsOneWidget, reason: key);
+      }
+      for (final text in ['이름 바꾸기', '악기 바꾸기', '좌우', '위로', '아래로', '트랙 복제', '노트 모두 지우기', '트랙 삭제']) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      // no groove on this track: no "turn groove off"
+      expect(phoneKey('track-sheet-groove-off'), findsNothing);
+      // every row is finger-sized
+      for (final key in ['track-sheet-rename', 'track-sheet-duplicate', 'track-sheet-delete', 'track-sheet-up']) {
+        expect(tester.getSize(phoneKey(key)).height, greaterThanOrEqualTo(48), reason: key);
+      }
+      // the long press did not start a reorder drag
+      expect(rows(tester).first, 'melody');
+      await tester.tap(phoneKey('track-sheet-close'));
+      await tester.pumpAndSettle();
+      expect(phoneKey('phone-track-sheet'), findsNothing);
+    });
+
+    testWidgets('a vocal track has no instrument entry', (tester) async {
+      await h.open(tester, h.song(tracks: ['melody', 'vocal']));
+      await openWindow(tester, 'vocal');
+      expect(tester.widget<Text>(phoneKey('track-sheet-name')).data, '보컬');
+      expect(phoneKey('track-sheet-instrument'), findsNothing);
+      expect(phoneKey('track-sheet-rename'), findsOneWidget);
+    });
+
+    testWidgets('8. rename: the new name shows on the row; a blank name gives the kind\'s name back', (tester) async {
+      await h.open(tester, h.song(tracks: six));
+      await openWindow(tester, 'bass');
+      await tester.tap(phoneKey('track-sheet-rename'));
+      await tester.pumpAndSettle();
+      expect(phoneKey('phone-track-sheet'), findsNothing);
+      await tester.enterText(phoneKey('phone-track-name-field'), 'Low end');
+      await tester.tap(phoneKey('phone-track-name-ok'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(phoneKey('track-name-bass')).data, 'Low end');
+      expect((await h.save(tester)).trackNames['bass'], 'Low end');
+      h.commands(tester).undo();
+      await tester.pump();
+      expect(tester.widget<Text>(phoneKey('track-name-bass')).data, '베이스');
+      h.commands(tester).redo();
+      await tester.pump();
+      await openWindow(tester, 'bass');
+      await tester.tap(phoneKey('track-sheet-rename'));
+      await tester.pumpAndSettle();
+      await tester.enterText(phoneKey('phone-track-name-field'), '');
+      await tester.tap(phoneKey('phone-track-name-ok'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(phoneKey('track-name-bass')).data, '베이스');
+    });
+
+    testWidgets('8. duplicate, clear and delete are the desktop menu\'s', (tester) async {
+      final song = h.song(tracks: ['melody', 'bass']);
+      song.sections.single.tracks['melody']!.pitchNotes.add(PitchNote(midi: 60, freq: 261.63, step: 0, dur: 4));
+      await h.open(tester, song);
+      // duplicate: a copy right under it, with its notes
+      await openWindow(tester, 'melody');
+      await tester.tap(phoneKey('track-sheet-duplicate'));
+      await tester.pumpAndSettle();
+      expect(rows(tester), hasLength(3));
+      expect(rows(tester)[1], startsWith('melody_x'));
+      final copy = rows(tester)[1];
+      expect(tester.widget<Text>(phoneKey('track-name-$copy')).data, '멜로디 2');
+      expect(h.editor(tester).debugSections.single.tracks[copy]!.pitchNotes, hasLength(1));
+      // clear: the notes go (one undo brings them back)
+      await openWindow(tester, copy);
+      await tester.tap(phoneKey('track-sheet-clear'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(h.editor(tester).debugSections.single.tracks[copy]!.pitchNotes, isEmpty);
+      h.commands(tester).undo();
+      await tester.pump();
+      expect(h.editor(tester).debugSections.single.tracks[copy]!.pitchNotes, hasLength(1));
+      await tester.pump(const Duration(seconds: 6)); // the "cleared" notice goes
+      // delete: a track with notes asks first
+      await openWindow(tester, copy);
+      await tester.tap(phoneKey('track-sheet-delete'));
+      await tester.pumpAndSettle();
+      expect(phoneKey('confirm-delete'), findsOneWidget);
+      await tester.tap(phoneKey('confirm-delete-ok'));
+      await tester.pumpAndSettle();
+      expect(rows(tester), ['melody', 'bass']);
+      h.commands(tester).undo();
+      await tester.pump();
+      expect(rows(tester), hasLength(3));
+    });
+
+    testWidgets('8. up / down move the track one row and the window stays; off at the ends', (tester) async {
+      await h.open(tester, h.song(tracks: ['melody', 'bass', 'drums']));
+      await openWindow(tester, 'melody');
+      expect(onTapOf(tester, 'track-sheet-up'), isNull, reason: 'the first row');
+      await tester.tap(phoneKey('track-sheet-down'));
+      await tester.pump();
+      expect(rows(tester), ['bass', 'melody', 'drums']);
+      expect(phoneKey('phone-track-sheet'), findsOneWidget);
+      expect(onTapOf(tester, 'track-sheet-up'), isNotNull);
+      await tester.tap(phoneKey('track-sheet-down'));
+      await tester.pump();
+      expect(rows(tester), ['bass', 'drums', 'melody']);
+      expect(onTapOf(tester, 'track-sheet-down'), isNull, reason: 'the last row');
+      await tester.tap(phoneKey('track-sheet-up'));
+      await tester.pump();
+      expect(rows(tester), ['bass', 'melody', 'drums']);
+      // the order is the song's
+      expect((await h.save(tester)).sections.single.order, ['bass', 'melody', 'drums']);
+    });
+
+    testWidgets('8. Pan: a drag is one undo step; a double tap is the centre', (tester) async {
+      await h.open(tester, h.song(tracks: ['melody', 'bass'], pan: {'bass': -0.5}));
+      expect((await h.save(tester)).pan, {'bass': -0.5});
+      await openWindow(tester, 'bass');
+      expect(tester.widget<Text>(phoneKey('track-sheet-pan-label')).data, '왼쪽 50');
+      await tester.tap(phoneKey('track-sheet-close'));
+      await tester.pumpAndSettle();
+
+      await openWindow(tester, 'melody');
+      expect(tester.widget<Text>(phoneKey('track-sheet-pan-label')).data, '가운데');
+      final slider = phoneKey('track-sheet-pan');
+      final gesture = await tester.startGesture(tester.getCenter(slider));
+      for (var i = 0; i < 6; i++) {
+        await gesture.moveBy(const Offset(8, 0));
+        await tester.pump();
+      }
+      await gesture.up();
+      await tester.pump();
+      final dragged = (await h.save(tester)).pan['melody'];
+      expect(dragged, isNotNull);
+      expect(dragged!, greaterThan(0));
+      expect(tester.widget<Text>(phoneKey('track-sheet-pan-label')).data, '오른쪽 ${(dragged * 100).round()}');
+      h.commands(tester).undo(); // the whole drag
+      await tester.pump();
+      expect((await h.save(tester)).pan, {'bass': -0.5});
+      h.commands(tester).redo();
+      await tester.pump();
+      expect((await h.save(tester)).pan['melody'], dragged);
+      // a double tap on the slider: back to the centre
+      await tester.tap(slider);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tap(slider);
+      await tester.pumpAndSettle();
+      expect((await h.save(tester)).pan.containsKey('melody'), isFalse);
+    });
+
+    testWidgets('8. "turn groove off" shows only on a track with a groove and takes it off', (tester) async {
+      final song = Song(
+        id: 'groove',
+        title: 'Groove',
+        sections: h.song(tracks: ['melody', 'bass']).sections,
+        trackGrooves: {'melody': const GrooveAssign(grooveId: 'builtin:swing8')},
+      );
+      await h.open(tester, song);
+      await openWindow(tester, 'bass');
+      expect(phoneKey('track-sheet-groove-off'), findsNothing);
+      await tester.tap(phoneKey('track-sheet-close'));
+      await tester.pumpAndSettle();
+      await openWindow(tester, 'melody');
+      expect(find.text('그루브 끄기'), findsOneWidget);
+      await tester.tap(phoneKey('track-sheet-groove-off'));
+      await tester.pump();
+      expect(phoneKey('track-sheet-groove-off'), findsNothing, reason: 'nothing left to turn off');
+      expect((await h.save(tester)).trackGrooves, isEmpty);
+      h.commands(tester).undo();
+      await tester.pump();
+      expect((await h.save(tester)).trackGrooves.keys, ['melody']);
+    });
+
+    testWidgets('12. no overflow at 667 x 375, 932 x 430, with a notch, in English and with long texts', (tester) async {
+      Song grooved(String id) => Song(
+        id: id,
+        title: 'Groove',
+        sections: h.song(tracks: six).sections,
+        trackGrooves: {'melody': const GrooveAssign(grooveId: 'builtin:swing8')},
+      );
+      const files = ['phone_track_sheet.dart'];
+      for (final size in [kPhoneSmall, kPhone, kPhoneLarge]) {
+        await h.open(tester, grooved('size-${size.width}'), size: size);
+        await openWindow(tester, 'melody');
+        final sheet = tester.getRect(phoneKey('phone-track-sheet'));
+        expect(sheet.bottom, lessThanOrEqualTo(size.height), reason: '$size');
+        expect(phoneKey('track-sheet-delete').hitTestable(), findsOneWidget, reason: '$size');
+        expect(h.overflowsIn(files), isEmpty, reason: '$size');
+        Navigator.of(tester.element(phoneKey('phone-track-sheet'))).pop();
+        await tester.pumpAndSettle();
+      }
+      await h.open(tester, grooved('notch'), insets: kPhoneInsets);
+      await openWindow(tester, 'melody');
+      final sheet = tester.getRect(phoneKey('phone-track-sheet'));
+      expect(sheet.left, greaterThanOrEqualTo(47));
+      expect(sheet.right, lessThanOrEqualTo(844 - 47));
+      expect(sheet.bottom, lessThanOrEqualTo(390 - 21));
+      expect(h.overflowsIn(files), isEmpty);
+      Navigator.of(tester.element(phoneKey('phone-track-sheet'))).pop();
+      await tester.pumpAndSettle();
+      await h.open(tester, grooved('en'), locale: 'en', size: kPhoneSmall);
+      await openWindow(tester, 'melody');
+      expect(h.overflowsIn(files), isEmpty, reason: 'en');
+      Navigator.of(tester.element(phoneKey('phone-track-sheet'))).pop();
+      await tester.pumpAndSettle();
+      await h.open(tester, grooved('long'), long: true, size: kPhoneSmall);
+      await openWindow(tester, 'melody');
+      expect(h.overflowsIn(files), isEmpty, reason: 'long');
+    });
+  });
+
+  group('G. track names', () {
+    const six = ['melody', 'melodyDec', 'bass', 'drums', 'beatDec', 'vocal'];
+    const old = ['Melody', 'Melody Fill', 'Bass', 'Drums', 'Beat Fill', 'Vocal', 'Audio'];
+
+    testWidgets('14. the desktop\'s names in the rows, the chip, the list and the window; never the stored kind', (tester) async {
+      await h.open(tester, h.song(tracks: six));
+      await tester.tap(phoneKey('phone-view-arrange'));
+      await tester.pump();
+      await tester.pump();
+      String rowName(String id) => tester.widget<Text>(phoneKey('track-name-$id')).data!;
+      expect(
+        [for (final id in six) rowName(id)],
+        ['멜로디', '멜로디 2', '베이스', '드럼', '샘플 패드', '보컬'],
+      );
+      for (final name in old) {
+        expect(find.text(name), findsNothing, reason: 'arrange view: $name');
+      }
+      // the instrument stays under the name ("Piano 1", a drum kit's name)
+      List<String?> texts(String id) => [
+        for (final t in tester.widgetList<Text>(
+          find.descendant(of: phoneKey('track-label-$id'), matching: find.byType(Text)),
+        ))
+          t.data,
+      ];
+      expect(texts('melody'), ['멜로디', 'Piano 1', 'S']);
+      expect(texts('vocal'), ['보컬', 'S'], reason: 'a vocal lane has no instrument');
+
+      await tester.longPress(phoneKey('track-name-beatDec'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(phoneKey('track-sheet-name')).data, '샘플 패드');
+      for (final name in old) {
+        expect(find.text(name), findsNothing, reason: 'track window: $name');
+      }
+      await tester.tap(phoneKey('track-sheet-close'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(phoneKey('phone-view-edit'));
+      await tester.pump();
+      await tester.pump();
+      for (final name in old) {
+        expect(find.text(name), findsNothing, reason: 'edit view: $name');
+      }
+      await tester.tap(phoneKey('phone-track-chip'));
+      await tester.pumpAndSettle();
+      for (final name in ['멜로디', '멜로디 2', '베이스', '샘플 패드', '보컬']) {
+        expect(find.text(name), findsWidgets, reason: name);
+      }
+      for (final name in old) {
+        expect(find.text(name), findsNothing, reason: 'track list: $name');
+      }
+    });
+
+    testWidgets('14. the same in English: Melody, Melody 2, Bass, Drums, Sample Pad, Vocal', (tester) async {
+      await h.open(tester, h.song(tracks: six), locale: 'en');
+      await tester.tap(phoneKey('phone-view-arrange'));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        [for (final id in six) tester.widget<Text>(phoneKey('track-name-$id')).data],
+        ['Melody', 'Melody 2', 'Bass', 'Drums', 'Sample Pad', 'Vocal'],
+      );
+      for (final name in ['Melody Fill', 'Beat Fill', 'Audio']) {
+        expect(find.text(name), findsNothing, reason: name);
+      }
     });
   });
 }
