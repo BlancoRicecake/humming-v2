@@ -1,6 +1,7 @@
 # ui-022 폰의 드럼과 샘플 패드, 내 소리 재생 (PWO-03)
 
-- **Status:** F(내 소리 재생)는 확인됨 (2026-12-02, Heo "시작"). 구현 중. A~E(드럼 그리드, 드럼 소리 고르기, 샘플 패드 화면, 패드 소리 바꾸기)는 순서가 뒤라서 그때 이 문서에 이어 적는다.
+- **Status:** F(내 소리 재생)는 구현됨 (2026-12-02, Heo "시작" 뒤). **실제 안드로이드 기기와 iOS에서는 아직 확인 전이다.**
+- **구현 결과:** 지시서와 달라진 점은 `docs/work-orders/phone-implementation-vs-work-orders.md`의 "PWO-03 F", 폰에서 볼 것은 `docs/work-orders/phone-manual-checks.md`. A~E(드럼 그리드, 드럼 소리 고르기, 샘플 패드 화면, 패드 소리 바꾸기)는 순서가 뒤라서 그때 이 문서에 이어 적는다.
 - **시작한 까닭:** 작업 지시서 `docs/work-orders/humtrack-phone-work-orders.md`의 PWO-03 F. 지시서가 "이 묶음에서 가장 먼저"라고 했고, 순서표에서도 PWO-01 다음이다.
 - **범위:** PC에서 만든 "내 소리"가 들어 있는 곡을 폰에서 열어 재생하면 그 소리가 난다. 화면은 "이 소리는 이 기기에 없어요" 표시 하나만 더한다. 내 소리 만들기(녹음, 다듬기)는 범위 밖이다.
 - **가지:** `feat/ui-phone-refresh`. push하지 않는다.
@@ -31,10 +32,10 @@
 
 ### A. 안드로이드 엔진이 내 소리 묶음을 재생
 
-- flutter_midi_pro는 SoundFont 하나를 실을 때마다 FluidSynth 하나를 따로 만든다(808 킷 · 힙합 킷이 이미 이렇게 돈다). 내 소리 묶음도 같은 방식으로 싣는다: 묶음(.sf2 바이트)을 `loadSoundfontData(bank 128, program 0)`로 싣고, 받은 번호로 `playNote(채널, 키, 세기)`를 보낸다.
+- flutter_midi_pro는 SoundFont 하나를 실을 때마다 FluidSynth 하나를 따로 만든다(808 킷 · 힙합 킷이 이미 이렇게 돈다). 내 소리 묶음도 같은 방식으로 싣는다: 묶음(.sf2 바이트)을 임시 폴더의 파일로 쓰고 `loadSoundfontFile(bank 128, program 0)`로 싣고, 받은 번호로 `playNote(채널, 키, 세기)`를 보낸다. (처음 계획은 `loadSoundfontData`였는데, 그 함수는 실을 때마다 임시 파일을 하나씩 남긴다. 그래서 파일을 직접 쓰고, 쓰는 묶음의 파일만 남기고 지운다.)
 - 채널은 지금처럼 그 패드가 있는 트랙의 채널을 쓴다. 그 트랙의 좌우(Pan)를 묶음 쪽에도 보낸다(CC10). 리버브 · 코러스 보내기는 0으로 한다(다른 기기처럼 "녹음한 그대로").
 - 묶음이 바뀌면(곡을 열 때, 패드 소리를 바꿀 때) 새 묶음을 다 실은 뒤에 키 번호표를 바꾸고, 그 다음 예전 묶음을 내린다. 싣는 동안에는 예전 묶음이 계속 난다.
-- 정지 · 트랙 삭제 · 채널 정리 때 묶음 쪽 소리도 같이 멈춘다.
+- 정지 · 트랙 삭제 · 채널 정리 때 묶음 쪽 소리도 같이 멈춘다(한 트랙만 멈출 때는 그 채널에 CC120 "모든 소리 끄기").
 - 싣다가 실패하면 예전 묶음을 그대로 두고 `ObservabilityService.instance.report('audio', …)`로 남긴다. 화면에는 아무것도 띄우지 않는다(소리만 안 난다).
 - 로그 한 줄: 묶음을 실었을 때 `[mysound] kit loaded: n sounds`, 치려는데 묶음에 없을 때 `[mysound] not in kit: <id>`(같은 소리는 한 번만).
 
@@ -70,7 +71,8 @@
 
 - `mobile/lib/audio/synth.dart`
   - `playsPadKit`: 모든 기기에서 참.
-  - `Future<void> setPadKit(Uint8List? sf2)`: Melty면 지금처럼(바로 끝남). 아니면 `_midi.loadSoundfontData(data: sf2, bank: 128, program: 0)` → `_padSfId`, 예전 것은 `unloadSoundfont`. 연달아 불리면 마지막 것만 남게 순서 번호로 가린다.
+  - `FutureOr<void> setPadKit(Uint8List? sf2)`: Melty면 지금처럼(바로 끝남). 아니면 파일로 쓰고 `_midi.loadSoundfontFile(bank: 128, program: 0)` → `_padSfId`, 예전 것은 `unloadSoundfont`. 연달아 불리면 마지막 것만 싣게 순서 번호로 가린다.
+  - 테스트의 가짜 플러그인은 기본으로 묶음을 받지 않는다(조용한 엔진으로 쓰는 기존 테스트 그대로). 받게 하려면 `debugUseMidiPro(padKit: true)`.
   - `padNoteOn` / `padNoteOff`: `_padSfId`가 있으면 `_midi.playNote` / `stopNote`. 채널의 Pan이 바뀌었으면 먼저 `controlChange(sfId: _padSfId, 10)`. 채널을 처음 칠 때 CC91 · CC93을 0으로.
   - `stopAll` · `stopChannel` · `releaseChannel`: 묶음 쪽에도 보낸다.
   - `debugUseMidiPro`: 묶음 상태도 비운다.
@@ -93,9 +95,9 @@
 
 ## Acceptance tests
 
-`mobile/test/audio/pad_kit_android_test.dart`(가짜 flutter_midi_pro로 안드로이드 길을 돌린다)와 기존 테스트 파일.
+`mobile/test/audio/pad_kit_android_test.dart`(가짜 flutter_midi_pro로 안드로이드 길을 돌린다), `mobile/test/looptap/phone_my_sound_test.dart`(없는 소리 표시), `my_sound_engine_test.dart`(백업, 내보내기).
 
-1. 묶음을 주면 `loadSoundfontData`가 bank 128 · program 0으로 한 번 불리고, `padNoteOn`이 그 번호로 `playNote(채널, 키, 세기)`를 보낸다.
+1. 묶음을 주면 `loadSoundfontFile`이 bank 128 · program 0으로 한 번 불리고, `padNoteOn`이 그 번호로 `playNote(채널, 키, 세기)`를 보낸다.
 2. 묶음이 없을 때 `padNoteOn`은 아무것도 보내지 않고 죽지 않는다.
 3. 묶음을 바꾸면 새 것을 실은 뒤 예전 것을 내린다. 싣는 중의 `padNoteOn`은 예전 묶음으로 간다. 연달아 세 번 바꾸면 마지막 것만 남고 나머지는 내려진다.
 4. 채널의 Pan이 묶음 쪽에 CC10으로 가고, 같은 값은 다시 보내지 않는다. 처음 치는 채널에 CC91 · CC93 = 0이 간다.
@@ -111,6 +113,7 @@
 
 ## 확인 (실제 기기)
 
+- **확인용 백업 파일:** `flutter test --no-pub test/looptap/phone_my_sound_fixture_test.dart --dart-define=HUMTRACK_FIXTURE_OUT=<폴더>`가 둘을 만든다. `my-sound-check.humtrack`(네 번째 패드가 짧은 "삑" 소리, 2박과 4박에 난다)과 `my-sound-check-absent.humtrack`(소리 파일이 빠진 곡: 패드에 "이 소리는 이 기기에 없어요").
 - **안드로이드(필수):** 확인용 백업 파일을 폰에 넣고 "백업 파일 열기"로 연 뒤 재생한다.
   - 귀로: 내 소리 패드를 누르면 소리가 난다. 재생하면 박자에 맞춰 난다. 다른 드럼 소리와 어긋나지 않는다.
   - 로그로: `[mysound] kit loaded: 1 sounds`가 찍히고 오류가 없다(폰을 PC에 연결하면 Claude가 읽는다).
