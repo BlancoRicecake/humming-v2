@@ -5,11 +5,13 @@
 //
 // A sound is a key of the kit. The keys are this kit's own business: the
 // export render and the .sf2 export number their kits themselves.
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
 import '../../audio/synth.dart';
+import '../../services/observability_service.dart';
 import '../music/pad_sounds.dart';
 import '../music/sf2_writer.dart';
 import '../state/my_sound_library.dart';
@@ -29,6 +31,16 @@ class MySoundKit {
   Int16List? _preview;
   // samples by id (a sound file never changes)
   final Map<String, Int16List> _pcm = {};
+  // the latest rebuild (ui-022 A: the Android engine loads a kit in the
+  // background; an older one that ends later changes nothing)
+  int _gen = 0;
+  // ids a pad asked for that the kit does not hold (said once each)
+  final Set<String> _missed = {};
+
+  /// Tests: the kit the engine was last asked to load is in use.
+  @visibleForTesting
+  Future<void> get debugSettled => _settled;
+  Future<void> _settled = Future<void>.value();
 
   /// Tests / QA: every sound the kit is asked to play (a pad kind, or
   /// "preview"), whether or not a synth plays it.
@@ -45,6 +57,9 @@ class MySoundKit {
     _ids = const {};
     _preview = null;
     _pcm.clear();
+    _gen++;
+    _missed.clear();
+    _settled = Future<void>.value();
   }
 
   /// The kit holds exactly the sounds [ids] (those whose file can be read),
@@ -78,12 +93,32 @@ class MySoundKit {
     }
     final preview = _preview;
     if (preview != null) sounds.add(Sf2Sound(name: 'preview', pcm: preview, key: previewKey));
-    try {
-      _engine.setPadKit(sounds.isEmpty ? null : buildSf2Kit(name: 'HumTrack', sounds: sounds));
-      _keys = keys;
-    } catch (e) {
+    final gen = ++_gen;
+    void failed(Object e, StackTrace st) {
       // the previous kit keeps playing with its own keys
       debugPrint('[mysound] kit rebuild failed: $e');
+      ObservabilityService.instance.report('audio', e, st, hint: 'pad kit');
+    }
+
+    void loaded() {
+      if (gen != _gen) return; // a later kit is on its way
+      _keys = keys;
+      _missed.clear();
+      debugPrint('[mysound] kit loaded: ${keys.length} sounds');
+    }
+
+    try {
+      final swap = _engine.setPadKit(
+        sounds.isEmpty ? null : buildSf2Kit(name: 'HumTrack', sounds: sounds),
+      );
+      if (swap is Future<void>) {
+        // (Android: the old kit and its keys play until the new one is in)
+        _settled = swap.then((_) => loaded(), onError: failed);
+      } else {
+        loaded();
+      }
+    } catch (e, st) {
+      failed(e, st);
     }
     _pcm.removeWhere((id, _) => !_ids.contains(id));
   }
@@ -95,8 +130,12 @@ class MySoundKit {
   /// does not hold it (its file is gone).
   bool play(String kind, {required int channel, required int velocity}) {
     debugOnPlay?.call(kind, channel, velocity);
-    final key = _keys[mySoundIdOf(kind)];
-    if (key == null) return false;
+    final id = mySoundIdOf(kind);
+    final key = _keys[id];
+    if (key == null) {
+      if (_missed.add(id)) debugPrint('[mysound] not in kit: $id');
+      return false;
+    }
     _engine.padNoteOn(channel: channel, key: key, velocity: velocity);
     return true;
   }

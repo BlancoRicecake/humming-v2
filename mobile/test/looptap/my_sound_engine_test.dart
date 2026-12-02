@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:dart_melty_soundfont/dart_melty_soundfont.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_midi_pro/flutter_midi_pro.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/audio/melty_synth_backend.dart';
 import 'package:humming/audio/synth.dart';
@@ -36,6 +37,12 @@ class _SilentSynth implements Synthesizer {
   @override
   void noteOffAll({int? channel, bool immediate = false}) {}
 
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+/// A live Android engine that does nothing.
+class _NoMidi implements MidiPro {
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
@@ -340,6 +347,19 @@ void main() {
       // the kit of the render is not left behind
       final cache = Directory('${root.path}/looptap/sf2');
       expect(cache.listSync().where((f) => f.path.contains('padkit_')), isEmpty);
+    });
+
+    test('ui-022: the export does not depend on the live engine (the Android engine in place)', () async {
+      // the render is MeltySynth in an isolate on every platform; the live
+      // engine (flutter_midi_pro on Android) has no part in it
+      SynthEngine().debugUseMidiPro(_NoMidi(), loadedSfId: 1, padKit: true);
+      addTearDown(() => SynthEngine().debugUseMidiPro(null));
+      final sound = library.add(name: 'k', pcm: _knock(.5));
+      final res = await renderWavSong(song(sound.kind), 120, 0, const {'beatDec': 1.0});
+      final wav = parseWav(res.wav)!;
+      final at = (.5 * _sr).round();
+      expect(_rms(wav.samples, 0, at - 200), lessThan(1e-4));
+      expect(_rms(wav.samples, at, at + _sr ~/ 4), greaterThan(.01), reason: 'the recorded sound is in the WAV');
     });
 
     test('a muted pad track adds nothing; a missing sound leaves the rest', () async {

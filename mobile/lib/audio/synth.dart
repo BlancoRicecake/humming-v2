@@ -6,9 +6,10 @@
 // flutter_midi_pro(FluidSynth)로, iOS 는 MeltyEngine 이 같은 파일을 로드 — 동일 음색.
 // 채널 0 을 미리듣기 전용으로 사용 — 트랙 재생용 채널과 분리.
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io' show Directory, File, Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_midi_pro/flutter_midi_pro.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../looptap/music/soundfont_catalog.dart';
 import 'melty_synth_backend.dart';
@@ -68,9 +69,14 @@ class SynthEngine {
 
   /// Test hook: drive the flutter_midi_pro (Android) path with [midi], or
   /// restore the platform engine with null. Resets the engine's caches.
+  ///
+  /// [padKit]: the fake also takes the kit of recorded sounds (ui-022 A).
+  /// Off by default: most tests use the fake as a silent engine, and a kit
+  /// that "loads" at once (as before ui-022) keeps them simple.
   @visibleForTesting
-  void debugUseMidiPro(MidiPro? midi, {int? loadedSfId}) {
+  void debugUseMidiPro(MidiPro? midi, {int? loadedSfId, bool padKit = false}) {
     _useMelty = midi == null ? _platformMelty : false;
+    _padOnPlugin = midi == null || padKit;
     _midi = midi ?? MidiPro();
     _sfId = midi == null ? null : loadedSfId;
     _loading = null;
@@ -81,6 +87,13 @@ class SynthEngine {
     _channelEpoch.clear();
     _resetting.clear();
     _roleGen.clear();
+    _padSfId = null;
+    _padFile = null;
+    _padGen++;
+    _padQueue = Future<void>.value();
+    _padSwept = false;
+    _padPan.clear();
+    _padDry.clear();
   }
 
   // gt-003: a channel-role reset still talking to the plugin. Every later
@@ -161,22 +174,172 @@ class SynthEngine {
   }
 
   // ── the user's own sounds (ui-010 D) ──────────────────────────────────
-  /// Whether this engine can play a kit the app wrote itself. The Android
-  /// engine (flutter_midi_pro) is not wired for it: pads with a recorded
-  /// sound stay silent there.
-  bool get playsPadKit => _useMelty;
+  /// Whether this engine can play a kit the app wrote itself. Every engine
+  /// can (ui-022 A: the Android engine got its own way in).
+  bool get playsPadKit => true;
 
-  /// Replace the kit of the user's recorded sounds (see MeltyEngine).
-  void setPadKit(Uint8List? sf2) {
-    if (_useMelty) _melty.setPadKit(sf2);
+  // ui-022 A (Android, flutter_midi_pro): the kit is one more loaded
+  // soundfont. The plugin gives every soundfont its own FluidSynth, so the
+  // kit has all sixteen channels to itself: a pad plays on its track's
+  // channel there, with that track's pan and no reverb / chorus send.
+  int? _padSfId;
+  File? _padFile;
+  // (false only under a test's fake plugin that does not take kits)
+  bool _padOnPlugin = true;
+  int _padGen = 0;
+  Future<void> _padQueue = Future<void>.value();
+  bool _padSwept = false;
+  // channels of the kit that were told the track's pan / "no room sound"
+  final Map<int, int> _padPan = <int, int>{};
+  final Set<int> _padDry = <int>{};
+
+  /// Test seam: where the Android kit file is written (null: the temporary
+  /// folder, where the plugin loads it from).
+  @visibleForTesting
+  static Directory? debugPadKitDir;
+
+  @visibleForTesting
+  int? get debugPadSfId => _padSfId;
+
+  /// Replace the kit of the user's recorded sounds with the SoundFont [sf2]
+  /// (null: no kit).
+  ///
+  /// MeltySynth (iOS / desktop): done at once; throws when [sf2] is not a
+  /// SoundFont, and the previous kit stays. Android: a future that ends when
+  /// the new kit is loaded and playing (the previous one plays until then,
+  /// and is unloaded after); it fails when the kit could not be loaded, and
+  /// the previous kit stays. Of kits set one right after another only the
+  /// last is loaded.
+  FutureOr<void> setPadKit(Uint8List? sf2) {
+    if (_useMelty) {
+      _melty.setPadKit(sf2);
+      return null;
+    }
+    if (!_padOnPlugin) return null;
+    final gen = ++_padGen;
+    final done = _padQueue.then((_) => _swapPadKit(sf2, gen));
+    _padQueue = done.then((_) {}, onError: (_) {});
+    return done;
   }
 
+  Future<void> _swapPadKit(Uint8List? sf2, int gen) async {
+    if (gen != _padGen) return; // a later kit is on its way
+    int? next;
+    File? file;
+    if (sf2 != null) {
+      final dir = debugPadKitDir ?? await getTemporaryDirectory();
+      if (!_padSwept) {
+        _padSwept = true;
+        _sweepPadKits(dir);
+      }
+      // (the plugin loads a file of the temporary folder in place)
+      file = File('${dir.path}/humtrack_padkit_$gen.sf2');
+      await file.writeAsBytes(sf2, flush: true);
+      try {
+        next = await _midi.loadSoundfontFile(filePath: file.path, bank: 128, program: 0);
+      } catch (_) {
+        _deletePadFile(file);
+        rethrow; // the previous kit stays
+      }
+    }
+    final old = _padSfId, oldFile = _padFile;
+    _padSfId = next;
+    _padFile = file;
+    _padPan.clear();
+    _padDry.clear();
+    if (old != null) {
+      // (not awaited: the caller goes on with the new kit's keys at once)
+      unawaited(
+        _midi.unloadSoundfont(old).then((_) {}, onError: (Object e) {
+          debugPrint('[synth] pad kit unload failed: $e');
+        }).whenComplete(() => _deletePadFile(oldFile)),
+      );
+    } else {
+      _deletePadFile(oldFile);
+    }
+  }
+
+  void _deletePadFile(File? file) {
+    try {
+      if (file != null && file.existsSync()) file.deleteSync();
+    } catch (_) {
+      /* a leftover kit is a few hundred KB in the temporary folder */
+    }
+  }
+
+  /// Kit files a killed run left behind.
+  void _sweepPadKits(Directory dir) {
+    try {
+      for (final f in dir.listSync()) {
+        final name = f.uri.pathSegments.last;
+        if (f is File && name.startsWith('humtrack_padkit_') && name.endsWith('.sf2')) {
+          f.deleteSync();
+        }
+      }
+    } catch (_) {
+      /* nothing to sweep */
+    }
+  }
+
+  /// Play [key] of the kit on [channel] (the pad track's: its pan applies).
   Future<void> padNoteOn({required int channel, required int key, int velocity = 100}) async {
-    if (_useMelty) await _melty.padNoteOn(channel: channel, key: key, velocity: velocity);
+    if (_useMelty) {
+      await _melty.padNoteOn(channel: channel, key: key, velocity: velocity);
+      return;
+    }
+    final sfId = _padSfId;
+    if (sfId == null) return;
+    try {
+      if (_padDry.add(channel)) {
+        // as recorded: no reverb / chorus send (as on the other engine)
+        await _midi.controlChange(controller: 91, value: 0, channel: channel, sfId: sfId);
+        await _midi.controlChange(controller: 93, value: 0, channel: channel, sfId: sfId);
+      }
+      final pan = _channelPan[channel] ?? 64;
+      if ((_padPan[channel] ?? 64) != pan) {
+        await _midi.controlChange(controller: 10, value: pan, channel: channel, sfId: sfId);
+      }
+      _padPan[channel] = pan;
+      if (_padSfId != sfId) return; // the kit was replaced meanwhile
+      await _midi.playNote(
+        channel: channel,
+        key: key.clamp(0, 127),
+        velocity: velocity.clamp(1, 127),
+        sfId: sfId,
+      );
+    } catch (e) {
+      debugPrint('[synth] pad note ch=$channel key=$key failed: $e');
+    }
   }
 
   void padNoteOff({required int channel, required int key}) {
-    if (_useMelty) _melty.padNoteOff(channel: channel, key: key);
+    if (_useMelty) {
+      _melty.padNoteOff(channel: channel, key: key);
+      return;
+    }
+    final sfId = _padSfId;
+    if (sfId == null) return;
+    unawaited(
+      _midi.stopNote(channel: channel, key: key.clamp(0, 127), sfId: sfId).then((_) {}, onError: (_) {}),
+    );
+  }
+
+  /// Cut the kit's voices on [channel] at once (CC120, "all sound off"; the
+  /// plugin has no other per-channel stop). [reset] also puts the channel's
+  /// controllers back (a channel that changes its role).
+  Future<void> _stopPadChannel(int channel, {bool reset = false}) async {
+    final sfId = _padSfId;
+    if (sfId == null) return;
+    try {
+      await _midi.controlChange(controller: 120, value: 0, channel: channel, sfId: sfId);
+      if (reset) {
+        _padPan.remove(channel);
+        _padDry.remove(channel);
+        await _midi.controlChange(controller: 121, value: 0, channel: channel, sfId: sfId);
+      }
+    } catch (_) {
+      /* plugin not ready */
+    }
   }
 
   /// The editor's transport started / stopped: MeltySynth (iOS / desktop)
@@ -606,6 +769,7 @@ class SynthEngine {
     final done = () async {
       if (previous != null) await previous;
       await _resetOnPlugin(channel, sfId, pitches);
+      await _stopPadChannel(channel, reset: true);
     }();
     _resetting[channel] = done;
     return done.whenComplete(() {
@@ -643,6 +807,7 @@ class SynthEngine {
       timer.cancel();
     }
     final pitches = _sounding.remove(channel) ?? <int>{};
+    await _stopPadChannel(channel);
     final sfId = _channelSf[channel] ?? _sfId;
     if (sfId == null) return;
     for (final pitch in pitches) {
@@ -667,7 +832,7 @@ class SynthEngine {
       m.clear();
     }
     _sounding.clear();
-    for (final id in {_sfId, _sf808Id, _sfHipHopId, ..._slotSfId.values}) {
+    for (final id in {_sfId, _sf808Id, _sfHipHopId, ..._slotSfId.values, _padSfId}) {
       if (id == null) continue;
       try {
         await _midi.stopAllNotes(sfId: id);
