@@ -5,6 +5,7 @@ import '../widgets/timeline_minimap.dart';
 import '../widgets/surfaces/pitch_grid_surface.dart'
     show PitchGridLook, GridReveal, PitchGridViewLink, PitchKeyHighlight;
 import '../widgets/surfaces/grid_chrome.dart';
+import '../widgets/surfaces/phone_drum_grid.dart';
 import '../widgets/surfaces/phone_grid_tools.dart';
 import '../widgets/desktop_inspector.dart';
 import '../widgets/desktop_mixer_panel.dart';
@@ -367,6 +368,9 @@ class _EditScreenState extends State<EditScreen>
   /// ui-021 C (phone): the grid's tool and single | chord, shared by the
   /// tool row and the roll.
   final PhoneGridTools _phoneGrid = PhoneGridTools();
+
+  /// ui-022 B (phone): the drum grid's tool is "erase" (else "add").
+  bool _phoneDrumErase = false;
   final DesktopTimelineMemory _timelineMemory = DesktopTimelineMemory();
   final FocusNode _commandsFocus = FocusNode(debugLabel: 'editor commands');
   int _minimapRepeat = 0;
@@ -9133,6 +9137,20 @@ class _EditScreenState extends State<EditScreen>
             ],
           ),
         ],
+        // ui-022 B: the drum grid's two tools
+        if (_meta.kind == TrackKind.drums && !pads) ...[
+          const SizedBox(width: 6),
+          PhoneSegments<bool>(
+            id: 'phone-drum-tool',
+            height: height,
+            value: _phoneDrumErase,
+            onChanged: (v) => setState(() => _phoneDrumErase = v),
+            options: [
+              PhoneSegment(false, 'add', icon: LtIcons.edit, tooltip: l.drumToolAdd),
+              PhoneSegment(true, 'erase', icon: LtIcons.eraser, tooltip: l.gridToolErase),
+            ],
+          ),
+        ],
         // melody pads: what a pad plays (one note, the key's triad, a power
         // chord). The bass always plays one note.
         if (_meta.group == 'melody' && pads) ...[
@@ -9599,6 +9617,30 @@ class _EditScreenState extends State<EditScreen>
       final map = <String, Set<int>>{};
       for (final n in src.drumNotes) {
         (map[n.kind] ??= <int>{}).add(n.step);
+      }
+      if (_inputMode == 'grid' && !_desktop) {
+        // ui-022 B: the phone's own grid (the whole width, cells a finger
+        // can press, add | erase)
+        return ValueListenableBuilder<double>(
+          valueListenable: _playStep,
+          builder:
+              (_, ps, __) => ClipAtMinHeight(
+                minHeight: 64,
+                child: PhoneDrumGrid(
+                  key: ValueKey('phone-drum-grid-$_activeId-$_activeIdx'),
+                  specs: specs,
+                  notes: src.drumNotes,
+                  steps: _steps,
+                  playStep: ps,
+                  erase: _phoneDrumErase,
+                  onToggle: _toggleDrumCell,
+                  onEdit: _drumEditNotes,
+                  enabled: _songSection == null,
+                  // (two fingers: the next commit)
+                  twoFinger: false,
+                ),
+              ),
+        );
       }
       if (_inputMode == 'grid') {
         return ValueListenableBuilder<double>(
