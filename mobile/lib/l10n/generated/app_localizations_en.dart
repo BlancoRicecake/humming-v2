@@ -2617,9 +2617,6 @@ class L10nEn extends L10n {
   String get drumSoundsTitle => 'Drum sounds';
 
   @override
-  String get drumSoundsSoon => 'Coming later';
-
-  @override
   String drumSoundsRemoveAsk(int count) {
     return 'This also deletes the $count notes on the row';
   }
@@ -2628,7 +2625,7 @@ class L10nEn extends L10n {
   String get drumOpenHihat => 'Open hi-hat';
 
   @override
-  String get drumTomHigh => 'Tom (high)';
+  String get drumTomHigh => 'Tom';
 
   @override
   String get beatbox => 'Beatbox';

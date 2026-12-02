@@ -546,11 +546,18 @@ void main() {
           expect(k('drum-sound-$kind'), findsOneWidget, reason: kind);
           expect(checked(tester, kind), const {'kick', 'snare', 'hihat'}.contains(kind), reason: kind);
         }
-        // not in the kit yet: listed, off
+        // dr-002 (2026-12-03): the open hi-hat and the tom are sounds of the
+        // kit now (they were listed as "coming later")
+        expect(kDrumKitKinds, hasLength(9));
         for (final soon in const ['drum-sound-soon-openhihat', 'drum-sound-soon-tom']) {
-          expect(enabled(tester, soon), isFalse, reason: soon);
-          expect(find.descendant(of: k(soon), matching: find.text(ko ? '추가 예정' : 'Coming later')), findsOneWidget);
+          expect(k(soon), findsNothing);
         }
+        expect(find.text(ko ? '추가 예정' : 'Coming later'), findsNothing);
+        expect(find.descendant(of: k('drum-sound-midi_46'), matching: find.text(ko ? '열린 하이햇' : 'Open hi-hat')), findsOneWidget);
+        expect(find.descendant(of: k('drum-sound-midi_46'), matching: find.text('OH')), findsOneWidget);
+        expect(find.descendant(of: k('drum-sound-midi_50'), matching: find.text(ko ? '탐' : 'Tom')), findsOneWidget);
+        expect(find.descendant(of: k('drum-sound-midi_50'), matching: find.text('TM')), findsOneWidget);
+        expect(enabled(tester, 'drum-sound-midi_46'), isTrue);
         // sample-pad sounds are not offered to a drum track
         expect(k('drum-sound-clap'), findsNothing);
 
@@ -601,8 +608,13 @@ void main() {
       for (final kind in const ['snare', 'hihat', 'crash', 'ride', 'rimshot', 'cowbell']) {
         await toggle(tester, kind);
       }
-      expect(rows(tester), kDrumRowOrder);
+      expect(rows(tester), ['crash', 'ride', 'hihat', 'rimshot', 'snare', 'cowbell', 'kick']);
       expect(tester.widget<Text>(k('drum-sounds-count')).data, '7 / 8');
+      // dr-002: nine to choose from, eight rows at most
+      await toggle(tester, 'midi_46');
+      expect(rows(tester), ['crash', 'ride', 'midi_46', 'hihat', 'rimshot', 'snare', 'cowbell', 'kick']);
+      expect(tester.widget<Text>(k('drum-sounds-count')).data, '8 / 8');
+      expect(enabled(tester, 'drum-sound-midi_50'), isFalse, reason: 'the ninth cannot be added');
       await tester.pumpWidget(const SizedBox());
       // eight rows (two from outside the kit): what is off cannot be added
       await open(tester, kinds: ['clap', 'shaker', 'crash', 'ride', 'hihat', 'rimshot', 'snare', 'kick'], notes: []);

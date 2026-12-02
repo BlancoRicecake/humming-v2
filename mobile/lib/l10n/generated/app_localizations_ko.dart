@@ -2497,9 +2497,6 @@ class L10nKo extends L10n {
   String get drumSoundsTitle => '드럼 소리 고르기';
 
   @override
-  String get drumSoundsSoon => '추가 예정';
-
-  @override
   String drumSoundsRemoveAsk(int count) {
     return '이 줄의 음 $count개도 지워요';
   }
@@ -2508,7 +2505,7 @@ class L10nKo extends L10n {
   String get drumOpenHihat => '열린 하이햇';
 
   @override
-  String get drumTomHigh => '탐 (높은)';
+  String get drumTomHigh => '탐';
 
   @override
   String get beatbox => '비트박스';

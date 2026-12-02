@@ -17,6 +17,14 @@ const Map<String, int> kPercussionMidi = {
   'triangle': 81,
 };
 
+/// dr-002: the open hi-hat (GM 46) and the high tom (GM 50) of the drum kit.
+/// They are kept in a song under the lossless names every version since
+/// 2026-10 already plays (`midi_<key>`), so an older build opens such a song
+/// with sound (it only reads the row as "MIDI 46"), and a row a MIDI file
+/// brought in is the same row.
+const String kOpenHihatKind = 'midi_46';
+const String kTomKind = 'midi_50';
+
 int? percussionMidi(String kind) {
   final known = kPercussionMidi[kind];
   if (known != null) return known;

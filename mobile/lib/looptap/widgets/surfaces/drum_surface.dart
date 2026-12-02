@@ -63,6 +63,8 @@ String drumLabel(L10n l, String kind) => switch (kind) {
   'ride' => l.ltDrumRide,
   'crash' => l.ltDrumCrash,
   'triangle' => l.ltDrumTriangle,
+  kOpenHihatKind => l.drumOpenHihat, // dr-002
+  kTomKind => l.drumTomHigh,
   _ when isMySoundKind(kind) => PadSoundNames.of(kind) ?? l.padSoundMine,
   _ =>
     percussionMidi(kind) != null
@@ -92,6 +94,10 @@ const Map<String, DrumSpec> kDrumSpecs = {
   'ride': DrumSpec('ride', 'RD', LT.blue),
   'crash': DrumSpec('crash', 'CR', LT.pink),
   'triangle': DrumSpec('triangle', 'TR', LT.lime),
+  // dr-002: played through the "midi_<key>" names (percussion.dart), so
+  // they are not in kDrumNote
+  kOpenHihatKind: DrumSpec(kOpenHihatKind, 'OH', LT.blue),
+  kTomKind: DrumSpec(kTomKind, 'TM', LT.amber),
 };
 
 /// Default main kit (top→bottom = HH/SN/KK).
@@ -504,13 +510,34 @@ class _Cell extends StatelessWidget {
 }
 
 /// ui-010 B.4: the sounds of the drum kit a drum track can have as rows, in
-/// the order the picker lists them. ("Open hi-hat" and "Tom" are listed as
-/// coming later: the kit has no sound for them yet.)
-const List<String> kDrumKitKinds = ['kick', 'snare', 'hihat', 'crash', 'ride', 'rimshot', 'cowbell'];
+/// the order the picker lists them. dr-002: the open hi-hat and the tom are
+/// two of them (they were listed as "coming later"); nine to choose from,
+/// [kDrumRowsMax] rows at most.
+const List<String> kDrumKitKinds = [
+  'kick',
+  'snare',
+  'hihat',
+  kOpenHihatKind,
+  'crash',
+  'ride',
+  kTomKind,
+  'rimshot',
+  'cowbell',
+];
 
 /// The rows of a drum track, top to bottom: cymbals above, the kick at the
 /// bottom, whatever order they were added in.
-const List<String> kDrumRowOrder = ['crash', 'ride', 'hihat', 'rimshot', 'snare', 'cowbell', 'kick'];
+const List<String> kDrumRowOrder = [
+  'crash',
+  'ride',
+  kOpenHihatKind,
+  'hihat',
+  kTomKind,
+  'rimshot',
+  'snare',
+  'cowbell',
+  'kick',
+];
 
 /// The most rows a drum track can have (four pads a hand).
 const int kDrumRowsMax = 8;
@@ -1915,7 +1942,6 @@ class _DrumGridState extends State<DrumGrid> {
                   Expanded(
                     child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: LTType.inter(size: 13, color: LT.t1)),
                   ),
-                  if (checked == null) Text(l.drumSoundsSoon, style: LTType.inter(size: 10, color: LT.t3)),
                 ],
               ),
             ),
@@ -1963,12 +1989,7 @@ class _DrumGridState extends State<DrumGrid> {
                 ],
               ),
               const SizedBox(height: 6),
-              for (final kind in kDrumKitKinds) ...[
-                sound(kind),
-                // listed where they will go once the kit has them
-                if (kind == 'hihat') item('drum-sound-soon-openhihat', 'OH', LT.blue, l.drumOpenHihat),
-              ],
-              item('drum-sound-soon-tom', 'T1', LT.lime, l.drumTomHigh),
+              for (final kind in kDrumKitKinds) sound(kind),
               // rows from outside the kit (an old song): they can go, not come back
               for (final kind in rows)
                 if (!kDrumKitKinds.contains(kind)) sound(kind),

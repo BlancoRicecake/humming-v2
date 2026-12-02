@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1395;
+const int kLongL10nTexts = 1394;
 
 class LongL10n extends L10nKo {
   @override
@@ -1377,8 +1377,6 @@ class LongL10n extends L10nKo {
   String get drumSoundsAdd => longText(super.drumSoundsAdd);
   @override
   String get drumSoundsTitle => longText(super.drumSoundsTitle);
-  @override
-  String get drumSoundsSoon => longText(super.drumSoundsSoon);
   @override
   String get drumOpenHihat => longText(super.drumOpenHihat);
   @override

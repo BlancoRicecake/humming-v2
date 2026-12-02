@@ -4609,12 +4609,6 @@ abstract class L10n {
   /// **'드럼 소리 고르기'**
   String get drumSoundsTitle;
 
-  /// No description provided for @drumSoundsSoon.
-  ///
-  /// In ko, this message translates to:
-  /// **'추가 예정'**
-  String get drumSoundsSoon;
-
   /// No description provided for @drumSoundsRemoveAsk.
   ///
   /// In ko, this message translates to:
@@ -4630,7 +4624,7 @@ abstract class L10n {
   /// No description provided for @drumTomHigh.
   ///
   /// In ko, this message translates to:
-  /// **'탐 (높은)'**
+  /// **'탐'**
   String get drumTomHigh;
 
   /// No description provided for @beatbox.
