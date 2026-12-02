@@ -1416,6 +1416,8 @@ class _EditScreenState extends State<EditScreen>
       const Duration(seconds: 12),
       (_) => _autoSaveTick(),
     );
+    // ui-022 C: once per opening of the song
+    WidgetsBinding.instance.addPostFrameCallback((_) => _noticeAbsentPadSounds());
     if (widget.exportOnOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
@@ -3753,6 +3755,26 @@ class _EditScreenState extends State<EditScreen>
     for (final e in _padSounds.entries)
       if (_usesPadSound(e.key)) e.key: e.value,
   };
+
+  /// ui-022 C: pad [kind] plays a recorded sound whose file is not on this
+  /// device (the song came without it): the pad stays silent.
+  bool _padSoundAbsent(String kind) =>
+      isMySoundKind(kind) && !MySoundLibrary.instance.hasFile(mySoundIdOf(kind));
+
+  /// ui-022 C (phone): said once when the song opens, when some of the
+  /// recorded sounds its pads use are not on this device.
+  void _noticeAbsentPadSounds() {
+    if (!mounted || _desktop) return;
+    final n = _usedPadSounds.keys.where((id) => _padSoundAbsent(mySoundKind(id))).length;
+    if (n == 0) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const ValueKey('pad-sounds-absent-notice'),
+        content: Text(L10n.of(context).phoneMySoundAbsentCount(n)),
+        duration: const Duration(seconds: 5),
+      ),
+    );
+  }
 
   /// Tell the screen the names and the live kit the sounds it may have to
   /// play: this song's and the library's.
@@ -9324,6 +9346,11 @@ class _EditScreenState extends State<EditScreen>
               steps: _steps,
               bars: _bars,
               specs: specs,
+              // ui-022 C: a recorded sound whose file is not on this device
+              absent: {
+                for (final spec in specs)
+                  if (_padSoundAbsent(spec.kind)) spec.kind,
+              },
             ),
       );
     }

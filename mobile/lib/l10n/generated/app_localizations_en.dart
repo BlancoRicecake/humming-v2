@@ -4904,4 +4904,18 @@ class L10nEn extends L10n {
 
   @override
   String get phoneGrooveOff => 'Turn groove off';
+
+  @override
+  String get phoneMySoundAbsent => 'This sound is not on this device';
+
+  @override
+  String phoneMySoundAbsentCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n sounds of this song are not on this device',
+      one: '1 sound of this song is not on this device',
+    );
+    return '$_temp0';
+  }
 }

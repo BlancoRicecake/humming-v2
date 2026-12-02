@@ -1640,5 +1640,8 @@
   "phoneSectionAdd": "Add section",
   "phoneTrackMoveUp": "Move up",
   "phoneTrackMoveDown": "Move down",
-  "phoneGrooveOff": "Turn groove off"
+  "phoneGrooveOff": "Turn groove off",
+  "phoneMySoundAbsent": "This sound is not on this device",
+  "phoneMySoundAbsentCount": "{n, plural, =1{1 sound of this song is not on this device} other{{n} sounds of this song are not on this device}}",
+  "@phoneMySoundAbsentCount": {"placeholders": {"n": {"type": "int"}}}
 }

@@ -1809,5 +1809,9 @@
   "phoneTrackMoveDown": "아래로",
   "@phoneTrackMoveDown": {"description": "ui-020 F: 폰 트랙 창. 트랙을 한 칸 아래로"},
   "phoneGrooveOff": "그루브 끄기",
-  "@phoneGrooveOff": {"description": "ui-020 F: 폰 트랙 창. 그루브가 걸린 트랙에만 보인다"}
+  "@phoneGrooveOff": {"description": "ui-020 F: 폰 트랙 창. 그루브가 걸린 트랙에만 보인다"},
+  "phoneMySoundAbsent": "이 소리는 이 기기에 없어요",
+  "@phoneMySoundAbsent": {"description": "ui-022 C: 폰 드럼 패드. 곡에 든 내 소리의 파일이 이 기기에 없을 때 패드 이름 아래에"},
+  "phoneMySoundAbsentCount": "이 기기에 없는 내 소리가 {n}개 있어요",
+  "@phoneMySoundAbsentCount": {"description": "ui-022 C: 곡을 열 때 한 번 뜨는 알림", "placeholders": {"n": {"type": "int"}}}
 }

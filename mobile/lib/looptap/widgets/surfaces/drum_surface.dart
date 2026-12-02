@@ -135,7 +135,12 @@ class DrumSurface extends StatelessWidget {
     required this.steps,
     required this.bars,
     this.specs = kDrums,
+    this.absent = const {},
   });
+
+  /// ui-022 C: the kinds whose recorded sound is not on this device. Their
+  /// pads are dimmed and say so (the pad itself stays silent).
+  final Set<String> absent;
 
   /// kind -> set of active steps.
   final Map<String, Set<int>> notes;
@@ -159,6 +164,7 @@ class DrumSurface extends StatelessWidget {
               key: ValueKey('$side${specs[i].kind}'),
               spec: specs[i],
               onHit: onHit,
+              absent: absent.contains(specs[i].kind),
             ),
           ),
         ],
@@ -198,9 +204,12 @@ class DrumSurface extends StatelessWidget {
 }
 
 class _DrumPad extends StatelessWidget {
-  const _DrumPad({super.key, required this.spec, required this.onHit});
+  const _DrumPad({super.key, required this.spec, required this.onHit, this.absent = false});
   final DrumSpec spec;
   final ValueChanged<String> onHit;
+
+  /// ui-022 C: its recorded sound is not on this device.
+  final bool absent;
 
   @override
   Widget build(BuildContext context) {
@@ -215,15 +224,7 @@ class _DrumPad extends StatelessWidget {
               // Base sizes scale with the pad box (PadScale); FittedBox below still
               // shrinks to fit very short/narrow pads so labels never overflow.
               final sc = PadScale(math.min(c.maxWidth, c.maxHeight));
-              return Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    child: Row(
+              final label = Row(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
@@ -251,7 +252,35 @@ class _DrumPad extends StatelessWidget {
                           ),
                         ),
                       ],
+                    );
+              return Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
                     ),
+                    child:
+                        !absent
+                            ? label
+                            : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Opacity(opacity: .45, child: label),
+                                const SizedBox(height: 4),
+                                Text(
+                                  L10n.of(context).phoneMySoundAbsent,
+                                  key: ValueKey('pad-absent-${spec.kind}'),
+                                  maxLines: 1,
+                                  style: LTType.inter(
+                                    size: 11,
+                                    weight: FontWeight.w600,
+                                    color: active ? LT.bg.withValues(alpha: .67) : LT.t3,
+                                  ),
+                                ),
+                              ],
+                            ),
                   ),
                 ),
               );

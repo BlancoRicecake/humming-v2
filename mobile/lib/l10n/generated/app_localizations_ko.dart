@@ -4624,4 +4624,12 @@ class L10nKo extends L10n {
 
   @override
   String get phoneGrooveOff => '그루브 끄기';
+
+  @override
+  String get phoneMySoundAbsent => '이 소리는 이 기기에 없어요';
+
+  @override
+  String phoneMySoundAbsentCount(int n) {
+    return '이 기기에 없는 내 소리가 $n개 있어요';
+  }
 }

@@ -8418,6 +8418,18 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'그루브 끄기'**
   String get phoneGrooveOff;
+
+  /// ui-022 C: 폰 드럼 패드. 곡에 든 내 소리의 파일이 이 기기에 없을 때 패드 이름 아래에
+  ///
+  /// In ko, this message translates to:
+  /// **'이 소리는 이 기기에 없어요'**
+  String get phoneMySoundAbsent;
+
+  /// ui-022 C: 곡을 열 때 한 번 뜨는 알림
+  ///
+  /// In ko, this message translates to:
+  /// **'이 기기에 없는 내 소리가 {n}개 있어요'**
+  String phoneMySoundAbsentCount(int n);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
