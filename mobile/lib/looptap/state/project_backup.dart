@@ -407,7 +407,8 @@ Future<({File file, int missing})> createProjectBackup(Song song) async {
 
 /// The `.humtrack` bytes of [song]. With [includeAudio] false the takes stay
 /// on this device: none is read or packed, all are listed as missing and the
-/// manifest says `audioIncluded: false` (cloud "notes only" copies).
+/// manifest says `audioIncluded: false` (cloud "notes only" copies). The
+/// recorded sounds of the song's pads are in the file either way (ui-022 B).
 /// [takes] = recordings the song references; [missing] = those not packed.
 Future<({Uint8List bytes, int takes, int missing})> buildProjectBackup(
   Song song, {
@@ -428,7 +429,11 @@ Future<({Uint8List bytes, int takes, int missing})> buildProjectBackup(
       missing.add(name);
     }
   }
-  // ui-010 D: the recorded sounds of the song's pads
+  // ui-010 D: the recorded sounds of the song's pads. ui-022 B: they go
+  // with the song also when the recordings are left out ([includeAudio]
+  // false, a "notes only" cloud copy): a pad's sound is the song's
+  // instrument, at most about 440 KB each, and without it the pad is silent
+  // on the device that gets the copy.
   final padNames = [
     for (final id in song.padSounds.keys)
       if (isMySoundId(id)) padSoundBackupName(id),
@@ -436,7 +441,7 @@ Future<({Uint8List bytes, int takes, int missing})> buildProjectBackup(
   for (final name in padNames) {
     final path = MySoundLibrary.instance.pathOf(_padSoundIdOf(name)!);
     final f = path == null ? null : File(path);
-    if (includeAudio && f != null && await f.exists()) {
+    if (f != null && await f.exists()) {
       audio[name] = await f.readAsBytes();
     } else {
       missing.add(name);

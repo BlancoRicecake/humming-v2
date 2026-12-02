@@ -473,11 +473,33 @@ void main() {
       expect(library.sounds, isEmpty);
     });
 
-    test('"notes only" leaves the sounds on this PC', () async {
-      final sound = library.add(name: 'k', pcm: _knock(.2));
-      final built = await buildProjectBackup(songWith(sound), includeAudio: false);
-      expect(decodeProjectBackup(built.bytes).audio, isEmpty);
-      expect(built.missing, 1);
+    // ui-022 B: before, "notes only" left the pad sounds behind too, and the
+    // pads were silent on the device that got the copy
+    test('"notes only" leaves the recordings out, not the sounds of the pads', () async {
+      final knock = _knock(.2);
+      final sound = library.add(name: 'k', pcm: knock);
+      final song = songWith(sound);
+      // a vocal take the song points at
+      const take = 'take_lt77.wav';
+      File('${root.path}/looptap/vocals/$take')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(encodeWavMono16(Float32List.fromList([for (final v in _knock(.3)) v / 32768]), _sr));
+      song.sections.single.tracks['vocal'] = TrackData()..vocalPath = take;
+      expect(LoopStorage.audioNamesOf(song), [take]);
+
+      final built = await buildProjectBackup(song, includeAudio: false);
+      final contents = decodeProjectBackup(built.bytes);
+      expect(contents.audio.keys, ['my_${sound.id}.wav'], reason: 'the pad sound, not the take');
+      expect(contents.missing, {take});
+      expect(built.missing, 1, reason: 'only the take was left out');
+
+      // another device: the pad has its sound, the take is silent
+      await use(deviceB);
+      expect(library.sounds, isEmpty);
+      final result = await importProjectBackup(LoopStore(), built.bytes);
+      expect(library.read(sound.id), knock);
+      expect(library.sounds.single.name, 'k');
+      expect(result.song.padSounds, {sound.id: 'k'});
     });
   });
 
