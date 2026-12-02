@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1403;
+const int kLongL10nTexts = 1386;
 
 class LongL10n extends L10nKo {
   @override
@@ -324,11 +324,7 @@ class LongL10n extends L10nKo {
   @override
   String get ltTransportSetBpm => longText(super.ltTransportSetBpm);
   @override
-  String get ltSectionsLabel => longText(super.ltSectionsLabel);
-  @override
   String get ltSectionPlaySong => longText(super.ltSectionPlaySong);
-  @override
-  String get ltSectionStopSong => longText(super.ltSectionStopSong);
   @override
   String get ltArrangeAddTrack => longText(super.ltArrangeAddTrack);
   @override
@@ -337,10 +333,6 @@ class LongL10n extends L10nKo {
   String get ltEditorUndo => longText(super.ltEditorUndo);
   @override
   String get ltEditorRedo => longText(super.ltEditorRedo);
-  @override
-  String get ltEditorSaved => longText(super.ltEditorSaved);
-  @override
-  String get ltEditorUnsaved => longText(super.ltEditorUnsaved);
   @override
   String get ltEditorMoveLeft => longText(super.ltEditorMoveLeft);
   @override
@@ -389,12 +381,6 @@ class LongL10n extends L10nKo {
   String get ltEditorOctaveUp => longText(super.ltEditorOctaveUp);
   @override
   String get ltEditorHumToMidi => longText(super.ltEditorHumToMidi);
-  @override
-  String get ltEditorHintGridDrums => longText(super.ltEditorHintGridDrums);
-  @override
-  String get ltEditorHintGridPitched => longText(super.ltEditorHintGridPitched);
-  @override
-  String get ltEditorHintPads => longText(super.ltEditorHintPads);
   @override
   String get ltDrumBeatGrid => longText(super.ltDrumBeatGrid);
   @override
@@ -2346,14 +2332,6 @@ class LongL10n extends L10nKo {
   @override
   String get editLoopListenTitle => longText(super.editLoopListenTitle);
   @override
-  String get grooveTooFewBeats => longText(super.grooveTooFewBeats);
-  @override
-  String get editTimelineHidden => longText(super.editTimelineHidden);
-  @override
-  String get editEditorEnlarged => longText(super.editEditorEnlarged);
-  @override
-  String get editShowTimeline => longText(super.editShowTimeline);
-  @override
   String get sectionDuplicateLinked => longText(super.sectionDuplicateLinked);
   @override
   String get sectionMakeUnique => longText(super.sectionMakeUnique);
@@ -2381,10 +2359,6 @@ class LongL10n extends L10nKo {
   String get workspaceFitAll => longText(super.workspaceFitAll);
   @override
   String get workspaceHideTimeline => longText(super.workspaceHideTimeline);
-  @override
-  String get workspaceResizeTracks => longText(super.workspaceResizeTracks);
-  @override
-  String get workspaceResizeTracksHint => longText(super.workspaceResizeTracksHint);
   @override
   String get workspaceResize => longText(super.workspaceResize);
   @override
@@ -2429,8 +2403,6 @@ class LongL10n extends L10nKo {
   String get gridZoomOutWheel => longText(super.gridZoomOutWheel);
   @override
   String get gridZoomInWheel => longText(super.gridZoomInWheel);
-  @override
-  String get mixerGrooveChip => longText(super.mixerGrooveChip);
   @override
   String get exportMidiTechniqueNote => longText(super.exportMidiTechniqueNote);
   @override
@@ -2479,8 +2451,6 @@ class LongL10n extends L10nKo {
   String get phoneGrooveOff => longText(super.phoneGrooveOff);
   @override
   String projectDeleteTitle(String title) => longText(super.projectDeleteTitle(title));
-  @override
-  String editSaveAt(String time) => longText(super.editSaveAt(time));
   @override
   String exportFailed(String err) => longText(super.exportFailed(err));
   @override
@@ -2814,8 +2784,6 @@ class LongL10n extends L10nKo {
   @override
   String grooveQuantizeValue(int percent) => longText(super.grooveQuantizeValue(percent));
   @override
-  String grooveDefaultName(int number) => longText(super.grooveDefaultName(number));
-  @override
   String midiSectionAdded(String name, int notes, int skipped, int outOfScale) => longText(super.midiSectionAdded(name, notes, skipped, outOfScale));
   @override
   String drumStackedHits(int count) => longText(super.drumStackedHits(count));
@@ -2839,8 +2807,6 @@ class LongL10n extends L10nKo {
   String auditionSoloCompare(int count) => longText(super.auditionSoloCompare(count));
   @override
   String soloIssueQuiet(int min, int max) => longText(super.soloIssueQuiet(min, max));
-  @override
-  String sectionLinkedNotice(int count) => longText(super.sectionLinkedNotice(count));
   @override
   String updateBannerTitle(String version) => longText(super.updateBannerTitle(version));
   @override

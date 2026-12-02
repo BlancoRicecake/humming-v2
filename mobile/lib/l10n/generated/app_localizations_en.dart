@@ -108,11 +108,6 @@ class L10nEn extends L10n {
   String get editSaveSaving => 'Saving...';
 
   @override
-  String editSaveAt(String time) {
-    return 'Saved at $time';
-  }
-
-  @override
   String get ctxActionCopy => 'Copy';
 
   @override
@@ -564,13 +559,7 @@ class L10nEn extends L10n {
   String get ltTransportSetBpm => 'Set BPM';
 
   @override
-  String get ltSectionsLabel => 'Song';
-
-  @override
   String get ltSectionPlaySong => 'Play song';
-
-  @override
-  String get ltSectionStopSong => 'Stop song';
 
   @override
   String get ltArrangeAddTrack => 'Track';
@@ -583,12 +572,6 @@ class L10nEn extends L10n {
 
   @override
   String get ltEditorRedo => 'Redo';
-
-  @override
-  String get ltEditorSaved => 'Saved';
-
-  @override
-  String get ltEditorUnsaved => 'Unsaved';
 
   @override
   String ltEditorSectionMenuTitle(String name) {
@@ -701,15 +684,6 @@ class L10nEn extends L10n {
 
   @override
   String get ltEditorHumToMidi => 'Hum to MIDI';
-
-  @override
-  String get ltEditorHintGridDrums => 'tap cells to toggle';
-
-  @override
-  String get ltEditorHintGridPitched => 'Draw · select area · copy/paste';
-
-  @override
-  String get ltEditorHintPads => 'Play while recording is on';
 
   @override
   String get ltDrumBeatGrid => 'Beat grid';
@@ -4642,23 +4616,6 @@ class L10nEn extends L10n {
   String get editLoopListenTitle => 'Loop · listen to a part';
 
   @override
-  String get grooveTooFewBeats => 'Too few beats.';
-
-  @override
-  String grooveDefaultName(int number) {
-    return 'My groove $number';
-  }
-
-  @override
-  String get editTimelineHidden => 'Timeline hidden';
-
-  @override
-  String get editEditorEnlarged => 'Editor enlarged';
-
-  @override
-  String get editShowTimeline => 'Show timeline';
-
-  @override
   String midiSectionAdded(String name, int notes, int skipped, int outOfScale) {
     return 'Added section \'$name\' · $notes notes · $skipped skipped · $outOfScale out of scale';
   }
@@ -4737,13 +4694,6 @@ class L10nEn extends L10n {
 
   @override
   String get workspaceHideTimeline => 'Hide timeline';
-
-  @override
-  String get workspaceResizeTracks => 'Resize tracks and editor';
-
-  @override
-  String get workspaceResizeTracksHint =>
-      'Drag up or down · double-tap to reset';
 
   @override
   String get workspaceResize => 'Resize workspace';
@@ -4842,20 +4792,6 @@ class L10nEn extends L10n {
 
   @override
   String get gridZoomInWheel => 'Zoom in (Ctrl+wheel)';
-
-  @override
-  String sectionLinkedNotice(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Edits apply to $count linked sections',
-      one: 'Edits apply to 1 linked section',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get mixerGrooveChip => 'Groove';
 
   @override
   String get exportMidiTechniqueNote =>

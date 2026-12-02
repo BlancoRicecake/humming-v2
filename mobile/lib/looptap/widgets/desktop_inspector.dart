@@ -8,7 +8,7 @@
 //
 // The Notes tab is the active grid's own inspector (GridChrome); the Track
 // tab is [InspectorTrackPanel], wired by the editor to the same state and
-// handlers as the mixer sheet, the instrument / groove sheets, the hum modal,
+// handlers as the mixers, the instrument sheet, the hum modal,
 // the MIDI passage import and Clear track. The selected tab lives in the
 // editor (so collapsing, docking or overlaying never resets it).
 import 'package:flutter/material.dart';
@@ -277,7 +277,7 @@ class InspectorTrackPanel extends StatefulWidget {
 
 class _InspectorTrackPanelState extends State<InspectorTrackPanel> {
   // Alt+click reset in progress: swallow the slider's own value jump (the
-  // mixer sheet's rule)
+  // mixers' rule)
   bool _altReset = false;
   bool _renaming = false;
 

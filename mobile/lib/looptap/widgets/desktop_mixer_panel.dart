@@ -6,7 +6,7 @@
 // One strip per track of the track list, in its order: colour dot + name,
 // volume 0–100, Solo, Mute. Pan and groove live in the inspector's Track tab.
 // The panel only shows; the editor owns the values and the handlers (the same
-// ones the inspector and the phone mixer sheet call).
+// ones the inspector and the phone mixer panel call).
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';

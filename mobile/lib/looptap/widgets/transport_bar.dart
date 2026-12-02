@@ -2,6 +2,11 @@
 // left: metronome · count-in · loop(always on) · BPM stepper
 // center: stop · play(lime) · record(red ring)
 // right: SWING slider · 2|4 bars · clear track
+//
+// ui-020: the editor no longer draws this bar (the desktop since ui-001, the
+// phone since ui-020: both have the transport in their top bar). What the
+// editor still uses from here: [showPlaybackSettings] (the phone's BPM chip)
+// and the BPM popover / stepper (the desktop top bar).
 import 'dart:async';
 
 import 'package:flutter/material.dart';

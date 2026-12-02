@@ -24,9 +24,15 @@ import '../widgets/sheets/guitar_board.dart';
 import '../../audio/guitar_engine.dart';
 
 // LoopTap — Editor (the core screen). README §4.
-// Vertical stack: top bar · SONG section bar · arrangement strip · surface
-// header · track surface · transport bar. A Ticker-driven transport clock
-// sweeps a 2/4-bar loop (16 steps/bar), with swing on odd 16ths.
+// A Ticker-driven transport clock sweeps a loop (16 steps/bar), with swing on
+// odd 16ths.
+//
+// Desktop (ui-001 ...): one top bar with the transport, then the arrange or
+// the edit view. Phone (ui-020): its own one-row top bar with the transport,
+// then the arrange view (section row + track rows) or the edit view (tool
+// row + the track's surface). The phone's old stack (top bar · SONG section
+// bar · arrangement strip · surface header · surface · transport bar) is
+// gone.
 //
 // M1: shell + clock + sections + transport wired. Track surfaces land in M2–M4
 // (a placeholder fills the surface area for now).
@@ -3412,7 +3418,7 @@ class _EditScreenState extends State<EditScreen>
         ),
   );
 
-  /// Track tab: the same state and handlers as the mixer sheet (volume, Pan,
+  /// Track tab: the same state and handlers as the mixers (volume, Pan,
   /// Solo, mute), the instrument / groove sheets, the hum modal, the section
   /// MIDI import and Clear track; the octave stepper of the old header.
   Widget _trackTab() {

@@ -283,12 +283,6 @@ abstract class L10n {
   /// **'저장 중...'**
   String get editSaveSaving;
 
-  /// No description provided for @editSaveAt.
-  ///
-  /// In ko, this message translates to:
-  /// **'{time} 저장됨'**
-  String editSaveAt(String time);
-
   /// No description provided for @ctxActionCopy.
   ///
   /// In ko, this message translates to:
@@ -1051,23 +1045,11 @@ abstract class L10n {
   /// **'BPM 설정'**
   String get ltTransportSetBpm;
 
-  /// 섹션 바 맨 앞 라벨 — 곡 구성
-  ///
-  /// In ko, this message translates to:
-  /// **'곡'**
-  String get ltSectionsLabel;
-
   /// 섹션 바 — 곡 전체 재생 버튼
   ///
   /// In ko, this message translates to:
   /// **'곡 재생'**
   String get ltSectionPlaySong;
-
-  /// 섹션 바 — 곡 전체 재생 중지 버튼
-  ///
-  /// In ko, this message translates to:
-  /// **'곡 정지'**
-  String get ltSectionStopSong;
 
   /// 어레인지 하단 + 트랙 추가 행 라벨 (좁은 칩이라 짧게)
   ///
@@ -1092,18 +1074,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'다시 실행'**
   String get ltEditorRedo;
-
-  /// 에디터 저장 표시 — 방금 저장 완료
-  ///
-  /// In ko, this message translates to:
-  /// **'저장됨'**
-  String get ltEditorSaved;
-
-  /// 에디터 저장 표시 — 저장되지 않은 변경 있음
-  ///
-  /// In ko, this message translates to:
-  /// **'저장 안 됨'**
-  String get ltEditorUnsaved;
 
   /// 섹션 칩 롱프레스 메뉴 제목
   ///
@@ -1284,24 +1254,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'허밍 to MIDI'**
   String get ltEditorHumToMidi;
-
-  /// 드럼 그리드 사용 힌트 (대문자로 표시됨)
-  ///
-  /// In ko, this message translates to:
-  /// **'셀을 탭해서 켜고 끄기'**
-  String get ltEditorHintGridDrums;
-
-  /// 멜로디 그리드 사용 힌트 (대문자로 표시됨)
-  ///
-  /// In ko, this message translates to:
-  /// **'입력 · 영역 선택 · 복사/붙여넣기'**
-  String get ltEditorHintGridPitched;
-
-  /// 패드 모드 힌트 — 녹음을 켜고 패드를 치라는 안내
-  ///
-  /// In ko, this message translates to:
-  /// **'녹음을 켠 상태에서 연주'**
-  String get ltEditorHintPads;
 
   /// 드럼 서피스 — 가운데 비트 그리드 섹션 라벨 (대문자로 표시됨)
   ///
@@ -7999,36 +7951,6 @@ abstract class L10n {
   /// **'반복 · 구간 듣기'**
   String get editLoopListenTitle;
 
-  /// Making a groove (timing feel) from a take failed: it had too few hits.
-  ///
-  /// In ko, this message translates to:
-  /// **'박이 너무 적어요.'**
-  String get grooveTooFewBeats;
-
-  /// The name a new groove gets; {number} counts up.
-  ///
-  /// In ko, this message translates to:
-  /// **'내 그루브 {number}'**
-  String grooveDefaultName(int number);
-
-  /// No description provided for @editTimelineHidden.
-  ///
-  /// In ko, this message translates to:
-  /// **'타임라인 접힘'**
-  String get editTimelineHidden;
-
-  /// No description provided for @editEditorEnlarged.
-  ///
-  /// In ko, this message translates to:
-  /// **'편집 확대 중'**
-  String get editEditorEnlarged;
-
-  /// No description provided for @editShowTimeline.
-  ///
-  /// In ko, this message translates to:
-  /// **'타임라인 펼치기'**
-  String get editShowTimeline;
-
   /// After a MIDI passage became a new section: its name and three counts.
   ///
   /// In ko, this message translates to:
@@ -8148,18 +8070,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'타임라인 접기'**
   String get workspaceHideTimeline;
-
-  /// No description provided for @workspaceResizeTracks.
-  ///
-  /// In ko, this message translates to:
-  /// **'트랙과 편집 영역 크기 조절'**
-  String get workspaceResizeTracks;
-
-  /// No description provided for @workspaceResizeTracksHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'위아래로 끌기 · 두 번 눌러 초기화'**
-  String get workspaceResizeTracksHint;
 
   /// No description provided for @workspaceResize.
   ///
@@ -8328,18 +8238,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'가로 확대 (Ctrl+휠)'**
   String get gridZoomInWheel;
-
-  /// No description provided for @sectionLinkedNotice.
-  ///
-  /// In ko, this message translates to:
-  /// **'연결된 구간 {count}개에 함께 적용'**
-  String sectionLinkedNotice(int count);
-
-  /// No description provided for @mixerGrooveChip.
-  ///
-  /// In ko, this message translates to:
-  /// **'그루브'**
-  String get mixerGrooveChip;
 
   /// No description provided for @exportMidiTechniqueNote.
   ///

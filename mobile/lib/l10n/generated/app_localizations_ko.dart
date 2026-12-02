@@ -107,11 +107,6 @@ class L10nKo extends L10n {
   String get editSaveSaving => '저장 중...';
 
   @override
-  String editSaveAt(String time) {
-    return '$time 저장됨';
-  }
-
-  @override
   String get ctxActionCopy => '복사';
 
   @override
@@ -541,13 +536,7 @@ class L10nKo extends L10n {
   String get ltTransportSetBpm => 'BPM 설정';
 
   @override
-  String get ltSectionsLabel => '곡';
-
-  @override
   String get ltSectionPlaySong => '곡 재생';
-
-  @override
-  String get ltSectionStopSong => '곡 정지';
 
   @override
   String get ltArrangeAddTrack => '트랙';
@@ -560,12 +549,6 @@ class L10nKo extends L10n {
 
   @override
   String get ltEditorRedo => '다시 실행';
-
-  @override
-  String get ltEditorSaved => '저장됨';
-
-  @override
-  String get ltEditorUnsaved => '저장 안 됨';
 
   @override
   String ltEditorSectionMenuTitle(String name) {
@@ -668,15 +651,6 @@ class L10nKo extends L10n {
 
   @override
   String get ltEditorHumToMidi => '허밍 to MIDI';
-
-  @override
-  String get ltEditorHintGridDrums => '셀을 탭해서 켜고 끄기';
-
-  @override
-  String get ltEditorHintGridPitched => '입력 · 영역 선택 · 복사/붙여넣기';
-
-  @override
-  String get ltEditorHintPads => '녹음을 켠 상태에서 연주';
 
   @override
   String get ltDrumBeatGrid => '비트 그리드';
@@ -4376,23 +4350,6 @@ class L10nKo extends L10n {
   String get editLoopListenTitle => '반복 · 구간 듣기';
 
   @override
-  String get grooveTooFewBeats => '박이 너무 적어요.';
-
-  @override
-  String grooveDefaultName(int number) {
-    return '내 그루브 $number';
-  }
-
-  @override
-  String get editTimelineHidden => '타임라인 접힘';
-
-  @override
-  String get editEditorEnlarged => '편집 확대 중';
-
-  @override
-  String get editShowTimeline => '타임라인 펼치기';
-
-  @override
   String midiSectionAdded(String name, int notes, int skipped, int outOfScale) {
     return '섹션 \'$name\' 추가 · 노트 $notes · 건너뜀 $skipped · 스케일 밖 $outOfScale';
   }
@@ -4465,12 +4422,6 @@ class L10nKo extends L10n {
 
   @override
   String get workspaceHideTimeline => '타임라인 접기';
-
-  @override
-  String get workspaceResizeTracks => '트랙과 편집 영역 크기 조절';
-
-  @override
-  String get workspaceResizeTracksHint => '위아래로 끌기 · 두 번 눌러 초기화';
 
   @override
   String get workspaceResize => '작업 영역 크기 조절';
@@ -4567,14 +4518,6 @@ class L10nKo extends L10n {
 
   @override
   String get gridZoomInWheel => '가로 확대 (Ctrl+휠)';
-
-  @override
-  String sectionLinkedNotice(int count) {
-    return '연결된 구간 $count개에 함께 적용';
-  }
-
-  @override
-  String get mixerGrooveChip => '그루브';
 
   @override
   String get exportMidiTechniqueNote =>

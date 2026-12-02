@@ -399,6 +399,44 @@ void main() {
     }
   });
 
+  group('B. the edit view in other languages', () {
+    testWidgets('12. English, the long stand-in texts, a notch and the small phone: no overflow in the phone rows', (tester) async {
+      const files = ['phone_top_bar.dart', 'phone_track_chip.dart', 'edit_screen.dart'];
+      for (final (name, locale, long) in [('en', 'en', false), ('long', 'ko', true)]) {
+        for (final track in ['melody', 'drums', 'vocal']) {
+          await h.open(
+            tester,
+            h.song(id: '$name-$track', tracks: [track]),
+            locale: locale,
+            long: long,
+            size: kPhoneSmall,
+            insets: kPhoneInsets,
+          );
+          expect(phoneKey('phone-tool-row'), findsOneWidget);
+          expect(h.overflowsIn(files), isEmpty, reason: '$name $track');
+          // the tool row scrolls sideways when its buttons do not fit
+          await tester.drag(phoneKey('phone-tool-row'), const Offset(-200, 0));
+          await tester.pumpAndSettle();
+          expect(h.overflowsIn(files), isEmpty, reason: '$name $track');
+        }
+      }
+    });
+
+    testWidgets('large text (1.5x, 2x): the rows grow, nothing overflows in them', (tester) async {
+      const files = ['phone_top_bar.dart', 'phone_track_chip.dart', 'phone_section_row.dart', 'edit_screen.dart'];
+      for (final scale in [1.5, 2.0]) {
+        await h.open(tester, h.song(id: 'big-$scale', tracks: ['melody', 'drums']), textScale: scale);
+        expect(h.overflowsIn(files), isEmpty, reason: 'edit $scale');
+        await tester.tap(phoneKey('phone-view-arrange'));
+        await tester.pump();
+        await tester.pump();
+        await tester.tap(phoneKey('phone-section-chip-0'));
+        await tester.pumpAndSettle();
+        expect(h.overflowsIn(files), isEmpty, reason: 'arrange $scale');
+      }
+    });
+  });
+
   group('the view switch', () {
     testWidgets('Arrange shows the track rows, Edit the surface; locked while counting in', (tester) async {
       await h.open(tester, h.song(tracks: ['melody', 'drums']));
