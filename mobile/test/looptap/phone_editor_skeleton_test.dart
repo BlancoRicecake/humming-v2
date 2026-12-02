@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/phone_section_row.dart';
 import 'package:humming/looptap/widgets/phone_top_bar.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/live_pads.dart';
@@ -262,7 +263,6 @@ void main() {
       expect(tester.getTopLeft(phoneKey('phone-tool-row')).dy, PhoneTopBar.height);
       // no section row, no track list, no split handle, no transport row
       expect(find.byType(Arrangement), findsNothing);
-      expect(phoneKey('section-bar-list'), findsNothing);
       expect(phoneKey('phone-section-row'), findsNothing);
       expect(phoneKey('phone-split-handle'), findsNothing);
       expect(find.byType(TransportBar), findsNothing);
@@ -412,6 +412,294 @@ void main() {
       await tester.tap(phoneKey('phone-stop'));
       await tester.pump(const Duration(seconds: 1));
       expect(onTapOf(tester, 'phone-view-arrange'), isNotNull);
+    });
+  });
+
+  group('C. the arrange view', () {
+    const six = ['melody', 'melodyDec', 'bass', 'drums', 'beatDec', 'vocal'];
+
+    Future<void> arrange(WidgetTester tester) async {
+      if (find.byType(Arrangement).evaluate().isNotEmpty) return;
+      await tester.tap(phoneKey('phone-view-arrange'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    List<Section> twoSections() => [
+      Section(id: 'a', name: 'A', bars: 2),
+      Section(id: 'b', name: 'B', bars: 4),
+    ];
+
+    testWidgets('2. six track rows and "+ Track" show without scrolling at 844 x 390', (tester) async {
+      await h.open(tester, h.song(tracks: six));
+      await arrange(tester);
+      expect(tester.getSize(phoneKey('phone-section-row')).height, PhoneSectionRow.height);
+      expect(tester.getTopLeft(phoneKey('phone-section-row')).dy, PhoneTopBar.height);
+      final lanes = tester.widget<Arrangement>(find.byType(Arrangement));
+      expect(lanes.rowHeight, 40);
+      expect(lanes.labelWidth, 170);
+      expect(lanes.showHeader, isFalse);
+      for (final id in six) {
+        final row = tester.getRect(phoneKey('track-label-$id'));
+        expect(row.height, 40, reason: id);
+        expect(row.width, 170, reason: id);
+        expect(row.bottom, lessThanOrEqualTo(390), reason: id);
+        expect(phoneKey('track-label-$id').hitTestable(), findsOneWidget, reason: id);
+      }
+      final add = tester.getRect(phoneKey('arrangement-add-track'));
+      expect(add.bottom, lessThanOrEqualTo(390));
+      expect(add.height, 40);
+      // no tool row, no surface, no ruler row
+      expect(phoneKey('phone-tool-row'), findsNothing);
+      expect(find.byType(DrumSurface), findsNothing);
+      expect(h.overflows, isEmpty);
+      // "+ Track" under the names opens the add-track window
+      await tester.tapAt(add.centerLeft + const Offset(85, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('트랙 추가'), findsOneWidget);
+    });
+
+    testWidgets('the Solo and mute buttons of a row are 40 x 40', (tester) async {
+      await h.open(tester, h.song(tracks: six));
+      await arrange(tester);
+      for (final key in ['solo-bass', 'mute-bass']) {
+        final size = tester.getSize(phoneKey(key));
+        expect(size.width, 40, reason: key);
+        expect(size.height, greaterThanOrEqualTo(38), reason: key);
+      }
+      await tester.tap(phoneKey('mute-bass'));
+      await tester.pump();
+      expect((await h.save(tester)).mutes['bass'], isTrue);
+      await tester.tap(phoneKey('solo-bass'));
+      await tester.pump();
+      expect(tester.widget<Arrangement>(find.byType(Arrangement)).solos, {'bass'});
+    });
+
+    testWidgets('7. a press selects a track; a press on the selected track opens its edit view', (tester) async {
+      await h.open(tester, h.song(tracks: six));
+      await arrange(tester);
+      expect(tester.widget<Arrangement>(find.byType(Arrangement)).activeId, 'drums');
+      await tester.tap(phoneKey('track-name-bass'));
+      await tester.pump();
+      expect(tester.widget<Arrangement>(find.byType(Arrangement)).activeId, 'bass');
+      expect(phoneKey('phone-tool-row'), findsNothing, reason: 'one press only selects');
+      await tester.tap(phoneKey('track-name-bass'));
+      await tester.pump();
+      expect(find.byType(Arrangement), findsNothing);
+      expect(phoneKey('phone-tool-row'), findsOneWidget);
+      expect(find.byType(NotePads), findsOneWidget);
+    });
+
+    testWidgets('the section chips say the name and the bar count; no repeat or delete inside them', (tester) async {
+      final song = h.song(tracks: six, sections: twoSections());
+      song.sections[1].repeats = 3;
+      await h.open(tester, song);
+      await arrange(tester);
+      Finder inChip(int i, String text) =>
+          find.descendant(of: phoneKey('phone-section-chip-$i'), matching: find.text(text));
+      expect(inChip(0, 'A'), findsOneWidget);
+      expect(inChip(0, '2마디'), findsOneWidget);
+      expect(inChip(1, 'B'), findsOneWidget);
+      expect(inChip(1, '4마디 ×3'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing, reason: 'no rename field in a chip');
+      expect(phoneKey('phone-section-add'), findsOneWidget);
+      // nothing picked yet: the hint, no tools
+      expect(phoneKey('phone-section-tools'), findsNothing);
+      expect(find.text('섹션을 누르면 길이 · 반복 · 복제가 나와요'), findsOneWidget);
+      for (final key in ['phone-section-chip-0', 'phone-section-chip-1', 'phone-section-add']) {
+        final size = tester.getSize(phoneKey(key));
+        expect(size.width, greaterThanOrEqualTo(44), reason: key);
+        expect(size.height, 38, reason: key);
+      }
+    });
+
+    testWidgets('6. a press on a section shows its tools: bars, repeat, duplicate, delete; undo takes each back', (tester) async {
+      await h.open(tester, h.song(tracks: six, sections: twoSections()));
+      await arrange(tester);
+      List<Section> sections() => h.editor(tester).debugSections;
+
+      await tester.tap(phoneKey('phone-section-chip-1'));
+      await tester.pumpAndSettle();
+      expect(phoneKey('phone-section-tools'), findsOneWidget);
+      expect(phoneKey('phone-section-hint'), findsNothing);
+      expect(tester.widget<PhoneSectionRow>(find.byType(PhoneSectionRow)).activeIdx, 1);
+
+      // bars
+      await tester.tap(phoneKey('phone-section-bars-8'));
+      await tester.pumpAndSettle();
+      expect(sections()[1].bars, 8);
+      h.commands(tester).undo();
+      await tester.pumpAndSettle();
+      expect(sections()[1].bars, 4);
+
+      // repeat
+      expect(tester.widget<Text>(phoneKey('phone-section-repeats')).data, anyOf('1', '×1'));
+      await tester.ensureVisible(phoneKey('phone-section-repeat-more'));
+      await tester.tap(phoneKey('phone-section-repeat-more'));
+      await tester.pumpAndSettle();
+      await tester.tap(phoneKey('phone-section-repeat-more'));
+      await tester.pumpAndSettle();
+      expect(sections()[1].repeats, 3);
+      await tester.tap(phoneKey('phone-section-repeat-less'));
+      await tester.pumpAndSettle();
+      expect(sections()[1].repeats, 2);
+
+      // duplicate: the copy comes right after and is selected
+      await tester.ensureVisible(phoneKey('phone-section-duplicate'));
+      await tester.tap(phoneKey('phone-section-duplicate'));
+      await tester.pumpAndSettle();
+      expect(sections(), hasLength(3));
+      expect(tester.widget<PhoneSectionRow>(find.byType(PhoneSectionRow)).activeIdx, 2);
+      h.commands(tester).undo();
+      await tester.pumpAndSettle();
+      expect(sections(), hasLength(2));
+
+      // delete (an empty section goes at once)
+      await tester.ensureVisible(phoneKey('phone-section-delete'));
+      await tester.tap(phoneKey('phone-section-delete'));
+      await tester.pumpAndSettle();
+      expect(sections(), hasLength(1));
+      h.commands(tester).undo();
+      await tester.pumpAndSettle();
+      expect(sections(), hasLength(2));
+    });
+
+    testWidgets('6. the tools go away on the same chip again and on a track; one section cannot be deleted', (tester) async {
+      await h.open(tester, h.song(tracks: six));
+      await arrange(tester);
+      await tester.tap(phoneKey('phone-section-chip-0'));
+      await tester.pumpAndSettle();
+      expect(phoneKey('phone-section-tools'), findsOneWidget);
+      expect(onTapOf(tester, 'phone-section-delete'), isNull, reason: 'the only section');
+      expect(find.byTooltip('섹션이 하나뿐이라 지울 수 없어요'), findsOneWidget);
+      await tester.tap(phoneKey('phone-section-chip-0'));
+      await tester.pumpAndSettle();
+      expect(phoneKey('phone-section-tools'), findsNothing);
+      await tester.tap(phoneKey('phone-section-chip-0'));
+      await tester.pumpAndSettle();
+      expect(phoneKey('phone-section-tools'), findsOneWidget);
+      await tester.tap(phoneKey('track-name-bass'));
+      await tester.pumpAndSettle();
+      expect(phoneKey('phone-section-tools'), findsNothing);
+    });
+
+    testWidgets('6. the tools\' "Name" renames the section', (tester) async {
+      await h.open(tester, h.song(tracks: six));
+      await arrange(tester);
+      await tester.tap(phoneKey('phone-section-chip-0'));
+      await tester.pumpAndSettle();
+      await tester.tap(phoneKey('phone-section-rename'));
+      await tester.pumpAndSettle();
+      await tester.enterText(phoneKey('phone-section-name-field'), 'Verse');
+      await tester.tap(phoneKey('phone-section-name-ok'));
+      await tester.pumpAndSettle();
+      expect(h.editor(tester).debugSections.single.name, 'Verse');
+      h.commands(tester).undo();
+      await tester.pumpAndSettle();
+      expect(h.editor(tester).debugSections.single.name, 'A');
+    });
+
+    testWidgets('"+" adds a section; a section with notes asks before it is deleted', (tester) async {
+      final song = h.song(tracks: six);
+      song.sections.single.tracks['melody']!.pitchNotes.add(PitchNote(midi: 60, freq: 261.63, step: 0, dur: 4));
+      await h.open(tester, song);
+      await arrange(tester);
+      await tester.tap(phoneKey('phone-section-add'));
+      await tester.pumpAndSettle();
+      expect(h.editor(tester).debugSections, hasLength(2));
+      await tester.tap(phoneKey('phone-section-chip-0'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(phoneKey('phone-section-delete'));
+      await tester.tap(phoneKey('phone-section-delete'));
+      await tester.pumpAndSettle();
+      expect(phoneKey('confirm-delete'), findsOneWidget);
+      await tester.tap(phoneKey('confirm-delete-cancel'));
+      await tester.pumpAndSettle();
+      expect(h.editor(tester).debugSections, hasLength(2));
+    });
+
+    testWidgets('4. play in the arrange view plays the whole song; the tools are off meanwhile', (tester) async {
+      await h.open(tester, h.song(tracks: six, sections: twoSections()));
+      await arrange(tester);
+      expect(find.byTooltip('곡 재생'), findsOneWidget);
+      await tester.tap(phoneKey('phone-section-chip-0'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(phoneKey('phone-play'));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
+      expect(find.byTooltip('일시정지'), findsOneWidget);
+      // the whole song: 2 + 4 bars in the lanes, read-only
+      final lanes = tester.widget<Arrangement>(find.byType(Arrangement));
+      expect(lanes.steps, 96);
+      expect(lanes.onAddTrack, isNull);
+      expect(phoneKey('phone-section-tools'), findsNothing);
+      await tester.tap(phoneKey('phone-play'));
+      await tester.pump();
+      expect(find.byTooltip('곡 재생'), findsOneWidget);
+      expect(tester.widget<Arrangement>(find.byType(Arrangement)).steps, 32);
+    });
+
+    testWidgets('11. record in the arrange view goes to the selected track\'s edit view and counts in', (tester) async {
+      await h.open(tester, h.song(tracks: six));
+      await arrange(tester);
+      await tester.tap(phoneKey('phone-record'));
+      await tester.pump();
+      expect(find.byType(Arrangement), findsNothing);
+      expect(find.byType(DrumSurface), findsOneWidget);
+      expect(find.text('4'), findsOneWidget, reason: 'the count-in');
+      // the count leaves the top bar free
+      expect(phoneKey('phone-stop').hitTestable(), findsOneWidget);
+      await tester.tap(phoneKey('phone-stop'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('4'), findsNothing);
+    });
+
+    testWidgets('11. a vocal track selected: record only shows its screen', (tester) async {
+      await h.open(tester, h.song(tracks: ['melody', 'vocal']));
+      await arrange(tester);
+      await tester.tap(phoneKey('track-name-vocal'));
+      await tester.pump();
+      await tester.tap(phoneKey('phone-record'));
+      await tester.pump();
+      expect(find.byType(Arrangement), findsNothing);
+      expect(find.text('4'), findsNothing, reason: 'no count-in: the vocal screen records itself');
+      expect(onTapOf(tester, 'phone-record'), isNull);
+    });
+
+    testWidgets('12. no overflow at 667 x 375, 932 x 430 and with a notch; seven tracks scroll', (tester) async {
+      for (final size in [kPhoneSmall, kPhoneLarge]) {
+        await h.open(tester, h.song(id: 'size-${size.width}', tracks: six, sections: twoSections()), size: size);
+        await arrange(tester);
+        await tester.tap(phoneKey('phone-section-chip-0'));
+        await tester.pumpAndSettle();
+        expect(h.overflows, isEmpty, reason: '$size');
+      }
+      await h.open(tester, h.song(id: 'notch', tracks: six, sections: twoSections()), insets: kPhoneInsets);
+      await arrange(tester);
+      await tester.tap(phoneKey('phone-section-chip-0'));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(phoneKey('phone-section-row')).left, 47);
+      expect(h.overflows, isEmpty, reason: 'notch');
+      // the track rows scroll under the fixed section row
+      final rowTop = tester.getTopLeft(phoneKey('phone-section-row')).dy;
+      await tester.drag(find.byType(Arrangement), const Offset(0, -80));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(phoneKey('phone-section-row')).dy, rowTop);
+    });
+
+    testWidgets('12. English and the long stand-in texts: no overflow in the section row', (tester) async {
+      await h.open(tester, h.song(id: 'en', tracks: six, sections: twoSections()), locale: 'en');
+      await arrange(tester);
+      await tester.tap(phoneKey('phone-section-chip-0'));
+      await tester.pumpAndSettle();
+      expect(h.overflowsIn(['phone_section_row.dart', 'phone_top_bar.dart', 'arrangement.dart']), isEmpty);
+      await h.open(tester, h.song(id: 'long', tracks: six, sections: twoSections()), long: true);
+      await arrange(tester);
+      await tester.tap(phoneKey('phone-section-chip-0'));
+      await tester.pumpAndSettle();
+      expect(h.overflowsIn(['phone_section_row.dart', 'phone_top_bar.dart', 'arrangement.dart']), isEmpty);
     });
   });
 }

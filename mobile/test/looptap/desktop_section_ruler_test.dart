@@ -2,7 +2,8 @@
 // 눈금 구간 반복"): on desktop the section band sits in the track header, the
 // ruler sets the loop range by drag (whole bars, end bar included), the Solo
 // controls replace AuditionBar / SoloStatusNotice, the grid hides the key-hint
-// row; phone keeps SectionBar / AuditionBar / SoloStatusNotice.
+// row; the phone has its own section row (ui-020 C), AuditionBar in a
+// sheet and SoloStatusNotice.
 import 'dart:io';
 
 import 'package:flutter/gestures.dart' show PointerScrollEvent, kSecondaryButton;
@@ -22,7 +23,7 @@ import 'package:humming/looptap/widgets/audition_bar.dart';
 import 'package:humming/looptap/widgets/desktop_section_band.dart';
 import 'package:humming/looptap/widgets/desktop_song_sections.dart';
 import 'package:humming/looptap/widgets/desktop_top_bar.dart';
-import 'package:humming/looptap/widgets/section_bar.dart';
+import 'package:humming/looptap/widgets/phone_section_row.dart';
 import 'package:humming/looptap/widgets/solo_status_notice.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
 import 'package:humming/looptap/widgets/timeline_minimap.dart';
@@ -395,10 +396,10 @@ void main() {
     });
 
     for (final size in const [Size(390, 844), Size(844, 390)]) {
-      testWidgets('phone ${size.width.toInt()}x${size.height.toInt()}: SectionBar, AuditionBar from the loop button, no band', (tester) async {
+      testWidgets('phone ${size.width.toInt()}x${size.height.toInt()}: section row, AuditionBar from the loop button, no band', (tester) async {
         await open(tester, size: size, desktop: false);
         await showPhoneArrange(tester); // ui-020: the sections are in the arrange view
-        expect(find.byType(SectionBar), findsOneWidget);
+        expect(find.byType(PhoneSectionRow), findsOneWidget);
         // 2026-11-02: no audition row over the editor; the playback
         // settings' loop row opens it in a sheet (ui-020 H: the settings
         // open from the top bar's BPM chip)
@@ -436,7 +437,7 @@ void main() {
     await tester.pumpAndSettle();
     await open(tester, size: const Size(390, 844), desktop: false);
     await showPhoneArrange(tester);
-    tester.widget<SectionBar>(find.byType(SectionBar)).onLongPress(0);
+    tester.widget<PhoneSectionRow>(find.byType(PhoneSectionRow)).onMenu(0);
     await tester.pumpAndSettle();
     final phoneRow = tester.getSize(find.byKey(const ValueKey('section-dup-linked'))).width;
     expect(desktopRow - phoneRow, 20, reason: 'desktop menu 320, phone 300');
@@ -594,7 +595,7 @@ void main() {
     await tester.pumpAndSettle();
     tester.widget<GestureDetector>(find.ancestor(of: find.text('Grid'), matching: find.byType(GestureDetector)).first).onTap!();
     await tester.pumpAndSettle();
-    expect(find.byType(SectionBar), findsNothing);
+    expect(find.byType(PhoneSectionRow), findsNothing);
     expect(find.byType(AuditionBar), findsNothing);
     expect(find.byTooltip('Instrument keys'), findsNothing);
     final viewport = tester.getRect(find.byKey(const ValueKey('pitch-grid-viewport')));

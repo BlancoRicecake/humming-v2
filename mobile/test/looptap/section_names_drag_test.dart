@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/section_names.dart';
-import 'package:humming/looptap/widgets/section_bar.dart';
+import 'package:humming/looptap/widgets/phone_section_row.dart';
 
 import '../support/offline_fonts.dart';
 
@@ -52,7 +52,9 @@ void main() {
     });
   });
 
-  group('SectionBar drag', () {
+  // ui-020 C: the phone arrange view's section row took the drag over from
+  // the old section bar
+  group('phone section row drag', () {
     Future<(List<(int, int)>, List<int>)> mount(WidgetTester tester) async {
       useOfflineTestFonts();
       final moves = <(int, int)>[];
@@ -66,17 +68,18 @@ void main() {
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
           home: Scaffold(
-            body: SectionBar(
+            body: PhoneSectionRow(
               sections: sections,
               activeIdx: 0,
-              songMode: false,
-              onSwitch: (_) {},
+              toolsOpen: false,
+              onTap: (_) {},
               onAdd: () {},
-              onRename: (_, _) {},
-              onRepeats: (_, _) {},
-              onDelete: (_) {},
-              onLongPress: menus.add,
-              onPlaySong: () {},
+              onRename: () {},
+              onBars: (_) {},
+              onRepeats: (_) {},
+              onDuplicate: () {},
+              onDelete: () {},
+              onMenu: menus.add,
               onMove: (from, to) => moves.add((from, to)),
             ),
           ),
@@ -92,9 +95,14 @@ void main() {
       final a = tester.getCenter(find.text('A').first);
       final g = await tester.startGesture(c);
       await tester.pump(const Duration(milliseconds: 600)); // long press
+      // (the row starts at the screen's left edge: drag step by step to it)
+      for (var x = c.dx - 20; x > a.dx - 10; x -= 20) {
+        await g.moveTo(Offset(x, c.dy));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
       await g.moveTo(Offset(a.dx - 10, c.dy));
       await tester.pump(const Duration(milliseconds: 50));
-      for (var x = a.dx - 40; x > 0; x -= 20) {
+      for (var x = a.dx - 20; x >= 0; x -= 10) {
         await g.moveTo(Offset(x, c.dy));
         await tester.pump(const Duration(milliseconds: 16));
       }

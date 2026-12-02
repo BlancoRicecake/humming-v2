@@ -26,7 +26,7 @@ import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
-import 'package:humming/looptap/widgets/section_bar.dart';
+import 'package:humming/looptap/widgets/phone_section_row.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
 
 T? find<T extends Widget>([Key? key]) {
@@ -142,7 +142,8 @@ Future<void> main() async {
     await sheet('05-guitar-stroke', find<TextButton>(const ValueKey('note-guitar-tools'))!.onPressed!);
     await sheet('06-split', find<TextButton>(const ValueKey('note-split'))!.onPressed!);
     // MIDI import window: section menu → "MIDI 구간을 새 섹션으로" → injected file → dialog
-    find<SectionBar>()!.onLongPress(0);
+    // (ui-020 C: the phone's section row is in the arrange view)
+    find<PhoneSectionRow>()!.onMenu(0);
     await capture('07a-section-menu');
     find<GestureDetector>(const ValueKey('section-midi-import'))!.onTap!();
     await capture('07-midi-import');

@@ -39,7 +39,7 @@ import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/audition_bar.dart';
 import 'package:humming/looptap/widgets/desktop_section_band.dart';
 import 'package:humming/looptap/widgets/desktop_song_sections.dart';
-import 'package:humming/looptap/widgets/section_bar.dart';
+import 'package:humming/looptap/widgets/phone_section_row.dart';
 import 'package:humming/looptap/widgets/timeline_ruler.dart';
 import 'package:humming/main.dart' as app;
 import 'package:humming/services/locale_service.dart';
@@ -230,7 +230,7 @@ Future<void> main() async {
 
       // 1. header: band + ruler, standalone rows gone
       c['bandPresent'] = find<SongSectionBand>() != null;
-      c['sectionBarAbsent'] = find<SectionBar>() == null;
+      c['sectionBarAbsent'] = find<PhoneSectionRow>() == null;
       c['auditionBarAbsent'] = find<AuditionBar>() == null;
       c['soloHeaderAbsentWithoutSolo'] = find<DesktopSoloHeader>() == null;
       c['linkNoticeShown'] = find<Text>(const ValueKey('section-link-notice')) != null;

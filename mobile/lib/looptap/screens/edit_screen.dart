@@ -91,7 +91,7 @@ import '../widgets/save_error.dart';
 import '../widgets/guided_hum_panel.dart';
 import '../widgets/hum_start_screen.dart';
 import '../widgets/track_clear_notice.dart';
-import '../widgets/section_bar.dart';
+import '../widgets/phone_section_row.dart';
 import '../widgets/sheets/groove_sheet.dart';
 import '../widgets/sheets/hum_modal.dart';
 import '../widgets/sheets/paywall_sheet.dart';
@@ -242,10 +242,18 @@ class _EditScreenState extends State<EditScreen>
   String _phoneView = 'edit';
   bool get _phoneArrange => !_desktop && _phoneView == 'arrange';
 
+  /// ui-020 C: the selected section's tools are out in the section row (a
+  /// press on a section shows them; the same chip again or a track puts
+  /// them away).
+  bool _phoneSectionTools = false;
+
   /// No switch while recording / counting in, as on the desktop.
   void _setPhoneView(String view) {
     if (_desktop || _viewLocked || _guided || view == _phoneView) return;
-    setState(() => _phoneView = view);
+    setState(() {
+      _phoneView = view;
+      _phoneSectionTools = false;
+    });
   }
 
   /// ui-001 stage 3 (desktop): 'arrange' = the timeline takes the window,
@@ -2454,13 +2462,20 @@ class _EditScreenState extends State<EditScreen>
 
   /// The timeline (DesktopTimeline + Arrangement; phone: Arrangement).
   Widget _timelinePanel() => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+      padding:
+          _desktop
+              ? const EdgeInsets.fromLTRB(16, 4, 16, 2)
+              : const EdgeInsets.fromLTRB(12, 4, 12, 2),
       // Arrangement owns a listenable playhead. Rebuilding
       // every lane for each clock tick wastes input frames.
       child: _timelineViewport(
         (view) => Arrangement(
           view: view,
-          labelWidth: _desktop ? _trackLabelWidth : 140,
+          // ui-020 C (phone): 170 px names, 40 px rows, no header row
+          labelWidth: _desktop ? _trackLabelWidth : 170,
+          showHeader: _desktop,
+          touchRows: !_desktop,
+          addTrackHeight: _desktop ? 30 : 40,
           onLabelWidthChanged:
               _desktop
                   ? (width) => setState(() {
@@ -2505,7 +2520,19 @@ class _EditScreenState extends State<EditScreen>
             final press = _lanePress;
             _lanePress = null;
             if (_wholeSong && press != null) _selectSectionAt(press);
-            setState(() => _activeId = id);
+            // ui-020 C (phone): a press on the selected track opens its edit
+            // view; any press on a track puts the section tools away
+            if (!_desktop && id == _activeId && !_viewLocked) {
+              setState(() {
+                _phoneView = 'edit';
+                _phoneSectionTools = false;
+              });
+              return;
+            }
+            setState(() {
+              _activeId = id;
+              _phoneSectionTools = false;
+            });
             // ui-001 stage 3: a track click hands the
             // keyboard back to the editor commands, so
             // Enter edits this track (not a button that
@@ -2534,8 +2561,10 @@ class _EditScreenState extends State<EditScreen>
           steps: _wholeSong ? _wholeSteps : _steps,
           ranges: _ranges,
           // song-preview is read-only → no scrubbing there
+          // (ui-020 C: nor in the phone arrange view, which has no ruler;
+          // the playhead is moved in the edit view's grid)
           onSeek:
-              _songSection != null
+              _songSection != null || !_desktop
                   ? null
                   : _wholeSong
                   ? _seekSong
@@ -2564,7 +2593,7 @@ class _EditScreenState extends State<EditScreen>
           // double-click edits the track
           // 2026-11-12 (desktop edit view): the rows share the
           // timeline's height
-          rowHeight: _arrangeView ? 64 : 44,
+          rowHeight: _arrangeView ? 64 : (_desktop ? 44 : 40),
           onOpenTrack:
               _arrangeView ? _openTrackEditor : null,
           // ui-008 F (desktop): track names, the row menu, the muted look
@@ -8560,11 +8589,12 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
-  /// ui-020 A: a press on the title renames the song (one undo step).
-  Future<void> _renameSongAsk() async {
+  /// A small window with one text field: the typed text, or null when it
+  /// was put away. [key] names the field and the OK button for tests.
+  Future<String?> _askName(String initial, {required String key}) async {
     final l = L10n.of(context);
-    final field = TextEditingController(text: _title)
-      ..selection = TextSelection(baseOffset: 0, extentOffset: _title.length);
+    final field = TextEditingController(text: initial)
+      ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
     final typed = await showLtModal<String>(
       context,
       width: 380,
@@ -8575,7 +8605,7 @@ class _EditScreenState extends State<EditScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextField(
-                  key: const ValueKey('phone-title-field'),
+                  key: ValueKey('$key-field'),
                   controller: field,
                   autofocus: true,
                   maxLines: 1,
@@ -8596,7 +8626,7 @@ class _EditScreenState extends State<EditScreen>
                       child: Text(l.cancel),
                     ),
                     FilledButton(
-                      key: const ValueKey('phone-title-ok'),
+                      key: ValueKey('$key-ok'),
                       onPressed: () => Navigator.of(context).pop(field.text),
                       style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
                       child: Text(l.ok),
@@ -8609,6 +8639,25 @@ class _EditScreenState extends State<EditScreen>
     );
     // (the window's closing animation still shows the field)
     WidgetsBinding.instance.addPostFrameCallback((_) => field.dispose());
+    return typed;
+  }
+
+  /// ui-020 C: the section tools' "Name" (one undo step; a blank name is
+  /// not taken).
+  Future<void> _renameSectionAsk(int idx) async {
+    if (idx < 0 || idx >= _sections.length) return;
+    final section = _sections[idx];
+    final typed = await _askName(section.name, key: 'phone-section-name');
+    if (typed == null || !mounted) return;
+    final next = typed.trim();
+    final at = _sections.indexOf(section);
+    if (next.isEmpty || at < 0 || next == section.name) return;
+    _renameSection(at, next);
+  }
+
+  /// ui-020 A: a press on the title renames the song (one undo step).
+  Future<void> _renameSongAsk() async {
+    final typed = await _askName(_title, key: 'phone-title');
     if (typed == null || !mounted) return;
     final next = typed.trim();
     if (next == _title) return;
@@ -8701,18 +8750,27 @@ class _EditScreenState extends State<EditScreen>
     if (_phoneArrange) {
       return Column(
         children: [
-          SectionBar(
+          PhoneSectionRow(
             sections: _sections,
             activeIdx: _activeIdx,
-            songMode: _songSection != null,
-            onSwitch: _switchSection,
+            toolsOpen: _phoneSectionTools && _songSection == null,
+            locked: _viewLocked || _songSection != null,
+            onTap: (i) {
+              if (i == _activeIdx) {
+                setState(() => _phoneSectionTools = !_phoneSectionTools);
+              } else {
+                _switchSection(i);
+                setState(() => _phoneSectionTools = true);
+              }
+            },
             onAdd: _addSection,
-            onRename: _renameSection,
-            onRepeats: _setRepeats,
-            onDelete: _deleteSection,
-            onLongPress: _openSectionMenu,
             onMove: _moveSectionTo,
-            onPlaySong: _playSong,
+            onMenu: _openSectionMenu,
+            onRename: () => _renameSectionAsk(_activeIdx),
+            onBars: _setBars,
+            onRepeats: (r) => _setRepeats(_activeIdx, r),
+            onDuplicate: () => _duplicateSection(_activeIdx),
+            onDelete: () => _deleteSectionAsk(_activeIdx),
           ),
           solo,
           Expanded(child: ClipAtMinHeight(minHeight: 72, child: _timelinePanel())),

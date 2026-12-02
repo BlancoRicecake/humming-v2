@@ -157,7 +157,21 @@ class Arrangement extends StatelessWidget {
     this.thinHeader,
     this.firstRowNote,
     this.thinLabel,
+    this.showHeader = true,
+    this.touchRows = false,
+    this.addTrackHeight = _addTrackH,
   });
+
+  /// ui-020 C (phone arrange view): false = no header row at all (no "Tracks"
+  /// label, no ruler): the rows start at the top.
+  final bool showHeader;
+
+  /// ui-020 C (phone arrange view): the Solo and mute buttons of a row are
+  /// 40 px wide and as tall as the row.
+  final bool touchRows;
+
+  /// The "+ Track" footer's height (ui-020 C: 40 on the phone).
+  final double addTrackHeight;
 
   /// ui-009 A (desktop edit view): the thin track list. Non-null = a one-line
   /// 28 px header ([thinLabel] over the names, [thinHeader] over the lanes)
@@ -351,6 +365,7 @@ class Arrangement extends StatelessWidget {
       liveSpan: _liveSpan,
       tools: tools,
       oneLine: _thin,
+      touch: touchRows,
     );
   }
 
@@ -398,7 +413,7 @@ class Arrangement extends StatelessWidget {
             footer:
                 onAddTrack == null
                     ? null
-                    : _AddTrackRow(onTap: onAddTrack!, labelWidth: labelWidth),
+                    : _AddTrackRow(onTap: onAddTrack!, labelWidth: labelWidth, height: addTrackHeight),
             itemBuilder:
                 (context, i) => Padding(
                   key: ValueKey(tracks[i].id),
@@ -642,6 +657,7 @@ class Arrangement extends StatelessWidget {
                 ],
               ),
             );
+    if (!showHeader) return lanes;
     return Column(
       children: [
         header,
@@ -678,9 +694,13 @@ class _Row extends StatelessWidget {
     this.liveSpan,
     this.tools,
     this.oneLine = false,
+    this.touch = false,
   });
 
   final TrackRowTools? tools;
+
+  /// ui-020 C (phone): finger-sized Solo and mute buttons.
+  final bool touch;
 
   /// ui-009 A: a thin row: the track's name and its instrument on one line.
   final bool oneLine;
@@ -763,7 +783,7 @@ class _Row extends StatelessWidget {
       child: Container(
         key: ValueKey('track-label-${meta.id}'),
         width: labelWidth,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
+        padding: touch ? const EdgeInsets.only(left: 8) : const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
           color: selected ? meta.color.withValues(alpha: 0.12) : LT.surface,
           borderRadius: BorderRadius.circular(LTRadius.chip),
@@ -779,8 +799,8 @@ class _Row extends StatelessWidget {
               ),
               const SizedBox(width: 1),
             ],
-            Ms(meta.icon, size: 11, color: selected ? meta.color : LT.t2),
-            const SizedBox(width: 5),
+            Ms(meta.icon, size: touch ? 15 : 11, color: selected || touch ? meta.color : LT.t2),
+            SizedBox(width: touch ? 7 : 5),
             if (oneLine && t != null)
               Expanded(
                 child: ValueListenableBuilder<String?>(
@@ -890,13 +910,13 @@ class _Row extends StatelessWidget {
                   onTap: onToggleSolo,
                   behavior: HitTestBehavior.opaque,
                   child: SizedBox(
-                    width: 22,
-                    height: 32,
+                    width: touch ? 40 : 22,
+                    height: touch ? double.infinity : 32,
                     child: Center(
                       child: Text(
                         'S',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: touch ? 13 : 12,
                           fontWeight: FontWeight.w800,
                           color: solo ? LT.lime : LT.t3,
                         ),
@@ -905,7 +925,27 @@ class _Row extends StatelessWidget {
                   ),
                 ),
               ),
-            if (t == null)
+            if (t == null && touch)
+              Tooltip(
+                message: L10n.of(context).mixerMute,
+                child: GestureDetector(
+                  key: ValueKey('mute-${meta.id}'),
+                  onTap: onToggleMute,
+                  behavior: HitTestBehavior.opaque,
+                  child: SizedBox(
+                    width: 40,
+                    height: double.infinity,
+                    child: Center(
+                      child: Ms(
+                        muted ? LtIcons.volumeOff : LtIcons.volumeUp,
+                        size: 16,
+                        color: muted ? LT.danger : LT.t2,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else if (t == null)
             GestureDetector(
               key: ValueKey('mute-${meta.id}'),
               onTap: onToggleMute,
@@ -1244,8 +1284,8 @@ class _RowClicksState extends State<_RowClicks> {
 
 /// Footer "+ Track" row, aligned under the label-chip column. Opens the picker.
 class _AddTrackRow extends StatelessWidget {
-  const _AddTrackRow({required this.onTap, required this.labelWidth});
-  final double labelWidth;
+  const _AddTrackRow({required this.onTap, required this.labelWidth, this.height = _addTrackH});
+  final double labelWidth, height;
   final VoidCallback onTap;
 
   @override
@@ -1256,7 +1296,8 @@ class _AddTrackRow extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: SizedBox(
-          height: _addTrackH,
+          key: const ValueKey('arrangement-add-track'),
+          height: height,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
