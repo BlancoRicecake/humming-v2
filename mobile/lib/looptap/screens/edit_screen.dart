@@ -1058,10 +1058,11 @@ class _EditScreenState extends State<EditScreen>
       m.copyWith(
         label: s.tracks[m.id]?.label,
         drumKinds: s.tracks[m.id]?.drumKinds,
-        // ui-010 A (desktop): one icon per track kind (drums, sample pad and
-        // the instrument recording had another kind's), the instrument
-        // recording in violet. The phone keeps the stored type's own.
-        icon: _desktop ? trackKindIcon(trackNameKind(m)) : null,
+        // ui-010 A: one icon per track kind (drums, sample pad and the
+        // instrument recording had another kind's). The phone too since
+        // ui-020 (decision 25, 2026-12-02); the violet of the instrument
+        // recording is the desktop's only, the phone keeps the stored colour.
+        icon: trackKindIcon(trackNameKind(m)),
         color: _desktop ? trackKindColor(trackNameKind(m)) : null,
       ),
   ];

@@ -151,13 +151,31 @@ void main() {
     });
   }
 
-  testWidgets('phone: the stored type\'s own icons and colours', (tester) async {
+  testWidgets('phone: one icon a kind as on the desktop, the stored type\'s own colours', (tester) async {
     await open(tester, oldSong(), desktop: false);
     await showPhoneArrange(tester); // ui-020: the track rows are in the arrange view
     final by = {for (final m in lanes(tester).tracks) m.id: m};
-    expect(by['drums']!.icon, kTracks.firstWhere((t) => t.id == 'drums').icon);
-    expect(by['beatDec']!.icon, kTracks.firstWhere((t) => t.id == 'beatDec').icon);
-    expect(by['guitarInput_x2']!.color, kGuitarInputTrack.color, reason: 'the phone keeps Guitar IN as it was');
-    expect(by['guitarInput_x2']!.icon, kGuitarInputTrack.icon);
+    // ui-020 decision 25 (2026-12-02): the desktop's icons
+    expect(by['melody']!.icon, LtIcons.piano);
+    expect(by['melodyDec']!.icon, LtIcons.piano);
+    expect(by['bass']!.icon, LtIcons.audiotrack);
+    expect(by['drums']!.icon, LtIcons.drums);
+    expect(by['beatDec']!.icon, LtIcons.samplePad);
+    expect(by['vocal']!.icon, LtIcons.mic);
+    expect(by['audio_x1']!.icon, LtIcons.mic);
+    expect(by['guitarInput_x2']!.icon, LtIcons.cable);
+    // the colours are not the desktop's
+    expect(by['guitarInput_x2']!.color, kGuitarInputTrack.color, reason: 'the phone keeps the stored colour');
+    expect(by['drums']!.color, kTracks.firstWhere((t) => t.id == 'drums').color);
+
+    // the track chip and its list show the same icons
+    await showPhoneEdit(tester);
+    await tester.tap(find.byKey(const ValueKey('phone-track-chip')));
+    await tester.pumpAndSettle();
+    Finder inItem(String id, IconData icon) =>
+        find.descendant(of: find.byKey(ValueKey('phone-track-item-$id')), matching: find.byIcon(icon));
+    expect(inItem('drums', LtIcons.drums), findsOneWidget);
+    expect(inItem('beatDec', LtIcons.samplePad), findsOneWidget);
+    expect(inItem('guitarInput_x2', LtIcons.cable), findsOneWidget);
   });
 }
