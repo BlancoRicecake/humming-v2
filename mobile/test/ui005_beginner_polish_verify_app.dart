@@ -281,6 +281,9 @@ Future<void> main() async {
     FlutterError.onError = (d) => errors.add(d.toString());
     await settle(1000);
     LoopPrefs.instance.metro.value = false;
+    // ui-028: the question was answered (headphones): a hum take is heard
+    LoopPrefs.instance.vocalBackingAsked.value = true;
+    LoopPrefs.instance.vocalBackingOn.value = true;
     measure['atStart'] = {
       'gridInKeyOnly': LoopPrefs.instance.gridInKeyOnly.value,
       'velocityLaneChosen': LoopPrefs.instance.gridVelocityLaneChosen.value,

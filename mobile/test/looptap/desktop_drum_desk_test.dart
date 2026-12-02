@@ -51,10 +51,16 @@ void main() {
     LoopStorage.rootOverride = root;
     await LoopStorage.ensureDirs();
     LoopPrefs.instance.metro.value = false;
+    // ui-028: "how are you listening?" was answered (headphones): a hum
+    // take is heard, as before
+    LoopPrefs.instance.vocalBackingAsked.value = true;
+    LoopPrefs.instance.vocalBackingOn.value = true;
     LoopPrefs.instance.resetGridLayout();
   });
   tearDown(() async {
     LoopPrefs.instance.resetGridLayout();
+    LoopPrefs.instance.vocalBackingAsked.value = false;
+    LoopPrefs.instance.vocalBackingOn.value = false;
     EditScreen.debugDesktopOverride = null;
     LoopStorage.rootOverride = null;
     await root.delete(recursive: true);

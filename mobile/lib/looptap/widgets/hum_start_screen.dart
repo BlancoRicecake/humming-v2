@@ -17,7 +17,9 @@ import '../models/loop_models.dart';
 import '../music/instruments.dart' show instrumentLabel;
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
+import 'beat_flash.dart';
 import 'guided_hum_panel.dart' show MelodyRollPainter;
+import 'listen_mode_switch.dart';
 import 'sheets/hum_modal.dart';
 import 'sheets/lt_modal.dart';
 
@@ -134,7 +136,25 @@ class HumStartScreen extends StatefulWidget {
     this.onRecordedMs,
     this.maxMs = 20000,
     this.countInBeats = 4,
+    this.beat,
+    this.heard = true,
+    this.listenSwitch = false,
+    this.beforeTake,
   });
+
+  /// ui-028: the beats of a take that is not heard, for the screen.
+  final ValueListenable<BeatTick?>? beat;
+
+  /// The take's click is heard (headphones). false (speakers): no sound,
+  /// the border and a number show the beat.
+  final bool heard;
+
+  /// The ready screen has the "listening on headphones" switch.
+  final bool listenSwitch;
+
+  /// Before the count-in (the first take asks how the singer listens).
+  /// false: no take.
+  final Future<bool> Function()? beforeTake;
 
   final int bpm, bars;
 
@@ -328,13 +348,47 @@ class HumStartScreenState extends State<HumStartScreen> {
     final take = _take.currentState;
     switch (take?.phase) {
       case 'ready':
-        take!.startTake();
+        _startTake();
         return true;
       case 'listen' when !space:
         take!.finishTake();
         return true;
     }
     return false;
+  }
+
+  /// "Start recording" (the button and Space): the count-in, after
+  /// [HumStartScreen.beforeTake] said yes.
+  bool _startingTake = false;
+  Future<void> _startTake() async {
+    if (_startingTake) return;
+    final before = widget.beforeTake;
+    if (before != null) {
+      _startingTake = true;
+      final bool go;
+      try {
+        go = await before();
+      } finally {
+        _startingTake = false;
+      }
+      if (!mounted) return;
+      _refocus(); // a window may have taken the focus
+      if (!go) return;
+    }
+    await _take.currentState?.startTake();
+  }
+
+  /// The count-in and the recording through speakers: the border of the
+  /// area under the title row shows the beat.
+  Widget _beatFrame(Widget body) {
+    final beat = widget.beat;
+    if (beat == null || widget.heard) return body;
+    return BeatFlash(
+      key: const ValueKey('hum-beat-flash'),
+      signal: beat,
+      bpm: widget.bpm,
+      child: body,
+    );
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -438,8 +492,8 @@ class HumStartScreenState extends State<HumStartScreen> {
     final l = L10n.of(context);
     return switch (take.phase) {
       'ready' => _frame(l, step: 1, body: _ready(l, take)),
-      'countin' => _frame(l, step: 1, body: _countIn(l, take)),
-      'listen' => _frame(l, step: 1, body: _listening(l, take)),
+      'countin' => _frame(l, step: 1, body: _beatFrame(_countIn(l, take))),
+      'listen' => _frame(l, step: 1, body: _beatFrame(_listening(l, take))),
       'conversionError' => _frame(l, step: 2, body: _failed(l, take)),
       'error' => _frame(l, step: 1, body: _micError(l, take)),
       _ => _frame(l, step: 2, body: _converting(l)),
@@ -541,6 +595,10 @@ class HumStartScreenState extends State<HumStartScreen> {
           ],
         ),
       ),
+      if (widget.listenSwitch) ...[
+        const SizedBox(height: 10),
+        const ListenModeSwitch(id: 'hum-listen-mode'),
+      ],
       const SizedBox(height: 18),
       _Pill(
         key: const ValueKey('hum-start'),
@@ -549,11 +607,13 @@ class HumStartScreenState extends State<HumStartScreen> {
         kbd: 'Space',
         primary: true,
         height: 56,
-        onTap: take.startTake,
+        onTap: _startTake,
       ),
       const SizedBox(height: 16),
       Text(
-        l.humReadyTempo(widget.bpm),
+        // ui-028: heard (headphones) or shown (speakers)
+        widget.heard ? l.humReadyTempo(widget.bpm) : l.humReadyTempoFlash(widget.bpm),
+        key: const ValueKey('hum-ready-tempo'),
         textAlign: TextAlign.center,
         style: LTType.inter(size: 13, color: LT.t2),
       ),
@@ -629,6 +689,10 @@ class HumStartScreenState extends State<HumStartScreen> {
           ),
         ],
       ),
+      if (!widget.heard && widget.beat != null) ...[
+        const SizedBox(height: 10),
+        BeatCount(signal: widget.beat!),
+      ],
       const SizedBox(height: 18),
       SizedBox(
         height: 130,

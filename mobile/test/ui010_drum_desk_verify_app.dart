@@ -238,6 +238,9 @@ Future<void> main() async {
     FlutterError.onError = (d) => errors.add(d.toString());
     await settle(1000);
     LoopPrefs.instance.metro.value = false;
+    // ui-028: the question was answered (headphones): a hum take is heard
+    LoopPrefs.instance.vocalBackingAsked.value = true;
+    LoopPrefs.instance.vocalBackingOn.value = true;
     void visitNav(Element e) {
       if (e is StatefulElement && e.state is NavigatorState) navigator ??= e.state as NavigatorState;
       e.visitChildren(visitNav);

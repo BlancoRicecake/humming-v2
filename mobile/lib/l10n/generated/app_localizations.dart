@@ -4906,8 +4906,14 @@ abstract class L10n {
   /// No description provided for @humReadyTempo.
   ///
   /// In ko, this message translates to:
-  /// **'빠르기 {bpm} BPM · 메트로놈 소리에 맞춰 불러요'**
+  /// **'빠르기 {bpm} BPM · 박자 소리에 맞춰 불러요'**
   String humReadyTempo(int bpm);
+
+  /// No description provided for @humReadyTempoFlash.
+  ///
+  /// In ko, this message translates to:
+  /// **'빠르기 {bpm} BPM · 박자는 화면 깜빡임으로 보여요'**
+  String humReadyTempoFlash(int bpm);
 
   /// No description provided for @humMicDefault.
   ///

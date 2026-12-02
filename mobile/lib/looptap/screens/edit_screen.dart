@@ -13,7 +13,8 @@ import '../widgets/sheets/drum_keys_dialog.dart';
 import '../widgets/sheets/pad_sound_dialog.dart';
 import '../widgets/surfaces/vocal_record_surface.dart';
 import '../widgets/surfaces/vocal_sound_surface.dart';
-import '../widgets/sheets/vocal_backing_ask.dart';
+import '../widgets/beat_flash.dart';
+import '../widgets/listen_mode_switch.dart';
 import '../widgets/sheets/vocal_device_dialog.dart';
 import '../music/vocal_fx.dart' show VocalFxRenderer;
 import '../music/track_names.dart';
@@ -555,6 +556,114 @@ class _EditScreenState extends State<EditScreen>
   /// whatever the metronome setting.
   bool _humTakeClick = false;
 
+  // ── ui-028 (WO-11, desktop): a hum take through speakers is shown, not
+  // heard. Where the program cannot tell, "listening on headphones"
+  // (LoopPrefs.vocalBackingOn, the vocal screen's value) says which. ──
+  /// The beats of a hum take that is not heard (null otherwise).
+  final BeatSignal _humBeat = BeatSignal();
+
+  bool _humAsking = false;
+
+  /// The rule holds on the desktop screens: "start with a hum" and the
+  /// editor's hum window. (A PC cannot tell whether headphones are on: the
+  /// saved value alone decides.) The phone's hum, and its guided panel, are
+  /// as they were: always heard.
+  bool get _humListenRule => _desktop && (!_guided || _humStart);
+
+  /// A hum take's clock is running: 'window' (the editor's hum window,
+  /// which plays the section) or 'start' ("start with a hum": clicks only).
+  String? _humTakeOf;
+  int _humCountBeat = 0;
+
+  /// The take's click and backing are heard.
+  bool get _humHeard =>
+      !_humListenRule || LoopPrefs.instance.vocalBackingOn.value;
+
+  /// The take's beat goes to the screen instead of the speakers.
+  bool get _humShown => _humTakeOf != null && !_humHeard;
+
+  /// A count-in beat of a hum take.
+  void _humCountClick(bool accent) {
+    if (!mounted) return;
+    if (_humHeard) {
+      _audio.click(accent);
+      return;
+    }
+    _humCountBeat = accent ? 1 : _humCountBeat + 1;
+    _humBeat.tick(beat: _humCountBeat, accent: accent, countIn: true);
+  }
+
+  /// Before a hum take (desktop): how the singer listens, asked once (the
+  /// vocal screen's question and answer). false: closed without an answer,
+  /// no take.
+  Future<bool> _askHumListening() async {
+    if (!_humListenRule || LoopPrefs.instance.vocalBackingAsked.value) {
+      return true;
+    }
+    if (_humAsking) return false;
+    _humAsking = true;
+    try {
+      final answer = await askListenMode(context);
+      return answer != null && mounted;
+    } finally {
+      _humAsking = false;
+    }
+  }
+
+  /// No beat on the screen any more. (A take's end may be told while the
+  /// tree is being taken down: no rebuild then.)
+  void _clearHumBeat() {
+    if (!mounted || _humBeat.value == null) return;
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _humTakeOf == null) _humBeat.clear();
+      });
+    } else {
+      _humBeat.clear();
+    }
+  }
+
+  static const _humQuietSection = 'hum_take';
+
+  /// The hum window's take: the section plays along (headphones), or
+  /// nothing sounds and the beat is shown (speakers).
+  void _startHumWindowBacking() {
+    _humTakeOf = 'window';
+    if (!_humHeard) {
+      _guidedPreviewSection = Section(id: _humQuietSection, name: '');
+    }
+    _startHumBacking();
+  }
+
+  void _stopHumWindowBacking() {
+    _humTakeOf = null;
+    if (_guidedPreviewSection?.id == _humQuietSection) {
+      _guidedPreviewSection = null;
+    }
+    _clearHumBeat();
+    _stopHumBacking();
+  }
+
+  /// "Listening on headphones" changed (a switch on any screen). A hum
+  /// window's take that is running follows from the next beat.
+  void _onListenMode() {
+    if (!mounted) return;
+    if (_humTakeOf == 'window') {
+      if (_humHeard) {
+        if (_guidedPreviewSection?.id == _humQuietSection) {
+          _guidedPreviewSection = null;
+        }
+      } else {
+        _guidedPreviewSection = Section(id: _humQuietSection, name: '');
+        _silenceTracks(); // what is ringing stops now
+      }
+    }
+    if (_humHeard) _clearHumBeat();
+    setState(() {});
+  }
+
   /// "Melody added · Undo" under the top bar, for a few seconds.
   bool _humApplied = false;
   Timer? _humAppliedTimer;
@@ -1059,9 +1168,9 @@ class _EditScreenState extends State<EditScreen>
         label: s.tracks[m.id]?.label,
         drumKinds: s.tracks[m.id]?.drumKinds,
         // ui-010 A: one icon per track kind (drums, sample pad and the
-        // instrument recording had another kind's). The phone too since
-        // ui-020 (decision 25, 2026-12-02); the violet of the instrument
-        // recording is the desktop's only, the phone keeps the stored colour.
+        // instrument recording had another kind's), the instrument
+        // recording in violet. The phone too since ui-020 (decision 25,
+        // 2026-12-02).
         icon: trackKindIcon(trackNameKind(m)),
         color: _desktop ? trackKindColor(trackNameKind(m)) : null,
       ),
@@ -1378,6 +1487,7 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.editTracksFolded.addListener(_layoutPrefsChanged);
     _gridChrome.addListener(_gridChromeChanged);
     MySoundLibrary.instance.addListener(_padLibraryChanged);
+    LoopPrefs.instance.vocalBackingOn.addListener(_onListenMode);
     _syncPadSounds();
     _ensureActiveIdValid();
     // ui-020 D: the view this song was last in, or its first view
@@ -1446,6 +1556,8 @@ class _EditScreenState extends State<EditScreen>
     }
     WidgetsBinding.instance.removeObserver(this);
     MySoundLibrary.instance.removeListener(_padLibraryChanged);
+    LoopPrefs.instance.vocalBackingOn.removeListener(_onListenMode);
+    _humBeat.dispose();
     LoopPrefs.instance.gridFocus.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.timelineCollapsed.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.desktopView.removeListener(_layoutPrefsChanged);
@@ -1464,7 +1576,11 @@ class _EditScreenState extends State<EditScreen>
       t.cancel();
     }
     _noteClipboard.dispose();
+    // (ui-028: forgotten too. A hum window that outlives this screen tells
+    // "stop the backing" from its own dispose, and the clock's stop would
+    // dispose the ticker a second time)
     _ticker?.dispose();
+    _ticker = null;
     _cancelPlaybackTimers();
     _vocalRequest++;
     _playStep.dispose();
@@ -1856,8 +1972,17 @@ class _EditScreenState extends State<EditScreen>
         }
       }
     }
-    if ((_metro || _humTakeClick) && step % kStepsPerBeat == 0) {
-      _audio.click(step % (kStepsPerBeat * kBeatsPerBar) == 0);
+    if (step % kStepsPerBeat == 0) {
+      final accent = step % (kStepsPerBeat * kBeatsPerBar) == 0;
+      if (_humShown) {
+        // ui-028: through speakers the click would be recorded
+        _humBeat.tick(
+          beat: step ~/ kStepsPerBeat % kBeatsPerBar + 1,
+          accent: accent,
+        );
+      } else if (_metro || _humTakeClick) {
+        _audio.click(accent);
+      }
     }
     if (litM.isNotEmpty || _litMidis.value.isNotEmpty) {
       _litMidis.value = litM;
@@ -6012,8 +6137,13 @@ class _EditScreenState extends State<EditScreen>
     if (_songSection != null) _reflattenSong();
   }
 
-  void _openHum() {
+  Future<void> _openHum() async {
     if (_noTracks) return; // ui-006 D: no track to put the notes on
+    // ui-028 (desktop): the first take asks how the singer listens; closed
+    // without an answer, no window
+    if (_humListenRule && !LoopPrefs.instance.vocalBackingAsked.value) {
+      if (!await _askHumListening() || !mounted || _noTracks) return;
+    }
     _audio.ensure();
     if (_playing) _stopAll();
     _takePlayer?.stop();
@@ -6025,9 +6155,12 @@ class _EditScreenState extends State<EditScreen>
       onConvert: _humConvert,
       bpm: _bpm,
       bars: _bars,
-      onClick: (accent) => _audio.click(accent),
-      startBacking: _startHumBacking,
-      stopBacking: _stopHumBacking,
+      onClick: _humCountClick,
+      startBacking: _startHumWindowBacking,
+      stopBacking: _stopHumWindowBacking,
+      // ui-028 (desktop): the beat for the eye, and the switch
+      beat: _humListenRule ? _humBeat : null,
+      listenSwitch: _humListenRule,
       // guided start: the user stops the take (at most 20 s); the song grows
       // to fit it (2026-11-02)
       maxMs: _guided ? kGuidedHumMaxMs : null,
@@ -6122,15 +6255,6 @@ class _EditScreenState extends State<EditScreen>
   /// in; leaving it half way keeps the old one.
   bool _vocalAsking = false;
 
-  /// The record screen's "listening on headphones" switch (shown where the
-  /// program cannot tell): on, a take plays the backing and the click.
-  void _toggleVocalBacking() {
-    final prefs = LoopPrefs.instance;
-    unawaited(prefs.setVocalBackingOn(!prefs.vocalBackingOn.value));
-    unawaited(prefs.setVocalBackingAsked(true));
-    setState(() {});
-  }
-
   Future<void> _startVocalTake() async {
     if (!_vocalDesk || _vocalTake != null || _vocalStarting || _vocalAsking) return;
     _vocalStarting = true;
@@ -6154,13 +6278,12 @@ class _EditScreenState extends State<EditScreen>
       _vocalAsking = true;
       bool? earphones;
       try {
-        earphones = await showVocalBackingAsk(context);
+        // (ui-028: the same question as a hum take's; the answer is kept)
+        earphones = await askListenMode(context);
       } finally {
         _vocalAsking = false;
       }
       if (earphones == null || !mounted || !_vocalDesk || _vocalTake != null || _vocalFxBusy) return;
-      unawaited(LoopPrefs.instance.setVocalBackingOn(earphones));
-      unawaited(LoopPrefs.instance.setVocalBackingAsked(true));
     }
     // ui-010 E-2: "I am listening on headphones" (the device settings)
     final backing = route == HeadsetRoute.none && LoopPrefs.instance.vocalBackingOn.value;
@@ -6726,14 +6849,9 @@ class _EditScreenState extends State<EditScreen>
       // (2026-12-01) how the singer listens, where the program cannot tell
       if (_vocalRoute == HeadsetRoute.none) ...[
         const SizedBox(width: 6),
-        _vocalTool(
-          'vocal-backing-toggle',
-          LoopPrefs.instance.vocalBackingOn.value ? LtIcons.headphones : LtIcons.headsetOff,
-          l.vocalBackingToggle,
-          locked ? null : _toggleVocalBacking,
-          color: LoopPrefs.instance.vocalBackingOn.value ? LT.lime : null,
-          tooltip: LoopPrefs.instance.vocalBackingOn.value ? l.vocalBackingTipOn : l.vocalBackingTipOff,
-        ),
+        // (ui-028: one switch with the hum screens; on, a take plays the
+        // backing and the click)
+        ListenModeSwitch(id: 'vocal-backing-toggle', enabled: !locked),
       ],
     ];
   }
@@ -7797,13 +7915,16 @@ class _EditScreenState extends State<EditScreen>
   /// stays quiet (an empty section plays instead of the song).
   void _startHumStartBacking() {
     _humTakeClick = true;
-    _guidedPreviewSection = Section(id: 'hum_take', name: '');
+    _humTakeOf = 'start'; // ui-028: through speakers the beat is shown
+    _guidedPreviewSection = Section(id: _humQuietSection, name: '');
     _startHumBacking();
   }
 
   void _stopHumStartBacking() {
     _humTakeClick = false;
+    _humTakeOf = null;
     _guidedPreviewSection = null;
+    _clearHumBeat();
     _stopHumBacking();
   }
 
@@ -8339,9 +8460,14 @@ class _EditScreenState extends State<EditScreen>
                           _instruments['melody'] ??
                           trackById('melody').defaultProgram,
                       onConvert: _humConvert,
-                      onClick: (accent) => _audio.click(accent),
+                      onClick: _humCountClick,
                       startBacking: _startHumStartBacking,
                       stopBacking: _stopHumStartBacking,
+                      // ui-028: through speakers the beat is shown
+                      beat: _humBeat,
+                      heard: _humHeard,
+                      listenSwitch: true,
+                      beforeTake: _askHumListening,
                       onRecordedMs: (ms) => _humRecordedMs = ms,
                       maxMs: kGuidedHumMaxMs,
                       onListen: _listenMelody,

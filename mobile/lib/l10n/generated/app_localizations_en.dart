@@ -2788,7 +2788,12 @@ class L10nEn extends L10n {
 
   @override
   String humReadyTempo(int bpm) {
-    return 'Tempo $bpm BPM · sing along with the metronome';
+    return 'Tempo $bpm BPM · sing along with the click';
+  }
+
+  @override
+  String humReadyTempoFlash(int bpm) {
+    return 'Tempo $bpm BPM · the screen flashes on the beat';
   }
 
   @override

@@ -9,6 +9,7 @@ import 'dart:io' show Directory, File;
 
 import 'package:flutter/services.dart' show PlatformException;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -22,6 +23,8 @@ import '../../music/hum_conversion.dart';
 import '../../state/loop_prefs.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
+import '../beat_flash.dart';
+import '../listen_mode_switch.dart';
 import 'lt_modal.dart';
 import '../../../services/observability_service.dart';
 
@@ -42,11 +45,24 @@ Future<void> showHumModal(
   int? maxMs,
   ValueChanged<int>? onRecordedMs,
   bool beatbox = false,
+  ValueListenable<BeatTick?>? beat,
+  bool listenSwitch = false,
 }) {
   return showLtModal(
     context,
     width: 440,
     dismissible: false,
+    // ui-028: through speakers the window's border shows the beat
+    frame:
+        beat == null
+            ? null
+            : (card) => BeatFlash(
+              key: const ValueKey('hum-beat-flash'),
+              signal: beat,
+              bpm: bpm,
+              radius: LTRadius.sheet,
+              child: card,
+            ),
     child: _HumModal(
       trackLabel: trackLabel,
       accent: accent,
@@ -60,6 +76,8 @@ Future<void> showHumModal(
       maxMs: maxMs,
       onRecordedMs: onRecordedMs,
       beatbox: beatbox,
+      beat: beat,
+      listenSwitch: listenSwitch,
     ),
   );
 }
@@ -91,10 +109,21 @@ class HumTake extends StatefulWidget {
     this.maxMs,
     this.onRecordedMs,
     this.beatbox = false,
+    this.beat,
+    this.listenSwitch = false,
     this.screen,
     this.onExit,
     this.onDone,
   });
+
+  /// ui-028 (desktop): the beats of a take that is not heard (through
+  /// speakers the click would be recorded). The caller's [onClick] and
+  /// backing tell it instead of sounding; the window look shows it.
+  final ValueListenable<BeatTick?>? beat;
+
+  /// The window look: the "listening on headphones" switch under the title
+  /// (count-in and recording; a change is followed from the next beat).
+  final bool listenSwitch;
 
   /// ui-006 B: the full-screen look. It starts on a "ready" screen (the
   /// count-in waits for [HumTakeState.startTake]), nothing closes by itself
@@ -149,6 +178,8 @@ class _HumModal extends HumTake {
     super.maxMs,
     super.onRecordedMs,
     super.beatbox,
+    super.beat,
+    super.listenSwitch,
   });
 }
 
@@ -1080,6 +1111,10 @@ class HumTakeState extends State<HumTake> with WidgetsBindingObserver {
               ),
             ),
           ),
+          if (widget.listenSwitch && (_phase == 'countin' || _phase == 'listen')) ...[
+            const SizedBox(height: 12),
+            const ListenModeSwitch(id: 'hum-listen-mode'),
+          ],
           const SizedBox(height: 20),
           SizedBox(
             height: 70,
@@ -1130,6 +1165,11 @@ class HumTakeState extends State<HumTake> with WidgetsBindingObserver {
                       ),
             ),
           ),
+          if (widget.beat != null && _phase == 'listen')
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: BeatCount(signal: widget.beat!, size: 32, color: widget.accent),
+            ),
           if (widget.beatbox && (_phase == 'countin' || _phase == 'listen')) ...[
             const SizedBox(height: 14),
             Wrap(

@@ -207,6 +207,10 @@ void main() {
     LoopPrefs.instance.resetGridLayout();
     LoopPrefs.instance.humMicId.value = '';
     LoopPrefs.instance.humMicLabel.value = '';
+    // ui-028: "how are you listening?" was answered (headphones): a hum
+    // take is heard, as before
+    LoopPrefs.instance.vocalBackingAsked.value = true;
+    LoopPrefs.instance.vocalBackingOn.value = true;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final channel in channels) {
@@ -231,6 +235,8 @@ void main() {
     LoopPrefs.instance.resetGridLayout();
     LoopPrefs.instance.humMicId.value = '';
     LoopPrefs.instance.humMicLabel.value = '';
+    LoopPrefs.instance.vocalBackingAsked.value = false;
+    LoopPrefs.instance.vocalBackingOn.value = false;
     EditScreen.debugDesktopOverride = null;
     SongsScreen.debugDesktopOverride = null;
     LoopStorage.rootOverride = null;
@@ -409,7 +415,7 @@ void main() {
         expect(find.text(ko ? '허밍으로 시작' : 'Start with a hum'), findsOneWidget);
         expect(find.text(ko ? '멜로디를 흥얼거려 주세요' : 'Hum your melody'), findsOneWidget);
         expect(find.text(ko ? '최대 20초까지 녹음돼요' : 'Up to 20 seconds are recorded'), findsOneWidget);
-        expect(find.text(ko ? '빠르기 120 BPM · 메트로놈 소리에 맞춰 불러요' : 'Tempo 120 BPM · sing along with the metronome'), findsOneWidget);
+        expect(find.text(ko ? '빠르기 120 BPM · 박자 소리에 맞춰 불러요' : 'Tempo 120 BPM · sing along with the click'), findsOneWidget);
         expect(k('hum-step-1-on'), findsOneWidget);
         expect(k('hum-step-2'), findsOneWidget);
         expect(k('hum-countin'), findsNothing);

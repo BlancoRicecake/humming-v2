@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1388;
+const int kLongL10nTexts = 1389;
 
 class LongL10n extends L10nKo {
   @override
@@ -2627,6 +2627,8 @@ class LongL10n extends L10nKo {
   String midiOpenedToast(String name, int tracks, int bars) => longText(super.midiOpenedToast(name, tracks, bars));
   @override
   String humReadyTempo(int bpm) => longText(super.humReadyTempo(bpm));
+  @override
+  String humReadyTempoFlash(int bpm) => longText(super.humReadyTempoFlash(bpm));
   @override
   String humReviewPlay(String instrument) => longText(super.humReviewPlay(instrument));
   @override

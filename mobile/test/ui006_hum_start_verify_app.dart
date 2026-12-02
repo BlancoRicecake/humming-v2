@@ -298,6 +298,9 @@ Future<void> main() async {
     FlutterError.onError = (d) => errors.add(d.toString());
     await settle(1000);
     LoopPrefs.instance.metro.value = false;
+    // ui-028: the question was answered (headphones): the takes are heard
+    LoopPrefs.instance.vocalBackingAsked.value = true;
+    LoopPrefs.instance.vocalBackingOn.value = true;
     void visitNav(Element e) {
       if (e is StatefulElement && e.state is NavigatorState) navigator ??= e.state as NavigatorState;
       e.visitChildren(visitNav);
@@ -365,7 +368,7 @@ Future<void> main() async {
       c['readyWords'] =
           textsUnder('hum-ready').contains(ko ? '멜로디를 흥얼거려 주세요' : 'Hum your melody') &&
           textsUnder('hum-ready').contains(ko ? '녹음 시작' : 'Start recording') &&
-          textsUnder('hum-ready').contains(ko ? '빠르기 92 BPM · 메트로놈 소리에 맞춰 불러요' : 'Tempo 92 BPM · sing along with the metronome');
+          textsUnder('hum-ready').contains(ko ? '빠르기 92 BPM · 박자 소리에 맞춰 불러요' : 'Tempo 92 BPM · sing along with the click');
       c['steps'] = textsUnder('hum-steps') == (ko ? '1 녹음|2 들어 보기|3 편집기' : '1 Record|2 Listen|3 Editor') && has('hum-step-1-on');
       c['stepsAtTheRightEdge'] = (window.width - (rectOf('hum-steps')?.right ?? 0)) < 24;
       await waitUntil(() => has('hum-mic-status'), 4000);
