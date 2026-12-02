@@ -9636,8 +9636,8 @@ class _EditScreenState extends State<EditScreen>
                   onToggle: _toggleDrumCell,
                   onEdit: _drumEditNotes,
                   enabled: _songSection == null,
-                  // (two fingers: the next commit)
-                  twoFinger: false,
+                  // two fingers change the cell width and move the grid
+                  twoFinger: true,
                 ),
               ),
         );

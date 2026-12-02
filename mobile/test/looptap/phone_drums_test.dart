@@ -228,4 +228,88 @@ void main() {
       });
     }
   });
+
+  group('B. two fingers on the drum grid', () {
+    /// Two fingers down at [a] and [b], moved by [da] and [db], then lifted
+    /// one after the other.
+    Future<void> twoFingers(WidgetTester tester, Offset a, Offset b, Offset da, Offset db) async {
+      final g1 = await tester.startGesture(a, pointer: 21);
+      await tester.pump(const Duration(milliseconds: 20));
+      final g2 = await tester.startGesture(b, pointer: 22);
+      await tester.pump(const Duration(milliseconds: 20));
+      // (small steps: the test moves the fingers one after the other, and a
+      // big step of one finger alone would read as a spread)
+      const steps = 40;
+      for (var i = 0; i < steps; i++) {
+        await g1.moveBy(da / steps.toDouble());
+        await g2.moveBy(db / steps.toDouble());
+        if (i % 8 == 7) await tester.pump(const Duration(milliseconds: 16));
+      }
+      await g1.up();
+      await tester.pump(const Duration(milliseconds: 20));
+      // the finger that is left moves on and lifts: nothing more happens
+      await g2.moveBy(const Offset(15, 5));
+      await g2.up();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    for (final erase in const [false, true]) {
+      final tool = erase ? 'erase' : 'add';
+      testWidgets('11. $tool: spreading makes the cells wider (48 at most), squeezing narrower (the whole section at least); no cell changes', (tester) async {
+        await openGrid(tester, drumSong(bars: 4, hits: [('kick', 0), ('snare', 20), ('hihat', 21), ('hihat', 22)]));
+        if (erase) {
+          await tester.tap(k('phone-drum-tool-erase'));
+          await tester.pump();
+        }
+        final before = hits(tester);
+        final g = grid(tester);
+        final fit = g.fitCell;
+        expect(g.cellWidth, PhoneDrumGrid.minFingerCell);
+        final c = tester.getRect(find.byType(PhoneDrumGrid)).center;
+        // (the first finger lands on a lit cell's row: nothing is erased)
+        await twoFingers(tester, c - const Offset(40, 0), c + const Offset(40, 0), const Offset(-60, 0), const Offset(60, 0));
+        final wide = grid(tester).cellWidth;
+        expect(wide, greaterThan(PhoneDrumGrid.minFingerCell + 5));
+        await twoFingers(tester, c - const Offset(60, 0), c + const Offset(60, 0), const Offset(-250, 0), const Offset(250, 0));
+        expect(grid(tester).cellWidth, PhoneDrumGrid.maxCell, reason: 'no wider than 48');
+        await twoFingers(tester, c - const Offset(300, 0), c + const Offset(300, 0), const Offset(280, 0), const Offset(-280, 0));
+        expect(grid(tester).cellWidth, closeTo(fit, .01), reason: 'no narrower than the whole section');
+        expect(grid(tester).scroll.dx, 0);
+        expect(hits(tester), before, reason: 'no cell was turned on or off');
+        expect(midi.notes, isEmpty);
+        // a narrow cell can still be pressed
+        if (!erase) {
+          await tapCell(tester, 'kick', 40);
+          expect(hits(tester), contains(('kick', 40)));
+        }
+      });
+    }
+
+    testWidgets('11. two fingers moved together move the grid and change no width', (tester) async {
+      await openGrid(tester, drumSong(bars: 4));
+      final before = hits(tester);
+      final width = grid(tester).cellWidth;
+      final c = tester.getRect(find.byType(PhoneDrumGrid)).center;
+      await twoFingers(tester, c - const Offset(40, 0), c + const Offset(40, 0), const Offset(-120, 0), const Offset(-120, 0));
+      expect(grid(tester).scroll.dx, closeTo(120, 8));
+      expect(grid(tester).cellWidth, width);
+      expect(hits(tester), before);
+    });
+
+    testWidgets('11. a second finger gives up an erase in progress', (tester) async {
+      await openGrid(tester, drumSong(hits: [('hihat', 4), ('hihat', 5), ('hihat', 6)]));
+      await tester.tap(k('phone-drum-tool-erase'));
+      await tester.pump();
+      final g1 = await tester.startGesture(cell(tester, 'hihat', 3), pointer: 31);
+      await tester.pump(const Duration(milliseconds: 20));
+      await g1.moveTo(cell(tester, 'hihat', 5));
+      await tester.pump(const Duration(milliseconds: 20));
+      final g2 = await tester.startGesture(cell(tester, 'kick', 20), pointer: 32);
+      await tester.pump(const Duration(milliseconds: 20));
+      await g1.up();
+      await g2.up();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(hits(tester), {('hihat', 4), ('hihat', 5), ('hihat', 6)}, reason: 'nothing was erased');
+    });
+  });
 }
