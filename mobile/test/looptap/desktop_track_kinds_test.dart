@@ -151,7 +151,7 @@ void main() {
     });
   }
 
-  testWidgets('phone: one icon a kind as on the desktop, the stored type\'s own colours', (tester) async {
+  testWidgets('phone: one icon a kind and the instrument recording in violet, as on the desktop', (tester) async {
     await open(tester, oldSong(), desktop: false);
     await showPhoneArrange(tester); // ui-020: the track rows are in the arrange view
     final by = {for (final m in lanes(tester).tracks) m.id: m};
@@ -164,8 +164,10 @@ void main() {
     expect(by['vocal']!.icon, LtIcons.mic);
     expect(by['audio_x1']!.icon, LtIcons.mic);
     expect(by['guitarInput_x2']!.icon, LtIcons.cable);
-    // the colours are not the desktop's
-    expect(by['guitarInput_x2']!.color, kGuitarInputTrack.color, reason: 'the phone keeps the stored colour');
+    // the colours too (2026-12-02): the instrument recording in violet,
+    // the others the type's own
+    expect(by['guitarInput_x2']!.color, kAudioTrack.color);
+    expect(by['guitarInput_x2']!.color, isNot(kGuitarInputTrack.color));
     expect(by['drums']!.color, kTracks.firstWhere((t) => t.id == 'drums').color);
 
     // the track chip and its list show the same icons

@@ -1172,7 +1172,7 @@ class _EditScreenState extends State<EditScreen>
         // recording in violet. The phone too since ui-020 (decision 25,
         // 2026-12-02).
         icon: trackKindIcon(trackNameKind(m)),
-        color: _desktop ? trackKindColor(trackNameKind(m)) : null,
+        color: trackKindColor(trackNameKind(m)),
       ),
   ];
   List<TrackMeta> get _editMetas => _metasFor(_sec);
