@@ -710,4 +710,72 @@ void main() {
       expect(PhoneGridTool.values, hasLength(3));
     });
   });
+
+  // ── two fingers ───────────────────────────────────────────────────
+  group('C. two fingers', () {
+    /// Two fingers down at [a] and [b], moved by [da] and [db], then lifted
+    /// one after the other.
+    Future<void> twoFingers(WidgetTester tester, Offset a, Offset b, Offset da, Offset db) async {
+      final g1 = await tester.startGesture(a, pointer: 11);
+      await tester.pump(const Duration(milliseconds: 30));
+      final g2 = await tester.startGesture(b, pointer: 12);
+      await tester.pump(const Duration(milliseconds: 30));
+      for (var i = 0; i < 5; i++) {
+        await g1.moveBy(da / 5);
+        await g2.moveBy(db / 5);
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await g1.up();
+      await tester.pump(const Duration(milliseconds: 30));
+      // the finger that is left moves on and lifts: nothing more happens
+      await g2.moveBy(const Offset(20, 10));
+      await tester.pump(const Duration(milliseconds: 30));
+      await g2.up();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    for (final name in const ['add', 'pick', 'erase']) {
+      testWidgets('12. $name: spreading two fingers zooms sideways; nothing is added, picked or taken away', (tester) async {
+        await openGrid(tester, withMelody(song(), three()));
+        await tool(tester, name);
+        final before = melody(tester);
+        expect(k('grid-hscroll'), findsNothing);
+        // the first finger lands on a note, the second on empty space
+        final a = at(tester, 9.5, 72), b = at(tester, 14.5, 71);
+        await twoFingers(tester, a, b, const Offset(-60, 0), const Offset(80, 0));
+        expect(k('grid-hscroll'), findsOneWidget, reason: 'zoomed in');
+        expect(melody(tester), before);
+        expect(picked(tester), isEmpty);
+        // squeezing zooms out again
+        final c = at(tester, 4, 71), d = at(tester, 28, 71);
+        await twoFingers(tester, c, d, const Offset(150, 0), const Offset(-150, 0));
+        expect(k('grid-hscroll'), findsNothing, reason: 'the whole section again');
+        expect(melody(tester), before);
+        expect(picked(tester), isEmpty);
+      });
+
+      testWidgets('12. $name: two fingers moved together move the roll and do not zoom', (tester) async {
+        await openGrid(tester, withMelody(song(), three()));
+        await tool(tester, name);
+        final before = melody(tester);
+        final top = tester.getRect(k('pitch-grid-lane')).top;
+        final a = at(tester, 9.5, 72), b = at(tester, 14.5, 71);
+        await twoFingers(tester, a, b, const Offset(0, -70), const Offset(0, -70));
+        expect(tester.getRect(k('pitch-grid-lane')).top, lessThan(top), reason: 'the rows moved up');
+        expect(k('grid-hscroll'), findsNothing, reason: 'no zoom');
+        expect(melody(tester), before);
+        expect(picked(tester), isEmpty);
+      });
+    }
+
+    testWidgets('12. a second finger undoes what the first had picked', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tapAt(tester, 1.5, 69);
+      expect(picked(tester), {69});
+      // the first finger presses another note (which would pick it alone)
+      await twoFingers(tester, at(tester, 9.5, 72), at(tester, 20.5, 71), const Offset(0, -30), const Offset(0, -30));
+      expect(picked(tester), {69}, reason: 'as it was before the press');
+      expect(melody(tester), hasLength(3));
+    });
+  });
 }

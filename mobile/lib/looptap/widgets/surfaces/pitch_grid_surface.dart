@@ -317,6 +317,7 @@ class PitchGridSurface extends StatefulWidget {
     this.panEmpty = false,
     this.onEmptyTap,
     this.onNoteTap,
+    this.twoFinger = false,
     this.longPressDelay = const Duration(milliseconds: 400),
     this.selected = const {},
     this.marquee,
@@ -392,6 +393,12 @@ class PitchGridSurface extends StatefulWidget {
   /// is like one on empty space (a drag moves the roll) and a tap on it
   /// comes here.
   final ValueChanged<GridPointer>? onNoteTap;
+
+  /// ui-021 C (phone): a second finger on the lane starts a two-finger
+  /// gesture: spreading / squeezing zooms sideways, moving both moves the
+  /// roll. What the first finger had started is given up
+  /// ([onGestureCancel]); nothing is added or picked by either finger.
+  final bool twoFinger;
   final Duration longPressDelay;
   final Set<PitchNote> selected;
   final Rect? marquee;
@@ -447,6 +454,78 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
 
   /// The moving press began on a note ([PitchGridSurface.onNoteTap]).
   bool _panOnNote = false;
+
+  // ── twoFinger ──
+  /// The second finger (the first is [_pointer]), and where both are.
+  int? _pointer2;
+  Offset? _pos1, _pos2;
+
+  /// The fingers' distance and the zoom when zooming began, and the point
+  /// between the fingers at the last move.
+  double _pinchDist0 = 0, _pinchZoom0 = 1;
+  Offset? _pinchFocal;
+
+  /// The distance changed by more than [_pinchSlop]: the gesture zooms
+  /// (before that, two fingers only move the roll).
+  bool _pinchZooming = false;
+  static const _pinchSlop = 16.0;
+
+  void _startPinch(PointerDownEvent e) {
+    // whatever the first finger was doing is given up
+    _longPress?.cancel();
+    _longPress = null;
+    if (_routed) {
+      _routed = false;
+      widget.onGestureCancel?.call();
+    }
+    _pulse.stop();
+    _stopFling();
+    _panTracker = null;
+    _pointer2 = e.pointer;
+    _pos2 = e.position;
+    final first = _pos1 ?? e.position;
+    _pinchDist0 = (first - e.position).distance;
+    _pinchZoom0 = _view.zoom;
+    _pinchFocal = (first + e.position) / 2;
+    _pinchZooming = false;
+    setState(() {
+      _draft = null;
+      _mode = 'pinch';
+    });
+  }
+
+  void _pinchMove() {
+    final a = _pos1, b = _pos2, last = _pinchFocal;
+    if (a == null || b == null || last == null) return;
+    final focal = (a + b) / 2;
+    final dist = (a - b).distance;
+    if (!_pinchZooming && (dist - _pinchDist0).abs() > _pinchSlop) {
+      // from here on (no jump by the slop)
+      _pinchZooming = true;
+      _pinchDist0 = dist;
+      _pinchZoom0 = _view.zoom;
+    }
+    if (_pinchZooming && _pinchDist0 > 0) {
+      // about the step between the fingers
+      _view.setZoom(
+        _pinchZoom0 * dist / _pinchDist0,
+        anchor: _point(focal)?.position,
+      );
+    }
+    _panByPixels(focal - last);
+    _pinchFocal = focal;
+  }
+
+  /// A finger of the two left (or was taken away): the gesture is over. The
+  /// finger that is still down does nothing more.
+  void _endPinch() {
+    _mode = null;
+    _pointer = null;
+    _pointer2 = null;
+    _pos1 = null;
+    _pos2 = null;
+    _pinchFocal = null;
+  }
 
   /// panEmpty (2026-11-02): a flick keeps the roll gliding, slowing down.
   VelocityTracker? _panTracker;
@@ -650,9 +729,15 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
       return;
     }
     if (e.buttons != kPrimaryButton) return;
-    if (_pointer != null) return;
+    if (_pointer != null) {
+      if (widget.twoFinger && _pointer2 == null && e.pointer != _pointer) {
+        _startPinch(e);
+      }
+      return;
+    }
     _stopFling(); // a touch catches a gliding roll
     _pointer = e.pointer;
+    _pos1 = e.position;
     _routed = false;
     _longPress?.cancel();
     // (where the press began: a moving press and its tap need it also when
@@ -714,7 +799,19 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
   }
 
   void _move(PointerMoveEvent e) {
+    if (_mode == 'pinch') {
+      if (e.pointer == _pointer) {
+        _pos1 = e.position;
+      } else if (e.pointer == _pointer2) {
+        _pos2 = e.position;
+      } else {
+        return;
+      }
+      _pinchMove();
+      return;
+    }
     if (e.pointer != _pointer) return;
+    _pos1 = e.position;
     if (_routed) {
       final point = _point(e.position);
       if (point != null) widget.onGestureMove?.call(point);
@@ -751,6 +848,10 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
   }
 
   void _up(PointerUpEvent e) {
+    if (_mode == 'pinch') {
+      if (e.pointer == _pointer || e.pointer == _pointer2) _endPinch();
+      return;
+    }
     if (e.pointer != _pointer) return;
     _pointer = null;
     _longPress?.cancel();
@@ -1164,6 +1265,12 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
             onPointerMove: _move,
             onPointerUp: _up,
             onPointerCancel: (event) {
+              if (_mode == 'pinch') {
+                if (event.pointer == _pointer || event.pointer == _pointer2) {
+                  _endPinch();
+                }
+                return;
+              }
               if (event.pointer != _pointer) return;
               _pointer = null;
               _longPress?.cancel();

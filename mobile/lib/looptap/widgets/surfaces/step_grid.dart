@@ -469,6 +469,17 @@ class _StepGridState extends State<StepGrid> {
 
   void _cancel() => setState(_resetGesture);
 
+  /// ui-021 C (phone): the press is given up (a second finger landed: two
+  /// fingers move and zoom the roll). What the press picked is undone too.
+  void _cancelPress() {
+    _holdTimer?.cancel();
+    setState(() {
+      _toggleOff = null;
+      _selected = Set.of(_preSelection);
+      _resetGesture();
+    });
+  }
+
   /// The note under [p]. [beyondEnd]: a picked note is also hit up to 8 px
   /// past its end (Select's length handle). The desktop Add tool passes
   /// false: there the cell right after a note has to stay a place to draw.
@@ -3227,7 +3238,13 @@ class _StepGridState extends State<StepGrid> {
         onGestureStart: _gestures ? _start : null,
         onGestureMove: _gestures ? _move : null,
         onGestureEnd: _gestures ? _finish : null,
-        onGestureCancel: _gestures ? _cancel : null,
+        onGestureCancel:
+            !_gestures
+                ? null
+                : widget.phoneSimple
+                ? _cancelPress
+                : _cancel,
+        twoFinger: widget.phoneSimple,
         // phone (2026-11-02): a note drags / selects; empty space MOVES the
         // roll (sideways, up / down); a tap there adds a note (or clears a
         // selection); held 1 s there, a drag selects an area
