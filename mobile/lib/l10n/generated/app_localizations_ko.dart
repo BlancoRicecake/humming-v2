@@ -650,9 +650,6 @@ class L10nKo extends L10n {
   String get ltEditorOctaveUp => '옥타브 올리기';
 
   @override
-  String get ltEditorHumToMidi => '허밍 to MIDI';
-
-  @override
   String get ltDrumBeatGrid => '비트 그리드';
 
   @override
@@ -4629,6 +4626,9 @@ class L10nKo extends L10n {
 
   @override
   String get phoneGrooveOff => '그루브 끄기';
+
+  @override
+  String get phonePadRange => '음역';
 
   @override
   String get phoneMySoundAbsent => '이 소리는 이 기기에 없어요';

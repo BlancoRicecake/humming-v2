@@ -77,14 +77,14 @@ void main() {
     return tester.state(find.byType(EditScreen)) as EditScreenDebug;
   }
 
-  // 2026-11-02 (later): the logo button is gone — "허밍 to MIDI" on the
+  // 2026-11-02 (later): the logo button is gone — the hum button ("허밍", ui-021) on the
   // track does the humming
-  testWidgets('no logo / star button in the editor; the hum button reads "허밍 to MIDI"', (tester) async {
+  testWidgets('no logo / star button in the editor; the hum button reads "허밍"', (tester) async {
     final popped = <Route<dynamic>>[];
     await openEditor(tester, popped);
     expect(find.byKey(const ValueKey('editor-logo-hum')), findsNothing);
     expect(find.byIcon(Icons.auto_awesome), findsNothing);
-    expect(find.text('허밍 to MIDI'), findsWidgets);
+    expect(find.text('허밍'), findsWidgets);
     expect(find.text('허밍 → MIDI'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });

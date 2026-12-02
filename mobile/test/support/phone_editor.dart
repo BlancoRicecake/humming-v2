@@ -82,6 +82,8 @@ class PhoneEditorHarness {
     await LoopStorage.ensureDirs();
     store = PhoneStore();
     LoopPrefs.instance.metro.value = false;
+    // (ui-021: pads | grid and the grid's rows are saved values now)
+    LoopPrefs.instance.resetGridLayout();
     EditScreen.debugDesktopOverride = false;
     EditScreen.debugForgetPhoneViews();
     overflows.clear();
@@ -97,6 +99,7 @@ class PhoneEditorHarness {
 
   Future<void> tearDown() async {
     FlutterError.onError = _onError;
+    LoopPrefs.instance.resetGridLayout();
     EditScreen.debugDesktopOverride = null;
     LoopStorage.rootOverride = null;
     await root.delete(recursive: true);

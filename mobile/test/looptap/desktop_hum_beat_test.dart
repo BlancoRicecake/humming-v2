@@ -685,7 +685,7 @@ void main() {
       await phoneEditTrack(tester, 'melody');
       midi.clicks.clear();
       midi.notes.clear();
-      await tester.tap(find.text('허밍 to MIDI'));
+      await tester.tap(k('phone-hum'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(k('vocal-ask'), findsNothing, reason: 'not asked');

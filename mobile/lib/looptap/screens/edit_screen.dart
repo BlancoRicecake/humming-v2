@@ -120,6 +120,7 @@ import '../widgets/surfaces/live_pads.dart';
 import '../widgets/surfaces/step_grid.dart';
 import '../widgets/surfaces/vocal_surface.dart';
 import '../widgets/transport_bar.dart' show showPlaybackSettings;
+import '../widgets/phone_tool_row.dart';
 import '../widgets/phone_top_bar.dart';
 import '../widgets/phone_track_chip.dart';
 import '../../services/product_analytics.dart';
@@ -993,8 +994,9 @@ class _EditScreenState extends State<EditScreen>
   // chose last (LoopPrefs.editSurface). A track keeps a side of its own only
   // while the program opened its grid by itself (after humming, "see the
   // velocity"); the toggle drops that and the track follows the saved side.
-  // Drums, and every track on phone / tablet, keep their own side.
-  bool get _sharedSurface => _desktop && _isPitched;
+  // Drums keep their own side. (ui-021 A: the phone's melody / bass tracks
+  // follow the saved side too; before, each kept its own, for one visit.)
+  bool get _sharedSurface => _isPitched;
   String get _inputMode {
     if (_beatDesk) return 'grid'; // the grid is always there (ui-010 B.1)
     final own = _inputModes[_activeId];
@@ -9066,19 +9068,18 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
-  /// ui-020 B: the edit view's tool row (40 px). The track chip and the
-  /// section being edited, then the buttons the surface header had
-  /// (instrument, pads / grid, chord, power, range, octave, hum). When the
-  /// screen is too narrow for them the row scrolls sideways (PWO-02 sorts
-  /// the buttons out).
+  /// ui-020 B, ui-021 A: the edit view's tool row (40 px). The track chip and
+  /// the section being edited scroll with the buttons of the surface when the
+  /// screen is narrow; "hum" and "more" stay at the right end.
+  ///
+  /// A melody / bass track on its pads: pads | grid, single | chord | power
+  /// (melody only), the octave. Its "more": the pad range, the instrument,
+  /// notes from a MIDI file. A drum track keeps what it had (PWO-03).
   Widget _phoneToolRow(bool pitched) {
     final l = L10n.of(context);
-    final hasInstrument =
-        _meta.kind == TrackKind.pitched ||
-        _meta.kind == TrackKind.bass ||
-        _meta.kind == TrackKind.drums;
     final height =
         MediaQuery.textScalerOf(context).scale(13) > 18 ? 48.0 : 40.0;
+    final pads = _inputMode == 'pads';
     final left = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -9097,7 +9098,9 @@ class _EditScreenState extends State<EditScreen>
           height: height,
           onPick: _viewLocked ? null : _switchSection,
         ),
-        if (hasInstrument) ...[
+        // (a drum track's kit; a melody / bass track's instrument is in
+        // "more")
+        if (_meta.kind == TrackKind.drums) ...[
           const SizedBox(width: 4),
           Pill(
             label: instrumentLabel(
@@ -9107,28 +9110,53 @@ class _EditScreenState extends State<EditScreen>
             onTap: _openInstrument,
           ),
         ],
-        if (_hasInputToggle) ...[const SizedBox(width: 6), _inputToggle()],
-        // chord mode (melody-group pads: melody + melody-fill): pad tap = triad
-        if (_meta.group == 'melody' && _inputMode == 'pads') ...[
+        if (_hasInputToggle) ...[
           const SizedBox(width: 6),
-          _chordToggle(),
-          const SizedBox(width: 6),
-          _powerToggle(),
+          PhoneSegments<String>(
+            id: 'phone-surface',
+            height: height,
+            value: _inputMode,
+            onChanged: _setInputMode,
+            options: [
+              PhoneSegment('pads', 'pads', label: l.ltEditorModePads),
+              PhoneSegment('grid', 'grid', label: l.ltEditorModeGrid),
+            ],
+          ),
         ],
-      ],
-    );
-    final right = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // pitched pads: current swipe-able note range (melody/fill/bass).
-        if (pitched && _inputMode == 'pads') _rangeReadout(),
-        if (pitched) _octaveStepper(),
-        if (_meta.kind != TrackKind.vocal) ...[
-          const SizedBox(width: 8),
-          Pill(
-            label: l.ltEditorHumToMidi,
-            icon: LtIcons.graphicEq,
-            onTap: _openHum,
+        // melody pads: what a pad plays (one note, the key's triad, a power
+        // chord). The bass always plays one note.
+        if (_meta.group == 'melody' && pads) ...[
+          const SizedBox(width: 6),
+          PhoneSegments<String>(
+            id: 'phone-pad-mode',
+            height: height,
+            value:
+                _powerOn
+                    ? 'power'
+                    : _chordOn
+                    ? 'chord'
+                    : 'single',
+            onChanged:
+                (v) => setState(() {
+                  _chordMode[_activeId] = v == 'chord';
+                  _powerMode[_activeId] = v == 'power';
+                }),
+            options: [
+              PhoneSegment('single', 'single', label: l.gridAddSingle),
+              PhoneSegment('chord', 'chord', label: l.gridAddChord),
+              PhoneSegment('power', 'power', label: l.ltEditorPowerChord),
+            ],
+          ),
+        ],
+        if (pitched && pads) ...[
+          const SizedBox(width: 6),
+          PhoneOctave(
+            label: l.inspectorOctave,
+            value: _octave,
+            height: height,
+            onChanged: _setOctave,
+            downTooltip: l.ltEditorOctaveDown,
+            upTooltip: l.ltEditorOctaveUp,
           ),
         ],
       ],
@@ -9138,20 +9166,77 @@ class _EditScreenState extends State<EditScreen>
       height: height,
       child: LayoutBuilder(
         builder:
-            (context, box) => SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minWidth: math.max(0, box.maxWidth - 24),
+            (context, box) => Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.only(left: 12, right: 6),
+                    child: left,
+                  ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [left, const SizedBox(width: 8), right],
-                ),
-              ),
+                if (_meta.kind != TrackKind.vocal)
+                  PhoneHumButton(
+                    label: l.gridHum,
+                    height: height,
+                    // a narrow phone: the icon alone
+                    compact: box.maxWidth < 700,
+                    onTap: _openHum,
+                  ),
+                if (pitched)
+                  PhoneMoreButton(
+                    tooltip: l.topBarMore,
+                    height: height,
+                    onTap: _openPhoneMore,
+                  ),
+                SizedBox(width: pitched ? 4 : 12),
+              ],
             ),
       ),
+    );
+  }
+
+  /// ui-021 A: "more" of a melody / bass track on its pads.
+  void _openPhoneMore(Rect anchor) {
+    final l = L10n.of(context);
+    String range() {
+      final w = _padWindow;
+      return w.isEmpty ? '' : '${w.first.name}–${w.last.name}';
+    }
+
+    final track = _activeTrack;
+    final recorded = track.effectiveClips.isNotEmpty;
+    showPhoneMoreMenu(
+      context,
+      anchor: anchor,
+      items: [
+        // (the pads are swiped to move the range too)
+        PhoneMoreStepper(
+          'range',
+          LtIcons.swapHoriz,
+          l.phonePadRange,
+          value: range,
+          canMinus: () => _windowOffset > 0,
+          canPlus: () => _windowOffset < _maxWindow,
+          onMinus: () => _setWindowOffset(_windowOffset - 1),
+          onPlus: () => _setWindowOffset(_windowOffset + 1),
+        ),
+        PhoneMoreAction(
+          'instrument',
+          LtIcons.piano,
+          l.trackMenuInstrument,
+          onTap: _openInstrument,
+        ),
+        PhoneMoreAction(
+          'midi',
+          LtIcons.description,
+          l.inspectorMidiImport,
+          onTap:
+              _songSection == null && !_viewLocked && !recorded
+                  ? () => _importMidiSection(_activeIdx)
+                  : null,
+        ),
+      ],
     );
   }
 

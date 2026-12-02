@@ -278,7 +278,6 @@
   "ltEditorPowerChord": "Power",
   "ltEditorOctaveDown": "Octave down",
   "ltEditorOctaveUp": "Octave up",
-  "ltEditorHumToMidi": "Hum to MIDI",
 
   "ltDrumBeatGrid": "Beat grid",
   "ltDrumGridMeta": "{bars, plural, one{1 bar} other{{bars} bars}} · 4/4",
@@ -1643,6 +1642,7 @@
   "phoneTrackMoveUp": "Move up",
   "phoneTrackMoveDown": "Move down",
   "phoneGrooveOff": "Turn groove off",
+  "phonePadRange": "Range",
   "phoneMySoundAbsent": "This sound is not on this device",
   "phoneMySoundAbsentCount": "{n, plural, =1{1 sound of this song is not on this device} other{{n} sounds of this song are not on this device}}",
   "@phoneMySoundAbsentCount": {"placeholders": {"n": {"type": "int"}}}

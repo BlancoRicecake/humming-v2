@@ -1249,12 +1249,6 @@ abstract class L10n {
   /// **'옥타브 올리기'**
   String get ltEditorOctaveUp;
 
-  /// 허밍을 노트로 바꾸는 버튼
-  ///
-  /// In ko, this message translates to:
-  /// **'허밍 to MIDI'**
-  String get ltEditorHumToMidi;
-
   /// 드럼 서피스 — 가운데 비트 그리드 섹션 라벨 (대문자로 표시됨)
   ///
   /// In ko, this message translates to:
@@ -8424,6 +8418,12 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'그루브 끄기'**
   String get phoneGrooveOff;
+
+  /// No description provided for @phonePadRange.
+  ///
+  /// In ko, this message translates to:
+  /// **'음역'**
+  String get phonePadRange;
 
   /// ui-022 C: 폰 드럼 패드. 곡에 든 내 소리의 파일이 이 기기에 없을 때 패드 이름 아래에
   ///

@@ -380,8 +380,6 @@ class LongL10n extends L10nKo {
   @override
   String get ltEditorOctaveUp => longText(super.ltEditorOctaveUp);
   @override
-  String get ltEditorHumToMidi => longText(super.ltEditorHumToMidi);
-  @override
   String get ltDrumBeatGrid => longText(super.ltDrumBeatGrid);
   @override
   String get ltDrumHihat => longText(super.ltDrumHihat);
@@ -2449,6 +2447,8 @@ class LongL10n extends L10nKo {
   String get phoneTrackMoveDown => longText(super.phoneTrackMoveDown);
   @override
   String get phoneGrooveOff => longText(super.phoneGrooveOff);
+  @override
+  String get phonePadRange => longText(super.phonePadRange);
   @override
   String get phoneMySoundAbsent => longText(super.phoneMySoundAbsent);
   @override

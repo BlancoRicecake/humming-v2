@@ -683,9 +683,6 @@ class L10nEn extends L10n {
   String get ltEditorOctaveUp => 'Octave up';
 
   @override
-  String get ltEditorHumToMidi => 'Hum to MIDI';
-
-  @override
   String get ltDrumBeatGrid => 'Beat grid';
 
   @override
@@ -4909,6 +4906,9 @@ class L10nEn extends L10n {
 
   @override
   String get phoneGrooveOff => 'Turn groove off';
+
+  @override
+  String get phonePadRange => 'Range';
 
   @override
   String get phoneMySoundAbsent => 'This sound is not on this device';
