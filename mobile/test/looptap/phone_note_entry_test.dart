@@ -1029,4 +1029,98 @@ void main() {
       expect(melody(tester).where((n) => n.$2 == 12).single.$1, isIn([72, 74]), reason: 'the nearest note of the key');
     });
   });
+
+  group('C. past the end of the section', () {
+    testWidgets('20. a note moved past the end makes the section longer; undo takes that back', (tester) async {
+      // two bars (32 steps); A4 from step 20 for eight steps
+      await openGrid(tester, withMelody(song(), [note(69, 20, dur: 8)]));
+      expect(h.editor(tester).debugSections.first.bars, 2);
+      final w = stepWidth(tester);
+      // by its front part, eleven steps to the right: it would end at 39
+      await drag(tester, at(tester, 20.5, 69), Offset(w * 11, 0));
+      expect(h.editor(tester).debugSections.first.bars, 4, reason: 'the next length that holds it');
+      expect(melody(tester), [(69, 31, 8)]);
+      expect(k('section-grew'), findsOneWidget, reason: 'the notice with "undo"');
+      expect(find.text('섹션을 4마디로 늘렸어요'), findsOneWidget);
+      await undo(tester);
+      expect(h.editor(tester).debugSections.first.bars, 2);
+      expect(melody(tester), [(69, 20, 8)]);
+    });
+
+    testWidgets('20. a new note never goes past the end: the last step is the last place', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tapAt(tester, 31.5, 71);
+      expect(melody(tester), contains((71, 31, 1)));
+      expect(h.editor(tester).debugSections.first.bars, 2);
+    });
+  });
+
+  group('G. the words', () {
+    /// Every text on the screen (the routes on top too).
+    String words(WidgetTester tester) => [
+      for (final e in find.byType(Text).evaluate()) (e.widget as Text).data ?? (e.widget as Text).textSpan?.toPlainText() ?? '',
+    ].join(' | ');
+
+    const old = ['퀀타이즈', '펼치기', '코드 깔기', '세기', '허밍 to MIDI', '피아노롤', '스케일 맞춤', '코드 찍기'];
+
+    testWidgets('21. none of the old words on the pads, the grid, the row, the menus and the windows', (tester) async {
+      await openOn(tester, song());
+      for (final w in old) {
+        expect(words(tester), isNot(contains(w)), reason: 'pads: $w');
+      }
+      await tester.tap(k('phone-tool-more'));
+      await tester.pumpAndSettle();
+      for (final w in old) {
+        expect(words(tester), isNot(contains(w)), reason: 'the pads\' more: $w');
+      }
+      Navigator.of(tester.element(k('phone-more-menu'))).pop();
+      await tester.pumpAndSettle();
+
+      await openGrid(tester, withMelody(song(id: 'words'), three()));
+      await tapAt(tester, 9.5, 72);
+      expect(words(tester), contains('박자 맞추기'));
+      expect(words(tester), contains('화음 넣기'));
+      expect(words(tester), contains('아르페지오'));
+      expect(words(tester), contains('강약'));
+      for (final w in old) {
+        expect(words(tester), isNot(contains(w)), reason: 'the grid and its row: $w');
+      }
+      await openMore(tester);
+      for (final w in old) {
+        expect(words(tester), isNot(contains(w)), reason: 'the grid\'s more: $w');
+      }
+      await closeMore(tester);
+      // the row's "more": the list there was, in the desktop's words
+      await tester.tap(k('phone-sel-more'));
+      await tester.pumpAndSettle();
+      expect(words(tester), contains('박자 맞추기 1/16'));
+      expect(words(tester), contains('화음 넣기 '));
+      expect(words(tester), contains('강약 변화'));
+      for (final w in old) {
+        expect(words(tester), isNot(contains(w)), reason: 'the row\'s more: $w');
+      }
+      // the windows
+      await tester.longPress(k('note-arpeggiate'));
+      await tester.pumpAndSettle();
+      expect(words(tester), contains('아르페지오'));
+      for (final w in old) {
+        expect(words(tester), isNot(contains(w)), reason: 'the arpeggio window: $w');
+      }
+    });
+
+    testWidgets('21. English: the desktop\'s names', (tester) async {
+      await openGrid(tester, withMelody(song(), three()), locale: 'en');
+      await tapAt(tester, 9.5, 72);
+      expect(tester.widget<Text>(k('phone-sel-count')).data, '1 note');
+      await tester.tap(k('phone-sel-more'));
+      await tester.pumpAndSettle();
+      final all = words(tester);
+      expect(all, contains('Fix timing 1/16'));
+      expect(all, contains('Add chord '));
+      expect(all, contains('Arpeggio'));
+      for (final w in ['Quantize', 'Arpeggiate', 'Chord below', 'Hum to MIDI']) {
+        expect(all, isNot(contains(w)), reason: w);
+      }
+    });
+  });
 }

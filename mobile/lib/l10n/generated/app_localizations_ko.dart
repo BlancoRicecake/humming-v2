@@ -2410,6 +2410,21 @@ class L10nKo extends L10n {
   String get noteArpeggio => '아르페지오';
 
   @override
+  String noteQuantizeValue(String value) {
+    return '박자 맞추기 $value';
+  }
+
+  @override
+  String noteAddChordType(String type) {
+    return '화음 넣기 $type';
+  }
+
+  @override
+  String noteVariationValue(String value) {
+    return '강약 변화 $value';
+  }
+
+  @override
   String get noteSplit => '분할';
 
   @override
@@ -3568,12 +3583,6 @@ class L10nKo extends L10n {
   String get gridLengthLonger => '길이 +';
 
   @override
-  String get gridMixedValues => '여러 값';
-
-  @override
-  String get gridPitch => '음 높이';
-
-  @override
   String get gridPalmMute => '팜뮤트';
 
   @override
@@ -3583,9 +3592,6 @@ class L10nKo extends L10n {
   String get gridVelocity => '세기';
 
   @override
-  String get gridEditingTools => '편집 도구';
-
-  @override
   String get gridPaste => '붙여넣기';
 
   @override
@@ -3593,15 +3599,6 @@ class L10nKo extends L10n {
 
   @override
   String get gridChordStamp => '코드 찍기';
-
-  @override
-  String get gridMoveOnTheGrid => '격자에 맞춰 이동';
-
-  @override
-  String get gridMoveFreely => '자유롭게 이동';
-
-  @override
-  String get gridSelectedNotes => '선택한 노트';
 
   @override
   String get gridNoNotesToAdd => '추가할 음이 없습니다.';
@@ -3686,9 +3683,6 @@ class L10nKo extends L10n {
 
   @override
   String get gridGuitarStroke => '기타 스트로크';
-
-  @override
-  String get gridArpeggiate => '펼치기';
 
   @override
   String get gridLegato => '이어 붙이기';
@@ -3898,11 +3892,6 @@ class L10nKo extends L10n {
   @override
   String gridQuantizeValue(String value) {
     return '퀀타이즈 $value';
-  }
-
-  @override
-  String gridChordBelowType(String type) {
-    return '코드 깔기 $type';
   }
 
   @override

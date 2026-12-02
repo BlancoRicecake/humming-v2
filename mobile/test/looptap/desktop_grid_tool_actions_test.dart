@@ -552,13 +552,15 @@ void main() {
       expect(find.text('16 bars is the longest'), findsOneWidget);
     });
 
-    editorTest('phone: edits stop at the end as before', (tester) async {
+    // ui-021 C (2026-12-03): the phone grows the section too (before, its
+    // edits stopped at the end); phone_note_entry_test has the moves
+    editorTest('phone: the section grows there too', (tester) async {
       await open(tester, desktop: false, size: const Size(390, 844));
       await phoneEditTrack(tester, 'melody');
       tester.widget<GestureDetector>(find.ancestor(of: find.text('Grid'), matching: find.byType(GestureDetector)).first).onTap!();
       await tester.pumpAndSettle();
-      expect(grid(tester).onEditGrow, isNull);
-      expect(grid(tester).growSteps, isNull);
+      expect(grid(tester).onEditGrow, isNotNull);
+      expect(grid(tester).growSteps, greaterThan(grid(tester).steps));
     });
   });
 }

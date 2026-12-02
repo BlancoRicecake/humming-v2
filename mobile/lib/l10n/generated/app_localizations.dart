@@ -4447,6 +4447,24 @@ abstract class L10n {
   /// **'아르페지오'**
   String get noteArpeggio;
 
+  /// No description provided for @noteQuantizeValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'박자 맞추기 {value}'**
+  String noteQuantizeValue(String value);
+
+  /// No description provided for @noteAddChordType.
+  ///
+  /// In ko, this message translates to:
+  /// **'화음 넣기 {type}'**
+  String noteAddChordType(String type);
+
+  /// No description provided for @noteVariationValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'강약 변화 {value}'**
+  String noteVariationValue(String value);
+
   /// No description provided for @noteSplit.
   ///
   /// In ko, this message translates to:
@@ -6577,18 +6595,6 @@ abstract class L10n {
   /// **'길이 +'**
   String get gridLengthLonger;
 
-  /// No description provided for @gridMixedValues.
-  ///
-  /// In ko, this message translates to:
-  /// **'여러 값'**
-  String get gridMixedValues;
-
-  /// No description provided for @gridPitch.
-  ///
-  /// In ko, this message translates to:
-  /// **'음 높이'**
-  String get gridPitch;
-
   /// No description provided for @gridPalmMute.
   ///
   /// In ko, this message translates to:
@@ -6607,12 +6613,6 @@ abstract class L10n {
   /// **'세기'**
   String get gridVelocity;
 
-  /// No description provided for @gridEditingTools.
-  ///
-  /// In ko, this message translates to:
-  /// **'편집 도구'**
-  String get gridEditingTools;
-
   /// No description provided for @gridPaste.
   ///
   /// In ko, this message translates to:
@@ -6630,24 +6630,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'코드 찍기'**
   String get gridChordStamp;
-
-  /// No description provided for @gridMoveOnTheGrid.
-  ///
-  /// In ko, this message translates to:
-  /// **'격자에 맞춰 이동'**
-  String get gridMoveOnTheGrid;
-
-  /// No description provided for @gridMoveFreely.
-  ///
-  /// In ko, this message translates to:
-  /// **'자유롭게 이동'**
-  String get gridMoveFreely;
-
-  /// No description provided for @gridSelectedNotes.
-  ///
-  /// In ko, this message translates to:
-  /// **'선택한 노트'**
-  String get gridSelectedNotes;
 
   /// No description provided for @gridNoNotesToAdd.
   ///
@@ -6816,12 +6798,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'기타 스트로크'**
   String get gridGuitarStroke;
-
-  /// No description provided for @gridArpeggiate.
-  ///
-  /// In ko, this message translates to:
-  /// **'펼치기'**
-  String get gridArpeggiate;
 
   /// No description provided for @gridLegato.
   ///
@@ -7182,12 +7158,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'퀀타이즈 {value}'**
   String gridQuantizeValue(String value);
-
-  /// Button: put a chord under the selected notes; {type} is the chord kind (chordType… keys).
-  ///
-  /// In ko, this message translates to:
-  /// **'코드 깔기 {type}'**
-  String gridChordBelowType(String type);
 
   /// Button with a count: guitar notes that have no string yet.
   ///

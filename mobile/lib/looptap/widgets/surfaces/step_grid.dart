@@ -2254,7 +2254,8 @@ class _StepGridState extends State<StepGrid> {
       ),
       _button(
         'note-quantize',
-        _l.gridQuantizeValue(quantizeLabel),
+        // (ui-021 G: the desktop's words; before: "quantize …")
+        _l.noteQuantizeValue(quantizeLabel),
         _canScope ? _quantize : null,
         onLongPress: _quantizeSettings,
       ),
@@ -2274,7 +2275,7 @@ class _StepGridState extends State<StepGrid> {
       _button('note-humanize-settings', '⚙', _humanizeSettings),
       _button(
         'note-chord-stamp',
-        _l.gridChordBelowType(_chordType.label(_l)),
+        _l.noteAddChordType(_chordType.label(_l)),
         widget.enabled && _selected.isNotEmpty ? _stampBelow : null,
         onLongPress: _chordSheet,
       ),
@@ -2310,7 +2311,7 @@ class _StepGridState extends State<StepGrid> {
       ],
       _button(
         'note-arpeggiate',
-        _l.gridArpeggiate,
+        _l.noteArpeggio,
         _canEdit ? _arpeggiate : null,
         onLongPress: _arpSettings,
       ),
@@ -2353,7 +2354,7 @@ class _StepGridState extends State<StepGrid> {
           ),
         ),
       Text(
-        _l.gridVariationValue('${deviation > 0 ? '+' : ''}$deviation'),
+        _l.noteVariationValue('${deviation > 0 ? '+' : ''}$deviation'),
         style: const TextStyle(fontSize: 11, color: LT.t2),
       ),
       SizedBox(

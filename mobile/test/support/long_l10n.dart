@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1400;
+const int kLongL10nTexts = 1395;
 
 class LongL10n extends L10nKo {
   @override
@@ -1956,29 +1956,17 @@ class LongL10n extends L10nKo {
   @override
   String get gridLengthLonger => longText(super.gridLengthLonger);
   @override
-  String get gridMixedValues => longText(super.gridMixedValues);
-  @override
-  String get gridPitch => longText(super.gridPitch);
-  @override
   String get gridPalmMute => longText(super.gridPalmMute);
   @override
   String get gridHarmonics => longText(super.gridHarmonics);
   @override
   String get gridVelocity => longText(super.gridVelocity);
   @override
-  String get gridEditingTools => longText(super.gridEditingTools);
-  @override
   String get gridPaste => longText(super.gridPaste);
   @override
   String get gridScaleSnap => longText(super.gridScaleSnap);
   @override
   String get gridChordStamp => longText(super.gridChordStamp);
-  @override
-  String get gridMoveOnTheGrid => longText(super.gridMoveOnTheGrid);
-  @override
-  String get gridMoveFreely => longText(super.gridMoveFreely);
-  @override
-  String get gridSelectedNotes => longText(super.gridSelectedNotes);
   @override
   String get gridNoNotesToAdd => longText(super.gridNoNotesToAdd);
   @override
@@ -2035,8 +2023,6 @@ class LongL10n extends L10nKo {
   String get gridQuantize => longText(super.gridQuantize);
   @override
   String get gridGuitarStroke => longText(super.gridGuitarStroke);
-  @override
-  String get gridArpeggiate => longText(super.gridArpeggiate);
   @override
   String get gridLegato => longText(super.gridLegato);
   @override
@@ -2642,6 +2628,12 @@ class LongL10n extends L10nKo {
   @override
   String inspectorHasTake(int bars) => longText(super.inspectorHasTake(bars));
   @override
+  String noteQuantizeValue(String value) => longText(super.noteQuantizeValue(value));
+  @override
+  String noteAddChordType(String type) => longText(super.noteAddChordType(type));
+  @override
+  String noteVariationValue(String value) => longText(super.noteVariationValue(value));
+  @override
   String drumSoundsRemoveAsk(int count) => longText(super.drumSoundsRemoveAsk(count));
   @override
   String midiOpenedToast(String name, int tracks, int bars) => longText(super.midiOpenedToast(name, tracks, bars));
@@ -2755,8 +2747,6 @@ class LongL10n extends L10nKo {
   String gridVelocityValue(String value) => longText(super.gridVelocityValue(value));
   @override
   String gridQuantizeValue(String value) => longText(super.gridQuantizeValue(value));
-  @override
-  String gridChordBelowType(String type) => longText(super.gridChordBelowType(type));
   @override
   String gridNoString(int count) => longText(super.gridNoString(count));
   @override

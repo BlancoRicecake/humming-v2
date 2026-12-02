@@ -2527,6 +2527,21 @@ class L10nEn extends L10n {
   String get noteArpeggio => 'Arpeggio';
 
   @override
+  String noteQuantizeValue(String value) {
+    return 'Fix timing $value';
+  }
+
+  @override
+  String noteAddChordType(String type) {
+    return 'Add chord $type';
+  }
+
+  @override
+  String noteVariationValue(String value) {
+    return 'Variation $value';
+  }
+
+  @override
   String get noteSplit => 'Split';
 
   @override
@@ -3780,12 +3795,6 @@ class L10nEn extends L10n {
   String get gridLengthLonger => 'Length +';
 
   @override
-  String get gridMixedValues => 'Mixed';
-
-  @override
-  String get gridPitch => 'Pitch';
-
-  @override
   String get gridPalmMute => 'Palm mute';
 
   @override
@@ -3795,9 +3804,6 @@ class L10nEn extends L10n {
   String get gridVelocity => 'Velocity';
 
   @override
-  String get gridEditingTools => 'Editing tools';
-
-  @override
   String get gridPaste => 'Paste';
 
   @override
@@ -3805,15 +3811,6 @@ class L10nEn extends L10n {
 
   @override
   String get gridChordStamp => 'Chord stamp';
-
-  @override
-  String get gridMoveOnTheGrid => 'Move on the grid';
-
-  @override
-  String get gridMoveFreely => 'Move freely';
-
-  @override
-  String get gridSelectedNotes => 'Selected notes';
 
   @override
   String get gridNoNotesToAdd => 'No notes to add.';
@@ -3900,9 +3897,6 @@ class L10nEn extends L10n {
 
   @override
   String get gridGuitarStroke => 'Guitar stroke';
-
-  @override
-  String get gridArpeggiate => 'Arpeggiate';
 
   @override
   String get gridLegato => 'Legato';
@@ -4139,11 +4133,6 @@ class L10nEn extends L10n {
   @override
   String gridQuantizeValue(String value) {
     return 'Quantize $value';
-  }
-
-  @override
-  String gridChordBelowType(String type) {
-    return 'Chord below $type';
   }
 
   @override

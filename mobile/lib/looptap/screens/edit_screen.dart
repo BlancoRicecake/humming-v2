@@ -9735,9 +9735,10 @@ class _EditScreenState extends State<EditScreen>
                         ),
                 phoneTools: _desktop ? null : _phoneGrid,
                 // ui-009 G: past the section's end = a longer section
-                growSteps: _desktop ? stepsForBars(kSectionBarChoices.last) : null,
+                // (ui-021 C: on the phone too)
+                growSteps: stepsForBars(kSectionBarChoices.last),
                 showChance: false, // ui-011 D
-                onEditGrow: _desktop ? _gridEditNotesGrow : null,
+                onEditGrow: _gridEditNotesGrow,
                 velocityLaneFold: _desktop,
                 // a hum result off screen is shown once (this track only)
                 reveal:
