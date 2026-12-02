@@ -105,6 +105,17 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-021 B (phone piano roll): the height of a row, one of
+  /// [kPhoneGridRows] ("rows larger / smaller" in the grid's "more").
+  static const kPhoneGridRows = [28.0, 35.0, 44.0];
+  static const kPhoneGridRowDefault = 35.0;
+  final ValueNotifier<double> phoneGridRow = ValueNotifier<double>(kPhoneGridRowDefault);
+
+  Future<void> setPhoneGridRow(double v) async {
+    phoneGridRow.value = kPhoneGridRows.contains(v) ? v : kPhoneGridRowDefault;
+    await _persist();
+  }
+
   /// Desktop timeline (arrangement) collapsed to one row. Phone/tablet only
   /// since ui-001 stage 3: the desktop editor uses [desktopView] instead.
   final ValueNotifier<bool> timelineCollapsed = ValueNotifier<bool>(false);
@@ -381,6 +392,7 @@ class LoopPrefs {
     gridVelocityLane.value = true;
     gridVelocityLaneChosen.value = false;
     gridInKeyOnly.value = true;
+    phoneGridRow.value = kPhoneGridRowDefault;
     timelineCollapsed.value = false;
     desktopView.value = kDesktopViewEdit;
     inspectorOpen.value = true;
@@ -478,6 +490,10 @@ class LoopPrefs {
       // already looking at the editor) or invalid = 'edit', saved right away.
       if (m['gridInKeyOnly'] is bool) {
         gridInKeyOnly.value = m['gridInKeyOnly'] as bool;
+      }
+      if (m['phoneGridRow'] case final num row
+          when kPhoneGridRows.contains(row.toDouble())) {
+        phoneGridRow.value = row.toDouble();
       }
       if (m['inspectorOpen'] is bool) {
         inspectorOpen.value = m['inspectorOpen'] as bool;
@@ -629,6 +645,8 @@ class LoopPrefs {
           if (gridVelocityLaneChosen.value)
             'gridVelocityLane': gridVelocityLane.value,
           'gridInKeyOnly': gridInKeyOnly.value,
+          if (phoneGridRow.value != kPhoneGridRowDefault)
+            'phoneGridRow': phoneGridRow.value,
           'timelineCollapsed': timelineCollapsed.value,
           'desktopView': desktopView.value,
           'inspectorOpen': inspectorOpen.value,

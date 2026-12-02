@@ -11,9 +11,11 @@ import 'package:flutter_midi_pro/flutter_midi_pro.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/audio/synth.dart';
 import 'package:humming/looptap/models/loop_models.dart';
+import 'package:humming/looptap/music/theory.dart';
 import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/widgets/surfaces/live_pads.dart';
+import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
 
 import '../support/desktop_view.dart';
@@ -283,5 +285,190 @@ void main() {
         await tester.pumpAndSettle();
       });
     }
+  });
+
+  // ── the grid ──────────────────────────────────────────────────────
+  PitchNote note(int midi, int step, {int dur = 2, int velocity = 100}) =>
+      PitchNote(midi: midi, freq: midiToFreq(midi), step: step, dur: dur, velocity: velocity);
+
+  /// [s] with [notes] on its melody track.
+  Song withMelody(Song s, List<PitchNote> notes) {
+    s.sections.first.tracks['melody'] = TrackData(notes: notes);
+    return s;
+  }
+
+  /// Opens [s] on the melody track's grid.
+  Future<void> openGrid(
+    WidgetTester tester,
+    Song s, {
+    String track = 'melody',
+    Size size = kPhone,
+    String locale = 'ko',
+    bool long = false,
+    EdgeInsets insets = EdgeInsets.zero,
+  }) async {
+    prefs.editSurface.value = 'grid';
+    await openOn(tester, s, track: track, size: size, locale: locale, long: long, insets: insets);
+    expect(find.byType(StepGrid), findsOneWidget);
+  }
+
+  PitchGridSurface roll(WidgetTester tester) => tester.widget<PitchGridSurface>(find.byType(PitchGridSurface));
+  List<int> rows(WidgetTester tester) => [for (final r in roll(tester).ladder) r.midi];
+
+  Future<void> openMore(WidgetTester tester) async {
+    await tester.tap(k('phone-tool-more'));
+    await tester.pumpAndSettle();
+    expect(k('phone-more-menu'), findsOneWidget);
+  }
+
+  Future<void> closeMore(WidgetTester tester) async {
+    Navigator.of(tester.element(k('phone-more-menu'))).pop();
+    await tester.pumpAndSettle();
+  }
+
+  group('B. the grid\'s frame', () {
+    testWidgets('5. 844 x 390: rows of 35, a ruler of 16, a key column of 56, eight whole rows', (tester) async {
+      await openGrid(tester, withMelody(song(), [note(69, 0), note(72, 4)]));
+      final look = roll(tester).look!;
+      expect(look.rowHeight, 35);
+      expect(tester.getSize(k('pitch-grid-ruler')).height, 16);
+      final keys = tester.getRect(k('pitch-grid-keys'));
+      final lane = tester.getRect(k('pitch-grid-lane'));
+      expect(keys.width, 52);
+      expect(lane.left - keys.left, 56, reason: 'the keys and the gap before the lane');
+      final viewport = tester.getSize(k('pitch-grid-viewport'));
+      expect(viewport.height / 35, greaterThanOrEqualTo(8), reason: 'eight whole rows are on the screen');
+      // (390 - the top bar 44 - the tool row 40 - the ruler 16, less the
+      // panel's own edge)
+      expect(viewport.height, inInclusiveRange(280, 290));
+      // nothing of the old frame: no pad-range rail, no zoom buttons in the corner
+      expect(find.byIcon(Icons.drag_indicator), findsNothing);
+      expect(k('grid-zoom-in'), findsNothing);
+      expect(k('grid-zoom-out'), findsNothing);
+      expect(roll(tester).pianoKeys, isTrue, reason: 'the desktop\'s piano keys');
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('5. a phone with a home bar: no overflow, the rows are cut at the bottom', (tester) async {
+      await openGrid(tester, withMelody(song(), [note(69, 0)]), insets: kPhoneInsets);
+      final viewport = tester.getSize(k('pitch-grid-viewport'));
+      expect(viewport.height / 35, inInclusiveRange(7, 8));
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('6. in-key rows only (the desktop\'s saved value): seven rows an octave, and the rows that hold notes', (tester) async {
+      const aMinor = {9, 11, 0, 2, 4, 5, 7};
+      // C#4 (61) is not in A minor
+      await openGrid(tester, withMelody(song(), [note(69, 0), note(61, 4)]));
+      expect(prefs.gridInKeyOnly.value, isTrue, reason: 'the default');
+      final shown = rows(tester);
+      expect(shown.where((m) => !aMinor.contains(m % 12)), [61], reason: 'only the row that holds a note');
+      expect(shown.where((m) => m >= 72 && m < 84), hasLength(7));
+      expect(roll(tester).keyHighlight!.root, 9, reason: 'the tonic row is tinted');
+
+      // off: every row
+      await openMore(tester);
+      expect(find.text('키 안의 음만 보기'), findsOneWidget);
+      expect(tester.widget<Switch>(k('phone-more-in-key-switch')).value, isTrue);
+      await tester.tap(k('phone-more-in-key'));
+      await tester.pumpAndSettle();
+      expect(prefs.gridInKeyOnly.value, isFalse);
+      expect(tester.widget<Switch>(k('phone-more-in-key-switch')).value, isFalse);
+      expect(k('phone-more-menu'), findsOneWidget, reason: 'a switch keeps the menu open');
+      await closeMore(tester);
+      expect(rows(tester), hasLength(128));
+      expect(rows(tester).where((m) => m >= 60 && m < 72), hasLength(12));
+      expect(roll(tester).pianoKeys, isTrue);
+      expect(h.overflows, isEmpty);
+
+      // on again
+      await openMore(tester);
+      await tester.tap(k('phone-more-in-key'));
+      await tester.pumpAndSettle();
+      await closeMore(tester);
+      expect(prefs.gridInKeyOnly.value, isTrue);
+      expect(rows(tester).where((m) => m >= 60 && m < 72), hasLength(8), reason: 'seven of the key and C#');
+    });
+
+    testWidgets('6. a song without a key (chromatic): every row, the switch is off limits', (tester) async {
+      final s = Song.fromJson({...song().toJson(), 'scale': 'chromatic'});
+      await openGrid(tester, withMelody(s, [note(69, 0)]));
+      expect(rows(tester), hasLength(128));
+      await openMore(tester);
+      await tester.tap(k('phone-more-in-key'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(prefs.gridInKeyOnly.value, isTrue, reason: 'nothing changed');
+      await closeMore(tester);
+    });
+
+    testWidgets('7. rows larger / smaller: 28, 35, 44, saved', (tester) async {
+      await openGrid(tester, withMelody(song(id: 'rows-a'), [note(69, 0)]));
+      await openMore(tester);
+      expect(find.text('줄 크게 · 작게'), findsOneWidget);
+      await tester.tap(k('phone-more-rows-plus'));
+      await tester.pumpAndSettle();
+      expect(prefs.phoneGridRow.value, 44);
+      expect(roll(tester).look!.rowHeight, 44);
+      await tester.tap(k('phone-more-rows-plus'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(prefs.phoneGridRow.value, 44, reason: 'the largest');
+      await tester.tap(k('phone-more-rows-minus'));
+      await tester.pumpAndSettle();
+      expect(prefs.phoneGridRow.value, 35);
+      await tester.tap(k('phone-more-rows-minus'));
+      await tester.pumpAndSettle();
+      expect(prefs.phoneGridRow.value, 28);
+      await tester.tap(k('phone-more-rows-minus'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(prefs.phoneGridRow.value, 28, reason: 'the smallest');
+      await closeMore(tester);
+      expect(roll(tester).look!.rowHeight, 28);
+      expect(h.overflows, isEmpty);
+      // another song, later: the same rows
+      prefs.editSurface.value = 'grid';
+      await openOn(tester, withMelody(song(id: 'rows-b'), [note(69, 0)]));
+      expect(roll(tester).look!.rowHeight, 28);
+    });
+
+    testWidgets('"more" zooms the grid sideways', (tester) async {
+      await openGrid(tester, withMelody(song(), [note(69, 0)]));
+      expect(k('grid-hscroll'), findsNothing, reason: 'the whole section is in view');
+      await openMore(tester);
+      expect(find.text('좌우 확대 · 축소'), findsOneWidget);
+      await tester.tap(k('phone-more-zoom-plus'));
+      await tester.pumpAndSettle();
+      await closeMore(tester);
+      expect(k('grid-hscroll'), findsOneWidget, reason: 'zoomed in: the sideways scroll bar');
+      await openMore(tester);
+      await tester.tap(k('phone-more-zoom-minus'));
+      await tester.pumpAndSettle();
+      await closeMore(tester);
+      expect(k('grid-hscroll'), findsNothing);
+    });
+
+    testWidgets('the grid\'s "more" has no pad range; the pads\' has no grid rows', (tester) async {
+      await openGrid(tester, withMelody(song(), [note(69, 0)]));
+      await openMore(tester);
+      expect(k('phone-more-range'), findsNothing);
+      expect(k('phone-more-rows'), findsOneWidget);
+      expect(k('phone-more-instrument'), findsOneWidget);
+      expect(k('phone-more-midi'), findsOneWidget);
+      await closeMore(tester);
+      await tester.tap(k('phone-surface-pads'));
+      await tester.pumpAndSettle();
+      await openMore(tester);
+      expect(k('phone-more-range'), findsOneWidget);
+      expect(k('phone-more-rows'), findsNothing);
+      expect(k('phone-more-in-key'), findsNothing);
+      await closeMore(tester);
+    });
+
+    testWidgets('the bass track has the same grid', (tester) async {
+      final s = song();
+      s.sections.first.tracks['bass'] = TrackData(notes: [note(45, 0)]);
+      await openGrid(tester, s, track: 'bass');
+      expect(roll(tester).look!.rowHeight, 35);
+      expect(rows(tester).where((m) => m >= 36 && m < 48), hasLength(7));
+    });
   });
 }

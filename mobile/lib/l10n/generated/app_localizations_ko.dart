@@ -4631,6 +4631,30 @@ class L10nKo extends L10n {
   String get phonePadRange => '음역';
 
   @override
+  String get phonePadRangeDown => '낮은 음 쪽으로';
+
+  @override
+  String get phonePadRangeUp => '높은 음 쪽으로';
+
+  @override
+  String get phoneRowSize => '줄 크게 · 작게';
+
+  @override
+  String get phoneRowSmaller => '줄 작게';
+
+  @override
+  String get phoneRowLarger => '줄 크게';
+
+  @override
+  String get phoneZoom => '좌우 확대 · 축소';
+
+  @override
+  String get phoneZoomOut => '축소';
+
+  @override
+  String get phoneZoomIn => '확대';
+
+  @override
   String get phoneMySoundAbsent => '이 소리는 이 기기에 없어요';
 
   @override

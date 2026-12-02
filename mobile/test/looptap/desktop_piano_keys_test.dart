@@ -201,16 +201,18 @@ void main() {
       expect(painter().picked, {60});
     });
 
-    testWidgets('phone: the old keys, 40 px gutter, 24 px rows', (tester) async {
+    // ui-021 B (2026-12-03): the phone's roll has the piano keys too, with
+    // its own sizes (before: the old keys, a 40 px gutter, 24 px rows)
+    testWidgets('phone: the piano keys, 52 px wide, 35 px rows', (tester) async {
       await open(tester, desktop: false, size: const Size(390, 844));
       await phoneEditTrack(tester, 'melody');
       tester.widget<GestureDetector>(find.ancestor(of: find.text('Grid'), matching: find.byType(GestureDetector)).first).onTap!();
       await tester.pumpAndSettle();
-      expect(tester.widget<PitchGridSurface>(find.byType(PitchGridSurface)).pianoKeys, isFalse);
-      expect(tester.getSize(k('pitch-grid-keys')).width, 40);
+      expect(tester.widget<PitchGridSurface>(find.byType(PitchGridSurface)).pianoKeys, isTrue);
+      expect(tester.getSize(k('pitch-grid-keys')).width, 52);
       final paint = tester.widget<CustomPaint>(find.descendant(of: k('pitch-grid-keys'), matching: find.byType(CustomPaint)));
-      expect(paint.painter, isNot(isA<PianoKeysPainter>()));
-      expect(rowHeight(tester), greaterThanOrEqualTo(24));
+      expect(paint.painter, isA<PianoKeysPainter>());
+      expect(rowHeight(tester), 35);
     });
   });
 }

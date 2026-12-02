@@ -310,9 +310,19 @@ class PhoneMoreAction extends PhoneMoreItem {
 
 /// A switch; the menu stays open.
 class PhoneMoreSwitch extends PhoneMoreItem {
-  const PhoneMoreSwitch(super.id, super.icon, super.label, {required this.value, required this.onChanged});
+  const PhoneMoreSwitch(
+    super.id,
+    super.icon,
+    super.label, {
+    required this.value,
+    required this.onChanged,
+    this.enabled,
+  });
   final bool Function() value;
   final ValueChanged<bool> onChanged;
+
+  /// false: drawn dim, takes no press.
+  final bool Function()? enabled;
 }
 
 /// "− +" (and a value between them, if any); the menu stays open. The
@@ -406,21 +416,23 @@ class _PhoneMoreMenuState extends State<_PhoneMoreMenu> {
         );
       case PhoneMoreSwitch():
         final on = item.value();
+        final can = item.enabled?.call() ?? true;
         return MergeSemantics(
           child: InkWell(
             key: ValueKey('phone-more-${item.id}'),
-            onTap: () => setState(() => item.onChanged(!on)),
+            onTap: can ? () => setState(() => item.onChanged(!on)) : null,
             child: frame([
               // (the row takes the press; the switch only shows the value)
               IgnorePointer(
                 child: Switch(
+                  key: ValueKey('phone-more-${item.id}-switch'),
                   value: on,
                   activeThumbColor: LT.bg,
                   activeTrackColor: LT.lime,
-                  onChanged: (_) {},
+                  onChanged: can ? (_) {} : null,
                 ),
               ),
-            ], on: true),
+            ], on: can),
           ),
         );
       case PhoneMoreStepper():

@@ -54,8 +54,14 @@ class PitchGridAxis {
   /// ui-009 H (desktop): the piano-style keys are wider, and the rows are
   /// 20 px (the phone: 24) so 1280x720 shows 15 rows under six tracks.
   static const double pianoKeysWidth = 54, pianoRowHeight = 20, rowHeightMin = 24;
-  static double gutterWidth({required bool rail, bool piano = false}) =>
-      (rail ? railWidth : 0) + (piano ? pianoKeysWidth : keysWidth) + gap;
+  static double gutterWidth({
+    required bool rail,
+    bool piano = false,
+    double? keys,
+  }) =>
+      (rail ? railWidth : 0) +
+      (keys ?? (piano ? pianoKeysWidth : keysWidth)) +
+      gap;
 
   /// Sticky time ruler height above the lane.
   static const double rulerHeight = 22;
@@ -73,6 +79,34 @@ class PitchGridAxis {
   double y(int row) => row * rowHeight;
   int rowAt(double y) =>
       (y / rowHeight).floor().clamp(0, math.max(0, rows - 1)).toInt();
+}
+
+/// ui-021 B (phone): the roll's sizes where they are not the defaults. A
+/// finger needs taller rows (35 px: eight of them on a landscape phone under
+/// the top bar and the tool row), the key column is 52 + 4 = 56 px, the
+/// ruler 16 px with no zoom buttons in its corner (two fingers and the
+/// "more" menu zoom).
+@immutable
+class PitchGridLook {
+  const PitchGridLook({
+    this.rowHeight = 35,
+    this.rulerHeight = 16,
+    this.keysWidth = 52,
+    this.zoomButtons = false,
+  });
+  final double rowHeight, rulerHeight, keysWidth;
+  final bool zoomButtons;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PitchGridLook &&
+      other.rowHeight == rowHeight &&
+      other.rulerHeight == rulerHeight &&
+      other.keysWidth == keysWidth &&
+      other.zoomButtons == zoomButtons;
+
+  @override
+  int get hashCode => Object.hash(rowHeight, rulerHeight, keysWidth, zoomButtons);
 }
 
 /// Horizontal zoom / pan of the grid (UI state, not song data). Shared by
@@ -296,7 +330,11 @@ class PitchGridSurface extends StatefulWidget {
     this.reveal,
     this.scrollRail = true,
     this.pianoKeys = false,
+    this.look,
   });
+
+  /// ui-021 B (phone): other sizes than the defaults.
+  final PitchGridLook? look;
 
   /// Phone / tablet (2026-11-02): the vertical scroll rail takes its own
   /// [PitchGridAxis.scrollRailWidth] column right of the lane. The desktop
@@ -804,9 +842,12 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
     return LayoutBuilder(
       builder: (context, constraints) {
         final rail = widget.onWindowChanged != null;
+        final look = widget.look;
+        final rulerH = look?.rulerHeight ?? PitchGridAxis.rulerHeight;
         final gutter = PitchGridAxis.gutterWidth(
           rail: rail,
           piano: widget.pianoKeys,
+          keys: look?.keysWidth,
         );
         final laneWidth = math.max(1.0, constraints.maxWidth - gutter);
         return AnimatedBuilder(
@@ -816,7 +857,7 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
             final viewport = math.max(
               0.0,
               constraints.maxHeight -
-                  PitchGridAxis.rulerHeight -
+                  rulerH -
                   (zoomed ? _kHBarHeight : 0),
             );
             // rows stay >= 24 px (usable touch targets); the desktop's
@@ -824,9 +865,10 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
             final height = math.max(
               viewport,
               widget.ladder.length *
-                  (widget.pianoKeys
-                      ? PitchGridAxis.pianoRowHeight
-                      : PitchGridAxis.rowHeightMin),
+                  (look?.rowHeight ??
+                      (widget.pianoKeys
+                          ? PitchGridAxis.pianoRowHeight
+                          : PitchGridAxis.rowHeightMin)),
             );
             // the scroll rail takes its own column (never over the last steps)
             final railW =
@@ -843,10 +885,14 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
             return Column(
               children: [
                 SizedBox(
-                  height: PitchGridAxis.rulerHeight,
+                  height: rulerH,
                   child: Row(
                     children: [
-                      SizedBox(width: gutter, child: _corner()),
+                      SizedBox(
+                        width: gutter,
+                        // (the phone: no zoom buttons here)
+                        child: look == null || look.zoomButtons ? _corner() : null,
+                      ),
                       Expanded(
                         child: _GridRuler(
                           key: const ValueKey('pitch-grid-ruler'),
@@ -1064,9 +1110,10 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
               SizedBox(
                 key: const ValueKey('pitch-grid-keys'),
                 width:
-                    widget.pianoKeys
+                    widget.look?.keysWidth ??
+                    (widget.pianoKeys
                         ? PitchGridAxis.pianoKeysWidth
-                        : PitchGridAxis.keysWidth,
+                        : PitchGridAxis.keysWidth),
                 child: CustomPaint(
                   key: _keysKey,
                   size: Size.infinite,

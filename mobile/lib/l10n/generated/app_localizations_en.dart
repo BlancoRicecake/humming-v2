@@ -4911,6 +4911,30 @@ class L10nEn extends L10n {
   String get phonePadRange => 'Range';
 
   @override
+  String get phonePadRangeDown => 'Lower notes';
+
+  @override
+  String get phonePadRangeUp => 'Higher notes';
+
+  @override
+  String get phoneRowSize => 'Row size';
+
+  @override
+  String get phoneRowSmaller => 'Smaller rows';
+
+  @override
+  String get phoneRowLarger => 'Larger rows';
+
+  @override
+  String get phoneZoom => 'Zoom';
+
+  @override
+  String get phoneZoomOut => 'Zoom out';
+
+  @override
+  String get phoneZoomIn => 'Zoom in';
+
+  @override
   String get phoneMySoundAbsent => 'This sound is not on this device';
 
   @override

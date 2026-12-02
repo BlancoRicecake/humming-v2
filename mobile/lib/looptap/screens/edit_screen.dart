@@ -3,7 +3,7 @@ import '../widgets/desktop_top_bar.dart';
 import '../widgets/desktop_section_band.dart';
 import '../widgets/timeline_minimap.dart';
 import '../widgets/surfaces/pitch_grid_surface.dart'
-    show GridReveal, PitchGridViewLink, PitchKeyHighlight;
+    show PitchGridLook, GridReveal, PitchGridViewLink, PitchKeyHighlight;
 import '../widgets/surfaces/grid_chrome.dart';
 import '../widgets/desktop_inspector.dart';
 import '../widgets/desktop_mixer_panel.dart';
@@ -1486,6 +1486,7 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.desktopView.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.inspectorOpen.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.gridInKeyOnly.addListener(_layoutPrefsChanged);
+    LoopPrefs.instance.phoneGridRow.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.editTracksFolded.addListener(_layoutPrefsChanged);
     _gridChrome.addListener(_gridChromeChanged);
     MySoundLibrary.instance.addListener(_padLibraryChanged);
@@ -1565,6 +1566,7 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.desktopView.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.inspectorOpen.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.gridInKeyOnly.removeListener(_layoutPrefsChanged);
+    LoopPrefs.instance.phoneGridRow.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.editTracksFolded.removeListener(_layoutPrefsChanged);
     _gridChrome.removeListener(_gridChromeChanged);
     _gridChrome.dispose();
@@ -2801,9 +2803,10 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
-  /// "키 안의 음만" in effect (desktop, a real key).
+  /// "키 안의 음만" in effect (a real key). ui-021 B: the phone follows the
+  /// same saved value (before, the phone always showed all 128 rows).
   bool get _inKeyOnly =>
-      _desktop && LoopPrefs.instance.gridInKeyOnly.value && _keyHighlight != null;
+      LoopPrefs.instance.gridInKeyOnly.value && _keyHighlight != null;
 
   /// The piano-roll rows: every pitch, or (in-key only) the key's pitches
   /// plus any pitch that already holds a note (never hidden, never changed).
@@ -9196,7 +9199,7 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
-  /// ui-021 A: "more" of a melody / bass track on its pads.
+  /// ui-021 A, F: "more" of a melody / bass track, on its pads or its grid.
   void _openPhoneMore(Rect anchor) {
     final l = L10n.of(context);
     String range() {
@@ -9206,21 +9209,63 @@ class _EditScreenState extends State<EditScreen>
 
     final track = _activeTrack;
     final recorded = track.effectiveClips.isNotEmpty;
+    final prefs = LoopPrefs.instance;
+    const rows = LoopPrefs.kPhoneGridRows;
+    int rowIdx() => rows.indexOf(prefs.phoneGridRow.value).clamp(0, rows.length - 1);
+    final view = _rollView.view;
     showPhoneMoreMenu(
       context,
       anchor: anchor,
       items: [
-        // (the pads are swiped to move the range too)
-        PhoneMoreStepper(
-          'range',
-          LtIcons.swapHoriz,
-          l.phonePadRange,
-          value: range,
-          canMinus: () => _windowOffset > 0,
-          canPlus: () => _windowOffset < _maxWindow,
-          onMinus: () => _setWindowOffset(_windowOffset - 1),
-          onPlus: () => _setWindowOffset(_windowOffset + 1),
-        ),
+        if (_inputMode == 'pads')
+          // (the pads are swiped to move the range too)
+          PhoneMoreStepper(
+            'range',
+            LtIcons.swapHoriz,
+            l.phonePadRange,
+            value: range,
+            canMinus: () => _windowOffset > 0,
+            canPlus: () => _windowOffset < _maxWindow,
+            onMinus: () => _setWindowOffset(_windowOffset - 1),
+            onPlus: () => _setWindowOffset(_windowOffset + 1),
+            minusTooltip: l.phonePadRangeDown,
+            plusTooltip: l.phonePadRangeUp,
+          )
+        else ...[
+          // ui-021 F: the grid's
+          PhoneMoreSwitch(
+            'in-key',
+            LtIcons.piano,
+            l.gridKeyOnlyTitle,
+            // (a song without a key has every row)
+            enabled: () => _keyHighlight != null,
+            value: () => _inKeyOnly,
+            onChanged: (v) => unawaited(prefs.setGridInKeyOnly(v)),
+          ),
+          PhoneMoreStepper(
+            'rows',
+            LtIcons.straighten,
+            l.phoneRowSize,
+            canMinus: () => rowIdx() > 0,
+            canPlus: () => rowIdx() < rows.length - 1,
+            onMinus: () => unawaited(prefs.setPhoneGridRow(rows[rowIdx() - 1])),
+            onPlus: () => unawaited(prefs.setPhoneGridRow(rows[rowIdx() + 1])),
+            minusTooltip: l.phoneRowSmaller,
+            plusTooltip: l.phoneRowLarger,
+          ),
+          if (view != null)
+            PhoneMoreStepper(
+              'zoom',
+              LtIcons.swapHoriz,
+              l.phoneZoom,
+              canMinus: () => view.zoom > 1,
+              canPlus: () => view.zoom < view.maxZoom,
+              onMinus: () => view.setZoom(view.zoom / 2),
+              onPlus: () => view.setZoom(view.zoom * 2),
+              minusTooltip: l.phoneZoomOut,
+              plusTooltip: l.phoneZoomIn,
+            ),
+        ],
         PhoneMoreAction(
           'instrument',
           LtIcons.piano,
@@ -9600,15 +9645,23 @@ class _EditScreenState extends State<EditScreen>
                 phoneSimple: !_desktop,
                 // ui-001 stage 3: the minimap follows this roll's view; the
                 // edit view keeps the velocity lane at its 38 px minimum
-                viewLink: _desktop ? _rollView : null,
+                // (ui-021 F: the phone's "more" zooms through it)
+                viewLink: _rollView,
                 compactVelocityLane: _editView,
                 // ui-001 stage 4: tools in the tool row, the selection
                 // inspector in the Notes tab
                 chrome: _desktop ? _gridChrome : null,
                 // ui-001 stage 5 (desktop): the key on the lane, drawing in
                 // the key, the folded velocity lane row
-                keyHighlight: _desktop ? _keyHighlight : null,
+                // ui-021 B: the phone too, with its own sizes
+                keyHighlight: _keyHighlight,
                 inKeyDraw: _inKeyOnly,
+                phoneLook:
+                    _desktop
+                        ? null
+                        : PitchGridLook(
+                          rowHeight: LoopPrefs.instance.phoneGridRow.value,
+                        ),
                 // ui-009 G: past the section's end = a longer section
                 growSteps: _desktop ? stepsForBars(kSectionBarChoices.last) : null,
                 showChance: false, // ui-011 D
@@ -9628,9 +9681,11 @@ class _EditScreenState extends State<EditScreen>
                 bars: _bars,
                 // vertical drag on the row labels moves the pitch window (same
                 // window the pads slide), so the grid reaches the full range.
+                // (ui-021 B: the phone's roll has no pad-range rail; the
+                // range is the pads' and their "more"'s)
                 windowOffset: _windowOffset.clamp(0, _maxWindow),
                 maxOffset: _maxWindow,
-                onWindowChanged: _setWindowOffset,
+                onWindowChanged: _desktop ? _setWindowOffset : null,
               ),
         );
       }

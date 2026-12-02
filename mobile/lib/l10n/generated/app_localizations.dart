@@ -8425,6 +8425,54 @@ abstract class L10n {
   /// **'음역'**
   String get phonePadRange;
 
+  /// No description provided for @phonePadRangeDown.
+  ///
+  /// In ko, this message translates to:
+  /// **'낮은 음 쪽으로'**
+  String get phonePadRangeDown;
+
+  /// No description provided for @phonePadRangeUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'높은 음 쪽으로'**
+  String get phonePadRangeUp;
+
+  /// No description provided for @phoneRowSize.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 크게 · 작게'**
+  String get phoneRowSize;
+
+  /// No description provided for @phoneRowSmaller.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 작게'**
+  String get phoneRowSmaller;
+
+  /// No description provided for @phoneRowLarger.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 크게'**
+  String get phoneRowLarger;
+
+  /// No description provided for @phoneZoom.
+  ///
+  /// In ko, this message translates to:
+  /// **'좌우 확대 · 축소'**
+  String get phoneZoom;
+
+  /// No description provided for @phoneZoomOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'축소'**
+  String get phoneZoomOut;
+
+  /// No description provided for @phoneZoomIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'확대'**
+  String get phoneZoomIn;
+
   /// ui-022 C: 폰 드럼 패드. 곡에 든 내 소리의 파일이 이 기기에 없을 때 패드 이름 아래에
   ///
   /// In ko, this message translates to:

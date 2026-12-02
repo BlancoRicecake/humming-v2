@@ -64,6 +64,7 @@ class StepGrid extends StatefulWidget {
     this.chrome,
     this.keyHighlight,
     this.inKeyDraw = false,
+    this.phoneLook,
     this.growSteps,
     this.onEditGrow,
     this.showChance = true,
@@ -83,6 +84,16 @@ class StepGrid extends StatefulWidget {
   /// ui-001 stage 5: "키 안의 음만" is on: a drawn note lands in the key (the
   /// Scale snap rule) even with Scale snap itself off.
   final bool inKeyDraw;
+
+  /// ui-021 B (phone): the roll's sizes (taller rows, a wider key column
+  /// with the desktop's piano keys, a thinner ruler).
+  final PitchGridLook? phoneLook;
+
+  /// The width left of the lane: the keys (and the pad-range rail).
+  double get _gutterWidth => PitchGridAxis.gutterWidth(
+    rail: onWindowChanged != null,
+    keys: phoneLook?.keysWidth,
+  );
 
   /// ui-009 G (desktop): a paste or a dragged move / resize may run past the
   /// section's end, up to [growSteps] (the longest section). The edit then
@@ -237,8 +248,7 @@ class _StepGridState extends State<StepGrid> {
       }
       if (_origin != null || setEquals(_selected, _panelShown)) return;
       _panelShown = Set.of(_selected);
-      final laneW =
-          width - PitchGridAxis.gutterWidth(rail: widget.onWindowChanged != null);
+      final laneW = width - widget._gutterWidth;
       if (laneW <= panelW) return;
       final pxPerStep = laneW / _view.length;
       _view.tail = panelW / pxPerStep;
@@ -3134,8 +3144,10 @@ class _StepGridState extends State<StepGrid> {
         longPressDelay: const Duration(milliseconds: 1000),
         // desktop edit view (chrome): the overlay scrollbar, full lane width
         scrollRail: widget.chrome == null,
-        // ui-009 H: piano-style keys (and 20 px rows) on desktop
-        pianoKeys: widget.chrome != null,
+        // ui-009 H: piano-style keys (and 20 px rows) on desktop; ui-021 B:
+        // the phone has them too, with its own sizes
+        pianoKeys: widget.chrome != null || widget.phoneLook != null,
+        look: widget.phoneLook,
         selected: selected,
         marquee: _marquee,
         strokeMarks: widget.guitar,
@@ -3326,6 +3338,7 @@ class _StepGridState extends State<StepGrid> {
                                 accent: widget.accent,
                                 leftInset: PitchGridAxis.gutterWidth(
                                   rail: widget.onWindowChanged != null,
+                                  keys: widget.phoneLook?.keysWidth,
                                   piano: widget.chrome != null,
                                 ),
                                 rightInset:

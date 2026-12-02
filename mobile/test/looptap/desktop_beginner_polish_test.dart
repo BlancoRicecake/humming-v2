@@ -252,18 +252,18 @@ void main() {
       expect(find.byKey(const ValueKey('grid-in-key-only')), findsNothing);
     });
 
-    editorTest('phone: no key colours, no filter, the simple roll', (tester) async {
+    // ui-021 B (2026-12-03): the phone follows "in-key rows only" too (it
+    // had every row and no key colours before); still no velocity lane
+    editorTest('phone: the key\'s rows and colours as on the desktop, no velocity lane', (tester) async {
       await open(tester, size: const Size(390, 844), desktop: false);
       await phoneEditTrack(tester, 'melody');
       await toGrid(tester);
-      expect(grid(tester).keyHighlight, isNull);
-      expect(rows(tester), hasLength(128));
+      expect(grid(tester).keyHighlight!.root, 2);
+      const dorian = {2, 4, 5, 7, 9, 11, 0};
+      expect(rows(tester).where((m) => !dorian.contains(m % 12)), [66], reason: 'only the row with the F# note');
       expect(grid(tester).velocityLaneFold, isFalse);
       expect(find.byKey(const ValueKey('velocity-lane-fold')), findsNothing);
-      // 2026-11-02: the phone roll has no tool row; the velocity lane shows
-      // only with a selection, and ⋯ holds the tools
-      expect(find.byKey(const ValueKey('velocity-lane')), findsNothing, reason: 'phone: lane only with a selection');
-      expect(find.byKey(const ValueKey('phone-more-idle')), findsOneWidget);
+      expect(find.byKey(const ValueKey('velocity-lane')), findsNothing);
     });
   });
 
