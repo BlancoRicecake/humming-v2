@@ -8425,6 +8425,24 @@ abstract class L10n {
   /// **'음역'**
   String get phonePadRange;
 
+  /// No description provided for @phoneNotesCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'음 {count}개'**
+  String phoneNotesCount(int count);
+
+  /// No description provided for @phonePitchDown.
+  ///
+  /// In ko, this message translates to:
+  /// **'음 내리기'**
+  String get phonePitchDown;
+
+  /// No description provided for @phonePitchUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'음 올리기'**
+  String get phonePitchUp;
+
   /// No description provided for @phonePadRangeDown.
   ///
   /// In ko, this message translates to:

@@ -318,6 +318,7 @@ class PitchGridSurface extends StatefulWidget {
     this.onEmptyTap,
     this.onNoteTap,
     this.twoFinger = false,
+    this.bottomInset = 0,
     this.longPressDelay = const Duration(milliseconds: 400),
     this.selected = const {},
     this.marquee,
@@ -399,6 +400,12 @@ class PitchGridSurface extends StatefulWidget {
   /// roll. What the first finger had started is given up
   /// ([onGestureCancel]); nothing is added or picked by either finger.
   final bool twoFinger;
+
+  /// ui-021 D (phone): this much of the roll's bottom is under something
+  /// that floats over it (the row for the picked notes). The roll keeps its
+  /// size; a note revealed ([reveal]) under that strip comes up just above
+  /// it, and the last rows can be scrolled clear of it.
+  final double bottomInset;
   final Duration longPressDelay;
   final Set<PitchNote> selected;
   final Rect? marquee;
@@ -618,7 +625,8 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
       final rows = _rows;
       final rowH = height / rows.length;
       final pos = _vertical.position;
-      final top = pos.pixels, bottom = top + pos.viewportDimension;
+      final inset = widget.bottomInset.clamp(0.0, pos.viewportDimension / 2);
+      final top = pos.pixels, bottom = top + pos.viewportDimension - inset;
       final v = _view.view;
       final shown = [
         for (final n in reveal.notes)
@@ -627,6 +635,27 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
       if (shown.isEmpty) return;
       bool inRows(int i) => (i + 1) * rowH > top && i * rowH < bottom;
       bool inTime(PitchNote n) => n.endSteps > v.start && n.startSteps < v.end;
+      if (inset > 0) {
+        // ui-021 D: a note under the floating row comes up just above it
+        // (by as little as it takes; the others stay where they are)
+        final covered = [
+          for (final e in shown)
+            if (inTime(e.$1) &&
+                (e.$2 + 1) * rowH > bottom + .5 &&
+                e.$2 * rowH < bottom + inset)
+              e.$2,
+        ];
+        if (covered.isNotEmpty) {
+          final lowest = covered.reduce(math.max);
+          _vertical.jumpTo(
+            (pos.pixels + (lowest + 1) * rowH - bottom).clamp(
+              0.0,
+              pos.maxScrollExtent,
+            ),
+          );
+          return;
+        }
+      }
       if (shown.any((e) => inRows(e.$2) && inTime(e.$1))) return; // visible
       if (!shown.any((e) => inRows(e.$2))) {
         final lo = shown.map((e) => e.$2).reduce(math.min);
@@ -995,7 +1024,12 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
               key: const ValueKey('pitch-grid-viewport'),
               controller: _vertical,
               physics: const NeverScrollableScrollPhysics(),
-              child: SizedBox(height: height, child: _content(rail)),
+              // (room under the last rows, so that they clear what floats
+              // over the roll's bottom)
+              child: Padding(
+                padding: EdgeInsets.only(bottom: widget.bottomInset),
+                child: SizedBox(height: height, child: _content(rail)),
+              ),
             );
             _scheduleFocus(height);
             _scheduleKeep(height);

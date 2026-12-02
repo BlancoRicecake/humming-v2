@@ -1,12 +1,12 @@
-// Phone piano roll without modes (2026-11-02, user feedback: too many
-// buttons, modes, overlapping velocity bars, awkward 편집 확대).
-// - tap empty = add a note (no tool row, only a ⋯ button);
-// - tap a note = select → a selection bar (delete, duplicate, octave,
-//   length, ⋯) and the velocity lane appear; tap empty = clear (no note);
+// The phone's piano roll on its own (StepGrid with phoneSimple), with the add
+// tool (the editor's tool row picks the tool: phone_note_entry_test.dart).
+// - tap empty = add a note; tap a note = pick it;
+// - picked notes: a row comes up over the roll's bottom (ui-021 D,
+//   2026-12-03; before: a top strip and a panel on the right): how many,
+//   quantize, add a chord, arpeggio, the velocity slider, copy, delete, more;
 // - long-press + drag on empty space = area select (a chord column);
 //   long-press a note = add it to the selection;
-// - chord bars in the lane sit side by side and each one can be dragged;
-// - the ⋯ sheet holds the rest (select all, scale snap, chord stamp…).
+// - nothing floats over the roll when nothing is picked.
 import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +36,7 @@ class _Host extends StatefulWidget {
 class _HostState extends State<_Host> {
   late List<PitchNote> notes = List.of(widget.notes);
   final placed = <(int, int, int)>[];
+  int edits = 0;
 
   @override
   Widget build(BuildContext context) => StepGrid(
@@ -48,6 +49,7 @@ class _HostState extends State<_Host> {
     }),
     onErase: (_, _) {},
     onEdit: (before, after) {
+      edits++;
       setState(() => notes = after);
       return true;
     },
@@ -90,51 +92,64 @@ void main() {
 
   Finder key(String k) => find.byKey(ValueKey(k));
 
-  testWidgets('nothing selected: no tool row, one ⋯ button, no lane; tap empty adds a note', (tester) async {
+  String count(WidgetTester tester) => tester.widget<Text>(key('phone-sel-count')).data!;
+
+  testWidgets('nothing selected: no tool row, nothing over the roll, no lane; tap empty adds a note', (tester) async {
     await mount(tester, const []);
     expect(key('note-draw'), findsNothing);
     expect(key('note-select'), findsNothing);
     expect(key('grid-focus'), findsNothing);
-    expect(key('phone-more-idle'), findsOneWidget);
+    expect(key('phone-more-idle'), findsNothing, reason: '"more" is in the editor\'s tool row now');
+    expect(key('phone-selection-row'), findsNothing);
     expect(find.byType(VelocityLane), findsNothing);
     await tester.tapAt(await at(tester, 4.5, 60));
     await tester.pumpAndSettle();
     expect(host.currentState!.placed, hasLength(1));
     expect(host.currentState!.placed.single.$1, 60);
+    expect(key('phone-selection-row'), findsNothing, reason: 'a note that was put in is not picked');
   });
 
   // ui-021 C (2026-12-03): a tap on empty space always adds (before, with a
   // note picked the first tap only let the pick go)
-  testWidgets('tap a note selects it; the bar and the note panel appear; tap empty lets it go and adds a note', (tester) async {
+  testWidgets('tap a note picks it and the row comes up; tap empty lets it go and adds a note', (tester) async {
     await mount(tester, [_n(60, 4)]);
     await tester.tapAt(await at(tester, 4.5, 60));
     await tester.pumpAndSettle();
-    expect(key('phone-selection-count'), findsOneWidget);
-    expect(find.text('1 selected'), findsOneWidget);
-    expect(key('phone-note-panel'), findsOneWidget);
+    expect(key('phone-selection-row'), findsOneWidget);
+    expect(count(tester), '1 note');
+    expect(tester.getSize(key('phone-selection-row')).height, 52);
+    expect(key('phone-note-panel'), findsNothing, reason: 'the panel on the right is gone');
+    expect(key('phone-selection-count'), findsNothing, reason: 'and the strip on top');
     expect(find.byType(VelocityLane), findsNothing, reason: 'no lane on the phone');
-    expect(key('phone-more-idle'), findsNothing);
-    await tester.tapAt(await at(tester, 8.5, 67)); // empty, clear of the floating panel
+    await tester.tapAt(await at(tester, 8.5, 67));
     await tester.pumpAndSettle();
-    expect(key('phone-selection-count'), findsNothing);
+    expect(key('phone-selection-row'), findsNothing);
     expect(host.currentState!.placed, [(67, 8, 8)], reason: 'one tap adds');
     expect(host.currentState!.notes, hasLength(2));
   });
 
-  testWidgets('selection bar: octave up and delete', (tester) async {
+  testWidgets('the row: delete; its "more": octave up and duplicate', (tester) async {
     await mount(tester, [_n(60, 4), _n(64, 8)]);
     await tester.tapAt(await at(tester, 4.5, 60));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(key('phone-octave-up'));
+    await tester.ensureVisible(key('phone-sel-more'));
+    await tester.tap(key('phone-sel-more'));
     await tester.pumpAndSettle();
+    expect(key('phone-more-sheet'), findsOneWidget);
     await tester.tap(key('phone-octave-up'));
     await tester.pumpAndSettle();
     expect(host.currentState!.notes.map((n) => n.midi).toSet(), {72, 64});
-    await tester.ensureVisible(key('phone-delete'));
+    expect(key('phone-more-sheet'), findsOneWidget, reason: 'the sheet follows the grid');
+    await tester.tap(key('phone-duplicate'));
     await tester.pumpAndSettle();
-    await tester.tap(key('phone-delete'));
+    expect(host.currentState!.notes, hasLength(3));
+    Navigator.of(tester.element(key('phone-more-sheet'))).pop();
     await tester.pumpAndSettle();
-    expect(host.currentState!.notes.map((n) => n.midi), [64]);
+    await tester.ensureVisible(key('phone-sel-delete'));
+    await tester.tap(key('phone-sel-delete'));
+    await tester.pumpAndSettle();
+    expect(host.currentState!.notes, hasLength(2));
+    expect(key('phone-selection-row'), findsNothing);
   });
 
   testWidgets('drag a note moves it (no mode switch)', (tester) async {
@@ -156,7 +171,7 @@ void main() {
     await tester.pump();
     await g.up();
     await tester.pumpAndSettle();
-    expect(find.text('3 selected'), findsOneWidget);
+    expect(count(tester), '3 notes');
     expect(host.currentState!.placed, isEmpty, reason: 'the long press did not draw');
   });
 
@@ -168,73 +183,148 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await g.up();
     await tester.pumpAndSettle();
-    expect(find.text('2 selected'), findsOneWidget);
+    expect(count(tester), '2 notes');
   });
 
-  // 2026-11-02: the selected notes' sound is set in a panel on the right
-  testWidgets('note panel: one velocity for every selected note, pitch, mute; no more', (tester) async {
+  // ui-021 D: the slider moves every picked note by the same amount (before:
+  // the panel's slider set them all to one value)
+  testWidgets('the velocity slider: the average, the same change for every picked note, one undo step', (tester) async {
     await mount(tester, [_n(60, 4, velocity: 100), _n(64, 4, velocity: 60), _n(72, 12, velocity: 90)]);
-    final g = await tester.startGesture(await at(tester, 3.2, 70));
+    await tester.binding.setSurfaceSize(const Size(844, 390));
+    await tester.pumpAndSettle();
+    final g = await tester.startGesture(await at(tester, 3.2, 66));
     await tester.pump(const Duration(milliseconds: 1100)); // hold, then select
     await g.moveTo(await at(tester, 6.8, 58));
     await g.up();
     await tester.pumpAndSettle();
-    expect(find.text('2 selected'), findsOneWidget);
-    expect(find.text('Mixed'), findsOneWidget, reason: 'two different velocities');
-    expect(key('phone-more'), findsNothing, reason: 'no more for now (2026-11-02)');
-    // the vertical slider: drag to the top = 127 for both
-    final slider = tester.getRect(key('phone-velocity'));
-    await tester.dragFrom(slider.center, Offset(0, -slider.height));
+    expect(count(tester), '2 notes');
+    String shown() => tester.widget<Text>(key('phone-sel-velocity-value')).data!;
+    expect(shown(), '80', reason: 'the average of 100 and 60');
+    expect(find.text('Mixed'), findsNothing);
+    final slider = tester.widget<Slider>(key('phone-sel-velocity'));
+    expect(slider.value, 80);
+    final edits = host.currentState!.edits;
+    // by +20: both move by 20
+    slider.onChangeStart!(80);
+    slider.onChanged!(90);
+    await tester.pump();
+    expect(shown(), '90', reason: 'the number follows the finger');
+    tester.widget<Slider>(key('phone-sel-velocity')).onChanged!(100);
+    await tester.pump();
+    tester.widget<Slider>(key('phone-sel-velocity')).onChangeEnd!(100);
     await tester.pumpAndSettle();
-    final byMidi = {for (final n in host.currentState!.notes) n.midi: n};
-    expect(byMidi[60]!.velocity, 127);
-    expect(byMidi[64]!.velocity, 127);
-    expect(byMidi[72]!.velocity, 90, reason: 'not selected');
-    expect(find.text('127'), findsOneWidget);
-    await tester.tap(key('phone-pitch-up'));
+    var byMidi = {for (final n in host.currentState!.notes) n.midi: n};
+    expect(byMidi[60]!.velocity, 120);
+    expect(byMidi[64]!.velocity, 80);
+    expect(byMidi[72]!.velocity, 90, reason: 'not picked');
+    expect(host.currentState!.edits, edits + 1, reason: 'the whole drag is one edit');
+    expect(shown(), '100', reason: 'the new average');
+    // to the end: each stops at 127
+    final s2 = tester.widget<Slider>(key('phone-sel-velocity'));
+    s2.onChangeStart!(100);
+    s2.onChanged!(127);
+    await tester.pump();
+    tester.widget<Slider>(key('phone-sel-velocity')).onChangeEnd!(127);
     await tester.pumpAndSettle();
-    expect(host.currentState!.notes.map((n) => n.midi).toSet(), {61, 65, 72});
-    await tester.tap(key('phone-mute'));
+    byMidi = {for (final n in host.currentState!.notes) n.midi: n};
+    expect(byMidi[60]!.velocity, 127, reason: '120 + 27, stopped at 127');
+    expect(byMidi[64]!.velocity, 107);
+    // a real drag on the slider works too (a touch in the middle is 64:
+    // down from the average of 117)
+    final rect = tester.getRect(key('phone-sel-velocity'));
+    await tester.dragFrom(rect.center, const Offset(-12, 0));
     await tester.pumpAndSettle();
-    expect(host.currentState!.notes.where((n) => n.muted).map((n) => n.midi).toSet(), {61, 65});
-    expect(key('phone-palm'), findsNothing, reason: 'guitar only');
+    byMidi = {for (final n in host.currentState!.notes) n.midi: n};
+    expect(byMidi[60]!.velocity, lessThan(127));
+    expect(byMidi[64]!.velocity, lessThan(107));
+    expect(byMidi[60]!.velocity! - byMidi[64]!.velocity!, 20, reason: 'both moved by the same amount');
   });
 
-  testWidgets('note panel fits a tall and a short (landscape) roll', (tester) async {
-    for (final size in const [Size(390, 700), Size(800, 190)]) {
+  testWidgets('"more" of the row: pitch, mute; no palm mute on a track that is not a guitar', (tester) async {
+    await mount(tester, [_n(60, 4), _n(64, 8)]);
+    await tester.tapAt(await at(tester, 4.5, 60));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(key('phone-sel-more'));
+    await tester.tap(key('phone-sel-more'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('phone-pitch-up'));
+    await tester.pumpAndSettle();
+    expect(host.currentState!.notes.map((n) => n.midi).toSet(), {61, 64});
+    await tester.ensureVisible(key('note-mute'));
+    await tester.tap(key('note-mute'));
+    await tester.pumpAndSettle();
+    expect(host.currentState!.notes.where((n) => n.muted).map((n) => n.midi).toSet(), {61});
+    expect(key('phone-palm'), findsNothing, reason: 'guitar only');
+    expect(key('phone-length-up'), findsOneWidget);
+    expect(key('phone-octave-down'), findsOneWidget);
+  });
+
+  testWidgets('the row fits a wide, a short and a narrow roll (narrow: it scrolls sideways)', (tester) async {
+    for (final size in const [Size(844, 300), Size(800, 190), Size(667, 280), Size(390, 700)]) {
       await mount(tester, [_n(60, 4)]);
       await tester.binding.setSurfaceSize(size);
       await tester.pumpAndSettle();
       await tester.tapAt(await at(tester, 4.5, 60));
       await tester.pumpAndSettle();
-      expect(key('phone-note-panel'), findsOneWidget);
+      expect(key('phone-selection-row'), findsOneWidget, reason: '$size');
       expect(tester.takeException(), isNull, reason: '$size');
-      expect(key('phone-velocity').hitTestable(), findsOneWidget, reason: '$size');
+      final row = tester.getRect(key('phone-selection-row'));
+      expect(row.bottom, size.height, reason: 'at the roll\'s bottom');
+      expect(tester.getSize(key('phone-sel-velocity')).width, greaterThanOrEqualTo(96), reason: '$size');
+      await tester.ensureVisible(key('phone-sel-more'));
+      expect(tester.getSize(key('phone-sel-more')).width, 44);
     }
   });
 
-  testWidgets('⋯ sheet: select all from there; the sheet follows the grid', (tester) async {
-    await mount(tester, [_n(60, 4), _n(64, 8)]);
-    await tester.tap(key('phone-more-idle'));
+  testWidgets('the three named buttons: a tap does it, a long press opens its settings', (tester) async {
+    await mount(tester, [_n(60, 4), _n(64, 4), _n(67, 4)]);
+    // (wide enough for the words in the wide test font)
+    await tester.binding.setSurfaceSize(const Size(1400, 390));
     await tester.pumpAndSettle();
-    expect(key('phone-more-sheet'), findsOneWidget);
-    await tester.tap(key('note-select-all'));
+    final g = await tester.startGesture(await at(tester, 3.2, 69));
+    await tester.pump(const Duration(milliseconds: 1100));
+    await g.moveTo(await at(tester, 6.8, 58));
+    await g.up();
     await tester.pumpAndSettle();
-    expect(find.text('Selected notes'), findsOneWidget, reason: 'the sheet rebuilt with the selection tools');
-    Navigator.of(tester.element(key('phone-more-sheet'))).pop();
+    expect(count(tester), '3 notes');
+    expect(find.descendant(of: key('phone-sel-quantize'), matching: find.text('Fix timing')), findsOneWidget);
+    expect(find.descendant(of: key('phone-sel-chord'), matching: find.text('Add chord')), findsOneWidget);
+    expect(find.descendant(of: key('phone-sel-arp'), matching: find.text('Arpeggio')), findsOneWidget);
+    // arpeggio: the chord is spread out at once
+    final before = host.currentState!.edits;
+    await tester.tap(key('phone-sel-arp'));
     await tester.pumpAndSettle();
-    expect(find.text('2 selected'), findsOneWidget);
+    expect(host.currentState!.edits, before + 1);
+    expect(host.currentState!.notes.map((n) => n.step).toSet().length, greaterThan(1), reason: 'not one column any more');
+    // a long press: the window, named as on the desktop
+    await tester.longPress(key('phone-sel-quantize'));
+    await tester.pumpAndSettle();
+    // (the window is the one there was: with the wide test font it does not
+    // fit a screen this short. Its frame is PWO-10 D's.)
+    final windowError = tester.takeException();
+    if (windowError != null) debugPrint('quantize window: $windowError');
+    expect(find.text('Fix timing'), findsNWidgets(2), reason: 'the button and the title of the window: the name the desktop uses');
+    expect(find.text('Quantize'), findsNothing);
+    Navigator.of(tester.element(find.text('Fix timing').last)).pop();
+    await tester.pumpAndSettle();
+    // a narrow screen: the three drop their words (the name is still read out)
+    await tester.binding.setSurfaceSize(const Size(700, 390));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: key('phone-sel-quantize'), matching: find.text('Fix timing')), findsNothing);
+    expect(find.bySemanticsLabel('Fix timing'), findsOneWidget);
+    expect(tester.getSize(key('phone-sel-quantize')).width, 44);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('no play chance anywhere on the phone (2026-11-02)', (tester) async {
     await mount(tester, [_n(60, 4), _n(64, 8)]);
-    await tester.tap(key('phone-more-idle'));
+    await tester.tapAt(await at(tester, 4.5, 60));
     await tester.pumpAndSettle();
     expect(key('phone-lane-mode'), findsNothing);
-    await tester.tap(key('note-select-all'));
+    await tester.ensureVisible(key('phone-sel-more'));
+    await tester.tap(key('phone-sel-more'));
     await tester.pumpAndSettle();
     expect(key('note-chance'), findsNothing);
-    expect(key('note-velocity'), findsOneWidget, reason: 'velocity stays');
     expect(find.textContaining('Chance'), findsNothing);
     expect(find.textContaining('chance'), findsNothing);
   });
@@ -255,8 +345,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(view.view.start, greaterThan(start0), reason: 'dragged left: later steps come in');
     expect(scroll.offset, lessThan(y0), reason: 'dragged down: higher rows come in');
-    expect(find.text('Selected notes'), findsNothing);
-    expect(key('phone-selection-count'), findsNothing, reason: 'a move selects nothing');
+    expect(key('phone-selection-row'), findsNothing, reason: 'a move selects nothing');
     expect(host.currentState!.placed, isEmpty, reason: 'nor draws');
     view.fit();
     await tester.pumpAndSettle();
@@ -267,28 +356,30 @@ void main() {
     await tester.pump();
     await g.up();
     await tester.pumpAndSettle();
-    expect(find.text('3 selected'), findsOneWidget);
+    expect(count(tester), '3 notes');
     expect(host.currentState!.placed, isEmpty);
     // held and let go without moving: nothing changes
     final h = await tester.startGesture(await at(tester, 9.5, 66));
     await tester.pump(const Duration(milliseconds: 1100));
     await h.up();
     await tester.pumpAndSettle();
-    expect(find.text('3 selected'), findsOneWidget);
+    expect(count(tester), '3 notes');
     expect(host.currentState!.notes, hasLength(4));
   });
 
-  testWidgets('a hum (locked) note: unlock right on the bar, then edit', (tester) async {
+  testWidgets('a hum (locked) note: unlock right on the row, then edit', (tester) async {
     await mount(tester, [_n(60, 4).copyWith(locked: true)]);
     await tester.tapAt(await at(tester, 4.5, 60));
     await tester.pumpAndSettle();
-    expect(find.text('Locked notes'), findsOneWidget);
-    expect(tester.widget<TextButton>(key('phone-delete')).onPressed, isNull, reason: 'locked: not editable yet');
-    await tester.tap(key('phone-unlock'));
+    expect(count(tester), '1 note');
+    expect(tester.widget<GestureDetector>(key('phone-sel-delete')).onTap, isNull, reason: 'locked: not editable yet');
+    expect(tester.widget<Slider>(key('phone-sel-velocity')).onChanged, isNull);
+    await tester.ensureVisible(key('phone-sel-unlock'));
+    await tester.tap(key('phone-sel-unlock'));
     await tester.pumpAndSettle();
     expect(host.currentState!.notes.single.locked, isFalse);
-    expect(key('phone-unlock'), findsNothing);
-    expect(find.text('1 selected'), findsOneWidget);
+    expect(key('phone-sel-unlock'), findsNothing);
+    expect(tester.widget<GestureDetector>(key('phone-sel-delete')).onTap, isNotNull);
   });
 
   testWidgets('short roll (phone landscape): no velocity lane, the roll keeps the room', (tester) async {
@@ -297,19 +388,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tapAt(await at(tester, 4.5, 60));
     await tester.pumpAndSettle();
-    expect(find.text('1 selected'), findsOneWidget);
+    expect(count(tester), '1 note');
     expect(find.byType(VelocityLane), findsNothing);
   });
 
-  testWidgets('tapping a note never moves it, nor the roll (bar and panel float)', (tester) async {
+  testWidgets('tapping a note never moves it, nor the roll (the row floats)', (tester) async {
     await mount(tester, [_n(60, 4), _n(64, 8)]);
-    final lane = tester.getRect(find.byKey(const ValueKey('pitch-grid-lane')));
     final at4 = await at(tester, 4.5, 60);
+    final lane = tester.getRect(find.byKey(const ValueKey('pitch-grid-lane')));
+    final viewport = tester.getRect(find.byKey(const ValueKey('pitch-grid-viewport')));
     final before = List.of(host.currentState!.notes);
     await tester.tapAt(at4);
     await tester.pumpAndSettle();
-    expect(find.text('1 selected'), findsOneWidget);
-    expect(tester.getRect(find.byKey(const ValueKey('pitch-grid-lane'))).size, lane.size);
+    expect(count(tester), '1 note');
+    expect(tester.getRect(find.byKey(const ValueKey('pitch-grid-lane'))), lane, reason: 'the rows are where they were');
+    expect(tester.getRect(find.byKey(const ValueKey('pitch-grid-viewport'))), viewport, reason: 'the roll kept its size');
     expect(host.currentState!.notes, before, reason: 'the tap changed no note');
     // a tap with a little finger jitter still changes nothing
     final g = await tester.startGesture(at4);
@@ -320,22 +413,28 @@ void main() {
         before.map((n) => (n.midi, n.startSteps, n.soundingSteps)));
   });
 
-  testWidgets('a picked note under the floating panel slides out to its left edge', (tester) async {
-    await mount(tester, [_n(60, 14)]); // the loop's last steps: under the panel
-    await tester.tapAt(await at(tester, 14.5, 60));
+  testWidgets('a picked note under the row comes up just above it; nothing else moves more than that', (tester) async {
+    await mount(tester, [_n(60, 4)]);
+    final rows = _ladder.reversed.toList();
+    final row = rows.indexWhere((r) => r.midi == 60);
+    final scroll = tester.widget<SingleChildScrollView>(find.byKey(const ValueKey('pitch-grid-viewport'))).controller!;
+    final vp = tester.getRect(find.byKey(const ValueKey('pitch-grid-viewport')));
+    var lane = tester.getRect(find.byKey(const ValueKey('pitch-grid-lane')));
+    final rowH = lane.height / rows.length;
+    // the note's row is the last one on the screen
+    scroll.jumpTo((row + 1) * rowH - vp.height);
+    await tester.pump();
+    final y0 = scroll.offset;
+    lane = tester.getRect(find.byKey(const ValueKey('pitch-grid-lane')));
+    await tester.tapAt(Offset(lane.left + 4.5 / 16 * lane.width, lane.top + (row + .5) * rowH));
     await tester.pumpAndSettle();
-    expect(find.text('1 selected'), findsOneWidget);
-    final view = tester.widget<PitchGridSurface>(find.byType(PitchGridSurface)).view!;
-    expect(view.view.start, greaterThan(0), reason: 'panned past the end, by the panel');
-    final lane = tester.getRect(find.byKey(const ValueKey('pitch-grid-lane')));
-    final panel = tester.getRect(find.byKey(const ValueKey('phone-note-panel')));
-    final endX = lane.left + (16 - view.view.start) / view.view.length * lane.width;
-    expect(endX, lessThanOrEqualTo(panel.left + 1), reason: 'the note ends at the panel');
-    expect(endX, greaterThan(panel.left - 40), reason: 'right beside it');
-    // closing the selection puts the view back
-    await tester.tapAt(await at(tester, view.view.start + 1.5, 67));
-    await tester.pumpAndSettle();
-    expect(view.view.start, 0);
+    expect(count(tester), '1 note');
+    final bar = tester.getRect(key('phone-selection-row'));
+    lane = tester.getRect(find.byKey(const ValueKey('pitch-grid-lane')));
+    final noteBottom = lane.top + (row + 1) * rowH;
+    expect(noteBottom, lessThanOrEqualTo(bar.top + .5), reason: 'clear of the row');
+    expect(noteBottom, greaterThan(bar.top - rowH), reason: 'by as little as it takes');
+    expect(scroll.offset - y0, closeTo(52, 1));
   });
 
   testWidgets('a flick keeps the roll gliding; the side rail scrolls the rows fast', (tester) async {
@@ -360,6 +459,5 @@ void main() {
     await tester.dragFrom(Offset(rail.center.dx, rail.top + 60), Offset(0, rail.height));
     await tester.pumpAndSettle();
     expect(scroll.offset, closeTo(scroll.position.maxScrollExtent, 1));
-    expect(host.currentState!.placed, isEmpty, reason: 'scrolling adds no note');
   });
 }

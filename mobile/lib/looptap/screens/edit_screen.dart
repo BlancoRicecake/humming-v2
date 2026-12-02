@@ -9273,6 +9273,24 @@ class _EditScreenState extends State<EditScreen>
           )
         else ...[
           // ui-021 F: the grid's
+          PhoneMoreAction(
+            'paste',
+            LtIcons.copy,
+            l.gridPaste,
+            onTap:
+                _songSection == null && (_phoneGrid.canPaste?.call() ?? false)
+                    ? () => _phoneGrid.paste?.call()
+                    : null,
+          ),
+          PhoneMoreAction(
+            'select-all',
+            LtIcons.selectTool,
+            l.ltSongsSelectAll,
+            onTap:
+                track.pitchNotes.isNotEmpty
+                    ? () => _phoneGrid.selectAll?.call()
+                    : null,
+          ),
           PhoneMoreSwitch(
             'in-key',
             LtIcons.piano,
@@ -9281,6 +9299,19 @@ class _EditScreenState extends State<EditScreen>
             enabled: () => _keyHighlight != null,
             value: () => _inKeyOnly,
             onChanged: (v) => unawaited(prefs.setGridInKeyOnly(v)),
+          ),
+          // (the saved value the old "scale snap" was: a new note off the
+          // key goes to the nearest note of the key)
+          PhoneMoreSwitch(
+            'key-snap',
+            LtIcons.autoFix,
+            l.gridKeySnapTitle,
+            enabled: () => _keyHighlight != null,
+            value: () => _keyHighlight != null && prefs.scaleSnap.value,
+            onChanged: (v) {
+              unawaited(prefs.setScaleSnap(v));
+              setState(() {});
+            },
           ),
           PhoneMoreStepper(
             'rows',

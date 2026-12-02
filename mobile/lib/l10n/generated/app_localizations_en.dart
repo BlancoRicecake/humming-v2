@@ -4911,6 +4911,23 @@ class L10nEn extends L10n {
   String get phonePadRange => 'Range';
 
   @override
+  String phoneNotesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get phonePitchDown => 'Pitch down';
+
+  @override
+  String get phonePitchUp => 'Pitch up';
+
+  @override
   String get phonePadRangeDown => 'Lower notes';
 
   @override

@@ -478,26 +478,29 @@ class _PhoneMoreMenuState extends State<_PhoneMoreMenu> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final safe = media.padding;
+  Widget build(BuildContext context) => LayoutBuilder(builder: _layout);
+
+  Widget _layout(BuildContext context, BoxConstraints screen) {
+    // (the room there really is: the route fills the screen)
+    final size = Size(screen.maxWidth, screen.maxHeight);
+    final safe = MediaQuery.paddingOf(context);
     const gap = 8.0;
-    final maxHeight = media.size.height - safe.top - safe.bottom - gap * 2;
+    final maxHeight = size.height - safe.top - safe.bottom - gap * 2;
     final height = (widget.items.length * _rowHeight + 12).clamp(0.0, maxHeight);
     // under the button; up when it would leave the screen
-    final top = (widget.anchor.bottom + 4).clamp(safe.top + gap, media.size.height - safe.bottom - gap - height);
-    final right = (media.size.width - widget.anchor.right).clamp(safe.right + gap, double.infinity);
+    final top = (widget.anchor.bottom + 4).clamp(safe.top + gap, size.height - safe.bottom - gap - height);
+    final right = (size.width - widget.anchor.right).clamp(safe.right + gap, double.infinity);
     return Stack(
       children: [
         Positioned(
           top: top.toDouble(),
           right: right.toDouble(),
-          width: _width.clamp(0.0, media.size.width - safe.left - safe.right - gap * 2),
+          width: _width.clamp(0.0, size.width - safe.left - safe.right - gap * 2),
           height: height.toDouble(),
           child: Material(
             key: const ValueKey('phone-more-menu'),
             color: LT.surface,
-            elevation: 12,
+            elevation: 6,
             shadowColor: Colors.black,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(LTRadius.card),

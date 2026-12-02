@@ -20,10 +20,13 @@ Future<bool> showQuantizeSheet(
   final prefs = LoopPrefs.instance;
   final apply = await showModalBottomSheet<bool>(
     context: context,
+    // (ui-021: scrolls when the screen is short, as the arpeggio window
+    // does: on a landscape phone the last rows were cut off)
+    isScrollControlled: true,
     builder:
         (context) => StatefulBuilder(
           builder:
-              (context, setSheet) => Padding(
+              (context, setSheet) => SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -105,10 +108,11 @@ Future<bool> showHumanizeSheet(
   final prefs = LoopPrefs.instance;
   final apply = await showModalBottomSheet<bool>(
     context: context,
+    isScrollControlled: true, // (ui-021: scrolls on a short screen)
     builder:
         (context) => StatefulBuilder(
           builder:
-              (context, setSheet) => Padding(
+              (context, setSheet) => SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

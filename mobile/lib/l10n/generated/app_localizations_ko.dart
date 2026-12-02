@@ -4631,6 +4631,17 @@ class L10nKo extends L10n {
   String get phonePadRange => '음역';
 
   @override
+  String phoneNotesCount(int count) {
+    return '음 $count개';
+  }
+
+  @override
+  String get phonePitchDown => '음 내리기';
+
+  @override
+  String get phonePitchUp => '음 올리기';
+
+  @override
   String get phonePadRangeDown => '낮은 음 쪽으로';
 
   @override

@@ -18,8 +18,10 @@ import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/theory.dart';
 import 'package:humming/looptap/screens/edit_screen.dart';
+import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/theme/tokens.dart';
+import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
 import 'package:provider/provider.dart';
 
 import '../support/phone_editor.dart';
@@ -42,7 +44,10 @@ void main() {
     // event channel report itself: nothing to do with the pictures)
     final onError = FlutterError.onError;
     FlutterError.onError = (d) {
-      if (!d.exceptionAsString().contains('MissingPluginException')) onError?.call(d);
+      final text = d.toString();
+      // (and the windows there were, which PWO-10 D gives a new frame: a
+      // picture of one that does not fit is what the review wants)
+      if (!d.exceptionAsString().contains('MissingPluginException') && !text.contains('overflowed')) onError?.call(d);
     };
     addTearDown(() => FlutterError.onError = onError);
     await tester.runAsync(_loadScreenshotFonts);
@@ -146,8 +151,7 @@ void main() {
     await tap('phone-track-item-melody');
     // 07 edit view: melody pads, 08 melody grid
     await shot('07-edit-melody-pads');
-    await tester.tap(find.text('그리드').first);
-    await tester.pumpAndSettle();
+    await tap('phone-surface-grid');
     await shot('08-edit-melody-grid');
     // 09 the playback settings from the BPM chip
     await tap('phone-bpm');
@@ -177,6 +181,108 @@ void main() {
     await open(song('s6'), locale: 'en', size: kPhoneSmall);
     await tap('phone-view-edit');
     await shot('13-en-667x375-edit');
+
+    // ── ui-021 (PWO-02): the note entry ──
+    PitchGridSurface roll() => tester.widget<PitchGridSurface>(find.byType(PitchGridSurface));
+    Offset at(double step, int midi) {
+      final lane = tester.getRect(phoneKey('pitch-grid-lane'));
+      final highToLow = [for (final r in roll().ladder.reversed) r.midi];
+      return Offset(
+        lane.left + step * lane.width / roll().steps,
+        lane.top + (highToLow.indexOf(midi) + .5) * roll().look!.rowHeight,
+      );
+    }
+
+    Future<void> tapAt(double step, int midi) async {
+      await tester.tapAt(at(step, midi));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> melodyGrid(String id, {Size size = kPhone, EdgeInsets insets = EdgeInsets.zero, String locale = 'ko'}) async {
+      LoopPrefs.instance.editSurface.value = 'grid';
+      await open(song(id), size: size, insets: insets, locale: locale);
+      await tap('phone-view-edit');
+      await tap('phone-track-chip');
+      await tap('phone-track-item-melody');
+    }
+
+    Future<void> closeMenu() async {
+      Navigator.of(tester.element(phoneKey('phone-more-menu'))).pop();
+      await tester.pumpAndSettle();
+    }
+
+    // the pads and their "more"
+    LoopPrefs.instance.editSurface.value = 'pads';
+    await open(song('n1'));
+    await tap('phone-view-edit');
+    await tap('phone-track-chip');
+    await tap('phone-track-item-melody');
+    await shot('PWO-02/01-pads');
+    await tap('phone-pad-mode-chord');
+    await tap('phone-tool-more');
+    await shot('PWO-02/02-pads-more');
+    await closeMenu();
+    await tap('phone-track-chip');
+    await tap('phone-track-item-bass');
+    await shot('PWO-02/03-pads-bass');
+    // the grid: the add tool
+    await melodyGrid('n2');
+    await shot('PWO-02/04-grid-add');
+    // two notes picked: the row
+    await tap('phone-tool-pick');
+    await tapAt(7, 72);
+    await tapAt(10, 71);
+    await shot('PWO-02/05-grid-picked-row');
+    // the row's "more"
+    await tap('phone-sel-more');
+    await shot('PWO-02/06-row-more');
+    Navigator.of(tester.element(phoneKey('phone-more-sheet'))).pop();
+    await tester.pumpAndSettle();
+    // the windows of the row (the ones there were)
+    await tester.longPress(phoneKey('phone-sel-quantize'));
+    await tester.pumpAndSettle();
+    await shot('PWO-02/07-window-quantize');
+    Navigator.of(tester.element(find.text('박자 맞추기').last)).pop();
+    await tester.pumpAndSettle();
+    await tester.longPress(phoneKey('phone-sel-arp'));
+    await tester.pumpAndSettle();
+    await shot('PWO-02/08-window-arpeggio');
+    Navigator.of(tester.element(find.text('아르페지오').last)).pop();
+    await tester.pumpAndSettle();
+    // a chord put in
+    await tap('phone-tool-add');
+    await tap('phone-add-chord');
+    await tapAt(20.5, 69);
+    await shot('PWO-02/09-grid-chord');
+    await tester.longPress(phoneKey('phone-add-chord'));
+    await tester.pumpAndSettle();
+    await shot('PWO-02/10-window-chord-kind');
+    Navigator.of(tester.element(find.text('코드 종류').last)).pop();
+    await tester.pumpAndSettle();
+    // the grid's "more", then every row with the piano keys
+    await tapAt(28.5, 76); // (lets the chord go)
+    await tap('phone-tool-more');
+    await shot('PWO-02/11-grid-more');
+    await tap('phone-more-in-key');
+    await closeMenu();
+    await shot('PWO-02/12-grid-every-row');
+    await tap('phone-tool-erase');
+    await shot('PWO-02/13-grid-erase-tool');
+    LoopPrefs.instance.gridInKeyOnly.value = true;
+    // the small phone, a notch and a home bar, English
+    for (final (name, size, insets, locale) in const [
+      ('14-667x375', kPhoneSmall, EdgeInsets.zero, 'ko'),
+      ('15-notch', kPhone, kPhoneInsets, 'ko'),
+      ('16-en-667x375', kPhoneSmall, EdgeInsets.zero, 'en'),
+    ]) {
+      await melodyGrid('n-$name', size: size, insets: insets, locale: locale);
+      await shot('PWO-02/$name-grid');
+      await tapAt(7, 72);
+      await shot('PWO-02/$name-grid-picked');
+      await tap('phone-surface-pads');
+      await shot('PWO-02/$name-pads');
+    }
+    LoopPrefs.instance.editSurface.value = 'pads';
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);
   });

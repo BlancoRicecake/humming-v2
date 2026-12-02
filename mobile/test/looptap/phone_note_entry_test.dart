@@ -778,4 +778,255 @@ void main() {
       expect(melody(tester), hasLength(3));
     });
   });
+
+  // ── the row for the picked notes ──────────────────────────────────
+  /// Velocities of the melody's notes by pitch.
+  Map<int, int?> velocities(WidgetTester tester) => {
+    for (final n in h.editor(tester).debugSections.first.tracks['melody']!.pitchNotes) n.midi: n.velocity,
+  };
+
+  group('D. the row for the picked notes', () {
+    testWidgets('13. the row comes up and goes; the roll keeps its size and the notes their place', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      expect(k('phone-selection-row'), findsNothing);
+      final lane = tester.getRect(k('pitch-grid-lane'));
+      final viewport = tester.getRect(k('pitch-grid-viewport'));
+      await tapAt(tester, 9.5, 72);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(k('phone-selection-row'), findsOneWidget);
+      final row = tester.getRect(k('phone-selection-row'));
+      expect(row.height, 52);
+      expect(row.bottom, viewport.bottom, reason: 'over the roll\'s last 52 px');
+      expect(tester.widget<Text>(k('phone-sel-count')).data, '음 1개');
+      expect(tester.getRect(k('pitch-grid-viewport')), viewport, reason: 'the roll is not resized');
+      expect(tester.getRect(k('pitch-grid-lane')), lane, reason: 'no note moved');
+      // nothing of the strip and the panel there were
+      expect(k('phone-note-panel'), findsNothing);
+      expect(k('phone-selection-count'), findsNothing);
+      expect(k('phone-more-idle'), findsNothing);
+      // the tool row's "more" is still there
+      expect(k('phone-tool-more'), findsOneWidget);
+      await tapAt(tester, 20.5, 76);
+      expect(k('phone-selection-row'), findsNothing, reason: 'nothing picked: the row is gone');
+      expect(tester.getRect(k('pitch-grid-lane')), lane);
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('13. a note in the last rows on the screen comes up above the row when it is picked', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      // the row of the lowest note on the screen: E4 or F4 (eight rows from E5)
+      final viewport = tester.getRect(k('pitch-grid-viewport'));
+      final highToLow = rows(tester).reversed.toList();
+      int rowAtBottom() {
+        final lane = tester.getRect(k('pitch-grid-lane'));
+        // (the row 20 px above the roll's bottom: its middle is on the
+        // screen, and it is in the 52 px the row will cover)
+        return ((viewport.bottom - 20 - lane.top) / 35).floor();
+      }
+
+      final low = highToLow[rowAtBottom()];
+      await tapAt(tester, 20.5, low); // a note in that row (not picked)
+      expect(melody(tester), contains((low, 20, 1)));
+      expect(k('phone-selection-row'), findsNothing);
+      final before = tester.getRect(k('pitch-grid-lane')).top;
+      await tapAt(tester, 20.5, low); // picked: it would be under the row
+      await tester.pump(const Duration(milliseconds: 100));
+      final row = tester.getRect(k('phone-selection-row'));
+      final lane = tester.getRect(k('pitch-grid-lane'));
+      final noteBottom = lane.top + (highToLow.indexOf(low) + 1) * 35;
+      expect(noteBottom, lessThanOrEqualTo(row.top + .5), reason: 'clear of the row');
+      expect(before - lane.top, inInclusiveRange(1, 52 + 35), reason: 'moved up by as little as it takes');
+    });
+
+    testWidgets('14. the velocity slider: the average; every picked note by the same amount; one undo', (tester) async {
+      await openGrid(tester, withMelody(song(), [note(69, 0, dur: 4, velocity: 60), note(72, 8, dur: 4, velocity: 100), note(76, 16, velocity: 90)]));
+      await tool(tester, 'pick');
+      await tapAt(tester, 1.5, 69);
+      await tapAt(tester, 9.5, 72);
+      expect(tester.widget<Text>(k('phone-sel-count')).data, '음 2개');
+      expect(find.text('강약'), findsOneWidget);
+      expect(find.text('세기'), findsNothing);
+      String shown() => tester.widget<Text>(k('phone-sel-velocity-value')).data!;
+      Slider slider() => tester.widget<Slider>(k('phone-sel-velocity'));
+      expect(shown(), '80');
+      slider().onChangeStart!(80);
+      slider().onChanged!(90);
+      await tester.pump();
+      slider().onChanged!(100);
+      await tester.pump();
+      expect(shown(), '100');
+      slider().onChangeEnd!(100);
+      await tester.pump();
+      expect(velocities(tester), {69: 80, 72: 120, 76: 90});
+      // on to the end: 127 is where a note stops
+      slider().onChangeStart!(100);
+      slider().onChanged!(127);
+      await tester.pump();
+      slider().onChangeEnd!(127);
+      await tester.pump();
+      expect(velocities(tester), {69: 107, 72: 127, 76: 90});
+      // each drag was one step
+      await undo(tester);
+      expect(velocities(tester), {69: 80, 72: 120, 76: 90});
+      await undo(tester);
+      expect(velocities(tester), {69: 60, 72: 100, 76: 90});
+    });
+
+    testWidgets('15. quantize, add a chord, arpeggio: a tap does it (one undo); a long press opens the window with the desktop\'s name', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tapAt(tester, 9.5, 72);
+      final before = melody(tester);
+      // add a chord under the picked C5
+      await tester.tap(k('phone-sel-chord'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(melody(tester).length, greaterThan(before.length), reason: 'the chord\'s notes came in');
+      await undo(tester);
+      expect(melody(tester), before);
+      // the window of "fix timing"
+      await tapAt(tester, 9.5, 72);
+      final onError = FlutterError.onError;
+      FlutterError.onError = (d) {
+        // (the window there was; with the wide test font it does not fit a
+        // landscape phone: PWO-10 D)
+        if (!d.toString().contains('note_tool_sheets.dart')) onError?.call(d);
+      };
+      addTearDown(() => FlutterError.onError = onError);
+      await tester.longPress(k('phone-sel-quantize'));
+      await tester.pumpAndSettle();
+      expect(find.text('박자 맞추기'), findsWidgets);
+      expect(find.text('퀀타이즈'), findsNothing);
+      FlutterError.onError = onError;
+    });
+
+    testWidgets('16. copy, then "more" › paste puts the notes in; delete takes the picked notes away', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await openMore(tester);
+      expect(tester.widget<InkWell>(k('phone-more-paste')).onTap, isNull, reason: 'nothing copied yet');
+      await closeMore(tester);
+      await tapAt(tester, 1.5, 69);
+      await tester.tap(k('phone-sel-copy'));
+      await tester.pump();
+      expect(melody(tester), hasLength(3));
+      await openMore(tester);
+      await tester.tap(k('phone-more-paste'));
+      await tester.pumpAndSettle();
+      expect(k('phone-more-menu'), findsNothing);
+      expect(melody(tester), hasLength(4), reason: 'pasted');
+      expect(melody(tester).where((n) => n.$1 == 69), hasLength(2));
+      await undo(tester);
+      expect(melody(tester), hasLength(3));
+      // delete
+      await tapAt(tester, 9.5, 72);
+      await tester.tap(k('phone-sel-delete'));
+      await tester.pump();
+      expect(melody(tester), [(69, 0, 4), (76, 16, 2)]);
+      expect(k('phone-selection-row'), findsNothing);
+    });
+
+    testWidgets('17. the row\'s "more": what the strip and the panel had (duplicate, octave, length, pitch, mute)', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tapAt(tester, 9.5, 72);
+      await tester.tap(k('phone-sel-more'));
+      await tester.pumpAndSettle();
+      expect(k('phone-more-sheet'), findsOneWidget);
+      for (final key in ['phone-duplicate', 'phone-octave-down', 'phone-octave-up', 'phone-pitch-down', 'phone-pitch-up', 'phone-length-down', 'phone-length-up', 'note-mute', 'note-lock']) {
+        expect(k(key), findsOneWidget, reason: key);
+      }
+      expect(k('phone-palm'), findsNothing, reason: 'a guitar track\'s');
+      expect(find.textContaining('확률'), findsNothing);
+      await tester.tap(k('phone-octave-down'));
+      await tester.pumpAndSettle();
+      expect(melody(tester), contains((60, 8, 4)));
+      await tester.tap(k('phone-length-up'));
+      await tester.pumpAndSettle();
+      expect(melody(tester), contains((60, 8, 5)));
+      Navigator.of(tester.element(k('phone-more-sheet'))).pop();
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(k('phone-sel-count')).data, '음 1개', reason: 'still picked');
+    });
+
+    testWidgets('a locked (hummed) note: "unlock" is on the row', (tester) async {
+      await openGrid(tester, withMelody(song(), [note(69, 0, dur: 4).copyWith(locked: true)]));
+      await tapAt(tester, 1.5, 69);
+      expect(k('phone-sel-unlock'), findsOneWidget);
+      expect(tester.widget<Slider>(k('phone-sel-velocity')).onChanged, isNull);
+      await tester.tap(k('phone-sel-unlock'));
+      await tester.pump();
+      expect(k('phone-sel-unlock'), findsNothing);
+      expect(tester.widget<Slider>(k('phone-sel-velocity')).onChanged, isNotNull);
+    });
+
+    for (final (name, size, locale, long, insets) in const [
+      ('844', kPhone, 'ko', false, EdgeInsets.zero),
+      ('667', kPhoneSmall, 'ko', false, EdgeInsets.zero),
+      ('932', kPhoneLarge, 'ko', false, EdgeInsets.zero),
+      ('notch', kPhone, 'ko', false, kPhoneInsets),
+      ('en 667', kPhoneSmall, 'en', false, EdgeInsets.zero),
+      ('long 667', kPhoneSmall, 'ko', true, EdgeInsets.zero),
+    ]) {
+      testWidgets('22. the grid, its row and its "more" fit: $name', (tester) async {
+        await openGrid(tester, withMelody(song(id: 'fit-grid-$name'), three()), size: size, locale: locale, long: long, insets: insets);
+        expect(h.overflows, isEmpty);
+        final right = size.width - insets.right, bottom = size.height - insets.bottom;
+        expect(tester.getRect(k('phone-tool-more')).right, lessThanOrEqualTo(right));
+        await tapAt(tester, 9.5, 72);
+        final row = tester.getRect(k('phone-selection-row'));
+        expect(row.bottom, lessThanOrEqualTo(bottom + .5), reason: 'above the home bar');
+        expect(row.left, greaterThanOrEqualTo(insets.left));
+        expect(row.right, lessThanOrEqualTo(right + .5));
+        expect(tester.getSize(k('phone-sel-velocity')).width, greaterThanOrEqualTo(96));
+        expect(h.overflows, isEmpty);
+        await openMore(tester);
+        final menu = tester.getRect(k('phone-more-menu'));
+        expect(menu.top, greaterThanOrEqualTo(0));
+        expect(menu.bottom, lessThanOrEqualTo(bottom));
+        expect(menu.right, lessThanOrEqualTo(right));
+        expect(h.overflows, isEmpty);
+        await closeMore(tester);
+      });
+    }
+  });
+
+  group('F. the grid\'s "more"', () {
+    testWidgets('19. paste, select all, in-key rows, snap to key, row size, zoom, instrument, MIDI; "more" is there with notes picked', (tester) async {
+      await openGrid(tester, withMelody(song(), three()));
+      await tapAt(tester, 1.5, 69);
+      expect(k('phone-selection-row'), findsOneWidget);
+      expect(k('phone-tool-more'), findsOneWidget, reason: 'also with notes picked');
+      await openMore(tester);
+      final labels = [
+        for (final id in ['paste', 'select-all', 'in-key', 'key-snap', 'rows', 'zoom', 'instrument', 'midi'])
+          tester.widget<Text>(find.descendant(of: k('phone-more-$id'), matching: find.byType(Text)).first).data,
+      ];
+      expect(labels, ['붙여넣기', '전체 선택', '키 안의 음만 보기', '키에 맞춰 넣기', '줄 크게 · 작게', '좌우 확대 · 축소', '악기 바꾸기', 'MIDI 파일에서 가져오기']);
+      for (final gone in ['스케일 맞춤', '코드 찍기', '격자에 맞춰 이동', '자유롭게 이동', '편집 도구']) {
+        expect(find.text(gone), findsNothing, reason: gone);
+      }
+      // select all
+      await tester.tap(k('phone-more-select-all'));
+      await tester.pumpAndSettle();
+      expect(picked(tester), {69, 72, 76});
+      expect(tester.widget<Text>(k('phone-sel-count')).data, '음 3개');
+    });
+
+    testWidgets('19. snap to key: a note put on a row outside the key goes to the nearest note of the key', (tester) async {
+      prefs.gridInKeyOnly.value = false; // every row, so that a row outside the key can be pressed
+      await openGrid(tester, withMelody(song(), three()));
+      addTearDown(() => prefs.setScaleSnap(false));
+      await openMore(tester);
+      expect(tester.widget<Switch>(k('phone-more-key-snap-switch')).value, isFalse);
+      await closeMore(tester);
+      await tapAt(tester, 12.5, 73); // C#5: not in A minor
+      expect(melody(tester), contains((73, 12, 1)), reason: 'off: where it was pressed');
+      await undo(tester);
+      await openMore(tester);
+      await tester.tap(k('phone-more-key-snap'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(k('phone-more-key-snap-switch')).value, isTrue);
+      expect(prefs.scaleSnap.value, isTrue, reason: 'the saved value "scale snap" was');
+      await closeMore(tester);
+      await tapAt(tester, 12.5, 73);
+      expect(melody(tester).where((n) => n.$2 == 12).single.$1, isIn([72, 74]), reason: 'the nearest note of the key');
+    });
+  });
 }

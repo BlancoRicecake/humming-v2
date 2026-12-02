@@ -16,11 +16,14 @@ Future<void> showChordTypeSheet(
   final prefs = LoopPrefs.instance;
   await showModalBottomSheet<void>(
     context: context,
+    // (ui-021: scrolls when the screen is short: on a landscape phone the
+    // inversions were cut off)
+    isScrollControlled: true,
     builder:
         (context) => StatefulBuilder(
           builder: (context, setSheet) {
             final current = ChordType.byName(prefs.chordType.value);
-            return Padding(
+            return SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

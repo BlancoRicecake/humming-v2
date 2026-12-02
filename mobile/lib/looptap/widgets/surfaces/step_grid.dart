@@ -27,6 +27,7 @@ import '../sheets/note_tool_sheets.dart';
 import '../shortcut_help.dart' show shortcutKey;
 import 'grid_chrome.dart';
 import 'notes_tab_parts.dart';
+import '../phone_selection_row.dart';
 import 'phone_grid_tools.dart';
 import 'pitch_grid_surface.dart';
 import 'velocity_lane.dart';
@@ -94,12 +95,6 @@ class StepGrid extends StatefulWidget {
   /// ui-021 C (phone): the tool of the editor's tool row (add | pick |
   /// erase) and its single | chord. Null: the add tool.
   final PhoneGridTools? phoneTools;
-
-  /// The width left of the lane: the keys (and the pad-range rail).
-  double get _gutterWidth => PitchGridAxis.gutterWidth(
-    rail: onWindowChanged != null,
-    keys: phoneLook?.keysWidth,
-  );
 
   /// ui-009 G (desktop): a paste or a dragged move / resize may run past the
   /// section's end, up to [growSteps] (the longest section). The edit then
@@ -236,39 +231,6 @@ class _StepGridState extends State<StepGrid> {
   GridReveal? _phoneReveal;
   int _phoneRevealSerial = -1;
   Set<PitchNote> _revealedSelection = {};
-
-  /// The selection last brought out from under the floating note panel.
-  Set<PitchNote> _panelShown = {};
-
-  /// phoneSimple (2026-11-02): with the note panel open the view may pan
-  /// [panelW] past the end; a picked note under the panel slides out to the
-  /// panel's left edge (the roll itself never resizes). Closed: back to the
-  /// usual range.
-  void _keepPickedBesidePanel(double width, double panelW) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (_selected.isEmpty) {
-        _panelShown = {};
-        _view.tail = 0;
-        return;
-      }
-      if (_origin != null || setEquals(_selected, _panelShown)) return;
-      _panelShown = Set.of(_selected);
-      final laneW = width - widget._gutterWidth;
-      if (laneW <= panelW) return;
-      final pxPerStep = laneW / _view.length;
-      _view.tail = panelW / pxPerStep;
-      final v = _view.view;
-      final end = _selected.map((n) => n.endSteps).reduce(math.max);
-      final start = _selected.map((n) => n.startSteps).reduce(math.min);
-      final visibleRight = v.start + (laneW - panelW) / pxPerStep;
-      if (end <= visibleRight) return; // already clear of the panel
-      // the picked note's end right at the panel's left edge (its start
-      // stays on screen)
-      final target = math.min(end - (laneW - panelW) / pxPerStep + .25, start);
-      _view.panTo(target);
-    });
-  }
 
   /// Bumped on every setState: the ⋯ sheet (another route) follows along.
   final ValueNotifier<int> _sheetRev = ValueNotifier<int>(0);
@@ -453,6 +415,14 @@ class _StepGridState extends State<StepGrid> {
     _placedOver = null; // a refused place never picks a later edit
     _known = List.of(widget.notes);
     widget.chrome?.changed(); // new notes / pruned selection outside too
+    // ui-021 D: a sheet of this grid (the picked notes' "more") follows the
+    // notes the editor hands back too (it was built once more with the old
+    // notes, and its buttons stayed off after the first edit made from it)
+    if (widget.phoneSimple) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sheetRev.value++;
+      });
+    }
   }
 
   void _resetGesture() {
@@ -645,335 +615,99 @@ class _StepGridState extends State<StepGrid> {
     });
   }
 
-  /// phoneSimple: the bar shown while notes are selected.
-  Widget _phoneSelectionBar() => _scrollRow(_toolScroll, [
-    Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Text(
-        key: const ValueKey('phone-selection-count'),
-        _editable.isEmpty
-            ? _l.gridLockedNotes
-            : _l.gridSelectedCount(_selected.length),
-        style: const TextStyle(
-          fontSize: 11,
-          color: LT.t1,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    ),
-    // hum notes come locked: unlocking is right here, not in ⋯ (2026-11-02)
-    if (widget.enabled && _selected.any((n) => n.locked))
-      _button(
-        'phone-unlock',
-        _l.noteUnlock,
-        () => _commit(
-          List.of(widget.notes),
-          setPitchNotesLocked(widget.notes, _selected, false),
-        ),
-        color: widget.accent,
-      ),
-    _button(
-      'phone-delete',
-      _l.delete,
-      _canEdit ? _delete : null,
-      color: LT.danger,
-    ),
-    _button(
-      'phone-duplicate',
-      _l.projectOptionDuplicate,
-      _canEdit ? _duplicate : null,
-    ),
-    _button(
-      'phone-octave-down',
-      _l.gridOctaveDown,
-      _canEdit ? () => _shift(0, -12) : null,
-    ),
-    _button(
-      'phone-octave-up',
-      _l.gridOctaveUp,
-      _canEdit ? () => _shift(0, 12) : null,
-    ),
-    _button(
-      'phone-length-down',
-      _l.gridLengthShorter,
-      _canEdit ? () => _length(-_nudge) : null,
-    ),
-    _button(
-      'phone-length-up',
-      _l.gridLengthLonger,
-      _canEdit ? () => _length(_nudge) : null,
-    ),
-  ]);
+  // ── ui-021 D: the row for the picked notes ──
+  /// The average velocity of the picked notes when the slider was touched.
+  int _velocityFrom = 100;
 
-  /// phoneSimple: the selected notes' sound, on the right of the roll
-  /// (2026-11-02): velocity (one value for every selected note), pitch by
-  /// a semitone, mute, the guitar's palm / harmonic tones, and the rest of
-  /// the tools ("more"). A tall roll stacks it in one narrow column; a short
-  /// one (phone landscape) puts the velocity beside the buttons.
-  Widget _phoneNotePanel() {
+  /// phoneSimple: the row that floats over the roll's bottom while notes are
+  /// picked (in place of the top strip and the right panel there were).
+  Widget _phoneSelectionRow() {
     final can = _canEdit;
-    final values = _editable.map((n) => n.velocity ?? 100).toList();
-    final velocity =
-        _velocityDraft ??
-        (values.isEmpty
+    final values = [for (final n in _editable) n.velocity ?? 100];
+    final average =
+        values.isEmpty
             ? 100
-            : (values.reduce((a, b) => a + b) / values.length).round());
-    final velocityLabel =
-        _velocityDraft != null || values.toSet().length <= 1
-            ? '$velocity'
-            : _l.gridMixedValues;
-    bool allArt(ArticulationKind k) =>
-        _editable.isNotEmpty &&
-        _editable.every((n) => n.articulation?.kind == k);
-
-    Widget caption(String text) => Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        color: LT.t3,
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-
-    Widget tile(
-      String key,
-      IconData icon,
-      String label,
-      VoidCallback? onTap, {
-      bool on = false,
-    }) {
-      final color = onTap == null ? LT.t3 : (on ? widget.accent : LT.t1);
-      return Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Material(
-          color: on ? widget.accent.withValues(alpha: .14) : LT.surface2,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            key: ValueKey(key),
-            borderRadius: BorderRadius.circular(10),
-            onTap: onTap,
-            child: Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: on ? widget.accent : LT.border),
-              ),
-              child: Row(
-                children: [
-                  Icon(icon, size: 16, color: color),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: color,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            : (values.reduce((a, b) => a + b) / values.length).round();
+    return PhoneSelectionRow(
+      countLabel: _l.phoneNotesCount(_selected.length),
+      accent: widget.accent,
+      actions: [
+        // hum notes come locked: unlocking is right here (2026-11-02)
+        if (widget.enabled && _selected.any((n) => n.locked))
+          PhoneSelectionAction(
+            id: 'unlock',
+            icon: LtIcons.lockOpen,
+            label: _l.noteUnlock,
+            onTap:
+                () => _commit(
+                  List.of(widget.notes),
+                  setPitchNotesLocked(widget.notes, _selected, false),
+                ),
           ),
+        // a tap does it, a long press opens its settings (as the desktop's
+        // Notes tab: the row does it, the value opens the settings)
+        PhoneSelectionAction(
+          id: 'quantize',
+          icon: LtIcons.quantize,
+          label: _l.noteQuantize,
+          onTap: can ? _quantize : null,
+          onLongPress: _quantizeSettings,
         ),
-      );
-    }
-
-    Widget step(String key, IconData icon, VoidCallback? onTap) => Expanded(
-      child: Material(
-        color: LT.surface2,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          key: ValueKey(key),
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: Container(
-            height: 34,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: LT.border),
-            ),
-            child: Icon(icon, size: 20, color: onTap == null ? LT.t3 : LT.t1),
-          ),
+        PhoneSelectionAction(
+          id: 'chord',
+          icon: LtIcons.chord,
+          label: _l.noteAddChord,
+          onTap: can ? _stampBelow : null,
+          onLongPress: _chordSheet,
         ),
-      ),
-    );
-
-    final buttons = <Widget>[
-      caption(_l.gridPitch),
-      const SizedBox(height: 4),
-      Row(
-        children: [
-          step(
-            'phone-pitch-down',
-            Icons.keyboard_arrow_down_rounded,
-            can ? () => _semitone(-1) : null,
-          ),
-          const SizedBox(width: 6),
-          step(
-            'phone-pitch-up',
-            Icons.keyboard_arrow_up_rounded,
-            can ? () => _semitone(1) : null,
-          ),
-        ],
-      ),
-      const SizedBox(height: 4),
-      tile(
-        'phone-mute',
-        _allMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-        _l.noteMute,
-        can ? _toggleMute : null,
-        on: _allMuted,
-      ),
-      if (widget.guitar) ...[
-        tile(
-          'phone-palm',
-          Icons.back_hand_outlined,
-          _l.gridPalmMute,
-          _canScope
-              ? () => _articulate(
-                allArt(ArticulationKind.palmTone)
-                    ? null
-                    : ArticulationKind.palmTone,
-              )
-              : null,
-          on: allArt(ArticulationKind.palmTone),
-        ),
-        tile(
-          'phone-harmonic',
-          Icons.auto_awesome_outlined,
-          _l.gridHarmonics,
-          _canScope
-              ? () => _articulate(
-                allArt(ArticulationKind.harmonicTone)
-                    ? null
-                    : ArticulationKind.harmonicTone,
-              )
-              : null,
-          on: allArt(ArticulationKind.harmonicTone),
+        PhoneSelectionAction(
+          id: 'arp',
+          icon: LtIcons.arpeggio,
+          label: _l.noteArpeggio,
+          onTap: can ? _arpeggiate : null,
+          onLongPress: _arpSettings,
         ),
       ],
-      // 2026-11-02: no "more" here for now (too many tools behind it)
-    ];
-
-    Widget velocitySlider() => Column(
-      children: [
-        caption(_l.gridVelocity),
-        const SizedBox(height: 2),
-        Text(
-          velocityLabel,
-          key: const ValueKey('phone-velocity-value'),
-          maxLines: 1,
-          style: TextStyle(
-            color: can ? widget.accent : LT.t3,
-            fontSize: velocityLabel.length > 3 ? 10 : 13,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        Expanded(
-          child: RotatedBox(
-            quarterTurns: 3,
-            child: SliderTheme(
-              // a thin track and a thin, long fader cap (2026-11-02)
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 3,
-                activeTrackColor: widget.accent,
-                inactiveTrackColor: LT.surface3,
-                thumbColor: widget.accent,
-                overlayColor: widget.accent.withValues(alpha: .12),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
-                thumbShape: const _FaderCapShape(),
-              ),
-              child: Slider(
-                key: const ValueKey('phone-velocity'),
-                min: 1,
-                max: 127,
-                value: velocity.toDouble().clamp(1, 127),
-                onChangeStart:
-                    !can ? null : (_) => _base = List.of(widget.notes),
-                onChanged:
-                    !can
-                        ? null
-                        : (v) => setState(() {
-                          _velocityDraft = v.round();
-                          _preview = setPitchVelocity(
-                            _base ?? widget.notes,
-                            _selected,
-                            v.round(),
-                          );
-                        }),
-                onChangeEnd: !can ? null : (_) => _finish(),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-
-    return LayoutBuilder(
-      builder: (context, c) {
-        // a tall roll: one narrow column; a short one: velocity beside
-        final tall = c.maxHeight >= 320;
-        return Container(
-          key: const ValueKey('phone-note-panel'),
-          width: tall ? 92 : 160,
-          padding: const EdgeInsets.all(8),
-          decoration: const BoxDecoration(
-            color: LT.surface,
-            border: Border(left: BorderSide(color: LT.border)),
-          ),
-          child:
-              tall
-                  ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: velocitySlider()),
-                      const SizedBox(height: 8),
-                      ...buttons,
-                    ],
-                  )
-                  : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(width: 46, child: velocitySlider()),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: buttons,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-        );
-      },
+      velocityLabel: _l.inspectorVelocity,
+      // one note: its value; several: their average
+      velocity: _velocityDraft ?? average,
+      // every picked note moves by what the slider moved (stopping at 1 and
+      // 127); the whole drag is one undo step
+      onVelocityStart:
+          !can
+              ? null
+              : () {
+                _base = List.of(widget.notes);
+                _velocityFrom = average;
+              },
+      onVelocityChanged:
+          !can
+              ? null
+              : (v) => setState(() {
+                _velocityDraft = v;
+                _preview = shiftPitchVelocities(
+                  _base ?? widget.notes,
+                  _selected,
+                  v - _velocityFrom,
+                );
+              }),
+      onVelocityEnd: !can ? null : _finish,
+      copyTooltip: _l.ctxActionCopy,
+      onCopy: widget.enabled ? _copy : null,
+      deleteTooltip: _l.delete,
+      onDelete: can ? _delete : null,
+      moreTooltip: _l.topBarMore,
+      onMore: widget.enabled ? _openPhoneSelectionMore : null,
     );
   }
 
-  /// phoneSimple: the one control shown with nothing selected.
-  Widget _phoneMoreButton() => Material(
-    color: LT.surface2.withValues(alpha: .92),
-    shape: const CircleBorder(side: BorderSide(color: LT.border)),
-    child: IconButton(
-      key: const ValueKey('phone-more-idle'),
-      tooltip: _l.gridEditingTools,
-      iconSize: 18,
-      visualDensity: VisualDensity.compact,
-      onPressed: widget.enabled ? _openPhoneMore : null,
-      icon: const Icon(Icons.more_horiz, color: LT.t1),
-    ),
-  );
-
-  /// phoneSimple: every other tool, in a sheet (follows this grid's state).
-  void _openPhoneMore() {
+  /// The row's "more": what else the phone could do with picked notes (it
+  /// was on the top strip and the right panel), in a sheet that follows this
+  /// grid's state.
+  void _openPhoneSelectionMore() {
+    bool allArt(ArticulationKind k) =>
+        _editable.isNotEmpty &&
+        _editable.every((n) => n.articulation?.kind == k);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -982,7 +716,7 @@ class _StepGridState extends State<StepGrid> {
           (ctx) => SafeArea(
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(ctx).height * .7,
+                maxHeight: MediaQuery.sizeOf(ctx).height * .8,
               ),
               child: ValueListenableBuilder<int>(
                 valueListenable: _sheetRev,
@@ -995,7 +729,7 @@ class _StepGridState extends State<StepGrid> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _l.gridEditingTools,
+                            _l.phoneNotesCount(_selected.length),
                             style: const TextStyle(
                               color: LT.t1,
                               fontWeight: FontWeight.w800,
@@ -1005,77 +739,74 @@ class _StepGridState extends State<StepGrid> {
                           Wrap(
                             spacing: 4,
                             runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              if (_selected.isNotEmpty)
+                              _button(
+                                'phone-duplicate',
+                                _l.projectOptionDuplicate,
+                                _canEdit ? _duplicate : null,
+                              ),
+                              _button(
+                                'phone-octave-down',
+                                _l.gridOctaveDown,
+                                _canEdit ? () => _shift(0, -12) : null,
+                              ),
+                              _button(
+                                'phone-octave-up',
+                                _l.gridOctaveUp,
+                                _canEdit ? () => _shift(0, 12) : null,
+                              ),
+                              _button(
+                                'phone-pitch-down',
+                                _l.phonePitchDown,
+                                _canEdit ? () => _semitone(-1) : null,
+                              ),
+                              _button(
+                                'phone-pitch-up',
+                                _l.phonePitchUp,
+                                _canEdit ? () => _semitone(1) : null,
+                              ),
+                              _button(
+                                'phone-length-down',
+                                _l.gridLengthShorter,
+                                _canEdit ? () => _length(-_nudge) : null,
+                              ),
+                              _button(
+                                'phone-length-up',
+                                _l.gridLengthLonger,
+                                _canEdit ? () => _length(_nudge) : null,
+                              ),
+                              if (widget.guitar) ...[
                                 _button(
-                                  'note-copy',
-                                  _l.ctxActionCopy,
-                                  _copy,
+                                  'phone-palm',
+                                  _l.gridPalmMute,
+                                  _canScope
+                                      ? () => _articulate(
+                                        allArt(ArticulationKind.palmTone)
+                                            ? null
+                                            : ArticulationKind.palmTone,
+                                      )
+                                      : null,
+                                  active: allArt(ArticulationKind.palmTone),
                                 ),
-                              _button(
-                                'note-paste',
-                                _l.gridPaste,
-                                _clipboard.isEmpty ? null : _paste,
-                              ),
-                              _button(
-                                'note-select-all',
-                                _l.ltSongsSelectAll,
-                                widget.notes.isEmpty
-                                    ? null
-                                    : () => setState(
-                                      () => _selected = widget.notes.toSet(),
-                                    ),
-                              ),
-                              _button(
-                                'note-scale-snap',
-                                _l.gridScaleSnap,
-                                _hasScale
-                                    ? () {
-                                      final prefs = LoopPrefs.instance;
-                                      prefs.setScaleSnap(
-                                        !prefs.scaleSnap.value,
-                                      );
-                                      setState(() {});
-                                    }
-                                    : null,
-                                active: _scaleSnap,
-                              ),
-                              _button(
-                                'grid-chord-stamp',
-                                _l.gridChordStamp,
-                                _toggleChordStamp,
-                                active: _chordStamp,
-                                onLongPress: _chordSheet,
-                              ),
-                              _button(
-                                'note-snap',
-                                _snap
-                                    ? _l.gridMoveOnTheGrid
-                                    : _l.gridMoveFreely,
-                                () => setState(() => _snap = !_snap),
-                                active: _snap,
-                              ),
-                              // 2026-11-02: no play chance on the phone
-                              // (the desktop keeps it)
+                                _button(
+                                  'phone-harmonic',
+                                  _l.gridHarmonics,
+                                  _canScope
+                                      ? () => _articulate(
+                                        allArt(ArticulationKind.harmonicTone)
+                                            ? null
+                                            : ArticulationKind.harmonicTone,
+                                      )
+                                      : null,
+                                  active: allArt(ArticulationKind.harmonicTone),
+                                ),
+                              ],
+                              // (quantize with its value, humanize, split,
+                              // glue, mute, lock, …: the list there was)
+                              ..._inspectorItems(),
                             ],
                           ),
-                          if (_selected.isNotEmpty) ...[
-                            const Divider(height: 24),
-                            Text(
-                              _l.gridSelectedNotes,
-                              style: const TextStyle(
-                                color: LT.t1,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 4,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: _inspectorItems(),
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -1517,7 +1248,12 @@ class _StepGridState extends State<StepGrid> {
   }
 
   Future<void> _quantizeSettings() async {
-    final apply = await showQuantizeSheet(context, canApply: _canScope, desktop: widget.chrome != null);
+    final apply = await showQuantizeSheet(
+      context,
+      canApply: _canScope,
+      // (the title's words; ui-021 G: the phone says them as the desktop)
+      desktop: widget.chrome != null || widget.phoneSimple,
+    );
     if (!mounted) return;
     setState(() {});
     if (apply) _quantize();
@@ -1686,7 +1422,11 @@ class _StepGridState extends State<StepGrid> {
   );
 
   Future<void> _arpSettings() async {
-    final apply = await showArpSheet(context, canApply: _canEdit, desktop: widget.chrome != null);
+    final apply = await showArpSheet(
+      context,
+      canApply: _canEdit,
+      desktop: widget.chrome != null || widget.phoneSimple,
+    );
     if (!mounted) return;
     setState(() {});
     if (apply) _arpeggiate();
@@ -3280,6 +3020,11 @@ class _StepGridState extends State<StepGrid> {
         // the phone has them too, with its own sizes
         pianoKeys: widget.chrome != null || widget.phoneLook != null,
         look: widget.phoneLook,
+        // ui-021 D: the row for the picked notes floats over the bottom
+        bottomInset:
+            widget.phoneSimple && _selected.isNotEmpty
+                ? PhoneSelectionRow.height
+                : 0,
         selected: selected,
         marquee: _marquee,
         strokeMarks: widget.guitar,
@@ -3398,47 +3143,22 @@ class _StepGridState extends State<StepGrid> {
                   // inspector outside (GridChrome)
                   final external = widget.chrome != null;
                   if (widget.phoneSimple) {
-                    // 2026-11-02: no velocity lane under the roll — the
-                    // selected notes' sound is set in a panel on the right.
-                    // The selection bar and that panel FLOAT over the roll:
-                    // selecting never resizes it, so no note moves on screen
-                    // (device: tapping a note seemed to shift it).
-                    final panelW = constraints.maxHeight >= 320 ? 92.0 : 160.0;
-                    final picked = _selected.isNotEmpty;
-                    if (picked || _view.tail > 0) {
-                      _keepPickedBesidePanel(constraints.maxWidth, panelW);
-                    }
+                    // 2026-11-02: no velocity lane under the roll. ui-021 D:
+                    // the row for the picked notes FLOATS over the roll's
+                    // bottom: selecting never resizes the roll, so no note
+                    // moves on screen (device: tapping a note seemed to
+                    // shift it). A picked note under the row comes up above
+                    // it (the surface's bottomInset).
                     return Stack(
                       key: const ValueKey('phone-grid-body'),
                       children: [
                         Positioned.fill(child: surface),
-                        if (!picked)
+                        if (_selected.isNotEmpty)
                           Positioned(
-                            top: 2,
-                            right: 16, // clear of the scroll rail
-                            child: _phoneMoreButton(),
-                          ),
-                        if (picked)
-                          Positioned(
-                            top: 0,
                             left: 0,
-                            right: panelW,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: LT.surface.withValues(alpha: .96),
-                                border: const Border(
-                                  bottom: BorderSide(color: LT.border),
-                                ),
-                              ),
-                              child: _phoneSelectionBar(),
-                            ),
-                          ),
-                        if (picked)
-                          Positioned(
-                            top: 0,
                             right: 0,
                             bottom: 0,
-                            child: _phoneNotePanel(),
+                            child: _phoneSelectionRow(),
                           ),
                       ],
                     );
@@ -3501,45 +3221,5 @@ class _StepGridState extends State<StepGrid> {
         ),
       ),
     );
-  }
-}
-
-/// A fader cap for the phone velocity slider: thin along the track, long
-/// across it (the slider is turned upright, so it reads as a flat bar).
-class _FaderCapShape extends SliderComponentShape {
-  const _FaderCapShape();
-
-  static const _along = 4.0, _across = 28.0;
-
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
-      const Size(_along, _across);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    final r = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: center, width: _along, height: _across),
-      const Radius.circular(2),
-    );
-    canvas.drawRRect(
-      r.shift(const Offset(1, 0)),
-      Paint()..color = Colors.black.withValues(alpha: .45),
-    );
-    // solid, no groove (2026-11-02)
-    canvas.drawRRect(r, Paint()..color = sliderTheme.thumbColor ?? LT.lime);
   }
 }
