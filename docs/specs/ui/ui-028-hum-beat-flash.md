@@ -1,6 +1,7 @@
 # ui-028 허밍 녹음 중 박자를 화면 깜빡임으로 (WO-11, PC)
 
-- **Status:** 초안 (2026-12-02). **Heo의 확인("시작")을 기다린다. 그 전에는 코드를 고치지 않는다.**
+- **Status:** 구현됨 (2026-12-02, Heo "좋습니다. 시작" 뒤). **실제 PC에서 눈과 귀로는 아직 확인 전이다**(이 가지의 PC 실행본을 만들지 않았다).
+- **구현 결과:** 지시서와 달라진 점은 `docs/work-orders/phone-implementation-vs-work-orders.md`의 "WO-11", 직접 볼 것은 `docs/work-orders/phone-manual-checks.md`의 "WO-11". 구현하면서 정한 것은 아래 "Claude가 정한 것"의 11~15번이다.
 - **시작한 까닭:** 작업 지시서 `docs/work-orders/humtrack-phone-work-orders.md`의 WO-11. 순서표에서 PWO-03 F 다음이다. 여기서 만드는 박자 표시를 뒤의 PWO-04(보컬) · PWO-05(허밍으로 시작) · PWO-10(편집기 안 허밍)이 가져다 쓴다.
 - **범위:** PC 프로그램(Windows · macOS 화면)의 허밍 녹음 두 곳: 새 곡의 "허밍으로 시작"과 편집기 안의 허밍 창(드럼 트랙의 "비트박스로 넣기" 포함). **폰 화면은 이 묶음에서 바꾸지 않는다.**
 - **가지:** `feat/ui-phone-refresh`. push하지 않는다. PC 화면을 바꾸는 묶음이라, Windows 첫 출시(1.1.0) 후보에는 들어가지 않는다(코드와 맞춰 본 문서의 순서 5번).
@@ -20,7 +21,7 @@
 
 ### A. 규칙 하나: 어떻게 듣고 있는가
 
-- "이어폰" = 기기가 이어폰이라고 알려 주거나(`headsetRoute()`), `vocalBackingOn`이 켜져 있을 때. 그 밖은 "스피커". 보컬 녹음과 같은 판정이고 같은 값이다.
+- "이어폰" = `vocalBackingOn`이 켜져 있을 때. 그 밖은 "스피커". 보컬 녹음과 같은 값이다. PC는 이어폰을 꽂았는지 알 수 없어서 기기에 묻지 않는다(구현하면서 바꿈, 11번). 폰 · 패드는 기기가 알려 주므로 PWO-05 · PWO-10에서 그 답을 먼저 본다.
 
 | | 이어폰 | 스피커 |
 |---|---|---|
@@ -91,13 +92,22 @@
 9. **폰의 허밍(편집기 안, 첫 곡 안내)은 그대로다.** 폰은 PWO-05 E와 PWO-10에서 이 부품을 써서 바꾼다.
 10. **PC의 보컬 녹음 화면은 그대로다.** 스피커일 때 보컬의 준비 박자는 지금처럼 숫자만 보인다. 보컬에도 깜빡임을 넣을지는 PWO-04에서 정한다.
 
+구현하면서 정한 것:
+
+11. **PC에서는 기기에 이어폰을 묻지 않는다.** 초안은 "기기가 알려 주거나"였는데, PC는 늘 "모름"이라 저장된 값만 본다. 묻는 호출을 빼서 허밍 버튼을 누르면 창이 바로 뜬다.
+12. **준비 박자의 첫 깜빡임**은 준비 박자 화면이 그려지기 바로 전에 알려진다. 박자 표시 부품이 만들어질 때 이미 와 있는 박을 한 번 밝히게 했다(안 그러면 첫 박만 안 깜빡인다).
+13. **스위치를 녹음 중에 스피커로 바꾸면** 울리던 반주가 바로 멎는다. 이어폰으로 바꾸면 깜빡이던 테두리는 사그라지던 것까지만 보이고 박 번호는 바로 사라진다.
+14. **직접 볼 것의 자리:** 계획서는 PC 목록(`manual-checks.md`)에 적는다고 했는데 폰 가지의 목록(`phone-manual-checks.md`)의 "WO-11" 절에 적었다. PC 목록은 Windows 출시 가지에서 계속 바뀌고 있어서, 이 가지에서 고치면 합칠 때 부딪친다. PC 쪽에 합칠 때 옮긴다.
+15. **허밍 창이 편집기보다 늦게 사라질 때**(창이 닫히기 전에 편집기가 먼저 없어질 때) 재생 시계를 두 번 정리하던 것을 한 번만 하게 했다. 테스트를 쓰다 찾은 것이고 화면에 보이는 변화는 없다.
+
 ## 고치는 곳
 
 | 파일 | 무엇 |
 |---|---|
 | `mobile/lib/looptap/widgets/beat_flash.dart` (새 파일) | 박 신호와 테두리 · 숫자 · 네 칸 |
 | `mobile/lib/looptap/widgets/listen_mode_switch.dart` (새 파일) | "이어폰으로 듣는 중" 스위치, 묻는 함수 |
-| `mobile/lib/looptap/widgets/sheets/hum_modal.dart` | 준비 박자의 박 신호, 허밍 창의 테두리 · 박 번호 · 스위치 |
+| `mobile/lib/looptap/widgets/sheets/hum_modal.dart` | 허밍 창의 테두리 · 박 번호 · 스위치 |
+| `mobile/lib/looptap/widgets/sheets/lt_modal.dart` | 창의 틀을 감쌀 수 있게(허밍 창의 테두리) |
 | `mobile/lib/looptap/widgets/hum_start_screen.dart` | 준비 화면의 스위치와 빠르기 줄, 준비 박자 · 녹음 중의 표시 |
 | `mobile/lib/looptap/screens/edit_screen.dart` | 허밍을 열 때 묻기, 스피커일 때 소리 대신 신호, 편집기 안 허밍의 소리 없는 재생, 보컬 스위치를 새 부품으로 |
 | `mobile/lib/l10n/app_ko.arb`, `app_en.arb` | F의 두 문구 |
@@ -111,7 +121,7 @@
 3. 스위치와 묻는 함수를 떼어 냄(보컬 화면은 그대로인지 기존 테스트로 확인).
 4. 허밍으로 시작에 적용.
 5. 편집기 안 허밍 창에 적용.
-6. 문서: `docs/work-orders/phone-implementation-vs-work-orders.md`에 "WO-11" 장, PC 프로그램의 직접 확인 목록 `docs/work-orders/manual-checks.md`에 항목.
+6. 문서: `docs/work-orders/phone-implementation-vs-work-orders.md`에 "WO-11" 장, 직접 확인 목록에 항목(자리는 14번).
 
 단계마다 `flutter analyze`와 전체 테스트를 돌린 뒤 커밋한다.
 
