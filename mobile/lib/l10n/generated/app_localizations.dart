@@ -8389,6 +8389,18 @@ abstract class L10n {
   /// **'음역'**
   String get phonePadRange;
 
+  /// No description provided for @phoneDrumSounds.
+  ///
+  /// In ko, this message translates to:
+  /// **'소리 {n}/{max}'**
+  String phoneDrumSounds(int n, int max);
+
+  /// No description provided for @phoneKitChange.
+  ///
+  /// In ko, this message translates to:
+  /// **'킷 바꾸기'**
+  String get phoneKitChange;
+
   /// No description provided for @phoneNotesCount.
   ///
   /// In ko, this message translates to:

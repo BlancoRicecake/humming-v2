@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/audio/synth.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
+import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/phone_drum_grid.dart';
 
 import '../support/desktop_view.dart';
@@ -311,5 +312,261 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(hits(tester), {('hihat', 4), ('hihat', 5), ('hihat', 6)}, reason: 'nothing was erased');
     });
+  });
+
+  // ── the pads and the sounds ───────────────────────────────────────
+  /// Opens [s] on the drum track's pads.
+  Future<void> openPads(
+    WidgetTester tester,
+    Song s, {
+    Size size = kPhone,
+    String locale = 'ko',
+    bool long = false,
+    EdgeInsets insets = EdgeInsets.zero,
+  }) async {
+    await h.open(tester, s, size: size, locale: locale, long: long, insets: insets);
+    await phoneEditTrack(tester, 'drums');
+    expect(find.byType(DrumSurface), findsOneWidget);
+    midi.notes.clear();
+  }
+
+  /// The kinds of the pads of a hand ('L' / 'R'), top to bottom.
+  List<String> hand(WidgetTester tester, String side, List<String> kinds) {
+    final pads = [
+      for (final kind in kinds)
+        if (k('$side$kind').evaluate().isNotEmpty) (kind, tester.getRect(k('$side$kind')).top),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
+    return [for (final p in pads) p.$1];
+  }
+
+  /// The drum track's rows.
+  List<String> rows(WidgetTester tester) =>
+      h.editor(tester).debugSections.first.tracks['drums']!.drumKinds ?? const ['hihat', 'snare', 'kick'];
+
+  String chip(WidgetTester tester) =>
+      tester.widget<Text>(find.descendant(of: k('phone-drum-sounds'), matching: find.byType(Text))).data!;
+
+  Future<void> openSounds(WidgetTester tester) async {
+    await tester.tap(k('phone-drum-sounds'));
+    await tester.pumpAndSettle();
+    expect(k('phone-drum-sounds-window'), findsOneWidget);
+  }
+
+  Future<void> toggleSound(WidgetTester tester, String kind) async {
+    await tester.tap(k('phone-drum-sound-$kind'));
+    await tester.pumpAndSettle();
+  }
+
+  bool soundEnabled(WidgetTester tester, String kind) =>
+      tester.widget<GestureDetector>(k('phone-drum-sound-$kind')).onTap != null;
+
+  group('A. the drum pads', () {
+    testWidgets('1. a 150 px pad column for each hand and the grid between; three sounds on both hands', (tester) async {
+      await openPads(tester, drumSong());
+      const three = ['hihat', 'snare', 'kick'];
+      expect(hand(tester, 'L', three), three);
+      expect(hand(tester, 'R', three), three);
+      for (final kind in three) {
+        final l = tester.getRect(k('L$kind')), r = tester.getRect(k('R$kind'));
+        expect(l.width, 150);
+        expect(r.width, 150);
+        expect(l.height, greaterThanOrEqualTo(85));
+        expect(l.left, 16);
+        expect(r.right, 844 - 16);
+      }
+      // the grid has what is between them
+      final surface = tester.getRect(find.byType(DrumSurface));
+      expect(surface.width - 2 * 150 - 16, greaterThan(400));
+      // the row: no kit button any more, the sounds chip, hum, more
+      expect(find.descendant(of: k('phone-tool-row'), matching: find.text('Standard')), findsNothing);
+      expect(chip(tester), '소리 3/8');
+      expect(k('phone-hum'), findsOneWidget);
+      expect(k('phone-tool-more'), findsOneWidget);
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('2. from five sounds on the hands share them: every sound has a pad, never more than four a hand', (tester) async {
+      const five = ['crash', 'hihat', 'snare', 'cowbell', 'kick'];
+      await openPads(tester, drumSong(id: 'five', kinds: five));
+      expect(hand(tester, 'R', five), ['crash', 'hihat'], reason: 'the cymbal side');
+      expect(hand(tester, 'L', five), ['snare', 'cowbell', 'kick'], reason: 'the kick side');
+      const eight = ['crash', 'ride', 'midi_46', 'hihat', 'midi_50', 'snare', 'cowbell', 'kick'];
+      await openPads(tester, drumSong(id: 'eight', kinds: eight));
+      expect(hand(tester, 'R', eight), ['crash', 'ride', 'midi_46', 'hihat']);
+      expect(hand(tester, 'L', eight), ['midi_50', 'snare', 'cowbell', 'kick']);
+      expect(tester.getSize(k('Lkick')).height, greaterThanOrEqualTo(60));
+      expect(chip(tester), '소리 8/8');
+      // four sounds: both hands still have all four
+      const four = ['crash', 'hihat', 'snare', 'kick'];
+      await openPads(tester, drumSong(id: 'four', kinds: four));
+      expect(hand(tester, 'L', four), four);
+      expect(hand(tester, 'R', four), four);
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('3. a pad plays its sound (the open hi-hat and the tom too)', (tester) async {
+      await openPads(tester, drumSong(kinds: ['midi_46', 'hihat', 'midi_50', 'kick']));
+      for (final (key, note) in [('Lkick', 36), ('Rhihat', 42), ('Lmidi_46', 46), ('Rmidi_50', 50)]) {
+        midi.notes.clear();
+        await tester.tap(k(key));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(midi.notes.map((n) => n.$2), [note], reason: key);
+      }
+      expect(find.text('열린 하이햇'), findsWidgets);
+      expect(find.text('탐'), findsWidgets);
+    });
+  });
+
+  group('C. the drum sounds', () {
+    testWidgets('4. the chip opens the window: the nine sounds of the kit, what is on, "3 / 8"', (tester) async {
+      await openPads(tester, drumSong());
+      await openSounds(tester);
+      expect(find.text('드럼 소리 고르기'), findsOneWidget);
+      expect(tester.widget<Text>(k('phone-drum-sounds-count')).data, '3 / 8');
+      const kit = ['kick', 'snare', 'hihat', 'midi_46', 'crash', 'ride', 'midi_50', 'rimshot', 'cowbell'];
+      for (final kind in kit) {
+        expect(k('phone-drum-sound-$kind'), findsOneWidget, reason: kind);
+        expect(tester.getSize(k('phone-drum-sound-$kind')).height, 56);
+      }
+      expect(find.descendant(of: k('phone-drum-sound-midi_46'), matching: find.text('열린 하이햇')), findsOneWidget);
+      expect(find.descendant(of: k('phone-drum-sound-midi_50'), matching: find.text('탐')), findsOneWidget);
+      expect(find.text('추가 예정'), findsNothing);
+      // sample-pad sounds are not offered to a drum track
+      expect(k('phone-drum-sound-clap'), findsNothing);
+      // no sentence under the list
+      expect(find.textContaining('한 손에'), findsNothing);
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('5. a sound turned on is a row and a pad at once; the window stays open; one row at least, eight at most', (tester) async {
+      await openPads(tester, drumSong());
+      await openSounds(tester);
+      await toggleSound(tester, 'crash');
+      expect(rows(tester), ['crash', 'hihat', 'snare', 'kick']);
+      expect(tester.widget<Text>(k('phone-drum-sounds-count')).data, '4 / 8');
+      expect(find.byKey(const ValueKey('phone-drum-sounds-close')), findsOneWidget, reason: 'still open');
+      await toggleSound(tester, 'midi_46');
+      expect(rows(tester), ['crash', 'midi_46', 'hihat', 'snare', 'kick']);
+      for (final kind in ['ride', 'midi_50', 'rimshot']) {
+        await toggleSound(tester, kind);
+      }
+      expect(rows(tester), hasLength(8));
+      expect(soundEnabled(tester, 'cowbell'), isFalse, reason: 'the ninth cannot be turned on');
+      // off again, down to one
+      for (final kind in ['crash', 'ride', 'midi_46', 'midi_50', 'rimshot']) {
+        await toggleSound(tester, kind);
+      }
+      expect(rows(tester), ['hihat', 'snare', 'kick']);
+      await tester.tap(find.byKey(const ValueKey('phone-drum-sounds-close')));
+      await tester.pumpAndSettle();
+      expect(chip(tester), '소리 3/8');
+      expect(hand(tester, 'L', ['hihat', 'snare', 'kick']), ['hihat', 'snare', 'kick']);
+    });
+
+    testWidgets('5. the last row stays', (tester) async {
+      await openPads(tester, drumSong(kinds: ['kick'], hits: []));
+      await openSounds(tester);
+      expect(soundEnabled(tester, 'kick'), isFalse);
+      expect(soundEnabled(tester, 'snare'), isTrue);
+    });
+
+    testWidgets('6. a sound with notes asks first; its notes go from every section; one undo brings both back', (tester) async {
+      final s = drumSong();
+      // a second section with the same rows and a hi-hat note
+      s.sections.add(
+        Section(id: 'sec-B', name: 'B', bars: 2, removedBaseTracks: Set.of(s.sections.first.removedBaseTracks))
+          ..tracks['drums'] = TrackData(drumKinds: ['hihat', 'snare', 'kick'], drums: [DrumNote(kind: 'hihat', step: 6)]),
+      );
+      await openPads(tester, s);
+      await openSounds(tester);
+      await toggleSound(tester, 'hihat');
+      expect(find.byKey(const ValueKey('confirm-delete')), findsOneWidget);
+      expect(find.text('이 줄의 음 2개도 지워요'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('confirm-delete-cancel')));
+      await tester.pumpAndSettle();
+      expect(rows(tester), ['hihat', 'snare', 'kick'], reason: 'cancelled');
+      await toggleSound(tester, 'hihat');
+      await tester.tap(find.byKey(const ValueKey('confirm-delete-ok')));
+      await tester.pumpAndSettle();
+      expect(rows(tester), ['snare', 'kick']);
+      final sections = h.editor(tester).debugSections;
+      for (final sec in sections) {
+        expect(sec.tracks['drums']!.drumKinds, ['snare', 'kick'], reason: sec.name);
+        expect(sec.tracks['drums']!.drumNotes.where((n) => n.kind == 'hihat'), isEmpty, reason: sec.name);
+      }
+      await tester.tap(find.byKey(const ValueKey('phone-drum-sounds-close')));
+      await tester.pumpAndSettle();
+      await tester.tap(k('phone-undo'));
+      await tester.pumpAndSettle();
+      expect(rows(tester), ['hihat', 'snare', 'kick']);
+      expect(hits(tester), contains(('hihat', 2)));
+    });
+
+    testWidgets('a row from outside the kit (an old song) is listed and can go', (tester) async {
+      await openPads(tester, drumSong(kinds: ['clap', 'hihat', 'kick'], hits: []));
+      await openSounds(tester);
+      expect(k('phone-drum-sound-clap'), findsOneWidget);
+      await toggleSound(tester, 'clap');
+      expect(rows(tester), ['hihat', 'kick']);
+      expect(k('phone-drum-sound-clap'), findsNothing, reason: 'not offered again');
+    });
+  });
+
+  group('A. more, and the beatbox window', () {
+    testWidgets('21. "more" › the kit opens the kit window; notes from a MIDI file', (tester) async {
+      await openPads(tester, drumSong());
+      await tester.tap(k('phone-tool-more'));
+      await tester.pumpAndSettle();
+      expect(find.text('킷 바꾸기'), findsOneWidget);
+      expect(find.text('MIDI 파일에서 가져오기'), findsOneWidget);
+      expect(k('phone-more-range'), findsNothing);
+      await tester.tap(k('phone-more-kit'));
+      await tester.pumpAndSettle();
+      final sheet = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_InstrumentSheet');
+      expect(sheet, findsOneWidget);
+      expect(find.text('Standard'), findsWidgets, reason: 'the kits');
+      Navigator.of(tester.element(sheet)).pop();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('20. the drum track\'s "hum" is the beatbox window (it says which three sounds are understood)', (tester) async {
+      await openPads(tester, drumSong());
+      await tester.tap(k('phone-hum'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final modal = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_HumModal');
+      expect(modal, findsOneWidget);
+      expect((tester.widget(modal) as dynamic).beatbox, isTrue);
+      expect(find.text('비트박스로 넣기'), findsOneWidget);
+      Navigator.of(tester.element(modal)).pop();
+      await tester.pumpAndSettle();
+    });
+
+    for (final (name, size, locale, long, insets) in const [
+      ('667', kPhoneSmall, 'ko', false, EdgeInsets.zero),
+      ('932', kPhoneLarge, 'ko', false, EdgeInsets.zero),
+      ('notch', kPhone, 'ko', false, kPhoneInsets),
+      ('en 667', kPhoneSmall, 'en', false, EdgeInsets.zero),
+      ('long 667', kPhoneSmall, 'ko', true, EdgeInsets.zero),
+    ]) {
+      testWidgets('23. the drum pads (three, five, eight sounds) and the sounds window fit: $name', (tester) async {
+        for (final kinds in const [
+          ['hihat', 'snare', 'kick'],
+          ['crash', 'hihat', 'snare', 'cowbell', 'kick'],
+          ['crash', 'ride', 'midi_46', 'hihat', 'midi_50', 'snare', 'cowbell', 'kick'],
+        ]) {
+          await openPads(tester, drumSong(id: 'fit-$name-${kinds.length}', kinds: kinds), size: size, locale: locale, long: long, insets: insets);
+          expect(h.overflows, isEmpty, reason: '${kinds.length} sounds');
+          expect(tester.getSize(k('Lkick')).width, 150);
+        }
+        await openSounds(tester);
+        final window = tester.getRect(k('phone-drum-sounds-window'));
+        expect(window.top, greaterThanOrEqualTo(0));
+        expect(window.bottom, lessThanOrEqualTo(size.height));
+        expect(h.overflows, isEmpty);
+        await tester.tap(find.byKey(const ValueKey('phone-drum-sounds-close')));
+        await tester.pumpAndSettle();
+      });
+    }
   });
 }

@@ -4897,6 +4897,14 @@ class L10nEn extends L10n {
   String get phonePadRange => 'Range';
 
   @override
+  String phoneDrumSounds(int n, int max) {
+    return 'Sounds $n/$max';
+  }
+
+  @override
+  String get phoneKitChange => 'Change kit';
+
+  @override
   String phoneNotesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

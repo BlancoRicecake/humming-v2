@@ -242,11 +242,12 @@ void main() {
       expect(find.byType(NotePads), findsOneWidget);
     });
 
-    testWidgets('a drum track keeps its row: the kit, pads | grid, hum, no "more"', (tester) async {
+    testWidgets('a drum track keeps its row: pads | grid, hum, its own "more"', (tester) async {
       await openOn(tester, song(), track: 'drums');
       expect(k('phone-surface-pads'), findsOneWidget);
       expect(find.text('허밍'), findsOneWidget);
-      expect(k('phone-tool-more'), findsNothing);
+      // (ui-022 part 2: the kit and the MIDI import are in its "more")
+      expect(k('phone-tool-more'), findsOneWidget);
       expect(k('phone-pad-mode-single'), findsNothing);
       expect(k('phone-pad-octave-value'), findsNothing);
       // its own side: a pitched track's choice does not move it

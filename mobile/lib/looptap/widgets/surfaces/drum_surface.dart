@@ -142,11 +142,24 @@ class DrumSurface extends StatelessWidget {
     required this.bars,
     this.specs = kDrums,
     this.absent = const {},
+    this.samplePad = false,
+    this.onSound,
   });
 
   /// ui-022 C: the kinds whose recorded sound is not on this device. Their
   /// pads are dimmed and say so (the pad itself stays silent).
   final Set<String> absent;
+
+  /// ui-022 part 2: the track is a sample pad (its sounds are shared out
+  /// between the hands from the top, as on the desktop).
+  final bool samplePad;
+
+  /// The "sound" button in a pad's corner (kind, 'L' or 'R'). Null: no
+  /// button (a drum track's pads).
+  final void Function(String kind, String side)? onSound;
+
+  /// The width of a hand's pad column; the beat grid has the rest.
+  static const padColumnWidth = 150.0;
 
   /// kind -> set of active steps.
   final Map<String, Set<int>> notes;
@@ -158,19 +171,24 @@ class DrumSurface extends StatelessWidget {
   /// The three components shown — main kit or a decoration kit (beat fill).
   final List<DrumSpec> specs;
 
-  Widget _column(String side) {
+  Widget _column(String side, List<String> kinds) {
+    final pads = [
+      for (final kind in kinds) specs.firstWhere((s) => s.kind == kind),
+    ];
     return Column(
       children: [
-        for (var i = 0; i < specs.length; i++) ...[
+        for (var i = 0; i < pads.length; i++) ...[
           if (i > 0) const SizedBox(height: 6),
           // Press-only feedback: each pad lights only when YOU tap it (PadFx),
           // never its mirror twin — so two-thumb play stays unambiguous and in sync.
           Expanded(
             child: _DrumPad(
-              key: ValueKey('$side${specs[i].kind}'),
-              spec: specs[i],
+              key: ValueKey('$side${pads[i].kind}'),
+              spec: pads[i],
               onHit: onHit,
-              absent: absent.contains(specs[i].kind),
+              absent: absent.contains(pads[i].kind),
+              onSound: onSound == null ? null : () => onSound!(pads[i].kind, side),
+              soundKey: 'pad-sound-$side-${pads[i].kind}',
             ),
           ),
         ],
@@ -180,14 +198,17 @@ class DrumSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Two-thumb symmetric pads kept; pad-column : beat-grid : pad-column = 1:2:1.
+    // ui-022 part 2, A: a 150 px pad column for each hand, the beat grid
+    // between them. Up to four sounds both hands have every sound; from
+    // five on they are shared out (the desktop's rule), so a hand never has
+    // more than four pads and every sound has a pad.
+    final hands = DrumHands.of([for (final s in specs) s.kind], samplePad: samplePad);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(flex: 1, child: _column('L')),
+        SizedBox(width: padColumnWidth, child: _column('L', hands.left)),
         const SizedBox(width: 8),
         Expanded(
-          flex: 2,
           // This read-only beat matrix shares fixed cells with the live pads.
           // Limit only its short timing/lane labels; guidance, settings and
           // recording/retry actions keep the user's full system text size.
@@ -203,22 +224,65 @@ class DrumSurface extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Expanded(flex: 1, child: _column('R')),
+        SizedBox(width: padColumnWidth, child: _column('R', hands.right)),
       ],
     );
   }
 }
 
 class _DrumPad extends StatelessWidget {
-  const _DrumPad({super.key, required this.spec, required this.onHit, this.absent = false});
+  const _DrumPad({
+    super.key,
+    required this.spec,
+    required this.onHit,
+    this.absent = false,
+    this.onSound,
+    this.soundKey,
+  });
   final DrumSpec spec;
   final ValueChanged<String> onHit;
 
   /// ui-022 C: its recorded sound is not on this device.
   final bool absent;
 
+  /// ui-022 part 2, D (a sample pad): the "sound" button in the corner (a
+  /// 44 x 44 area; a press there does not play the pad).
+  final VoidCallback? onSound;
+  final String? soundKey;
+
   @override
   Widget build(BuildContext context) {
+    final onSound = this.onSound;
+    if (onSound == null) return _pad(context);
+    return Stack(
+      children: [
+        Positioned.fill(child: _pad(context)),
+        Positioned(
+          top: 0,
+          right: 0,
+          child: Tooltip(
+            message: L10n.of(context).ltFillPadSound,
+            child: Semantics(
+              button: true,
+              label: L10n.of(context).ltFillPadSound,
+              child: GestureDetector(
+                key: soundKey == null ? null : ValueKey(soundKey),
+                behavior: HitTestBehavior.opaque,
+                onTap: onSound,
+                child: const SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(child: Ms(LtIcons.tune, size: 16, color: LT.t3)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pad(BuildContext context) {
     return PadFx(
       accent: spec.color,
       borderRadius: LTRadius.card,
@@ -230,13 +294,13 @@ class _DrumPad extends StatelessWidget {
               // Base sizes scale with the pad box (PadScale); FittedBox below still
               // shrinks to fit very short/narrow pads so labels never overflow.
               final sc = PadScale(math.min(c.maxWidth, c.maxHeight));
-              final label = Row(
+              // (ui-022 part 2: the code above the name, as the desktop's pads)
+              final label = Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
                           spec.short,
+                          maxLines: 1,
                           style: LTType.inter(
                             size: sc.title,
                             weight: FontWeight.w900,
@@ -244,9 +308,10 @@ class _DrumPad extends StatelessWidget {
                             letterSpacing: 0.5,
                           ),
                         ),
-                        SizedBox(width: sc.gap + 4),
+                        SizedBox(height: sc.gap),
                         Text(
                           drumLabel(L10n.of(context), spec.kind),
+                          maxLines: 1,
                           style: LTType.inter(
                             size: sc.sub,
                             weight: FontWeight.w800,
@@ -254,7 +319,6 @@ class _DrumPad extends StatelessWidget {
                                 active
                                     ? LT.bg.withValues(alpha: 0.67)
                                     : spec.color,
-                            letterSpacing: 1.2,
                           ),
                         ),
                       ],

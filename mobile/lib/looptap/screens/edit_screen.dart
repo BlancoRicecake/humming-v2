@@ -111,6 +111,7 @@ import '../widgets/sheets/key_sheet.dart';
 import '../widgets/sheets/lt_modal.dart';
 import '../../audio/headset.dart';
 import '../../audio/synth.dart' show SynthEngine;
+import '../widgets/sheets/phone_drum_sounds.dart';
 import '../widgets/sheets/phone_mixer_panel.dart';
 import '../widgets/sheets/midi_import_sheet.dart';
 import '../widgets/sheets/vocal_record_modal.dart';
@@ -6181,8 +6182,10 @@ class _EditScreenState extends State<EditScreen>
       // to fit it (2026-11-02)
       maxMs: _guided ? kGuidedHumMaxMs : null,
       onRecordedMs: (ms) => _humRecordedMs = ms,
-      // ui-010 B.5: on the desktop drum screen this is "beatbox"
-      beatbox: _drumDesk,
+      // ui-010 B.5: on the desktop drum screen this is "beatbox"; ui-022
+      // part 2: on the phone's drum track too (the window says which three
+      // sounds are understood)
+      beatbox: _drumDesk || _phoneDrumTrack,
     );
   }
 
@@ -9112,18 +9115,7 @@ class _EditScreenState extends State<EditScreen>
           height: height,
           onPick: _viewLocked ? null : _switchSection,
         ),
-        // (a drum track's kit; a melody / bass track's instrument is in
-        // "more")
-        if (_meta.kind == TrackKind.drums) ...[
-          const SizedBox(width: 4),
-          Pill(
-            label: instrumentLabel(
-              _activeType,
-              _instruments[_instrumentTargetId] ?? _meta.defaultProgram,
-            ),
-            onTap: _openInstrument,
-          ),
-        ],
+        // (the instrument, and a drum track's kit, are in "more")
         if (_hasInputToggle) ...[
           const SizedBox(width: 6),
           PhoneSegments<String>(
@@ -9149,6 +9141,16 @@ class _EditScreenState extends State<EditScreen>
               PhoneSegment(false, 'add', icon: LtIcons.edit, tooltip: l.drumToolAdd),
               PhoneSegment(true, 'erase', icon: LtIcons.eraser, tooltip: l.gridToolErase),
             ],
+          ),
+        ],
+        // ui-022 part 2, C: the drum track's sounds ("3/8": rows of eight)
+        if (_phoneDrumTrack) ...[
+          const SizedBox(width: 6),
+          Pill(
+            key: const ValueKey('phone-drum-sounds'),
+            label: l.phoneDrumSounds(_beatKinds.length, kDrumRowsMax),
+            icon: LtIcons.add,
+            onTap: _songSection != null || _viewLocked ? null : _openPhoneDrumSounds,
           ),
         ],
         // melody pads: what a pad plays (one note, the key's triad, a power
@@ -9244,16 +9246,32 @@ class _EditScreenState extends State<EditScreen>
                     compact: box.maxWidth < 700,
                     onTap: _openHum,
                   ),
-                if (pitched)
+                if (pitched || _meta.kind == TrackKind.drums)
                   PhoneMoreButton(
                     tooltip: l.topBarMore,
                     height: height,
                     onTap: _openPhoneMore,
                   ),
-                SizedBox(width: pitched ? 4 : 12),
+                SizedBox(width: _meta.kind == TrackKind.vocal ? 12 : 4),
               ],
             ),
       ),
+    );
+  }
+
+  /// ui-022 part 2: the active track is a drum track on the phone (not a
+  /// sample pad).
+  bool get _phoneDrumTrack =>
+      !_desktop &&
+      _meta.kind == TrackKind.drums &&
+      trackNameKind(_meta) == TrackNameKind.drums;
+
+  /// ui-022 part 2, C: the "sounds n/8" chip.
+  void _openPhoneDrumSounds() {
+    showPhoneDrumSounds(
+      context,
+      rows: () => _beatKinds,
+      onKinds: _setDrumKinds,
     );
   }
 
@@ -9267,6 +9285,31 @@ class _EditScreenState extends State<EditScreen>
 
     final track = _activeTrack;
     final recorded = track.effectiveClips.isNotEmpty;
+    if (_meta.kind == TrackKind.drums) {
+      // ui-022 part 2: the kit left the row; notes from a MIDI file
+      showPhoneMoreMenu(
+        context,
+        anchor: anchor,
+        items: [
+          PhoneMoreAction(
+            'kit',
+            LtIcons.drums,
+            l.phoneKitChange,
+            onTap: _openInstrument,
+          ),
+          PhoneMoreAction(
+            'midi',
+            LtIcons.description,
+            l.inspectorMidiImport,
+            onTap:
+                _songSection == null && !_viewLocked
+                    ? () => _importMidiSection(_activeIdx)
+                    : null,
+          ),
+        ],
+      );
+      return;
+    }
     final prefs = LoopPrefs.instance;
     const rows = LoopPrefs.kPhoneGridRows;
     int rowIdx() => rows.indexOf(prefs.phoneGridRow.value).clamp(0, rows.length - 1);
