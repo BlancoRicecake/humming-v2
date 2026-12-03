@@ -4719,6 +4719,16 @@ class L10nKo extends L10n {
   String get cloudAutoAskYes => '켜기';
 
   @override
+  String phoneHumTitle(String track) {
+    return '허밍 · $track';
+  }
+
+  @override
+  String phoneHumMeta(String section, int bars, int bpm) {
+    return '섹션 $section · $bars마디 · $bpm BPM';
+  }
+
+  @override
   String phoneSongsPicked(int n) {
     return '$n곡 고름';
   }

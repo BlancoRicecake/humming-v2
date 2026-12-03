@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1432;
+const int kLongL10nTexts = 1434;
 
 class LongL10n extends L10nKo {
   @override
@@ -2901,6 +2901,10 @@ class LongL10n extends L10nKo {
   String cloudSongsTakes(int n) => longText(super.cloudSongsTakes(n));
   @override
   String cloudAutoWifiWaiting(int n) => longText(super.cloudAutoWifiWaiting(n));
+  @override
+  String phoneHumTitle(String track) => longText(super.phoneHumTitle(track));
+  @override
+  String phoneHumMeta(String section, int bars, int bpm) => longText(super.phoneHumMeta(section, bars, bpm));
   @override
   String phoneSongsPicked(int n) => longText(super.phoneSongsPicked(n));
   @override

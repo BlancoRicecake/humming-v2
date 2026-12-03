@@ -5025,6 +5025,16 @@ class L10nEn extends L10n {
   String get cloudAutoAskYes => 'Turn on';
 
   @override
+  String phoneHumTitle(String track) {
+    return 'Hum · $track';
+  }
+
+  @override
+  String phoneHumMeta(String section, int bars, int bpm) {
+    return 'Section $section · $bars bars · $bpm BPM';
+  }
+
+  @override
   String phoneSongsPicked(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

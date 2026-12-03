@@ -107,6 +107,7 @@ import '../widgets/sheets/phone_track_sheet.dart';
 import '../widgets/sheets/hum_modal.dart';
 import '../widgets/sheets/desktop_export_drawer.dart';
 import '../widgets/sheets/phone_export_sheet.dart';
+import '../widgets/sheets/phone_hum_window.dart';
 import '../widgets/sheets/instrument_sheet.dart';
 import '../widgets/sheets/key_sheet.dart';
 import '../widgets/sheets/lt_modal.dart';
@@ -358,6 +359,8 @@ class _EditScreenState extends State<EditScreen>
         _vocalRouteUnknown = known == null;
       });
     }
+    // ui-030 A: the hum window's line and border follow the headset
+    _phoneHumHeard.value = _vocalEarphones;
   }
 
   /// The device does not say when a headset goes on or off: while the
@@ -367,7 +370,7 @@ class _EditScreenState extends State<EditScreen>
     if (_vocalRouteTimer != null) return;
     _refreshVocalRoute();
     _vocalRouteTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
-      final watched = _humStart || (_vocalScreen && !_phoneArrange && !_vocalSoundView);
+      final watched = _humStart || _phoneHumWindow || (_vocalScreen && !_phoneArrange && !_vocalSoundView);
       if (!mounted || _desktop || !watched) {
         timer.cancel();
         _vocalRouteTimer = null;
@@ -650,6 +653,17 @@ class _EditScreenState extends State<EditScreen>
   /// headset is on (the vocal screen's watch, ui-023 B).
   bool get _phoneHumStart => !_desktop && _humStart;
 
+  /// ui-030 A: the phone's hum window inside the editor is open. The same
+  /// rule as "start with a hum": the phone says whether a headset is on.
+  bool _phoneHumWindow = false;
+
+  /// The phone's hum takes (the start screen, the editor's window).
+  bool get _phoneHum => _phoneHumStart || _phoneHumWindow;
+
+  /// ui-030 A: whether the take in the phone's hum window is heard (the
+  /// window's line and border follow it).
+  final ValueNotifier<bool> _phoneHumHeard = ValueNotifier<bool>(true);
+
   /// A hum take's clock is running: 'window' (the editor's hum window,
   /// which plays the section) or 'start' ("start with a hum": clicks only).
   String? _humTakeOf;
@@ -657,7 +671,7 @@ class _EditScreenState extends State<EditScreen>
 
   /// The take's click and backing are heard.
   bool get _humHeard =>
-      _phoneHumStart ? _vocalEarphones : !_humListenRule || LoopPrefs.instance.vocalBackingOn.value;
+      _phoneHum ? _vocalEarphones : !_humListenRule || LoopPrefs.instance.vocalBackingOn.value;
 
   /// The take's beat goes to the screen instead of the speakers.
   bool get _humShown => _humTakeOf != null && !_humHeard;
@@ -677,7 +691,7 @@ class _EditScreenState extends State<EditScreen>
   /// vocal screen's question and answer). false: closed without an answer,
   /// no take.
   Future<bool> _askHumListening() async {
-    if (_phoneHumStart) {
+    if (_phoneHum) {
       // (the route as it is now; the question only where the device cannot
       // be asked)
       await _refreshVocalRoute();
@@ -6214,6 +6228,10 @@ class _EditScreenState extends State<EditScreen>
 
   Future<void> _openHum() async {
     if (_noTracks) return; // ui-006 D: no track to put the notes on
+    if (!_desktop && !_guided) {
+      await _openPhoneHum();
+      return;
+    }
     // ui-028 (desktop): the first take asks how the singer listens; closed
     // without an answer, no window
     if (_humListenRule && !LoopPrefs.instance.vocalBackingAsked.value) {
@@ -6245,6 +6263,48 @@ class _EditScreenState extends State<EditScreen>
       // sounds are understood)
       beatbox: _drumDesk || _phoneDrumTrack,
     );
+  }
+
+  /// ui-030 A: the phone's hum window (the small frame). It opens on a
+  /// "ready" step; the take's click and the section are heard with a
+  /// headset, and through the speaker nothing sounds and the window's
+  /// border shows the beat.
+  Future<void> _openPhoneHum() async {
+    if (_phoneHumWindow) return;
+    _audio.ensure();
+    if (_playing) _stopAll();
+    _takePlayer?.stop();
+    if (_playingTake) setState(() => _playingTake = false);
+    final l = L10n.of(context);
+    final beatbox = _phoneDrumTrack;
+    _phoneHumWindow = true;
+    _watchVocalRoute();
+    try {
+      await showPhoneHumWindow(
+        context,
+        title: beatbox ? l.beatboxTitle : l.phoneHumTitle(_trackDisplayNames[_activeId] ?? _meta.label),
+        sub: l.phoneHumMeta(_sec.name, _bars, _bpm),
+        accent: _meta.color,
+        onConvert: _humConvert,
+        bpm: _bpm,
+        bars: _bars,
+        beat: _humBeat,
+        heard: _phoneHumHeard,
+        beforeStart: () async {
+          final go = await _askHumListening();
+          _phoneHumHeard.value = _vocalEarphones;
+          return go;
+        },
+        onClick: _humCountClick,
+        startBacking: _startHumWindowBacking,
+        stopBacking: _stopHumWindowBacking,
+        onRecordedMs: (ms) => _humRecordedMs = ms,
+        beatbox: beatbox,
+      );
+    } finally {
+      _phoneHumWindow = false;
+      _clearHumBeat();
+    }
   }
 
   // ── loop-aligned vocal recording ──────────────────────────────────

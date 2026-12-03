@@ -14,9 +14,11 @@ import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/phone_drum_grid.dart';
+import 'package:record_platform_interface/record_platform_interface.dart';
 
 import '../support/desktop_view.dart';
 import '../support/phone_editor.dart';
+import '../support/vocal_take.dart' show FakeRecorder;
 
 /// Every drum note the editor sounds, as (channel, key).
 class _Midi implements MidiPro {
@@ -535,16 +537,25 @@ void main() {
     });
 
     testWidgets('20. the drum track\'s "hum" is the beatbox window (it says which three sounds are understood)', (tester) async {
+      // (the window listens to the microphone while it waits)
+      final recorder = RecordPlatform.instance;
+      RecordPlatform.instance = FakeRecorder();
+      addTearDown(() => RecordPlatform.instance = recorder);
       await openPads(tester, drumSong());
       await tester.tap(k('phone-hum'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      final modal = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_HumModal');
-      expect(modal, findsOneWidget);
-      expect((tester.widget(modal) as dynamic).beatbox, isTrue);
+      // ui-030 A: the phone's small hum window
+      expect(k('hum-window'), findsOneWidget);
+      expect(k('hum-beatbox-hint'), findsOneWidget);
       expect(find.text('비트박스로 넣기'), findsOneWidget);
-      Navigator.of(tester.element(modal)).pop();
-      await tester.pumpAndSettle();
+      await tester.tap(k('phone-sheet-close'));
+      // (closing stops the microphone first: real waits)
+      for (var i = 0; i < 20 && k('hum-window').evaluate().isNotEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(k('hum-window'), findsNothing);
     });
 
     for (final (name, size, locale, long, insets) in const [

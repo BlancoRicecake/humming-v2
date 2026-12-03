@@ -8557,6 +8557,18 @@ abstract class L10n {
   /// **'켜기'**
   String get cloudAutoAskYes;
 
+  /// No description provided for @phoneHumTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'허밍 · {track}'**
+  String phoneHumTitle(String track);
+
+  /// No description provided for @phoneHumMeta.
+  ///
+  /// In ko, this message translates to:
+  /// **'섹션 {section} · {bars}마디 · {bpm} BPM'**
+  String phoneHumMeta(String section, int bars, int bpm);
+
   /// No description provided for @phoneSongsPicked.
   ///
   /// In ko, this message translates to:

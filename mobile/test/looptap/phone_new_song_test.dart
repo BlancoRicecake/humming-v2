@@ -5,15 +5,18 @@
 //
 // The real editor on a landscape phone screen. The numbers in the test
 // names are the spec's acceptance tests.
+// ignore_for_file: depend_on_referenced_packages
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/theory.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
+import 'package:record_platform_interface/record_platform_interface.dart';
 
 import '../support/desktop_view.dart';
 import '../support/phone_editor.dart';
+import '../support/vocal_take.dart' show FakeRecorder;
 
 void main() {
   final h = PhoneEditorHarness();
@@ -105,14 +108,25 @@ void main() {
     });
 
     testWidgets('15. "make a track by humming": a melody track and the hum window', (tester) async {
+      // (the window listens to the microphone while it waits)
+      final recorder = RecordPlatform.instance;
+      RecordPlatform.instance = FakeRecorder();
+      addTearDown(() => RecordPlatform.instance = recorder);
       await h.open(tester, blank());
       await tester.tap(k('no-tracks-hum'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect([for (final m in h.editor(tester).debugSections.first.trackMetas) m.id], ['melody']);
-      final modal = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_HumModal');
-      expect(modal, findsOneWidget);
-      Navigator.of(tester.element(modal)).pop();
+      // ui-030 A: the phone's small hum window
+      expect(k('hum-window'), findsOneWidget);
+      expect(tester.widget<Text>(k('phone-sheet-title')).data, '허밍 · 멜로디');
+      await tester.tap(k('phone-sheet-close'));
+      // (closing stops the microphone first: real waits)
+      for (var i = 0; i < 20 && k('hum-window').evaluate().isNotEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(k('hum-window'), findsNothing);
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(k('phone-track-chip-name')).data, '멜로디');
     });

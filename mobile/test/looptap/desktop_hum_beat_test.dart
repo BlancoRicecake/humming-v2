@@ -679,8 +679,10 @@ void main() {
     }
   });
 
-  group('the phone as it was', () {
-    uiTest('13. the phone\'s hum does not ask, clicks, and has no switch or border', (tester) async {
+  group('the phone', () {
+    // ui-030 A: the phone has its own small hum window (the device says
+    // whether a headset is on). Its tests: phone_hum_window_test.dart.
+    uiTest('13. the phone has its own hum window: it does not ask, has no switch, and waits for "start"', (tester) async {
       await pumpEditor(tester, desktop: false, size: const Size(844, 390));
       await phoneEditTrack(tester, 'melody');
       midi.clicks.clear();
@@ -688,19 +690,23 @@ void main() {
       await tester.tap(k('phone-hum'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      await settleIo(tester);
       expect(k('vocal-ask'), findsNothing, reason: 'not asked');
-      expect(window(), findsOneWidget);
+      expect(window(), findsNothing, reason: 'not the desktop window');
+      expect(k('hum-window'), findsOneWidget);
+      expect(k('hum-ready'), findsOneWidget);
       expect(k('hum-listen-mode'), findsNothing);
-      expect(k('hum-beat-flash'), findsNothing);
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 500));
       }
       await settleIo(tester);
-      expect(midi.clicks, hasLength(4), reason: 'the count-in clicks');
-      await tester.pump(const Duration(milliseconds: 1000));
-      expect(midi.notes, isNotEmpty, reason: 'the section plays along');
-      expect(k('beat-count'), findsNothing);
+      expect(midi.clicks, isEmpty, reason: 'nothing starts before "start"');
       expect(prefs.vocalBackingAsked.value, isFalse);
+      await tester.tap(k('phone-sheet-close'));
+      await tester.pump();
+      await settleIo(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(k('hum-window'), findsNothing);
     });
   });
 
