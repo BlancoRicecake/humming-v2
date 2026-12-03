@@ -4680,6 +4680,45 @@ class L10nKo extends L10n {
       '클라우드에 올려 둔 것은 지우지 못했어요. 클라우드의 곡 목록에서 다시 지워 주세요.';
 
   @override
+  String get cloudWifiOnly => 'Wi-Fi에서만 올리기';
+
+  @override
+  String cloudAutoWifiWaiting(int n) {
+    return '$n개가 Wi-Fi를 기다려요';
+  }
+
+  @override
+  String get cloudBadgeWifi => 'Wi-Fi를 기다려요';
+
+  @override
+  String get cloudAutoAskTitle => '클라우드 자동 백업을 켤까요?';
+
+  @override
+  String get cloudAutoAskBody => '켜면 곡을 저장할 때마다 클라우드에 저절로 올라가요.';
+
+  @override
+  String get cloudAutoAskSongs => '곡과 그 안의 음';
+
+  @override
+  String get cloudAutoAskVoice => '보컬 녹음(목소리)';
+
+  @override
+  String get cloudAutoAskSounds => '내가 만든 소리';
+
+  @override
+  String get cloudAutoAskWifi => 'Wi-Fi일 때만 올려요(계정 창에서 바꿀 수 있어요)';
+
+  @override
+  String get cloudAutoAskNote =>
+      '올린 것은 다른 기기에서 곡을 받는 데만 써요. 계정 창에서 언제든 끌 수 있어요.';
+
+  @override
+  String get cloudAutoAskNo => '켜지 않기';
+
+  @override
+  String get cloudAutoAskYes => '켜기';
+
+  @override
   String phoneSongsPicked(int n) {
     return '$n곡 고름';
   }

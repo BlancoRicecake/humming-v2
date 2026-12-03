@@ -48,6 +48,8 @@ class SongCloudBadge extends StatelessWidget {
           ),
           // ui-026 D: its cloud copy was deleted
           CloudAutoState.notKept => (LtIcons.cloudOff, LT.t3, l.cloudBadgeNotKept, null),
+          // ui-026 B (phones): "upload on Wi-Fi only" and no Wi-Fi
+          CloudAutoState.waitingWifi => (LtIcons.wifi, LT.t2, l.cloudBadgeWifi, null),
         };
         final mark = Container(
           key: ValueKey('song-cloud-$songId-${state.name}'),

@@ -2,6 +2,9 @@
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- ui-026 B: "upload on Wi-Fi only" reads what the device is connected
+         through (a normal permission: no prompt). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Firebase/Play Services may contribute AD_ID transitively. HumTrack does
          not read the advertising ID, so keep it out of the merged manifest to
          match the Play Console declaration. -->

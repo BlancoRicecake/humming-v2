@@ -225,6 +225,15 @@ void main() {
     });
   }
 
+  testWidgets('ui-026 B. a song that waits for Wi-Fi (the phone): a Wi-Fi mark that says so', (tester) async {
+    await list(tester, desktop: false);
+    auto.debugShow(states: {'lt1': CloudAutoState.waitingWifi});
+    await tester.pump();
+    final mark = tester.widget<Ms>(find.descendant(of: k('song-cloud-lt1-waitingWifi'), matching: find.byType(Ms)));
+    expect(mark.icon, LtIcons.wifi);
+    expect(tester.widget<Tooltip>(k('song-cloud-lt1')).message, 'Wi-Fi를 기다려요');
+  });
+
   testWidgets('18. a song without a cloud copy, or nobody signed in: the confirmation there was', (tester) async {
     await list(tester, desktop: true, uploaded: ['lt1']);
     await openMenu(tester, 'lt3');

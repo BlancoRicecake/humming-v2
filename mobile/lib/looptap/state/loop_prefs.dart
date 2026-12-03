@@ -212,6 +212,24 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-026 B (phones): the automatic backup uploads on Wi-Fi only. On
+  /// unless the user turned it off.
+  final ValueNotifier<bool> cloudWifiOnly = ValueNotifier<bool>(true);
+
+  Future<void> setCloudWifiOnly(bool on) async {
+    cloudWifiOnly.value = on;
+    await _persist();
+  }
+
+  /// ui-026 B (phones): "turn on automatic cloud backup?" was answered
+  /// "turn on" once (it is not asked again).
+  bool cloudAutoAsked = false;
+
+  Future<void> setCloudAutoAsked() async {
+    cloudAutoAsked = true;
+    await _persist();
+  }
+
   /// biz-001 C: free exports that were made but could not be recorded on
   /// the server yet (account id → what was made: 'wav', 'mp3', 'midi',
   /// 'stems'). Sent again the next time the export panel asks; until then
@@ -524,6 +542,8 @@ class LoopPrefs {
       if (m['exportAudioType'] is String) exportAudioType = m['exportAudioType'] as String;
       if (m['exportFolder'] is String) exportFolder = m['exportFolder'] as String;
       if (m['cloudAutoBackup'] is bool) cloudAutoBackup.value = m['cloudAutoBackup'] as bool;
+      if (m['cloudWifiOnly'] is bool) cloudWifiOnly.value = m['cloudWifiOnly'] as bool;
+      if (m['cloudAutoAsked'] == true) cloudAutoAsked = true;
       if (m['freeExportPending'] case final Map<dynamic, dynamic> pending) {
         freeExportPending = {
           for (final e in pending.entries)
@@ -676,6 +696,8 @@ class LoopPrefs {
           if (exportFolder.isNotEmpty) 'exportFolder': exportFolder,
           if (freeExportPending.isNotEmpty) 'freeExportPending': freeExportPending,
           if (cloudAutoBackup.value) 'cloudAutoBackup': true,
+          if (!cloudWifiOnly.value) 'cloudWifiOnly': false,
+          if (cloudAutoAsked) 'cloudAutoAsked': true,
           if (guitarInputName.isNotEmpty) 'guitarInputName': guitarInputName,
           if (guitarOutputName.isNotEmpty) 'guitarOutputName': guitarOutputName,
           if (humMicId.value.isNotEmpty) ...{

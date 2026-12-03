@@ -1,5 +1,6 @@
 import AVFoundation
 import Flutter
+import Network
 import UIKit
 
 @main
@@ -44,6 +45,9 @@ import UIKit
           result(AppDelegate.headsetRoute() != "none")
         case "headsetRoute":
           result(AppDelegate.headsetRoute())
+        case "networkKind":
+          // ui-026 B: "upload on Wi-Fi only" (the automatic cloud backup).
+          result(AppDelegate.networkKind())
         case "outputSampleRate":
           // Current shared-session hardware rate. Recording at exactly this rate
           // keeps record_ios from dragging the hardware to a lower rate and
@@ -177,6 +181,25 @@ import UIKit
       NSLog("[backup] excludeFromBackup failed for \(path): \(error)")
       return false
     }
+  }
+
+  // ui-026 B: what the device is connected through right now:
+  // "wifi" (Wi-Fi or a cable) | "cellular" | "none" | "unknown". A personal
+  // hotspot is Wi-Fi that costs like cellular, so it reads "cellular".
+  // The monitor starts on first use; until its first report the path reads
+  // "none" (the caller asks again later).
+  private static let pathMonitor: NWPathMonitor = {
+    let monitor = NWPathMonitor()
+    monitor.start(queue: DispatchQueue.global(qos: .utility))
+    return monitor
+  }()
+
+  private static func networkKind() -> String {
+    let path = pathMonitor.currentPath
+    if path.status != .satisfied { return "none" }
+    if path.usesInterfaceType(.cellular) || path.isExpensive { return "cellular" }
+    if path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet) { return "wifi" }
+    return "unknown"
   }
 
   private static func headsetRoute() -> String {

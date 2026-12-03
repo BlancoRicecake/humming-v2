@@ -1,8 +1,11 @@
 package com.humtrack.app
 
+import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -55,6 +58,8 @@ class MainActivity : FlutterActivity() {
                 "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                 // Mic permission denied → let the user flip it in app settings.
                 "openAppSettings" -> result.success(openAppSettings())
+                // ui-026 B: "upload on Wi-Fi only" (the automatic cloud backup).
+                "networkKind" -> result.success(networkKind())
                 else -> result.notImplemented()
             }
         }
@@ -104,6 +109,25 @@ class MainActivity : FlutterActivity() {
             true
         } catch (e: Exception) {
             false
+        }
+    }
+
+    // ui-026 B: what the device is connected through right now:
+    // "wifi" (Wi-Fi or a cable) | "cellular" | "none" | "unknown".
+    // Needs ACCESS_NETWORK_STATE (a normal permission: no prompt).
+    private fun networkKind(): String {
+        return try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = cm.activeNetwork ?: return "none"
+            val caps = cm.getNetworkCapabilities(network) ?: return "none"
+            when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "wifi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                else -> "unknown"
+            }
+        } catch (e: Exception) {
+            "unknown"
         }
     }
 

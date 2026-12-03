@@ -8485,6 +8485,78 @@ abstract class L10n {
   /// **'클라우드에 올려 둔 것은 지우지 못했어요. 클라우드의 곡 목록에서 다시 지워 주세요.'**
   String get cloudDeleteCopyFailed;
 
+  /// No description provided for @cloudWifiOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'Wi-Fi에서만 올리기'**
+  String get cloudWifiOnly;
+
+  /// No description provided for @cloudAutoWifiWaiting.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}개가 Wi-Fi를 기다려요'**
+  String cloudAutoWifiWaiting(int n);
+
+  /// No description provided for @cloudBadgeWifi.
+  ///
+  /// In ko, this message translates to:
+  /// **'Wi-Fi를 기다려요'**
+  String get cloudBadgeWifi;
+
+  /// No description provided for @cloudAutoAskTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드 자동 백업을 켤까요?'**
+  String get cloudAutoAskTitle;
+
+  /// No description provided for @cloudAutoAskBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜면 곡을 저장할 때마다 클라우드에 저절로 올라가요.'**
+  String get cloudAutoAskBody;
+
+  /// No description provided for @cloudAutoAskSongs.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡과 그 안의 음'**
+  String get cloudAutoAskSongs;
+
+  /// No description provided for @cloudAutoAskVoice.
+  ///
+  /// In ko, this message translates to:
+  /// **'보컬 녹음(목소리)'**
+  String get cloudAutoAskVoice;
+
+  /// No description provided for @cloudAutoAskSounds.
+  ///
+  /// In ko, this message translates to:
+  /// **'내가 만든 소리'**
+  String get cloudAutoAskSounds;
+
+  /// No description provided for @cloudAutoAskWifi.
+  ///
+  /// In ko, this message translates to:
+  /// **'Wi-Fi일 때만 올려요(계정 창에서 바꿀 수 있어요)'**
+  String get cloudAutoAskWifi;
+
+  /// No description provided for @cloudAutoAskNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'올린 것은 다른 기기에서 곡을 받는 데만 써요. 계정 창에서 언제든 끌 수 있어요.'**
+  String get cloudAutoAskNote;
+
+  /// No description provided for @cloudAutoAskNo.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜지 않기'**
+  String get cloudAutoAskNo;
+
+  /// No description provided for @cloudAutoAskYes.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜기'**
+  String get cloudAutoAskYes;
+
   /// No description provided for @phoneSongsPicked.
   ///
   /// In ko, this message translates to:

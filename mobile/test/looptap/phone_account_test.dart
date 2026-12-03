@@ -92,6 +92,9 @@ void main() {
     LayoutMode.debugDesktopOverride = false;
     CloudAutoBackup.debugBuilt = true;
     LoopPrefs.instance.cloudAutoBackup.value = false;
+    LoopPrefs.instance.cloudWifiOnly.value = true;
+    // (asked once already, except in the test of the question itself)
+    LoopPrefs.instance.cloudAutoAsked = true;
     AccountHost.cloudCount = () async => 3;
     store = _Store();
     overflows.clear();
@@ -101,6 +104,8 @@ void main() {
     CloudAutoBackup.debugBuilt = null;
     auto.debugReset();
     LoopPrefs.instance.cloudAutoBackup.value = false;
+    LoopPrefs.instance.cloudWifiOnly.value = true;
+    LoopPrefs.instance.cloudAutoAsked = false;
     AccountHost.reset();
     LoopStorage.rootOverride = null;
     await root.delete(recursive: true);
@@ -201,6 +206,97 @@ void main() {
     await tester.tap(k('account-cloud-auto'));
     await tester.pumpAndSettle();
     expect(LoopPrefs.instance.cloudAutoBackup.value, isFalse);
+    expect(overflows, isEmpty);
+  });
+
+  testWidgets('3. without Pro (where the backup could run): the row with a PRO mark in the switch\u2019s place opens the subscription window', (tester) async {
+    store.pro = false;
+    auto.debugShow(offered: false, teaser: true);
+    await show(tester);
+    expect(k('account-cloud'), findsOneWidget);
+    expect(find.descendant(of: k('account-cloud-pro'), matching: find.text('PRO')), findsOneWidget);
+    expect(k('account-cloud-auto'), findsNothing);
+    expect(k('account-cloud-wifi'), findsNothing);
+    await tester.tap(k('account-cloud'));
+    await tester.pumpAndSettle();
+    expect(k('paywall-phone'), findsOneWidget);
+    expect(LoopPrefs.instance.cloudAutoBackup.value, isFalse);
+  });
+
+  testWidgets('20. turning it on the first time asks once: "not now" leaves it off, "turn on" turns it on, and it is not asked again', (tester) async {
+    LoopPrefs.instance.cloudAutoAsked = false;
+    auto.debugShow();
+    await show(tester);
+    await tester.tap(k('account-cloud'));
+    await tester.pumpAndSettle();
+    expect(k('cloud-auto-confirm'), findsOneWidget);
+    for (final text in [
+      '클라우드 자동 백업을 켤까요?',
+      '곡과 그 안의 음',
+      '보컬 녹음(목소리)',
+      '내가 만든 소리',
+      'Wi-Fi일 때만 올려요(계정 창에서 바꿀 수 있어요)',
+      '개인정보처리방침',
+      '켜지 않기',
+      '켜기',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    for (final key in ['cloud-auto-privacy', 'cloud-auto-no', 'cloud-auto-yes']) {
+      expect(tester.getSize(k(key)).height, greaterThanOrEqualTo(44), reason: key);
+    }
+    // the whole window is on the screen
+    final dialog = tester.getRect(k('cloud-auto-confirm'));
+    expect(dialog.top, greaterThanOrEqualTo(0));
+    expect(dialog.bottom, lessThanOrEqualTo(390));
+    await tester.tap(k('cloud-auto-no'));
+    await tester.pumpAndSettle();
+    expect(LoopPrefs.instance.cloudAutoBackup.value, isFalse);
+    expect(LoopPrefs.instance.cloudAutoAsked, isFalse);
+
+    await tester.tap(k('account-cloud-auto'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('cloud-auto-yes'));
+    await tester.pumpAndSettle();
+    expect(LoopPrefs.instance.cloudAutoBackup.value, isTrue);
+    expect(LoopPrefs.instance.cloudAutoAsked, isTrue);
+    // off and on again: no question
+    await tester.tap(k('account-cloud-auto'));
+    await tester.pumpAndSettle();
+    expect(LoopPrefs.instance.cloudAutoBackup.value, isFalse);
+    await tester.tap(k('account-cloud-auto'));
+    await tester.pumpAndSettle();
+    expect(k('cloud-auto-confirm'), findsNothing);
+    expect(LoopPrefs.instance.cloudAutoBackup.value, isTrue);
+    expect(overflows, isEmpty);
+  });
+
+  testWidgets('4. "upload on Wi-Fi only" shows only while the backup is on; its row switches it; songs that wait for Wi-Fi are said', (tester) async {
+    auto.debugShow(states: {'a': CloudAutoState.done});
+    await show(tester);
+    expect(k('account-cloud-wifi'), findsNothing);
+    await tester.tap(k('account-cloud'));
+    await tester.pumpAndSettle();
+    expect(k('account-cloud-wifi'), findsOneWidget);
+    expect(find.text('Wi-Fi에서만 올리기'), findsOneWidget);
+    expect(tester.getSize(k('account-cloud-wifi')).height, greaterThanOrEqualTo(46));
+    expect(tester.getRect(k('account-cloud-wifi')).top, greaterThan(tester.getRect(k('account-cloud')).top));
+    expect(tester.getRect(k('account-cloud-wifi')).bottom, lessThanOrEqualTo(tester.getRect(k('account-cloud-songs')).top));
+    expect(tester.widget<Switch>(k('account-cloud-wifi-switch')).value, isTrue, reason: 'on unless turned off');
+    await tester.tap(find.text('Wi-Fi에서만 올리기'));
+    await tester.pumpAndSettle();
+    expect(LoopPrefs.instance.cloudWifiOnly.value, isFalse);
+    await tester.tap(k('account-cloud-wifi-switch'));
+    await tester.pumpAndSettle();
+    expect(LoopPrefs.instance.cloudWifiOnly.value, isTrue);
+
+    auto.debugShow(states: {'a': CloudAutoState.done, 'b': CloudAutoState.waitingWifi, 'c': CloudAutoState.waitingWifi});
+    await tester.pumpAndSettle();
+    expect(find.text('2개가 Wi-Fi를 기다려요'), findsOneWidget);
+    // (a failure is the more urgent thing to say)
+    auto.debugShow(states: {'a': CloudAutoState.failed, 'b': CloudAutoState.waitingWifi});
+    await tester.pumpAndSettle();
+    expect(find.text('1개를 올리지 못했어요'), findsOneWidget);
     expect(overflows, isEmpty);
   });
 

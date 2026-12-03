@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1420;
+const int kLongL10nTexts = 1432;
 
 class LongL10n extends L10nKo {
   @override
@@ -2452,6 +2452,28 @@ class LongL10n extends L10nKo {
   @override
   String get cloudDeleteCopyFailed => longText(super.cloudDeleteCopyFailed);
   @override
+  String get cloudWifiOnly => longText(super.cloudWifiOnly);
+  @override
+  String get cloudBadgeWifi => longText(super.cloudBadgeWifi);
+  @override
+  String get cloudAutoAskTitle => longText(super.cloudAutoAskTitle);
+  @override
+  String get cloudAutoAskBody => longText(super.cloudAutoAskBody);
+  @override
+  String get cloudAutoAskSongs => longText(super.cloudAutoAskSongs);
+  @override
+  String get cloudAutoAskVoice => longText(super.cloudAutoAskVoice);
+  @override
+  String get cloudAutoAskSounds => longText(super.cloudAutoAskSounds);
+  @override
+  String get cloudAutoAskWifi => longText(super.cloudAutoAskWifi);
+  @override
+  String get cloudAutoAskNote => longText(super.cloudAutoAskNote);
+  @override
+  String get cloudAutoAskNo => longText(super.cloudAutoAskNo);
+  @override
+  String get cloudAutoAskYes => longText(super.cloudAutoAskYes);
+  @override
   String get phoneSongsNewCard => longText(super.phoneSongsNewCard);
   @override
   String get phoneListenSpeaker => longText(super.phoneListenSpeaker);
@@ -2877,6 +2899,8 @@ class LongL10n extends L10nKo {
   String acctCloudSongsCount(int n) => longText(super.acctCloudSongsCount(n));
   @override
   String cloudSongsTakes(int n) => longText(super.cloudSongsTakes(n));
+  @override
+  String cloudAutoWifiWaiting(int n) => longText(super.cloudAutoWifiWaiting(n));
   @override
   String phoneSongsPicked(int n) => longText(super.phoneSongsPicked(n));
   @override

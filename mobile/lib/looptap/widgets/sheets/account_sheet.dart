@@ -5,6 +5,8 @@
 // 글로벌 Apple+Google 만 지원 (legacy auth_service.dart 와 동일). Kakao/Naver 는
 // 백엔드 미연동. Email/password 는 스토어 리뷰용 사전 생성 계정 전용 — 백엔드
 // 가 public sign-up 을 차단한 상태에서만 안전하게 노출.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -13,6 +15,7 @@ import 'package:provider/provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../screens/legal_doc_screen.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/iap_pricing.dart';
 import '../../../services/iap_types.dart'
@@ -866,9 +869,11 @@ class _AccountSheetState extends State<_AccountSheet> {
       : (l.cloudAutoAllDone(c.total), LT.t2);
 }
 
-/// ui-026 A: the phone's "automatic cloud backup" row: the switch and how
-/// the songs stand. Not there unless the automatic backup can run for this
-/// account on this device ([CloudAutoBackup.offered]).
+/// ui-026 A, B: the phone's "automatic cloud backup" rows: the switch with
+/// how the songs stand and, while it is on, "upload on Wi-Fi only". An
+/// account without Pro sees the row with a PRO mark (the subscription
+/// window). Not there at all unless the automatic backup can run on this
+/// device ([CloudAutoBackup.offered] / [CloudAutoBackup.teaser]).
 class _PhoneCloudAuto extends StatelessWidget {
   const _PhoneCloudAuto();
 
@@ -876,33 +881,169 @@ class _PhoneCloudAuto extends StatelessWidget {
   Widget build(BuildContext context) {
     final auto = CloudAutoBackup.instance;
     final pref = LoopPrefs.instance.cloudAutoBackup;
+    final wifi = LoopPrefs.instance.cloudWifiOnly;
     return ListenableBuilder(
-      listenable: Listenable.merge([auto, pref]),
+      listenable: Listenable.merge([auto, pref, wifi]),
       builder: (context, _) {
-        if (!auto.offered) return const SizedBox.shrink();
         final l = L10n.of(context);
+        if (auto.teaser) {
+          return _PhoneAccRow(
+            key: const ValueKey('account-cloud'),
+            icon: LtIcons.cloudDone,
+            title: l.cloudAutoTitle,
+            onTap: () => showPaywallSheet(context),
+            right: Container(
+              key: const ValueKey('account-cloud-pro'),
+              margin: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(color: LT.lime, borderRadius: BorderRadius.circular(6)),
+              child: Text(
+                'PRO',
+                style: LTType.inter(size: 10, weight: FontWeight.w900, color: LT.bg, letterSpacing: .6),
+              ),
+            ),
+          );
+        }
+        if (!auto.offered) return const SizedBox.shrink();
         final on = pref.value;
-        final (String status, Color color) = _cloudAutoStatus(l, auto, on);
-        void set(bool v) => LoopPrefs.instance.setCloudAutoBackup(v);
-        return _PhoneAccRow(
-          key: const ValueKey('account-cloud'),
-          icon: LtIcons.cloudDone,
-          title: l.cloudAutoTitle,
-          sub: status,
-          subColor: color,
-          onTap: () => set(!on),
-          right: Switch(
-            key: const ValueKey('account-cloud-auto'),
-            value: on,
-            activeThumbColor: LT.bg,
-            activeTrackColor: LT.lime,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            onChanged: set,
-          ),
+        var (String status, Color color) = _cloudAutoStatus(l, auto, on);
+        // (songs that only wait for Wi-Fi: said as such)
+        final waiting = auto.waitingWifi;
+        if (on && waiting > 0 && auto.counts.failed == 0 && auto.counts.elsewhere == 0) {
+          (status, color) = (l.cloudAutoWifiWaiting(waiting), LT.t2);
+        }
+        Future<void> set(bool v) async {
+          // the first time it is turned on: what goes up, said once
+          if (v && !LoopPrefs.instance.cloudAutoAsked) {
+            if (await showCloudAutoConfirm(context) != true) return;
+            // (the switch does not wait for the preferences file)
+            unawaited(LoopPrefs.instance.setCloudAutoAsked());
+          }
+          unawaited(LoopPrefs.instance.setCloudAutoBackup(v));
+        }
+
+        return Column(
+          children: [
+            _PhoneAccRow(
+              key: const ValueKey('account-cloud'),
+              icon: LtIcons.cloudDone,
+              title: l.cloudAutoTitle,
+              sub: status,
+              subColor: color,
+              onTap: () => set(!on),
+              right: Switch(
+                key: const ValueKey('account-cloud-auto'),
+                value: on,
+                activeThumbColor: LT.bg,
+                activeTrackColor: LT.lime,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: set,
+              ),
+            ),
+            if (on)
+              _PhoneAccRow(
+                key: const ValueKey('account-cloud-wifi'),
+                icon: LtIcons.wifi,
+                title: l.cloudWifiOnly,
+                onTap: () => LoopPrefs.instance.setCloudWifiOnly(!wifi.value),
+                right: Switch(
+                  key: const ValueKey('account-cloud-wifi-switch'),
+                  value: wifi.value,
+                  activeThumbColor: LT.bg,
+                  activeTrackColor: LT.lime,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  onChanged: (v) => LoopPrefs.instance.setCloudWifiOnly(v),
+                ),
+              ),
+          ],
         );
       },
     );
   }
+}
+
+/// ui-026 B: "turn on automatic cloud backup?": what goes up by itself from
+/// now on (songs, voice recordings, the sounds the user made), that it is on
+/// Wi-Fi only, what it is used for and where it is turned off. true only on
+/// "turn on".
+Future<bool?> showCloudAutoConfirm(BuildContext context) {
+  final l = L10n.of(context);
+  Widget line(IconData icon, String text) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Row(
+      children: [
+        Ms(icon, size: 17, color: LT.lime),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: LTType.inter(size: 13, color: LT.t1, height: 1.3))),
+      ],
+    ),
+  );
+  return showDialog<bool>(
+    context: context,
+    builder:
+        (dctx) => Dialog(
+          key: const ValueKey('cloud-auto-confirm'),
+          backgroundColor: LT.surface,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LTRadius.card),
+            side: const BorderSide(color: LT.border),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l.cloudAutoAskTitle, style: LTType.inter(size: 17, weight: FontWeight.w800, color: LT.t1)),
+                  const SizedBox(height: 6),
+                  Text(l.cloudAutoAskBody, style: LTType.inter(size: 13, color: LT.t1, height: 1.35)),
+                  const SizedBox(height: 4),
+                  line(LtIcons.musicNote, l.cloudAutoAskSongs),
+                  line(LtIcons.mic, l.cloudAutoAskVoice),
+                  line(LtIcons.graphicEq, l.cloudAutoAskSounds),
+                  line(LtIcons.wifi, l.cloudAutoAskWifi),
+                  const SizedBox(height: 10),
+                  Text(l.cloudAutoAskNote, style: LTType.inter(size: 12, color: LT.t2, height: 1.35)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      TextButton(
+                        key: const ValueKey('cloud-auto-privacy'),
+                        onPressed: () => LegalDocScreen.open(dctx, LegalDoc.privacy),
+                        style: TextButton.styleFrom(foregroundColor: LT.t2, minimumSize: const Size(0, 44)),
+                        child: Text(l.privacyTitle),
+                      ),
+                      TextButton(
+                        key: const ValueKey('cloud-auto-no'),
+                        onPressed: () => Navigator.of(dctx).pop(false),
+                        style: TextButton.styleFrom(foregroundColor: LT.t1, minimumSize: const Size(0, 44)),
+                        child: Text(l.cloudAutoAskNo),
+                      ),
+                      FilledButton(
+                        key: const ValueKey('cloud-auto-yes'),
+                        onPressed: () => Navigator.of(dctx).pop(true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: LT.lime,
+                          foregroundColor: LT.bg,
+                          minimumSize: const Size(0, 44),
+                          textStyle: LTType.inter(size: 13, weight: FontWeight.w800),
+                        ),
+                        child: Text(l.cloudAutoAskYes),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+  );
 }
 
 /// biz-001 D: the account window's "automatic cloud backup" — the switch

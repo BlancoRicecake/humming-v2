@@ -1,6 +1,13 @@
 // biz-001 D (WO-09, docs/specs/biz/biz-001-desktop-subscription.md):
 // automatic cloud backup on Windows.
 //
+// ui-026 B (PWO-07): and on phones, in a build with
+// HUMTRACK_CLOUD_AUTO_PHONE (default off: the privacy policy has to say so
+// first). There: on Wi-Fi only unless the user says otherwise (a song that
+// has to wait says so), and an upload cut off by the app going to the
+// background waits and starts over when the app is back (nothing is
+// uploaded behind the user's back).
+//
 // Signed in on a Pro account, every song that was saved and then stayed
 // unchanged for [quiet] is uploaded — one at a time, recordings and "my
 // sounds" included — through the same backup-contract-1 calls as the manual
@@ -18,7 +25,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 
+import '../../audio/network_kind.dart';
 import '../../services/iap_types.dart' show usesWebCheckout;
 import '../models/loop_models.dart';
 import 'cloud_backup.dart';
@@ -46,6 +55,15 @@ enum CloudAutoState {
   /// ui-026 D: its cloud copy was deleted; not uploaded again by itself
   /// ("upload to cloud" on the song's menu keeps it there again).
   notKept,
+
+  /// ui-026 B (phones): "upload on Wi-Fi only" is on and the phone is not on
+  /// Wi-Fi (or would not say): it goes up once Wi-Fi is there.
+  waitingWifi,
+}
+
+class _Lifecycle with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => CloudAutoBackup.instance._lifecycle(state);
 }
 
 class CloudAutoBackup extends ChangeNotifier {
@@ -61,6 +79,20 @@ class CloudAutoBackup extends ChangeNotifier {
 
   /// After a connection failure: when to try once more by itself.
   static Duration retryAfter = const Duration(minutes: 5);
+
+  /// ui-026 B: this build may run the automatic backup on phones
+  /// (HUMTRACK_CLOUD_AUTO_PHONE). Off until the privacy policy says that
+  /// songs, recordings and sounds go up by themselves.
+  static const bool _phoneAutoBuilt = bool.fromEnvironment('HUMTRACK_CLOUD_AUTO_PHONE');
+  static bool get phoneAutoBuilt => debugPhoneAuto ?? _phoneAutoBuilt;
+
+  /// Tests / QA: the phone build switch.
+  @visibleForTesting
+  static bool? debugPhoneAuto;
+
+  /// ui-026 B: while songs wait for Wi-Fi, how often the connection is
+  /// looked at again.
+  static Duration wifiRecheck = const Duration(seconds: 30);
 
   LoopStore? _store;
   CloudBackupApi? Function()? _apiOf;
@@ -92,6 +124,11 @@ class CloudAutoBackup extends ChangeNotifier {
     store.addListener(_changed);
     LoopPrefs.instance.cloudAutoBackup.addListener(_changed);
     CloudNotKept.changes.addListener(_forced);
+    LoopPrefs.instance.cloudWifiOnly.addListener(_retryWifi);
+    if (_phone && !_observing) {
+      WidgetsBinding.instance.addObserver(_life);
+      _observing = true;
+    }
     _changed();
   }
 
@@ -99,18 +136,90 @@ class CloudAutoBackup extends ChangeNotifier {
     _store?.removeListener(_changed);
     LoopPrefs.instance.cloudAutoBackup.removeListener(_changed);
     CloudNotKept.changes.removeListener(_forced);
+    LoopPrefs.instance.cloudWifiOnly.removeListener(_retryWifi);
+    if (_observing) {
+      WidgetsBinding.instance.removeObserver(_life);
+      _observing = false;
+    }
+    _background = false;
     _store = null;
     _apiOf = null;
     _forget(account: true);
   }
 
-  static bool get _platform => usesWebCheckout(defaultTargetPlatform);
+  static bool get _phone =>
+      defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+  static bool get _platform => usesWebCheckout(defaultTargetPlatform) || (_phone && phoneAutoBuilt);
+
+  final _Lifecycle _life = _Lifecycle();
+  bool _observing = false;
+
+  /// The app is in the background (phones).
+  bool _background = false;
+
+  /// The app went to the background while the upload that is running now
+  /// was on its way.
+  bool _cutOff = false;
+
+  /// Songs whose upload was cut off by the app going to the background:
+  /// they start over when the app is back.
+  final Set<String> _interrupted = {};
+  Timer? _wifiTimer;
   static int _at(Song song) => song.updatedAt?.millisecondsSinceEpoch ?? 0;
 
   /// The account window shows the switch.
   bool get offered => _debugOffered ?? (_eligible && _serverHasIt == true);
 
   bool? _debugOffered;
+
+  /// ui-026 A (phones): the automatic backup could run here but the account
+  /// is not Pro: the account window shows the row with a PRO mark.
+  bool get teaser {
+    final debug = _debugTeaser;
+    if (debug != null) return debug;
+    final store = _store;
+    return store != null && _phone && cloudBackupBuilt && _platform && store.isSignedIn && !store.proActive;
+  }
+
+  bool? _debugTeaser;
+
+  /// ui-026 B: how many songs wait for Wi-Fi.
+  int get waitingWifi => _states.values.where((s) => s == CloudAutoState.waitingWifi).length;
+
+  /// ui-026 B: the app went to the background / came back (phones).
+  void _lifecycle(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.paused || AppLifecycleState.hidden || AppLifecycleState.detached:
+        _background = true;
+        _cutOff = true;
+      case AppLifecycleState.resumed:
+        if (!_background) return;
+        _background = false;
+        // what was cut off starts over; what waits for Wi-Fi looks again
+        for (final id in _interrupted.toList()) {
+          if (_states[id] == CloudAutoState.waiting) _schedule(id, Duration.zero);
+        }
+        _interrupted.clear();
+        _retryWifi();
+        unawaited(refresh(force: true));
+      case AppLifecycleState.inactive:
+        break;
+    }
+  }
+
+  /// Tests: the app's lifecycle.
+  @visibleForTesting
+  void debugLifecycle(AppLifecycleState state) => _lifecycle(state);
+
+  /// The songs that wait for Wi-Fi look at the connection again (the timer,
+  /// the app coming back, "Wi-Fi only" turned off).
+  void _retryWifi() {
+    _wifiTimer?.cancel();
+    _wifiTimer = null;
+    for (final e in _states.entries.toList()) {
+      if (e.value == CloudAutoState.waitingWifi) _schedule(e.key, Duration.zero);
+    }
+  }
 
   /// Tests / QA: what "get it as a new song" does (the real one downloads
   /// the cloud's version and uploads this PC's as a copy of its own).
@@ -121,11 +230,13 @@ class CloudAutoBackup extends ChangeNotifier {
   @visibleForTesting
   void debugShow({
     bool offered = true,
+    bool? teaser,
     Map<String, CloudAutoState> states = const {},
     Map<String, Object> errors = const {},
     Map<String, CloudConflict> conflicts = const {},
   }) {
     _debugOffered = offered;
+    _debugTeaser = teaser;
     _states
       ..clear()
       ..addAll(states);
@@ -157,7 +268,7 @@ class CloudAutoBackup extends ChangeNotifier {
       switch (s) {
         case CloudAutoState.done:
           done++;
-        case CloudAutoState.waiting || CloudAutoState.uploading:
+        case CloudAutoState.waiting || CloudAutoState.uploading || CloudAutoState.waitingWifi:
           working++;
         case CloudAutoState.failed:
           failed++;
@@ -183,6 +294,9 @@ class CloudAutoBackup extends ChangeNotifier {
     _timers.clear();
     _retry?.cancel();
     _retry = null;
+    _wifiTimer?.cancel();
+    _wifiTimer = null;
+    _interrupted.clear();
     _queue.clear();
     _states.clear();
     _errors.clear();
@@ -343,6 +457,19 @@ class CloudAutoBackup extends ChangeNotifier {
     final song = store.songs.where((s) => s.id == songId).firstOrNull;
     if (song == null || _states[songId] == CloudAutoState.notKept) return;
     final at = _at(song);
+    // ui-026 B (phones): on Wi-Fi only, unless the user said otherwise. A
+    // connection the phone would not name is not Wi-Fi.
+    if (_phone && LoopPrefs.instance.cloudWifiOnly.value) {
+      final kind = await networkKind();
+      if (_owner != api.owner || !_states.containsKey(songId) || !active) return;
+      if (kind != NetworkKind.wifi) {
+        _states[songId] = CloudAutoState.waitingWifi;
+        _wifiTimer ??= Timer(wifiRecheck, _retryWifi);
+        notifyListeners();
+        return;
+      }
+    }
+    _cutOff = _background;
     _states[songId] = CloudAutoState.uploading;
     notifyListeners();
 
@@ -383,7 +510,13 @@ class CloudAutoBackup extends ChangeNotifier {
     } catch (e, st) {
       debugPrint('[cloud-auto] upload failed: ${e.runtimeType}');
       ObservabilityService.instance.report('cloud', e, st, hint: 'automatic backup', send: e is CloudFailed || e is! CloudException);
-      if (_owner == api.owner && _states.containsKey(songId)) {
+      if (_owner == api.owner && _states.containsKey(songId) && _phone && _cutOff && e is CloudFailed) {
+        // ui-026 B: cut off by the app going to the background: not a
+        // failure. It waits, and starts over when the app is back.
+        _states[songId] = CloudAutoState.waiting;
+        _interrupted.add(songId);
+        if (!_background) _schedule(songId, Duration.zero);
+      } else if (_owner == api.owner && _states.containsKey(songId)) {
         _errors[songId] = e;
         settle(CloudAutoState.failed);
         if (e is CloudFailed) {
@@ -472,6 +605,7 @@ class CloudAutoBackup extends ChangeNotifier {
   void debugReset() {
     detach();
     _debugOffered = null;
+    _debugTeaser = null;
     _working = false;
     _refreshing = false;
     _again = false;

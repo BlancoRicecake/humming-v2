@@ -4984,6 +4984,47 @@ class L10nEn extends L10n {
       'The cloud copy could not be deleted. Delete it from the cloud\'s list.';
 
   @override
+  String get cloudWifiOnly => 'Upload on Wi-Fi only';
+
+  @override
+  String cloudAutoWifiWaiting(int n) {
+    return '$n waiting for Wi-Fi';
+  }
+
+  @override
+  String get cloudBadgeWifi => 'Waiting for Wi-Fi';
+
+  @override
+  String get cloudAutoAskTitle => 'Turn on automatic cloud backup?';
+
+  @override
+  String get cloudAutoAskBody =>
+      'Songs go to the cloud by themselves each time they are saved.';
+
+  @override
+  String get cloudAutoAskSongs => 'Songs and their notes';
+
+  @override
+  String get cloudAutoAskVoice => 'Vocal recordings (your voice)';
+
+  @override
+  String get cloudAutoAskSounds => 'Sounds you made';
+
+  @override
+  String get cloudAutoAskWifi =>
+      'Only on Wi-Fi (you can change this in the account window)';
+
+  @override
+  String get cloudAutoAskNote =>
+      'What is uploaded is only used to get your songs on another device. You can turn this off in the account window at any time.';
+
+  @override
+  String get cloudAutoAskNo => 'Not now';
+
+  @override
+  String get cloudAutoAskYes => 'Turn on';
+
+  @override
   String phoneSongsPicked(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
