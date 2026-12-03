@@ -88,16 +88,13 @@ void main() {
     return store;
   }
 
-  // 2026-11-02: the list's top bar has no "open backup" icon any more (the
-  // check icon selects songs); it is in Settings
+  // ui-024 (PWO-05): "open backup" is an icon of the phone list's top row;
+  // ui-025 D took its row out of the phone's settings
   Future<void> openSettingsBackup(WidgetTester tester) async {
-    // a message still showing would be hidden mid-sheet: drop it first
+    // a message still showing would cover the next one: drop it first
     ScaffoldMessenger.of(tester.element(find.byType(SongsScreen))).removeCurrentSnackBar();
     await tester.pump();
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('settings-open-backup')));
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('songs-open-backup')), findsOneWidget);
   }
 
   testWidgets('make a backup from the card menu, then open it as a new song', (tester) async {
@@ -118,7 +115,7 @@ void main() {
     picker.path = made.path;
     await openSettingsBackup(tester);
     await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('settings-open-backup')));
+      await tester.tap(find.byKey(const ValueKey('songs-open-backup')));
       await Future<void>.delayed(const Duration(milliseconds: 800));
     });
     await tester.pumpAndSettle();
@@ -133,7 +130,7 @@ void main() {
     picker.path = junk.path;
     await openSettingsBackup(tester);
     await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('settings-open-backup')));
+      await tester.tap(find.byKey(const ValueKey('songs-open-backup')));
       await Future<void>.delayed(const Duration(milliseconds: 500));
     });
     await tester.pumpAndSettle();
@@ -146,7 +143,7 @@ void main() {
     final store = await show(tester);
     picker.path = null;
     await openSettingsBackup(tester);
-    await tester.tap(find.byKey(const ValueKey('settings-open-backup')));
+    await tester.tap(find.byKey(const ValueKey('songs-open-backup')));
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
     expect(store.songs.map((s) => s.id), ['lt1']);

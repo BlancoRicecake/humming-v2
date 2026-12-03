@@ -264,7 +264,7 @@ void main() {
 
   // (ui-024: the phone's list has its own row and menu order now:
   // test/looptap/phone_songs_test.dart)
-  uiTest('phone: its own row and menu; Settings as they were', (tester) async {
+  uiTest('phone: its own row and menu; its own settings', (tester) async {
     await show(tester, desktop: false, size: const Size(1000, 700));
     final l = lookupL10n(const Locale('ko'));
     expect(k('songs-open-backup'), findsOneWidget);
@@ -284,10 +284,12 @@ void main() {
 
     await tester.tap(k('songs-settings'));
     await tester.pumpAndSettle();
+    // ui-025 D: the phone's settings are its own two columns
+    expect(k('settings-phone'), findsOneWidget);
     expect(find.text(l.ltSettingsHaptics), findsOneWidget);
-    expect(find.text(l.ltFilesTitle), findsOneWidget);
-    expect(k('settings-open-backup'), findsOneWidget);
-    expect(k('settings-legal'), findsNothing);
-    expect(find.text(l.privacyTitle), findsOneWidget, reason: 'the five documents are in the list itself');
+    expect(find.text(l.ltFilesTitle), findsNothing, reason: 'in the export window now');
+    expect(k('settings-open-backup'), findsNothing, reason: 'on the top row of the list');
+    expect(k('settings-legal'), findsOneWidget);
+    expect(find.text(l.privacyTitle), findsNothing, reason: 'behind "terms and policies"');
   });
 }

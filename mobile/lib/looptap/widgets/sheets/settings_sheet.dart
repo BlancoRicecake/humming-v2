@@ -26,18 +26,28 @@ import '../../announcements/announcement_widgets.dart';
 import '../policy_notice.dart';
 import '../../screens/cloud_backup_screen.dart';
 import '../../state/cloud_backup.dart' show kCloudBackupEnabled;
-import '../project_backup_actions.dart';
 import 'lt_modal.dart';
-import 'export_library_screen.dart';
+import 'phone_sheet.dart';
+import '../phone_tool_row.dart';
+import '../../state/cloud_auto_backup.dart' show cloudBackupBuilt;
 import '../../../services/app_update.dart';
 import '../support_mail.dart';
 import '../update_notice.dart';
 
-/// Support contact — same address published in the legal docs.
-/// [desktop] (ui-013 C): no haptics, no "Exported files", no "Open backup"
-/// (that one is on the song list), and the five legal documents sit behind
-/// one "Terms and policies" row.
+/// [desktop] (ui-013 C): a centred window with one list; no haptics.
+///
+/// The phone (ui-025 D): the landscape frame with two columns (metronome,
+/// haptics, vocal sync, language | announcements, usage statistics, cloud
+/// backup, terms and policies, contact), the app's version and "delete
+/// account" on the bottom line.
+///
+/// Both keep the five legal documents behind one "Terms and policies" row.
+/// "Open backup" is on the song list; the phone's "Exported files" is in
+/// its export window.
 Future<void> showSettingsSheet(BuildContext context, {bool desktop = false}) {
+  if (!desktop) {
+    return showPhoneSheet<void>(context, label: 'settings', builder: (_) => const _SettingsSheet());
+  }
   return showLtModal(context, width: 400, child: _SettingsSheet(desktop: desktop));
 }
 
@@ -55,8 +65,11 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   late bool _analytics = LoopPrefs.instance.analyticsEnabled.value;
   late int _vocalLatencyMs = LoopPrefs.instance.vocalLatencyMs.value;
 
-  /// ui-013 C (desktop): the list shows the legal documents.
+  /// ui-013 C, ui-025 D: the window shows the legal documents.
   bool _legal = false;
+
+  /// ui-025 D (phone): "1.0.14+48", for the bottom line.
+  late final Future<String> _appVersion = appVersionText();
 
   void _setMetro(bool v) {
     setState(() => _metro = v);
@@ -101,34 +114,49 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     );
     final close = IconBtn(
       icon: LtIcons.close,
-      tooltip: desktop ? l.close : 'Close',
+      tooltip: l.close,
       onTap: () => Navigator.of(context).pop(),
     );
+    // ui-025 D: the phone's rows are lower, and a row with a switch takes
+    // the press anywhere
+    final phone = !desktop;
     final metro = _Row(
+      key: const ValueKey('settings-metronome'),
       icon: LtIcons.straighten,
       title: l.ltSettingsMetronome,
       sub: l.ltSettingsMetronomeSub,
-      right: _MiniSwitch(on: _metro, onChanged: _setMetro),
+      dense: phone,
+      onTap: phone ? () => _setMetro(!_metro) : null,
+      right: _MiniSwitch(on: _metro, onChanged: _setMetro, dense: phone),
     );
     final haptics = _Row(
+      key: const ValueKey('settings-haptics'),
       icon: LtIcons.vibration,
       title: l.ltSettingsHaptics,
       sub: l.ltSettingsHapticsSub,
-      right: _MiniSwitch(on: _haptics, onChanged: _setHaptics),
+      dense: phone,
+      onTap: phone ? () => _setHaptics(!_haptics) : null,
+      right: _MiniSwitch(on: _haptics, onChanged: _setHaptics, dense: phone),
     );
     final analytics = _Row(
+      key: const ValueKey('settings-analytics'),
       icon: LtIcons.privacyTip,
       title: l.ltSettingsAnalytics,
       sub: l.ltSettingsAnalyticsSub,
-      right: _MiniSwitch(on: _analytics, onChanged: _setAnalytics),
+      dense: phone,
+      onTap: phone ? () => _setAnalytics(!_analytics) : null,
+      right: _MiniSwitch(on: _analytics, onChanged: _setAnalytics, dense: phone),
     );
     final vocalSync = _Row(
+      key: const ValueKey('settings-vocal-sync'),
       icon: LtIcons.timer,
       title: l.ltSettingsVocalSync,
       sub: l.ltSettingsVocalSyncSub,
+      dense: phone,
       right: _LatencyStepper(
         value: _vocalLatencyMs,
         onChanged: _setVocalLatencyMs,
+        dense: phone,
       ),
     );
     final announcements = _Row(
@@ -136,44 +164,39 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       icon: Icons.campaign_outlined,
       title: l.annTitle,
       sub: l.annSettingsSub,
+      dense: phone,
       onTap: () => AnnouncementCenterScreen.open(context),
     );
-    final files = _Row(
-      icon: LtIcons.iosShare,
-      title: l.ltFilesTitle,
-      onTap: () => showExportLibrary(context),
-    );
     final cloud =
-        kCloudBackupEnabled
+        (phone ? cloudBackupBuilt : kCloudBackupEnabled)
             ? _Row(
               key: const ValueKey('settings-cloud-backup'),
               icon: Icons.cloud_outlined,
               title: l.ltCloudTitle,
               sub: l.ltCloudSettingsSub,
+              dense: phone,
               onTap: () => CloudBackupScreen.open(context),
             )
             : null;
-    final openBackup = _Row(
-      key: const ValueKey('settings-open-backup'),
-      icon: LtIcons.openBackup,
-      title: l.ltBackupOpen,
-      sub: l.ltBackupOpenSub,
-      onTap: () {
-        // the sheet closes; the picker and its message belong to the
-        // screen below (the navigator's context outlives the sheet)
-        final host = Navigator.of(context).context;
-        Navigator.of(context).pop();
-        openBackupAsNewSong(host);
-      },
-    );
     final language = _Row(
+      key: const ValueKey('settings-language'),
       icon: LtIcons.translate,
       title: l.menuLanguage,
-      right: _Segmented(
-        options: const ['한국어', 'EN'],
-        index: langIdx,
-        onChanged: _setLang,
-      ),
+      dense: phone,
+      right:
+          phone
+              ? PhoneSegments<int>(
+                id: 'settings-lang',
+                height: 44,
+                value: langIdx,
+                options: const [PhoneSegment(0, 'ko', label: '한국어'), PhoneSegment(1, 'en', label: 'EN')],
+                onChanged: _setLang,
+              )
+              : _Segmented(
+                options: const ['한국어', 'EN'],
+                index: langIdx,
+                onChanged: _setLang,
+              ),
     );
     final legalDocs = <Widget>[
       _Row(
@@ -181,30 +204,35 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         icon: LtIcons.info,
         title: l.policyNoticeTitle,
         sub: l.policyNoticeEffective(policyEffectiveDate),
+        dense: phone,
         onTap: () => showPolicyNotice(context),
       ),
       _Row(
         key: const ValueKey('settings-legal-privacy'),
         icon: LtIcons.privacyTip,
         title: l.privacyTitle,
+        dense: phone,
         onTap: () => LegalDocScreen.open(context, LegalDoc.privacy),
       ),
       _Row(
         key: const ValueKey('settings-legal-terms'),
         icon: LtIcons.description,
         title: l.termsTitle,
+        dense: phone,
         onTap: () => LegalDocScreen.open(context, LegalDoc.terms),
       ),
       _Row(
         key: const ValueKey('settings-legal-refund'),
         icon: LtIcons.receiptLong,
         title: l.refundScreenTitle,
+        dense: phone,
         onTap: () => LegalDocScreen.open(context, LegalDoc.refund),
       ),
       _Row(
         key: const ValueKey('settings-legal-licenses'),
         icon: LtIcons.code,
         title: l.ltSettingsOpenSource,
+        dense: phone,
         onTap:
             () => showLicensePage(
               context: context,
@@ -212,12 +240,78 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             ),
       ),
     ];
+    final legal = _Row(
+      key: const ValueKey('settings-legal'),
+      icon: LtIcons.description,
+      title: l.settingsLegal,
+      dense: phone,
+      onTap: () => setState(() => _legal = true),
+    );
     final contact = _Row(
+      key: const ValueKey('settings-contact'),
       icon: LtIcons.mail,
       title: l.ltSettingsContact,
       sub: kSupportEmail,
+      dense: phone,
       onTap: _contact,
     );
+    if (phone) {
+      // "Terms and policies": the same window shows the five documents
+      if (_legal) {
+        return PhoneSheet(
+          key: const ValueKey('settings-legal-list'),
+          title: l.settingsLegal,
+          onBack: () => setState(() => _legal = false),
+          left: Column(children: legalDocs.sublist(0, 3)),
+          right: Column(children: legalDocs.sublist(3)),
+        );
+      }
+      final signedIn = context.watch<LoopStore>().isSignedIn;
+      return PhoneSheet(
+        key: const ValueKey('settings-phone'),
+        title: l.ltSettingsTitle,
+        left: Column(children: [metro, haptics, vocalSync, language]),
+        right: Column(children: [announcements, analytics, if (cloud != null) cloud, legal, contact]),
+        // the version this is; account deletion, small and calm, for a
+        // signed-in user (the stores ask for it)
+        bottom: SizedBox(
+          height: signedIn ? 44 : 26,
+          child: Row(
+            children: [
+              Expanded(
+                child: FutureBuilder<String>(
+                  future: _appVersion,
+                  builder: (context, snap) {
+                    final version = (snap.data ?? '').split('+').first;
+                    return Text(
+                      version.isEmpty ? 'HumTrack' : 'HumTrack $version',
+                      key: const ValueKey('settings-app-version'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: LTType.mono(size: 11, color: LT.t3),
+                    );
+                  },
+                ),
+              ),
+              if (signedIn)
+                TextButton(
+                  key: const ValueKey('settings-delete-account'),
+                  onPressed: () => _confirmDelete(context),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    l.ltSettingsDeleteAccount,
+                    style: LTType.inter(size: 11, weight: FontWeight.w600, color: LT.t3, letterSpacing: 0.2),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     final about = _Row(
       icon: LtIcons.info,
       title: l.ltSettingsAbout,
@@ -226,7 +320,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
 
     // ui-013 C: "Terms and policies" swaps the list for the five documents
     // (the same window; ← goes back)
-    if (desktop && _legal) {
+    if (_legal) {
       return Column(
         key: const ValueKey('settings-legal-list'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -259,37 +353,16 @@ class _SettingsSheetState extends State<_SettingsSheet> {
           children: [heading(l.ltSettingsTitle), close],
         ),
         const SizedBox(height: 16),
-        if (desktop) ...[
-          metro,
-          vocalSync,
-          language,
-          announcements,
-          analytics,
-          if (cloud != null) cloud,
-          _Row(
-            key: const ValueKey('settings-legal'),
-            icon: LtIcons.description,
-            title: l.settingsLegal,
-            onTap: () => setState(() => _legal = true),
-          ),
-          contact,
-          // ops-002: which version this is, and the update when there is one
-          if (AppUpdate.supported(defaultTargetPlatform)) const _VersionRow(),
-        ] else ...[
-          metro,
-          haptics,
-          analytics,
-          vocalSync,
-          announcements,
-          files,
-          if (cloud != null) cloud,
-          openBackup,
-          language,
-          const SizedBox(height: 6),
-          _SectionLabel(l.ltSettingsLegalSection),
-          ...legalDocs,
-          contact,
-        ],
+        metro,
+        vocalSync,
+        language,
+        announcements,
+        analytics,
+        if (cloud != null) cloud,
+        legal,
+        contact,
+        // ops-002: which version this is, and the update when there is one
+        if (AppUpdate.supported(defaultTargetPlatform)) const _VersionRow(),
         const SizedBox(height: 6),
         about,
         // 회원 탈퇴 — 로그인된 사용자에게만, 작게 + 차분하게 맨 아래.
@@ -508,22 +581,6 @@ class _VersionRowState extends State<_VersionRow> {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 2, bottom: 8),
-      child: Text(
-        text.toUpperCase(),
-        style: LTType.mono(size: 10, weight: FontWeight.w700, color: LT.t3),
-      ),
-    );
-  }
-}
-
 class _Row extends StatelessWidget {
   const _Row({
     super.key,
@@ -532,6 +589,7 @@ class _Row extends StatelessWidget {
     this.sub,
     this.right,
     this.onTap,
+    this.dense = false,
   });
   final IconData icon;
   final String title;
@@ -539,21 +597,36 @@ class _Row extends StatelessWidget {
   final Widget? right;
   final VoidCallback? onTap;
 
+  /// ui-025 D (the phone's two columns): 46 high, words on one line each.
+  final bool dense;
+
   @override
   Widget build(BuildContext context) {
+    final overflow = dense ? TextOverflow.ellipsis : null;
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(title, style: LTType.inter(size: 13, weight: FontWeight.w700)),
+        Text(
+          title,
+          maxLines: dense ? 1 : null,
+          overflow: overflow,
+          style: LTType.inter(size: 13, weight: FontWeight.w700),
+        ),
         if (sub != null)
-          Text(sub!, style: LTType.inter(size: 11, color: LT.t3)),
+          Text(
+            sub!,
+            maxLines: dense ? 1 : null,
+            overflow: overflow,
+            style: LTType.inter(size: 11, color: LT.t3),
+          ),
       ],
     );
     final row = Container(
-      constraints: const BoxConstraints(minHeight: 52),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      constraints: BoxConstraints(minHeight: dense ? 46 : 52),
+      margin: EdgeInsets.only(bottom: dense ? 6 : 8),
+      // (dense: what is on the right may be 44 high, a finger's press)
+      padding: EdgeInsets.symmetric(horizontal: dense ? 12 : 14, vertical: dense ? 1 : 8),
       decoration: BoxDecoration(
         color: LT.surface2,
         borderRadius: BorderRadius.circular(LTRadius.control),
@@ -563,7 +636,7 @@ class _Row extends StatelessWidget {
         builder: (context, constraints) {
           final stacked =
               right != null &&
-              (constraints.maxWidth < 300 ||
+              (constraints.maxWidth < (dense ? 240 : 300) ||
                   MediaQuery.textScalerOf(context).scale(13) > 18);
           final heading = Row(
             children: [
@@ -599,21 +672,60 @@ class _Row extends StatelessWidget {
 }
 
 class _MiniSwitch extends StatelessWidget {
-  const _MiniSwitch({required this.on, required this.onChanged});
+  const _MiniSwitch({required this.on, required this.onChanged, this.dense = false});
   final bool on;
   final ValueChanged<bool> onChanged;
 
+  /// ui-025 D: no padding of its own (the whole row takes the press).
+  final bool dense;
+
   @override
-  Widget build(BuildContext context) => Switch(value: on, onChanged: onChanged);
+  Widget build(BuildContext context) => Switch(
+    value: on,
+    onChanged: onChanged,
+    materialTapTargetSize: dense ? MaterialTapTargetSize.shrinkWrap : null,
+  );
 }
 
 class _LatencyStepper extends StatelessWidget {
-  const _LatencyStepper({required this.value, required this.onChanged});
+  const _LatencyStepper({required this.value, required this.onChanged, this.dense = false});
   final int value;
   final ValueChanged<int> onChanged;
 
+  /// ui-025 D: 44 x 44 buttons that fit a 46 high row.
+  final bool dense;
+
   @override
   Widget build(BuildContext context) {
+    if (dense) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PhoneSheetIcon(
+            key: const ValueKey('settings-vocal-sync-less'),
+            icon: LtIcons.remove,
+            tooltip: L10n.of(context).ltVocalEditorEarlier,
+            onTap: () => onChanged(value - 10),
+          ),
+          SizedBox(
+            width: MediaQuery.textScalerOf(context).scale(11) * 4.6,
+            child: Text(
+              '${value}ms',
+              key: const ValueKey('settings-vocal-sync-value'),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: LTType.mono(size: 11, weight: FontWeight.w700, color: LT.t2),
+            ),
+          ),
+          PhoneSheetIcon(
+            key: const ValueKey('settings-vocal-sync-more'),
+            icon: LtIcons.add,
+            tooltip: L10n.of(context).ltVocalEditorLater,
+            onTap: () => onChanged(value + 10),
+          ),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -343,46 +343,47 @@ void main() {
       testWidgets('settings and instruments $lang ${scale}x stay scrollable', (
         tester,
       ) async {
-        await host(
-          tester,
-          Builder(
-            builder:
-                (context) => Column(
-                  children: [
-                    TextButton(
-                      onPressed: () => showSettingsSheet(context),
-                      child: const Text('settings'),
-                    ),
-                    TextButton(
-                      onPressed:
-                          () => showInstrumentSheet(
-                            context,
-                            trackId: 'melody',
-                            trackLabel: 'Melody',
-                            currentProgram: 0,
-                            onPick: (_) {},
-                          ),
-                      child: const Text('instruments'),
-                    ),
-                  ],
-                ),
-          ),
-          lang,
-          scale,
-          const Size(320, 640),
+        final page = Builder(
+          builder:
+              (context) => Column(
+                children: [
+                  TextButton(
+                    onPressed: () => showSettingsSheet(context),
+                    child: const Text('settings'),
+                  ),
+                  TextButton(
+                    onPressed:
+                        () => showInstrumentSheet(
+                          context,
+                          trackId: 'melody',
+                          trackLabel: 'Melody',
+                          currentProgram: 0,
+                          onPick: (_) {},
+                        ),
+                    child: const Text('instruments'),
+                  ),
+                ],
+              ),
         );
+        // ui-025 D: the phone's settings are the landscape frame (the app
+        // is landscape only), so a small landscape phone
+        await host(tester, page, lang, scale, const Size(667, 375));
         await tester.tap(find.text('settings'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(
-          find.byKey(const ValueKey('settings-open-backup')),
-        );
+        for (final key in ['settings-language', 'settings-contact']) {
+          await tester.ensureVisible(find.byKey(ValueKey(key)));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+        await tester.tap(find.byKey(const ValueKey('settings-legal')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         Navigator.of(
-          tester.element(find.byKey(const ValueKey('settings-open-backup'))),
+          tester.element(find.byKey(const ValueKey('settings-legal-list'))),
         ).pop();
         await tester.pumpAndSettle();
+        await host(tester, page, lang, scale, const Size(320, 640));
         await tester.tap(find.text('instruments'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
