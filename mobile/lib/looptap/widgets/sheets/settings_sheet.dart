@@ -29,7 +29,6 @@ import '../../state/cloud_backup.dart' show kCloudBackupEnabled;
 import 'lt_modal.dart';
 import 'phone_sheet.dart';
 import '../phone_tool_row.dart';
-import '../../state/cloud_auto_backup.dart' show cloudBackupBuilt;
 import '../../../services/app_update.dart';
 import '../support_mail.dart';
 import '../update_notice.dart';
@@ -167,8 +166,10 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       dense: phone,
       onTap: () => AnnouncementCenterScreen.open(context),
     );
+    // (ui-026 A: on the phone the way to the cloud's songs is the account
+    // window's "get songs from the cloud")
     final cloud =
-        (phone ? cloudBackupBuilt : kCloudBackupEnabled)
+        !phone && kCloudBackupEnabled
             ? _Row(
               key: const ValueKey('settings-cloud-backup'),
               icon: Icons.cloud_outlined,
@@ -271,7 +272,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         key: const ValueKey('settings-phone'),
         title: l.ltSettingsTitle,
         left: Column(children: [metro, haptics, vocalSync, language]),
-        right: Column(children: [announcements, analytics, if (cloud != null) cloud, legal, contact]),
+        right: Column(children: [announcements, analytics, legal, contact]),
         // the version this is; account deletion, small and calm, for a
         // signed-in user (the stores ask for it)
         bottom: SizedBox(

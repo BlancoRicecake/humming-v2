@@ -65,15 +65,22 @@ class AppleSignInButton extends StatelessWidget {
               // Apple 로고 — HIG 비율 (height 약 44%).
               const _AppleLogo(size: 20),
               const SizedBox(width: 10),
-              Text(
-                label,
-                // HIG: SF Pro Display, medium 이상. iOS 기본 폰트 우선.
-                style: const TextStyle(
-                  color: Colors.black,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: '.SF Pro Display',
-                  letterSpacing: -0.2,
+              // (ui-026 A: in a narrow column the words get smaller rather
+              // than run out of the button)
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    // HIG: SF Pro Display, medium 이상. iOS 기본 폰트 우선.
+                    style: const TextStyle(
+                      color: Colors.black,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: '.SF Pro Display',
+                      letterSpacing: -0.2,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -178,15 +185,20 @@ class GoogleSignInButton extends StatelessWidget {
             children: [
               const _GoogleGLogo(size: 18),
               const SizedBox(width: 10),
-              Text(
-                label,
-                // Identity: Roboto Medium. 미설치 시 시스템 sans-serif fallback.
-                style: const TextStyle(
-                  color: Color(0xFFE3E3E3),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'Roboto',
-                  letterSpacing: 0.1,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    // Identity: Roboto Medium. 미설치 시 시스템 sans-serif fallback.
+                    style: const TextStyle(
+                      color: Color(0xFFE3E3E3),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Roboto',
+                      letterSpacing: 0.1,
+                    ),
+                  ),
                 ),
               ),
             ],

@@ -1,6 +1,6 @@
 # ui-026 · 폰의 계정 창과 클라우드 (PWO-07)
 
-- **Status:** 초안 (2026-12-03). **Heo의 확인("시작")을 기다린다. 그 전에는 코드를 고치지 않는다.**
+- **Status:** 구현 중 (2026-12-03, Heo "시작"). "Heo가 정할 것"의 4 · 5는 권한 대로 간다(D를 같이 한다, "덮기"는 뺀다). 1~3(처리방침, 스토어 항목, 스토어 빌드의 클라우드)은 답을 기다리고, 그동안 폰의 자동 백업은 빌드 스위치 뒤에 있다.
 - **지시서:** `docs/work-orders/humtrack-phone-work-orders.md`의 PWO-07. 코드와 맞춰 본 결과는 `docs/work-orders/phone-work-orders-code-check.md`의 "PWO-07 계정과 클라우드".
 - **범위:** 폰의 계정 창, "클라우드에서 곡 받기", 폰의 자동 백업과 "Wi-Fi에서만 올리기", 그리고 **PC와 폰이 같이 바뀌는 것 하나**(클라우드에서 지운 곡이 다시 올라가지 않게: D). 개인정보 처리방침은 **고칠 문장의 초안만** 쓴다(E).
 - **그림:** `docs/work-orders/screens-phone/PWO-06-07_sheets-account/05.png`(계정 창), `screens-phone/PWO-extra/05.png`(클라우드에서 곡 받기) · `06.png`(처음 켤 때), 지금 화면 `screens-phone/phone-now/ph05_account.png`

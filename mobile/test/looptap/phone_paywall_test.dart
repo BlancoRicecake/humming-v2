@@ -90,15 +90,7 @@ void main() {
     String locale = 'ko',
     bool long = false,
   }) async {
-    final framework = FlutterError.onError;
-    FlutterError.onError = (d) {
-      if (d.exceptionAsString().contains('overflowed')) {
-        overflows.add(d.toString());
-      } else {
-        framework?.call(d);
-      }
-    };
-    addTearDown(() => FlutterError.onError = framework);
+    collectOverflows(overflows);
     await openPhoneSheet(
       tester,
       store: store,

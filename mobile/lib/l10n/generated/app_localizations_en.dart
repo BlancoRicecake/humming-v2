@@ -4931,6 +4931,20 @@ class L10nEn extends L10n {
   String get playTapTempo => 'Tap tempo';
 
   @override
+  String get acctCloudSongs => 'Get songs from the cloud';
+
+  @override
+  String acctCloudSongsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n songs in the cloud',
+      one: '1 song in the cloud',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String phoneSongsPicked(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

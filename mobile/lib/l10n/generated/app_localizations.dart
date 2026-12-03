@@ -8413,6 +8413,18 @@ abstract class L10n {
   /// **'탭해서 맞추기'**
   String get playTapTempo;
 
+  /// No description provided for @acctCloudSongs.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드에서 곡 받기'**
+  String get acctCloudSongs;
+
+  /// No description provided for @acctCloudSongsCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'올려 둔 곡 {n}개'**
+  String acctCloudSongsCount(int n);
+
   /// No description provided for @phoneSongsPicked.
   ///
   /// In ko, this message translates to:

@@ -86,6 +86,8 @@ class PhoneSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final safe = MediaQuery.paddingOf(context);
+    // (a keyboard: the window ends above it, and its columns scroll)
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     Widget column(String side, Widget child, Widget? footer) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -185,7 +187,7 @@ class PhoneSheet extends StatelessWidget {
         safe.left + 8,
         math.max(safe.top, 8),
         safe.right + 8,
-        math.max(safe.bottom, 8),
+        math.max(safe.bottom, 8) + keyboard,
       ),
       child: MediaQuery.removePadding(
         context: context,

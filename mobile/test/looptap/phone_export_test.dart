@@ -234,15 +234,7 @@ void main() {
   }) async {
     // (the framework puts its own handler in when the test starts: wrap
     // that one, so a real failure still reads as itself)
-    final framework = FlutterError.onError;
-    FlutterError.onError = (d) {
-      if (d.exceptionAsString().contains('overflowed')) {
-        overflows.add(d.toString());
-      } else {
-        framework?.call(d);
-      }
-    };
-    addTearDown(() => FlutterError.onError = framework);
+    collectOverflows(overflows);
     await openPhoneSheet(
       tester,
       store: store,

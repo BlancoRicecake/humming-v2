@@ -70,15 +70,7 @@ void main() {
     bool long = false,
     double textScale = 1,
   }) async {
-    final framework = FlutterError.onError;
-    FlutterError.onError = (d) {
-      if (d.exceptionAsString().contains('overflowed')) {
-        overflows.add(d.toString());
-      } else {
-        framework?.call(d);
-      }
-    };
-    addTearDown(() => FlutterError.onError = framework);
+    collectOverflows(overflows);
     await openPhoneSheet(
       tester,
       store: store,
@@ -95,9 +87,10 @@ void main() {
       tester.state<ScrollableState>(find.descendant(of: k('phone-sheet-$side'), matching: find.byType(Scrollable))).position.maxScrollExtent;
 
   const leftRows = ['settings-metronome', 'settings-haptics', 'settings-vocal-sync', 'settings-language'];
-  const rightRows = ['settings-announcements', 'settings-analytics', 'settings-cloud-backup', 'settings-legal', 'settings-contact'];
+  // (ui-026 A: the cloud row moved to the account window)
+  const rightRows = ['settings-announcements', 'settings-analytics', 'settings-legal', 'settings-contact'];
 
-  testWidgets('23. four rows on the left, five on the right, in order; no "exported files", "open backup", "about"', (tester) async {
+  testWidgets('23. four rows on the left, four on the right, in order; no "exported files", "open backup", "about", "cloud backup"', (tester) async {
     await show(tester);
     expect(find.text('설정'), findsOneWidget);
     final left = tester.getRect(k('phone-sheet-left')), right = tester.getRect(k('phone-sheet-right'));
@@ -111,21 +104,16 @@ void main() {
         last = r.top;
       }
     }
-    for (final text in ['메트로놈 클릭', '햅틱', '보컬 싱크', '언어', '공지사항', '익명 사용 통계', '클라우드 백업', '약관과 정책', '문의하기']) {
+    for (final text in ['메트로놈 클릭', '햅틱', '보컬 싱크', '언어', '공지사항', '익명 사용 통계', '약관과 정책', '문의하기']) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
     expect(find.text('내보낸 파일'), findsNothing);
     expect(k('settings-open-backup'), findsNothing);
+    expect(k('settings-cloud-backup'), findsNothing);
+    expect(find.text('클라우드 백업'), findsNothing);
     expect(find.text('정보'), findsNothing);
     expect(find.textContaining('v0.4'), findsNothing);
     expect(overflows, isEmpty);
-  });
-
-  testWidgets('23. a build without the cloud: four rows on the right', (tester) async {
-    CloudAutoBackup.debugBuilt = false;
-    await show(tester);
-    expect(k('settings-cloud-backup'), findsNothing);
-    expect(k('settings-legal'), findsOneWidget);
   });
 
   testWidgets('24. a row with a switch takes the press anywhere; vocal sync steps by 10 ms; the language is picked', (tester) async {
@@ -210,7 +198,7 @@ void main() {
   });
 
   for (final (name, insets) in const [('844', EdgeInsets.zero), ('notch', kPhoneInsets)]) {
-    testWidgets('27. 844 x 390 ($name), signed in, with the cloud row: everything in view without scrolling', (tester) async {
+    testWidgets('27. 844 x 390 ($name), signed in: everything in view without scrolling', (tester) async {
       store.signedIn = true;
       await show(tester, insets: insets);
       expect(scrollOf(tester, 'left'), 0);

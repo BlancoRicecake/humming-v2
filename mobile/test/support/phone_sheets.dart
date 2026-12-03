@@ -63,3 +63,19 @@ Future<void> openPhoneSheet(
 
 /// The rect of the window's frame.
 Rect phoneSheetRect(WidgetTester tester) => tester.getRect(find.byKey(const ValueKey('phone-sheet')));
+
+/// Collect layout overflow reports in [into] for the rest of the test.
+/// Call it in the test's body: the framework puts its own handler in when a
+/// test starts, and that is the one to wrap (a real failure still reads as
+/// itself). A failed expectation that quotes an overflow is not swallowed.
+void collectOverflows(List<String> into) {
+  final framework = FlutterError.onError;
+  FlutterError.onError = (d) {
+    if (d.exception is FlutterError && d.exceptionAsString().contains('overflowed')) {
+      into.add(d.toString());
+    } else {
+      framework?.call(d);
+    }
+  };
+  addTearDown(() => FlutterError.onError = framework);
+}

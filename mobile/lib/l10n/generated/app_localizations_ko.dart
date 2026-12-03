@@ -4639,6 +4639,14 @@ class L10nKo extends L10n {
   String get playTapTempo => '탭해서 맞추기';
 
   @override
+  String get acctCloudSongs => '클라우드에서 곡 받기';
+
+  @override
+  String acctCloudSongsCount(int n) {
+    return '올려 둔 곡 $n개';
+  }
+
+  @override
   String phoneSongsPicked(int n) {
     return '$n곡 고름';
   }

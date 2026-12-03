@@ -26,6 +26,9 @@ import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import '../social_sign_in_buttons.dart';
 import 'lt_modal.dart';
+import 'phone_sheet.dart';
+import '../../layout_mode.dart';
+import '../cloud_backup_actions.dart' show cloudApi;
 import 'paywall_sheet.dart';
 
 /// AuthError → 사용자 표시용 문자열 (L10n, audit M12). 사용자 취소는 호출부에서
@@ -87,7 +90,23 @@ const int kAccountFreeSongs = 4;
 class AccountHost {
   AccountHost._();
   static Future<void> Function(Uri url) openUrl = _open;
-  static void reset() => openUrl = _open;
+
+  /// ui-026 A: how many songs the account has in the cloud (the phone's
+  /// "get songs from the cloud" row), or null when that cannot be told.
+  static Future<int?> Function() cloudCount = _cloudCount;
+  static void reset() {
+    openUrl = _open;
+    cloudCount = _cloudCount;
+  }
+
+  static Future<int?> _cloudCount() async {
+    try {
+      final api = cloudApi();
+      return api == null ? null : (await api.list()).length;
+    } catch (_) {
+      return null;
+    }
+  }
 
   static Future<void> _open(Uri url) async {
     try {
@@ -103,6 +122,14 @@ Future<void> showAccountSheet(
   bool forSubscribe = false,
   bool forFreeExport = false,
 }) {
+  // ui-026 A: on a phone the window is the landscape frame, in two columns
+  if (!LayoutMode.desktop) {
+    return showPhoneSheet<void>(
+      context,
+      label: 'account',
+      builder: (_) => _AccountSheet(forSubscribe: forSubscribe, forFreeExport: forFreeExport, phone: true),
+    );
+  }
   return showLtModal(
     context,
     width: 400,
@@ -111,8 +138,11 @@ Future<void> showAccountSheet(
 }
 
 class _AccountSheet extends StatefulWidget {
-  const _AccountSheet({this.forSubscribe = false, this.forFreeExport = false});
+  const _AccountSheet({this.forSubscribe = false, this.forFreeExport = false, this.phone = false});
   final bool forSubscribe, forFreeExport;
+
+  /// ui-026 A: drawn in the phone's landscape frame.
+  final bool phone;
 
   /// Opened as a step of something else: closes once signed in.
   bool get asStep => forSubscribe || forFreeExport;
@@ -167,6 +197,7 @@ class _AccountSheetState extends State<_AccountSheet> {
         if (mounted) Navigator.of(context).maybePop();
       });
     }
+    if (widget.phone) return _phone(context, store, l, user);
     return Column(
       key: const ValueKey('account-sheet'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -230,12 +261,10 @@ class _AccountSheetState extends State<_AccountSheet> {
     return today ? l.acctCheckedToday(time) : '${DateFormat.MMMd(locale).format(local)} $time';
   }
 
-  List<Widget> _signedInWeb(BuildContext context, LoopStore store, Map<String, String> user) {
+  /// The plan in words: one thing to say for each state (biz-001, "정한 것"
+  /// 6). The desktop's subscription card and the phone's plan chip.
+  ({String title, String? sub}) _planWords(BuildContext context, LoopStore store) {
     final l = L10n.of(context);
-    final provider = user['provider'] ?? '';
-    final email = user['email'] ?? '';
-    final name = user['name'] ?? '';
-    final pro = store.proActive;
     final lapsed = store.proLapsedAt;
     final renews = store.proRenewsAt;
     final product = store.proProductId;
@@ -245,10 +274,9 @@ class _AccountSheetState extends State<_AccountSheet> {
       _ => null,
     };
     String withPrice(String text) => price == null ? text : '$text · $price';
-    // one thing to say for each state (biz-001, "정한 것" 6)
     final String title;
     String? sub;
-    if (pro) {
+    if (store.proActive) {
       switch (store.proStatus) {
         case 'trial':
           title = l.acctPlanTrial;
@@ -269,6 +297,223 @@ class _AccountSheetState extends State<_AccountSheet> {
     } else {
       title = l.acctPlanFree(kAccountFreeSongs);
     }
+    return (title: title, sub: sub);
+  }
+
+  // ── ui-026 A: the phone's account window ─────────────────────────────
+  /// How many songs are in the cloud (asked once, when the window opens
+  /// signed in).
+  Future<int?>? _cloudSongs;
+
+  /// Left: who is signed in and the plan. Right: the cloud rows, restore,
+  /// sign out. Signed out: why on the left, the ways to sign in on the
+  /// right. The handlers are the stacked window's.
+  Widget _phone(BuildContext context, LoopStore store, L10n l, Map<String, String>? user) {
+    if (user == null) {
+      _cloudSongs = null;
+      final why =
+          widget.forFreeExport ? l.acctFreeExportSub : (widget.forSubscribe ? l.acctSubscribeSub : null);
+      return PhoneSheet(
+        key: const ValueKey('account-sheet'),
+        title:
+            widget.asStep
+                ? (widget.forFreeExport ? l.acctFreeExportTitle : l.acctSubscribeTitle)
+                : l.acctTitleDesktop,
+        left: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 22, 8, 0),
+          child: Column(
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: LT.surface2,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: LT.border),
+                ),
+                child: const Center(child: Ms(LtIcons.person, size: 30, color: LT.t2)),
+              ),
+              const SizedBox(height: 10),
+              if (why == null) ...[
+                Text(
+                  l.acctSignInTitle,
+                  textAlign: TextAlign.center,
+                  style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1),
+                ),
+                const SizedBox(height: 4),
+              ],
+              Text(
+                why ?? l.acctSignInSub,
+                key: const ValueKey('account-sign-in-sub'),
+                textAlign: TextAlign.center,
+                style: LTType.inter(size: 12, color: LT.t2, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+        right: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: _SignedOutView(
+            header: false,
+            busyProvider: _busyProvider,
+            onSocial: (providerId) => _signIn(store, providerId),
+            onEmail: (email, pw) => _signInEmail(store, email, pw),
+          ),
+        ),
+      );
+    }
+    final cloud = cloudBackupBuilt;
+    if (cloud) _cloudSongs ??= AccountHost.cloudCount();
+    final name = user['name'] ?? '';
+    final provider = user['provider'] ?? '';
+    final email = user['email'] ?? '';
+    final shown = name.isNotEmpty ? name : (email.isNotEmpty ? email : 'User');
+    final pro = store.proActive;
+    final lapsed = store.proLapsedAt;
+    final plan = _planWords(context, store);
+    // no store channel in this build: the server check instead of "restore"
+    final noStore = !hasStorePurchases(defaultTargetPlatform);
+    return PhoneSheet(
+      key: const ValueKey('account-sheet'),
+      title: l.acctTitleDesktop,
+      left: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+        child: Column(
+          children: [
+            Container(
+              width: 54,
+              height: 54,
+              decoration: const BoxDecoration(color: LT.lime, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: Text(
+                shown[0].toUpperCase(),
+                style: LTType.inter(size: 22, weight: FontWeight.w900, color: LT.bg),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              shown,
+              key: const ValueKey('account-name'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: LTType.inter(size: 15, weight: FontWeight.w800, color: LT.t1),
+            ),
+            if (email.isNotEmpty && email != shown) ...[
+              const SizedBox(height: 2),
+              Text(
+                email,
+                key: const ValueKey('account-email'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: LTType.inter(size: 11.5, color: LT.t3),
+              ),
+            ],
+            const SizedBox(height: 3),
+            Text(
+              provider.isEmpty ? l.acctSignedIn : l.acctSignedInWith(provider),
+              style: LTType.inter(size: 11.5, color: LT.t2),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              key: const ValueKey('account-plan'),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: pro ? LT.lime.withValues(alpha: .08) : LT.surface2,
+                borderRadius: BorderRadius.circular(LTRadius.pill),
+                border: Border.all(color: pro ? LT.lime.withValues(alpha: .55) : LT.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Ms(LtIcons.workspacePremium, size: 15, color: pro ? LT.lime : LT.t2),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      plan.title,
+                      key: const ValueKey('account-plan-title'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: LTType.inter(size: 12.5, weight: FontWeight.w800, color: pro ? LT.lime : LT.t1),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (plan.sub != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  plan.sub!,
+                  key: const ValueKey('account-plan-sub'),
+                  textAlign: TextAlign.center,
+                  style: LTType.inter(size: 11.5, color: LT.t2, height: 1.35),
+                ),
+              ),
+            if (!pro)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton(
+                  key: ValueKey(lapsed != null ? 'account-resubscribe' : 'account-learn-pro'),
+                  onPressed: () => showPaywallSheet(context),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: LT.t1,
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    side: const BorderSide(color: LT.borderStrong),
+                    textStyle: LTType.inter(size: 12.5, weight: FontWeight.w700),
+                  ),
+                  child: Text(lapsed != null ? l.acctResubscribe : l.acctLearnPro),
+                ),
+              ),
+          ],
+        ),
+      ),
+      right: Column(
+        children: [
+          const _PhoneCloudAuto(),
+          if (cloud)
+            FutureBuilder<int?>(
+              future: _cloudSongs,
+              builder:
+                  (context, snap) => _PhoneAccRow(
+                    key: const ValueKey('account-cloud-songs'),
+                    icon: Icons.cloud_download_outlined,
+                    title: l.acctCloudSongs,
+                    sub: snap.data == null ? null : l.acctCloudSongsCount(snap.data!),
+                    onTap: () => CloudBackupScreen.open(context),
+                  ),
+            ),
+          _PhoneAccRow(
+            key: const ValueKey('account-restore'),
+            icon: LtIcons.restore,
+            title: noStore ? l.payDesktopRefresh : l.payRestore,
+            sub: noStore || store.iapEnabled ? null : l.payStoreUnavailable,
+            busy: _restoring,
+            onTap:
+                (noStore || store.iapEnabled) && !_restoring
+                    ? () => _handleRestore(store, desktop: noStore)
+                    : null,
+          ),
+          _PhoneAccRow(
+            key: const ValueKey('account-sign-out'),
+            icon: Icons.logout,
+            title: l.acctSignOut,
+            onTap: () => store.signOut(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _signedInWeb(BuildContext context, LoopStore store, Map<String, String> user) {
+    final l = L10n.of(context);
+    final provider = user['provider'] ?? '';
+    final email = user['email'] ?? '';
+    final name = user['name'] ?? '';
+    final pro = store.proActive;
+    final lapsed = store.proLapsedAt;
+    final product = store.proProductId;
+    final (:title, :sub) = _planWords(context, store);
     final manage = switch (store.proStore) {
       'app_store' => manageSubscriptionUri(isIOS: true),
       'play_store' => manageSubscriptionUri(isIOS: false, productId: product),
@@ -590,6 +835,61 @@ class _AccountSheetState extends State<_AccountSheet> {
   }
 }
 
+/// How the automatic backup stands, in one line (and its colour).
+(String, Color) _cloudAutoStatus(L10n l, CloudAutoBackup auto, bool on) {
+  final c = auto.counts;
+  return !on
+      ? (l.cloudAutoOff, LT.t2)
+      : c.failed > 0
+      ? (l.cloudAutoFailedCount(c.failed), LT.danger)
+      : c.elsewhere > 0
+      ? (l.cloudAutoElsewhereCount(c.elsewhere), LT.amber)
+      : c.working > 0
+      ? (l.cloudAutoWorking(c.working), LT.t2)
+      : c.total == 0
+      ? (l.cloudAutoNone, LT.t2)
+      : (l.cloudAutoAllDone(c.total), LT.t2);
+}
+
+/// ui-026 A: the phone's "automatic cloud backup" row: the switch and how
+/// the songs stand. Not there unless the automatic backup can run for this
+/// account on this device ([CloudAutoBackup.offered]).
+class _PhoneCloudAuto extends StatelessWidget {
+  const _PhoneCloudAuto();
+
+  @override
+  Widget build(BuildContext context) {
+    final auto = CloudAutoBackup.instance;
+    final pref = LoopPrefs.instance.cloudAutoBackup;
+    return ListenableBuilder(
+      listenable: Listenable.merge([auto, pref]),
+      builder: (context, _) {
+        if (!auto.offered) return const SizedBox.shrink();
+        final l = L10n.of(context);
+        final on = pref.value;
+        final (String status, Color color) = _cloudAutoStatus(l, auto, on);
+        void set(bool v) => LoopPrefs.instance.setCloudAutoBackup(v);
+        return _PhoneAccRow(
+          key: const ValueKey('account-cloud'),
+          icon: LtIcons.cloudDone,
+          title: l.cloudAutoTitle,
+          sub: status,
+          subColor: color,
+          onTap: () => set(!on),
+          right: Switch(
+            key: const ValueKey('account-cloud-auto'),
+            value: on,
+            activeThumbColor: LT.bg,
+            activeTrackColor: LT.lime,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onChanged: set,
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// biz-001 D: the account window's "automatic cloud backup" — the switch
 /// (default on), how the songs stand, and the way to the cloud list. Not
 /// there at all unless the automatic backup can run for this account
@@ -607,19 +907,7 @@ class _CloudAutoRow extends StatelessWidget {
         if (!auto.offered) return const SizedBox.shrink();
         final l = L10n.of(context);
         final on = pref.value;
-        final c = auto.counts;
-        final (String status, Color color) =
-            !on
-                ? (l.cloudAutoOff, LT.t2)
-                : c.failed > 0
-                ? (l.cloudAutoFailedCount(c.failed), LT.danger)
-                : c.elsewhere > 0
-                ? (l.cloudAutoElsewhereCount(c.elsewhere), LT.amber)
-                : c.working > 0
-                ? (l.cloudAutoWorking(c.working), LT.t2)
-                : c.total == 0
-                ? (l.cloudAutoNone, LT.t2)
-                : (l.cloudAutoAllDone(c.total), LT.t2);
+        final (String status, Color color) = _cloudAutoStatus(l, auto, on);
         return Padding(
           key: const ValueKey('account-cloud'),
           padding: const EdgeInsets.only(top: 10),
@@ -697,7 +985,12 @@ class _SignedOutView extends StatefulWidget {
     required this.onSocial,
     required this.onEmail,
     this.why,
+    this.header = true,
   });
+
+  /// ui-026 A (the phone's two columns): false leaves the picture and the
+  /// words out (they are in the left column there).
+  final bool header;
 
   /// biz-001: as a step of "subscribe" / "export once for free" it says why
   /// it asks (in place of the usual title and text).
@@ -721,30 +1014,32 @@ class _SignedOutViewState extends State<_SignedOutView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Column(
-          children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: LT.surface2,
-                shape: BoxShape.circle,
-                border: Border.all(color: LT.border),
+        if (widget.header) ...[
+          Column(
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: LT.surface2,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: LT.border),
+                ),
+                child: const Center(child: Ms(LtIcons.person, size: 30, color: LT.t2)),
               ),
-              child: const Center(child: Ms(LtIcons.person, size: 30, color: LT.t2)),
-            ),
-            const SizedBox(height: 10),
-            if (widget.why == null) ...[
-              Text(l.acctSignInTitle, style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1)),
-              const SizedBox(height: 4),
+              const SizedBox(height: 10),
+              if (widget.why == null) ...[
+                Text(l.acctSignInTitle, style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1)),
+                const SizedBox(height: 4),
+              ],
+              // 실제 제공 기능만 (M10): 로그인은 Pro 구독 / 구매 복원에 필요.
+              Text(widget.why ?? l.acctSignInSub,
+                  key: const ValueKey('account-sign-in-sub'),
+                  textAlign: TextAlign.center, style: LTType.inter(size: 12, color: LT.t2, height: 1.4)),
             ],
-            // 실제 제공 기능만 (M10): 로그인은 Pro 구독 / 구매 복원에 필요.
-            Text(widget.why ?? l.acctSignInSub,
-                key: const ValueKey('account-sign-in-sub'),
-                textAlign: TextAlign.center, style: LTType.inter(size: 12, color: LT.t2, height: 1.4)),
-          ],
-        ),
-        const SizedBox(height: 18),
+          ),
+          const SizedBox(height: 18),
+        ],
         // 공식 브랜드 가이드라인 준수 버튼 (legacy widgets/social_sign_in_buttons.dart 재사용).
         SocialButtonBusy(
           busy: busy == 'apple',
@@ -766,9 +1061,12 @@ class _SignedOutViewState extends State<_SignedOutView> {
         // Discreet email login (review-only). 탭 시 email/password 폼이 열림.
         if (!_emailOpen)
           GestureDetector(
+            key: const ValueKey('account-email-open'),
+            behavior: HitTestBehavior.opaque,
             onTap: busy != null ? null : () => setState(() => _emailOpen = true),
             child: Container(
-              height: 36,
+              // (the phone's frame: a finger's height)
+              height: widget.header ? 36 : 44,
               alignment: Alignment.center,
               child: Text(l.acctSignInWithEmail,
                   style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.t2)),
@@ -926,6 +1224,101 @@ class SocialButtonBusy extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2.2, color: LT.bg),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// ui-026 A: a row of the phone's account window (46 high; the whole row
+/// takes the press). What is on the right: a spinner while [busy], [right]
+/// (a switch, a mark), or an arrow.
+class _PhoneAccRow extends StatelessWidget {
+  const _PhoneAccRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.sub,
+    this.subColor = LT.t3,
+    this.right,
+    this.onTap,
+    this.busy = false,
+  });
+  final IconData icon;
+  final String title;
+  final String? sub;
+  final Color subColor;
+  final Widget? right;
+  final VoidCallback? onTap;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final dim = onTap == null && !busy && right == null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(LTRadius.control),
+          child: Opacity(
+            opacity: dim ? .55 : 1,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 46),
+              padding: const EdgeInsets.fromLTRB(12, 1, 8, 1),
+              decoration: BoxDecoration(
+                color: LT.surface2,
+                borderRadius: BorderRadius.circular(LTRadius.control),
+                border: Border.all(color: LT.border),
+              ),
+              child: Row(
+                children: [
+                  Ms(icon, size: 20, color: LT.t2),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: LTType.inter(size: 13, weight: FontWeight.w700, color: LT.t1),
+                        ),
+                        if (sub != null)
+                          Text(
+                            sub!,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: LTType.inter(size: 11, color: subColor, height: 1.3),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (busy)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 8),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: LT.lime),
+                      ),
+                    )
+                  else if (right != null)
+                    right!
+                  else
+                    const Padding(
+                      padding: EdgeInsets.only(right: 6),
+                      child: Ms(LtIcons.chevronRight, size: 18, color: LT.t3),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
