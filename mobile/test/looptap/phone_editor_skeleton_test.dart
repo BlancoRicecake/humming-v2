@@ -1112,7 +1112,9 @@ void main() {
       expect(arrangeShown(), isTrue);
     });
 
-    testWidgets('15. a song with no tracks: the plain "add a track" screen, as before', (tester) async {
+    // (ui-024 D: it was the plain "add a track" screen; now the phone's own
+    // editor with the track cards: test/looptap/phone_new_song_test.dart)
+    testWidgets('15. a song with no tracks: the editor with the track cards', (tester) async {
       final blank = Song(
         id: 'blank',
         title: 'Blank',
@@ -1121,9 +1123,9 @@ void main() {
         ],
       );
       await h.open(tester, blank);
-      expect(phoneKey('phone-top-bar'), findsNothing);
-      expect(find.widgetWithText(FilledButton, '트랙 추가'), findsOneWidget);
-      expect(find.byType(AppBar), findsOneWidget);
+      expect(phoneKey('phone-top-bar'), findsOneWidget);
+      expect(phoneKey('phone-no-tracks'), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
     });
 
     testWidgets('15. the first-song guide is as it was; leaving it for the editor shows the new skeleton', (tester) async {

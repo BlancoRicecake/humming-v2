@@ -176,7 +176,7 @@ void main() {
   }
 
   testWidgets(
-    'returning creator keeps mode chooser; first-song card disappears after saving',
+    'returning creator gets the three ways (ui-024 C); first-song card disappears after saving',
     (tester) async {
       await tester.runAsync(
         () => store.upsert(Song(id: 'mine', title: 'My song')),
@@ -185,8 +185,9 @@ void main() {
       expect(find.byType(FirstSongCard), findsNothing);
       await tester.tap(find.text('New song'));
       await tester.pumpAndSettle();
-      expect(find.byType(SimpleDialog), findsOneWidget);
-      expect(find.text('Start with a hum'), findsOneWidget);
+      expect(find.byType(SimpleDialog), findsNothing);
+      expect(find.byKey(const ValueKey('new-song-dialog')), findsOneWidget);
+      expect(find.byKey(const ValueKey('new-song-hum')), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

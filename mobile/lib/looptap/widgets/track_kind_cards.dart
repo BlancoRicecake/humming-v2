@@ -82,8 +82,11 @@ List<TrackKindChoice> trackKindChoices(L10n l, {bool? instrument}) {
 
 /// The cards, three to a row (two when narrow). [onPick] gets the type.
 class TrackKindCards extends StatelessWidget {
-  const TrackKindCards({super.key, required this.onPick, this.instrument});
+  const TrackKindCards({super.key, required this.onPick, this.instrument, this.singleRow = false});
   final ValueChanged<String> onPick;
+
+  /// ui-024 D: every card in one row (the phone's empty editor).
+  final bool singleRow;
 
   /// Null = by platform.
   final bool? instrument;
@@ -95,8 +98,16 @@ class TrackKindCards extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         const gap = 10.0;
-        final columns = c.maxWidth >= 520 ? 3 : 2;
+        final columns =
+            singleRow
+                ? choices.length
+                : c.maxWidth >= 520
+                ? 3
+                : 2;
         final width = (c.maxWidth - gap * (columns - 1)) / columns;
+        // (a narrow card of the single row: less padding, a third line for
+        // the description)
+        final narrow = singleRow && width < 140;
         return Wrap(
           spacing: gap,
           runSpacing: gap,
@@ -115,7 +126,7 @@ class TrackKindCards extends StatelessWidget {
                     key: ValueKey('add-track-${choice.type}'),
                     onTap: () => onPick(choice.type),
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: EdgeInsets.all(narrow ? 12 : 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -131,12 +142,12 @@ class TrackKindCards extends StatelessWidget {
                           // room for two lines whatever the words: every
                           // card is the same size (ui-006 A, D)
                           SizedBox(
-                            height: (MediaQuery.textScalerOf(context).scale(12) * 1.5 * 2).ceilToDouble(),
+                            height: (MediaQuery.textScalerOf(context).scale(12) * 1.5 * (narrow ? 3 : 2)).ceilToDouble(),
                             child: Align(
                               alignment: Alignment.topLeft,
                               child: Text(
                                 choice.description,
-                                maxLines: 2,
+                                maxLines: narrow ? 3 : 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: LTType.inter(size: 12, color: LT.t2),
                               ),

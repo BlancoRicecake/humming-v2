@@ -16,11 +16,15 @@ import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/screens/songs_screen.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_store.dart';
+import 'package:humming/looptap/widgets/arrangement.dart';
+import 'package:humming/looptap/widgets/guided_hum_panel.dart';
 import 'package:provider/provider.dart';
 
 import '../support/long_l10n.dart';
 import '../support/offline_fonts.dart';
 import '../support/phone_editor.dart' show kPhone, kPhoneSmall, kPhoneLarge, kPhoneInsets;
+import '../support/smf_builder.dart';
+import '../support/vocal_take.dart';
 
 class _Store extends LoopStore {
   bool pro = true;
@@ -37,6 +41,8 @@ class _Store extends LoopStore {
 
 void main() {
   late Directory root;
+  // (an editor opened from the list needs the sound plugins faked)
+  final rig = VocalTakeRig();
   final overflows = <String>[];
   void Function(FlutterErrorDetails)? onError;
 
@@ -52,6 +58,8 @@ void main() {
       const MethodChannel('plugins.flutter.io/path_provider'),
       (_) async => root.path,
     );
+    await rig.setUp(root);
+    EditScreen.debugForgetPhoneViews();
     overflows.clear();
     onError = FlutterError.onError;
     FlutterError.onError = (d) {
@@ -64,6 +72,8 @@ void main() {
   });
   tearDown(() async {
     FlutterError.onError = onError;
+    await rig.tearDown();
+    SongsScreen.debugMidiPicker = null;
     SongsScreen.debugDesktopOverride = null;
     EditScreen.debugDesktopOverride = null;
     LoopStorage.rootOverride = null;
@@ -344,5 +354,148 @@ void main() {
         await done(tester);
       });
     }
+  });
+
+  group('C. the new song window', () {
+    Future<void> leaveEditor(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await rig.settleIo(tester);
+    }
+
+    testWidgets('10. "new song" and the "new song" tile: three ways, three cards of one size, no focus ring; it fits', (tester) async {
+      for (final size in [kPhone, kPhoneSmall]) {
+        await show(tester, size: size);
+        await tester.tap(k('songs-new'));
+        await tester.pumpAndSettle();
+        expect(k('new-song-dialog'), findsOneWidget);
+        expect(find.text('새 곡을 어떻게 시작할까요?'), findsOneWidget);
+        final cards = [for (final key in ['new-song-hum', 'new-song-midi', 'new-song-blank']) tester.getRect(k(key))];
+        expect(cards[0].size, cards[1].size);
+        expect(cards[1].size, cards[2].size);
+        expect(cards[0].top, cards[2].top, reason: 'side by side');
+        for (final text in ['허밍으로 시작', 'MIDI 파일로 시작', '빈 편집기로 시작']) {
+          expect(find.text(text), findsOneWidget);
+        }
+        // no card is the marked one
+        for (final key in ['new-song-hum', 'new-song-midi', 'new-song-blank']) {
+          final card = tester.widget<Material>(find.ancestor(of: k(key), matching: find.byType(Material)).first);
+          expect((card.shape! as RoundedRectangleBorder).side.width, 1, reason: key);
+        }
+        final window = tester.getRect(k('new-song-dialog'));
+        expect(window.top, greaterThanOrEqualTo(0));
+        expect(window.bottom, lessThanOrEqualTo(size.height));
+        expect(
+          tester.state<ScrollableState>(find.ancestor(of: k('new-song-dialog'), matching: find.byType(Scrollable)).first).position.maxScrollExtent,
+          0,
+          reason: 'no scrolling',
+        );
+        expect(overflows, isEmpty);
+        await tester.tap(k('new-song-close'));
+        await tester.pumpAndSettle();
+        expect(k('new-song-dialog'), findsNothing);
+        expect(find.byType(EditScreen), findsNothing);
+        await done(tester);
+      }
+      // the tile at the end of the grid opens the same window
+      await show(tester, count: 2);
+      await tester.tap(find.text('새 곡 만들기'));
+      await tester.pumpAndSettle();
+      expect(k('new-song-dialog'), findsOneWidget);
+      expect(find.byType(SimpleDialog), findsNothing, reason: 'the old chooser of two lines is gone');
+      expect(find.text('직접 편집하기'), findsNothing);
+      await done(tester);
+    });
+
+    testWidgets('11. a free account at its four songs: the subscription window first', (tester) async {
+      await show(tester, count: 4, pro: false);
+      await tester.tap(k('songs-new'));
+      await tester.pumpAndSettle();
+      expect(k('restore-purchases'), findsOneWidget, reason: 'the subscription window');
+      expect(k('new-song-dialog'), findsNothing);
+      await done(tester);
+    });
+
+    testWidgets('12. the "first song" card goes straight to humming; "new song" shows the three ways to a first-time user too', (tester) async {
+      await show(tester, count: 0);
+      await tester.tap(k('songs-new'));
+      await tester.pumpAndSettle();
+      expect(k('new-song-dialog'), findsOneWidget);
+      await tester.tap(k('new-song-close'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('first-song-start'));
+      await tester.pumpAndSettle();
+      expect(k('new-song-dialog'), findsNothing, reason: 'no window');
+      expect(find.byType(EditScreen), findsOneWidget);
+      await leaveEditor(tester);
+    });
+
+    testWidgets('13. "an empty editor": a song with no tracks, the track cards', (tester) async {
+      await show(tester, count: 1);
+      await tester.tap(k('songs-new'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('new-song-blank'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditScreen), findsOneWidget);
+      expect(k('phone-no-tracks'), findsOneWidget);
+      expect(k('phone-top-bar'), findsOneWidget);
+      expect(find.byType(GuidedHumPanel), findsNothing);
+      expect(overflows, isEmpty);
+      await leaveEditor(tester);
+    });
+  });
+
+  group('F. a MIDI file as a new song', () {
+    List<SmfEvent> everyBar(int channel, int pitch, int bars) => [
+      for (var b = 0; b < bars; b++) ...smfNote(channel, pitch, b * kSmfBar, kSmfStep * 2),
+    ];
+
+    testWidgets('24, 26. the file picked: its song opens in the arrange view and says what it opened; no MIDI button in the row', (tester) async {
+      await show(tester, count: 1);
+      expect(k('songs-import-midi'), findsNothing);
+      SongsScreen.debugMidiPicker =
+          () async => (
+            name: 'my tune.mid',
+            bytes: smfSong(bpm: 96, parts: [everyBar(0, 72, 12), everyBar(1, 40, 12), everyBar(9, 36, 12)]),
+          );
+      await tester.tap(k('songs-new'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('new-song-midi'));
+      await tester.pump();
+      for (var i = 0; i < 40 && find.byType(EditScreen).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(EditScreen), findsOneWidget);
+      expect(find.byType(Arrangement), findsOneWidget, reason: 'the arrange view');
+      expect(find.textContaining('my tune.mid'), findsOneWidget);
+      expect(find.textContaining('트랙 3개'), findsOneWidget);
+      expect(find.textContaining('12마디'), findsOneWidget);
+      expect(overflows, isEmpty);
+      // the note goes by itself
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.textContaining('my tune.mid'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await rig.settleIo(tester);
+    });
+
+    testWidgets('25. a file that cannot be opened (not 4/4): the same window as the desktop, with the reason; no song', (tester) async {
+      final store = await show(tester, count: 1);
+      SongsScreen.debugMidiPicker = () async => (name: 'waltz.mid', bytes: smfSong(beats: 3, parts: [everyBar(0, 72, 4)]));
+      await tester.tap(k('songs-new'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('new-song-midi'));
+      await tester.pump();
+      for (var i = 0; i < 40 && find.text('이 MIDI 파일을 읽지 못했어요').evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('이 MIDI 파일을 읽지 못했어요'), findsOneWidget);
+      expect(find.text('4/4 박자가 아닌 파일은 아직 열 수 없어요'), findsOneWidget);
+      expect(find.byType(EditScreen), findsNothing);
+      expect(store.songs, hasLength(1));
+      expect(overflows, isEmpty);
+      await done(tester);
+    });
   });
 }

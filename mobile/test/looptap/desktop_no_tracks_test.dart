@@ -225,11 +225,14 @@ void main() {
     expect(tester.widget<Arrangement>(find.byType(Arrangement)).tracks, hasLength(kTracks.length));
   });
 
-  editorTest('phone: its plain "add a track" screen, no cards', (tester) async {
+  // (ui-024 D: a phone has the cards too, in one row:
+  // test/looptap/phone_new_song_test.dart)
+  editorTest('phone: the cards in its own editor (not the desktop\'s screen, not the old plain one)', (tester) async {
     await open(tester, desktop: false, size: const Size(844, 390));
     expect(k('no-tracks'), findsNothing);
-    expect(find.byType(TrackKindCards), findsNothing);
-    expect(find.widgetWithText(FilledButton, lookupL10n(const Locale('en')).addTrackTitle), findsOneWidget);
+    expect(k('phone-no-tracks'), findsOneWidget);
+    expect(find.byType(TrackKindCards), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, lookupL10n(const Locale('en')).addTrackTitle), findsNothing);
   });
 
   group('after the first track', () {

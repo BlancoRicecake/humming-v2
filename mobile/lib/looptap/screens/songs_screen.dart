@@ -154,108 +154,79 @@ class _SongsScreenState extends State<SongsScreen> {
     ).push(MaterialPageRoute(builder: (_) => EditScreen(song: song)));
   }
 
-  Future<void> _importMidi(BuildContext context) async {
-    final store = context.read<LoopStore>();
-    if (atFreeQuota(store)) {
-      await showPaywallSheet(context, trigger: PaywallTrigger.songQuota);
-      if (!context.mounted || !store.proActive) return;
-    }
-    final song = await pickMidiPassage(context);
-    if (song == null || !context.mounted) return;
-    _open(context, song);
-  }
-
   /// The desktop UI (the editor's own rule; tests set the override).
   bool get _desktop => SongsScreen.debugDesktopOverride ?? EditScreen.desktopUi;
 
-  /// 새 작업물 생성. 비-Pro 가 quota (4개) 에 도달하면 paywall 우선 표시.
-  Future<void> _new(BuildContext context) async {
+  /// A new song. A free account at its quota (4 songs) sees the paywall
+  /// first. Then the three ways of the same weight (ui-006 A; ui-024 C: on a
+  /// phone too). [firstCard]: the phone's "first song" card, whose button
+  /// says "start with a hum": no window, straight to humming.
+  Future<void> _new(BuildContext context, {bool firstCard = false}) async {
     final store = context.read<LoopStore>();
     if (atFreeQuota(store)) {
       await showPaywallSheet(context, trigger: PaywallTrigger.songQuota);
       if (!context.mounted) return;
-      // paywall 닫혔는데도 여전히 비-Pro 라면 그대로 종료.
+      // the paywall closed and the account is still free: nothing more
       if (!context.read<LoopStore>().proActive) return;
     }
     if (!context.mounted) return;
     final l = L10n.of(context);
     final firstSong = userSongCount(store.songs) == 0;
-    // ui-006 A (desktop): three ways of the same weight, the first song too
-    if (_desktop) {
-      final start = await showNewSongDialog(context);
-      if (!context.mounted || start == null) return;
-      switch (start) {
-        case NewSongStart.hum:
-          // ui-006 B: record, listen, editor; a song with the melody only,
-          // made when "add this melody" is pressed
-          final song = store.createHumStart();
+    final start =
+        firstCard && !_desktop ? NewSongStart.hum : await showNewSongDialog(context, phone: !_desktop);
+    if (!context.mounted || start == null) return;
+    switch (start) {
+      case NewSongStart.hum:
+        if (!_desktop) {
+          // (the phone's own "start with a hum" screen is ui-024 E; until
+          // then, the guide it had)
           Navigator.of(context).push(
             MaterialPageRoute(
               builder:
                   (_) => EditScreen(
-                    song: song,
-                    humStart: true,
+                    song: store.createNew(),
+                    guidedStart: true,
                     guidedEntrySource: firstSong ? 'first_song' : 'new_song',
                   ),
             ),
           );
-        case NewSongStart.midi:
-          // ui-006 C: the whole file, no passage window; the editor opens
-          // in the arrange view and says what it opened
-          final picked = await pickMidiSong(context, picker: SongsScreen.debugMidiPicker);
-          if (picked == null || !context.mounted) return;
-          final song = picked.song;
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder:
-                  (_) => EditScreen(
-                    song: song,
-                    midiOpenedNote: l.midiOpenedToast(
-                      picked.fileName,
-                      song.sections.first.trackMetas.length,
-                      song.sections.fold(0, (n, s) => n + s.bars),
-                    ),
+          return;
+        }
+        // ui-006 B: record, listen, editor; a song with the melody only,
+        // made when "add this melody" is pressed
+        final song = store.createHumStart();
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder:
+                (_) => EditScreen(
+                  song: song,
+                  humStart: true,
+                  guidedEntrySource: firstSong ? 'first_song' : 'new_song',
+                ),
+          ),
+        );
+      case NewSongStart.midi:
+        // ui-006 C: the whole file, no passage window; the editor opens
+        // in the arrange view and says what it opened
+        final picked = await pickMidiSong(context, picker: SongsScreen.debugMidiPicker);
+        if (picked == null || !context.mounted) return;
+        final song = picked.song;
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder:
+                (_) => EditScreen(
+                  song: song,
+                  midiOpenedNote: l.midiOpenedToast(
+                    picked.fileName,
+                    song.sections.first.trackMetas.length,
+                    song.sections.fold(0, (n, s) => n + s.bars),
                   ),
-            ),
-          );
-        case NewSongStart.blank:
-          _open(context, store.createBlank());
-      }
-      return;
+                ),
+          ),
+        );
+      case NewSongStart.blank:
+        _open(context, store.createBlank());
     }
-    // Demo songs are not the user's work. The first creation goes directly
-    // to the guest-accessible guided editor, which also offers direct editing.
-    final guided =
-        firstSong
-            ? true
-            : await showDialog<bool>(
-              context: context,
-              builder:
-                  (ctx) => SimpleDialog(
-                    title: Text(l.ltSongsNewSong),
-                    children: [
-                      SimpleDialogOption(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: Text(l.ltGuidedStart),
-                      ),
-                      SimpleDialogOption(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: Text(l.ltGuidedDirect),
-                      ),
-                    ],
-                  ),
-            );
-    if (!context.mounted || guided == null) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder:
-            (_) => EditScreen(
-              song: store.createNew(),
-              guidedStart: guided,
-              guidedEntrySource: firstSong ? 'first_song' : 'new_song',
-            ),
-      ),
-    );
   }
 
   @override
@@ -304,9 +275,10 @@ class _SongsScreenState extends State<SongsScreen> {
                   // (ui-024 A: on a phone too; it stays in Settings as well)
                   onOpenBackup: () => openBackupAsNewSong(context),
                   onNew: () => _new(context),
-                  // ui-006 A: on desktop the MIDI file is one of the three
-                  // ways in the "new song" window
-                  onImportMidi: _desktop ? null : () => _importMidi(context),
+                  // ui-006 A, ui-024 F: the MIDI file is one of the three
+                  // ways in the "new song" window (a phone's row had a
+                  // button that made a song of a passage)
+                  onImportMidi: null,
                   // ui-024 B: a phone picks with a long press or the card's
                   // menu; its row has no "select" button
                   onSelect:
@@ -333,6 +305,7 @@ class _SongsScreenState extends State<SongsScreen> {
                               (s) =>
                                   _selecting ? _toggle(s) : _open(context, s),
                           onNew: () => _new(context),
+                          onFirst: () => _new(context, firstCard: true),
                           desktop: _desktop,
                           selecting: _selecting,
                           picked: _picked,
@@ -769,6 +742,7 @@ class _Grid extends StatelessWidget {
     required this.songs,
     required this.onOpen,
     required this.onNew,
+    required this.onFirst,
     required this.selecting,
     required this.picked,
     required this.onLongPress,
@@ -779,6 +753,9 @@ class _Grid extends StatelessWidget {
   final List<Song> songs;
   final void Function(Song) onOpen;
   final VoidCallback onNew;
+
+  /// The "first song" card's button.
+  final VoidCallback onFirst;
   final bool selecting;
   final Set<String> picked;
   final void Function(Song) onLongPress, onExport;
@@ -824,7 +801,7 @@ class _Grid extends StatelessWidget {
       ),
       itemCount: songs.length + 1,
       itemBuilder: (context, i) {
-        if (firstSong && i == 0) return FirstSongCard(onStart: onNew, desktop: desktop, compact: phone);
+        if (firstSong && i == 0) return FirstSongCard(onStart: onFirst, desktop: desktop, compact: phone);
         if (!firstSong && i == songs.length) {
           // no "new" card while picking songs
           return selecting ? const SizedBox.shrink() : _NewCard(onTap: onNew, phone: !desktop);

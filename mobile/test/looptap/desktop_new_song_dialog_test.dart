@@ -201,13 +201,14 @@ void main() {
     });
   }
 
-  uiTest('phone: its own flow (the chooser of two lines, the MIDI icon), no cards', (tester) async {
+  // (ui-024 C: a phone has the same window: test/looptap/phone_songs_test.dart)
+  uiTest('phone: the same three ways (no chooser of two lines, no MIDI icon)', (tester) async {
     await home(tester, desktop: false, size: const Size(844, 390));
-    expect(k('songs-import-midi'), findsOneWidget);
+    expect(k('songs-import-midi'), findsNothing);
     await tester.tap(k('songs-new'));
     await tester.pumpAndSettle();
-    expect(k('new-song-dialog'), findsNothing);
-    expect(find.byType(SimpleDialog), findsOneWidget);
+    expect(k('new-song-dialog'), findsOneWidget);
+    expect(find.byType(SimpleDialog), findsNothing);
   });
 
   test('the three ways', () => expect(NewSongStart.values, hasLength(3)));

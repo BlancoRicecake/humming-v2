@@ -1569,9 +1569,14 @@ class _EditScreenState extends State<EditScreen>
     _syncPadSounds();
     _ensureActiveIdValid();
     // ui-020 D: the view this song was last in, or its first view
+    // (ui-024 F: a song just made of a MIDI file opens in the arrange view)
     _phoneViewNow =
         _phoneViewOf[widget.song.id] ??
-        (_sec.trackMetas.length <= 1 || !_hasSongContent ? 'edit' : 'arrange');
+        (widget.midiOpenedNote != null
+            ? 'arrange'
+            : _sec.trackMetas.length <= 1 || !_hasSongContent
+            ? 'edit'
+            : 'arrange');
     // ui-006 D: a song without tracks opens in the arrange view (and stays
     // there when its first track is made)
     if (_desktop && (_noTracks || widget.midiOpenedNote != null) && !widget.guidedStart) {
@@ -6186,6 +6191,7 @@ class _EditScreenState extends State<EditScreen>
     // sheet with Pan and the groove button is gone: Pan is in the track
     // window, and a groove can only be turned off there.
     if (_guided) return; // the guided start covers the work area
+    if (!_desktop && _noTracks) return; // ui-024 D: nothing to mix
     if (_mixerOpen) {
       _closeMixerPanel();
     } else {
@@ -8486,25 +8492,8 @@ class _EditScreenState extends State<EditScreen>
   // ── build ─────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    // No tracks. Phone / tablet: the plain "add a track" screen. Desktop
-    // (ui-006 D): the editor itself, with the "no tracks yet" cards.
-    if (_editMetas.isEmpty && !_desktop) {
-      final l = L10n.of(context);
-      return DesktopCommands(enabled: _desktop, focusNode: _commandsFocus,
-        play: () {}, record: () {}, save: _saveNow, undo: _undoAction, redo: _redoAction,
-        child: PopScope(canPop: false, onPopInvokedWithResult: (popped, _) {
-          if (!popped) _guidedBack();
-        }, child: Scaffold(appBar: AppBar(
-          leading: BackButton(onPressed: _guidedBack), title: Text(_title),
-          actions: [
-            IconButton(tooltip: l.ltEditorUndo, onPressed: _undo.isEmpty ? null : _undoAction, icon: const Icon(Icons.undo)),
-            IconButton(tooltip: l.ltEditorRedo, onPressed: _redo.isEmpty ? null : _redoAction, icon: const Icon(Icons.redo)),
-            IconButton(tooltip: L10n.of(context).save, onPressed: _saveNow, icon: const Icon(Icons.save_outlined)),
-          ],
-        ), body: Center(child: FilledButton.icon(onPressed: _openAddTrack,
-          icon: const Icon(Icons.add), label: Text(l.addTrackTitle))))),
-      );
-    }
+    // No tracks (ui-006 D; ui-024 D on a phone): the editor itself, with
+    // the "no tracks yet" cards.
     final pitched = _isPitched;
     // System back / edge-swipe goes through the same save + sweep as the back
     // arrow (C4) — the route never pops on its own.
@@ -8652,25 +8641,7 @@ class _EditScreenState extends State<EditScreen>
                         setState(() => _activeId = 'vocal');
                         _openVocalRecord();
                       },
-                      onSample: () async {
-                        _stopAll();
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder:
-                                (_) => SampleWorkbench(
-                                  bpm: _bpm,
-                                  bars: _bars,
-                                  onAdd:
-                                      (peaks, path, steps) => _commitVocal(
-                                        peaks,
-                                        path,
-                                        durationSteps: steps,
-                                      ),
-                                ),
-                          ),
-                        );
-                        if (mounted) setState(() {});
-                      },
+                      onSample: _openSampleWorkbench,
                       onPlayTake: _guidedTakePath == null ? null : _toggleTake,
                       onListen: _listenMelody,
                       onInstrument: _openInstrument,
@@ -9152,6 +9123,9 @@ class _EditScreenState extends State<EditScreen>
     return Stack(
       children: [
         Positioned.fill(child: _phoneViewBody(pitched, solo)),
+        // ui-024 F: what the MIDI file gave, for a few seconds
+        if (_midiNote != null)
+          Positioned(top: 6, left: 16, right: 16, child: Center(child: _midiNoteBar())),
         // ui-020 E: the mixer covers the view, never the top bar
         if (_mixerOpen)
           Positioned.fill(
@@ -9173,7 +9147,60 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
+  /// ui-024 D: the phone's editor with no tracks, in either view: the track
+  /// kind cards in one row, and "you can make a track by humming".
+  Widget _phoneNoTracks() {
+    final l = L10n.of(context);
+    final locked = _viewLocked || _songSection != null;
+    return Center(
+      key: const ValueKey('phone-no-tracks'),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l.noTracksTitle,
+              textAlign: TextAlign.center,
+              style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1),
+            ),
+            const SizedBox(height: 14),
+            IgnorePointer(
+              ignoring: locked,
+              child: TrackKindCards(
+                singleRow: true,
+                // (the instrument recording is the desktop's)
+                instrument: false,
+                onPick: (type) {
+                  _addTrack(type);
+                  // the new track's edit view
+                  if (!_noTracks) setState(() => _phoneView = 'edit');
+                },
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              key: const ValueKey('no-tracks-hum'),
+              style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed:
+                  locked
+                      ? null
+                      : () {
+                        _addTrack('melody');
+                        if (_noTracks) return;
+                        setState(() => _phoneView = 'edit');
+                        _openHum();
+                      },
+              child: Text(l.noTracksHum, style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.lime)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _phoneViewBody(bool pitched, Widget solo) {
+    if (_noTracks) return _phoneNoTracks();
     if (_phoneArrange) {
       return Column(
         children: [
@@ -9431,13 +9458,13 @@ class _EditScreenState extends State<EditScreen>
                     compact: box.maxWidth < 700,
                     onTap: _openHum,
                   ),
-                if (pitched || _meta.kind == TrackKind.drums)
+                if (pitched || _meta.kind == TrackKind.drums || (_vocalScreen && !_vocalSoundView))
                   PhoneMoreButton(
                     tooltip: l.topBarMore,
                     height: height,
                     onTap: _openPhoneMore,
                   ),
-                SizedBox(width: _meta.kind == TrackKind.vocal ? 12 : 4),
+                SizedBox(width: _meta.kind == TrackKind.vocal && !(_vocalScreen && !_vocalSoundView) ? 12 : 4),
               ],
             ),
       ),
@@ -9460,9 +9487,39 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
+  /// "My sound sample": a sound that was recorded or brought from a file goes
+  /// on the active vocal track, after what is there. (The old guide's
+  /// button; ui-024 H: the phone's vocal screen has it in "more".)
+  Future<void> _openSampleWorkbench() async {
+    _stopAll();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder:
+            (_) => SampleWorkbench(
+              bpm: _bpm,
+              bars: _bars,
+              onAdd: (peaks, path, steps) => _commitVocal(peaks, path, durationSteps: steps),
+            ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   /// ui-021 A, F: "more" of a melody / bass track, on its pads or its grid.
   void _openPhoneMore(Rect anchor) {
     final l = L10n.of(context);
+    if (_vocalScreen) {
+      // ui-024 H: the one way to "my sound sample" now
+      final free = _vocalTake == null && !_vocalStarting && !_vocalFxBusy && _songSection == null;
+      showPhoneMoreMenu(
+        context,
+        anchor: anchor,
+        items: [
+          PhoneMoreAction('sample', LtIcons.graphicEq, l.ltSampleTitle, onTap: free ? _openSampleWorkbench : null),
+        ],
+      );
+      return;
+    }
     String range() {
       final w = _padWindow;
       return w.isEmpty ? '' : '${w.first.name}–${w.last.name}';

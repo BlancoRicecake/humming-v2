@@ -14,21 +14,32 @@ import 'sheets/lt_modal.dart';
 enum NewSongStart { hum, midi, blank }
 
 /// The picked way, or null when the window was closed.
-Future<NewSongStart?> showNewSongDialog(BuildContext context) => showLtModal<NewSongStart>(
+///
+/// [phone] (ui-024 C): the same three cards without the keyboard's focus
+/// ring (a phone has no Tab key: no card is the marked one).
+Future<NewSongStart?> showNewSongDialog(BuildContext context, {bool phone = false}) => showLtModal<NewSongStart>(
   context,
   width: 860,
-  child: const _NewSongDialog(),
+  child: _NewSongDialog(phone: phone),
 );
 
 /// One of the three cards. The same surface, border and type whichever it
 /// is; the one with the keyboard focus gets a ring (a neutral line, no
 /// accent background) and nothing else.
 class _StartCard extends StatefulWidget {
-  const _StartCard({required this.id, required this.start, required this.icon, required this.title, required this.text, this.first = false});
+  const _StartCard({
+    required this.id,
+    required this.start,
+    required this.icon,
+    required this.title,
+    required this.text,
+    this.first = false,
+    this.phone = false,
+  });
   final String id, title, text;
   final NewSongStart start;
   final IconData icon;
-  final bool first;
+  final bool first, phone;
 
   @override
   State<_StartCard> createState() => _StartCardState();
@@ -42,14 +53,14 @@ class _StartCardState extends State<_StartCard> {
     color: LT.surface2,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(LTRadius.card),
-      side: _focused ? const BorderSide(color: LT.t1, width: 2) : const BorderSide(color: LT.border),
+      side: _focused && !widget.phone ? const BorderSide(color: LT.t1, width: 2) : const BorderSide(color: LT.border),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       key: ValueKey(widget.id),
       // the first card has the focus to start with: the ring, no other
       // emphasis
-      autofocus: widget.first,
+      autofocus: widget.first && !widget.phone,
       focusColor: Colors.transparent,
       onFocusChange: (on) => setState(() => _focused = on),
       onTap: () => Navigator.of(context).pop(widget.start),
@@ -89,7 +100,8 @@ class _StartCardState extends State<_StartCard> {
 }
 
 class _NewSongDialog extends StatelessWidget {
-  const _NewSongDialog();
+  const _NewSongDialog({this.phone = false});
+  final bool phone;
 
   static const double gap = 14, cardPadding = 20;
 
@@ -97,7 +109,7 @@ class _NewSongDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     Widget card(String key, NewSongStart start, IconData icon, String title, String text, {bool first = false}) =>
-        Expanded(child: _StartCard(id: key, start: start, icon: icon, title: title, text: text, first: first));
+        Expanded(child: _StartCard(id: key, start: start, icon: icon, title: title, text: text, first: first, phone: phone));
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: FocusTraversalGroup(

@@ -19,6 +19,7 @@ import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/widgets/beat_flash.dart';
+import 'package:humming/looptap/widgets/sheets/sample_workbench.dart';
 import 'package:humming/looptap/widgets/sheets/vocal_editor.dart';
 import 'package:humming/looptap/widgets/surfaces/phone_vocal_sound_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/vocal_record_surface.dart';
@@ -314,6 +315,32 @@ void main() {
       expect(label(tester), '녹음');
     });
 
+    testWidgets('ui-024 H: "more" on the record side has "my sound sample" (the old guide was the only way to it)', (tester) async {
+      await openVocal(tester, vocalSong());
+      expect(k('phone-tool-more'), findsOneWidget);
+      // the chip is left of "more" now
+      expect(tester.getRect(k('phone-listen')).right, lessThanOrEqualTo(tester.getRect(k('phone-tool-more')).left));
+      await tester.tap(k('phone-tool-more'));
+      await tester.pumpAndSettle();
+      expect(find.text('내 소리 샘플'), findsOneWidget);
+      expect(h.overflows, isEmpty);
+      await tester.tap(k('phone-more-sample'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final bench = find.byType(SampleWorkbench);
+      expect(bench, findsOneWidget);
+      Navigator.of(tester.element(bench)).pop();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await rig.settleIo(tester);
+      expect(find.byType(SampleWorkbench), findsNothing);
+      // none on the sound side
+      await tester.tap(k('phone-vocal-view-sound'));
+      await tester.pumpAndSettle();
+      expect(k('phone-tool-more'), findsNothing);
+    });
+
     testWidgets('25. the instrument recording track keeps its old screen on a phone', (tester) async {
       final id = '${kGuitarInputTrack.id}_x1';
       await openVocal(tester, vocalSong(extras: [TrackRef(id, 'audio')]), track: id);
@@ -433,8 +460,9 @@ void main() {
         expect(k('phone-listen-earphones'), findsOneWidget);
         expect(chipText(tester), '이어폰으로 듣는 중');
         expect(on(tester, 'phone-listen'), isFalse);
-        // at the right end of the row
-        expect(tester.getRect(k('phone-listen-earphones')).right, 844 - 12);
+        // at the right end of the row, before "more"
+        expect(tester.getRect(k('phone-listen-earphones')).right, lessThan(844 - 12));
+        expect(tester.getRect(k('phone-listen-earphones')).right, greaterThan(844 - 80));
         rig.midi.clicks = 0;
         await startTake(tester);
         expect(k('vocal-ask'), findsNothing);
