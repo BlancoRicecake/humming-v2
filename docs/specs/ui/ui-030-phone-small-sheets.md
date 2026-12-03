@@ -1,6 +1,6 @@
 # ui-030 · 폰의 남은 작은 창들 (PWO-10)
 
-- **Status:** 초안 (2026-12-03). **Heo의 확인("시작")을 기다린다. 그 전에는 코드를 고치지 않는다.**
+- **Status:** 구현 중 (2026-12-03, Heo "시작").
 - **지시서:** `docs/work-orders/humtrack-phone-work-orders.md`의 PWO-10. 코드와 맞춰 본 결과는 `docs/work-orders/phone-work-orders-code-check.md`의 "PWO-10 남은 작은 창들".
 - **범위:** 폰 편집기 안에서 뜨는 작은 창들: 허밍, 구간 반복, 고른 음의 창(박자 맞추기 · 아르페지오 · 코드 종류 · 자르기 · "더 보기"), 악기 고르기, MIDI로 변환. **PC 화면은 바꾸지 않는다.** 창 안의 기능(계산, 종류)은 바꾸지 않는다.
 - **그림:** `docs/work-orders/screens-phone/PWO-10_small-sheets/01~04.png`. **지금 모습**(이 계획서를 쓰며 찍은 것, 844×390): `docs/work-orders/screens-phone/built/PWO-10/now/844-01~11.png`

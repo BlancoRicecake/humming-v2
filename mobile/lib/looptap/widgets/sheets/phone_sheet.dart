@@ -15,12 +15,20 @@ import '../../theme/tokens.dart';
 /// Open a window drawn with [PhoneSheet]. A press outside or "back" closes
 /// it; a window that must stay (a file being made) wraps itself in a
 /// `PopScope(canPop: false)`.
-Future<T?> showPhoneSheet<T>(BuildContext context, {required WidgetBuilder builder, String label = 'sheet'}) {
+///
+/// [dim] false (ui-030, the small windows over the grid): the screen behind
+/// stays readable, so what was applied shows at once.
+Future<T?> showPhoneSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  String label = 'sheet',
+  bool dim = true,
+}) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: label,
-    barrierColor: Colors.black.withValues(alpha: .65),
+    barrierColor: Colors.black.withValues(alpha: dim ? .65 : .3),
     transitionDuration: const Duration(milliseconds: 140),
     pageBuilder: (context, _, _) => builder(context),
     transitionBuilder:
@@ -50,7 +58,40 @@ class PhoneSheet extends StatelessWidget {
     this.bottom,
     this.leftFlex = 1,
     this.rightFlex = 1,
-  }) : body = null;
+  }) : body = null,
+       small = false,
+       top = null,
+       maxWidth = null,
+       wrap = null;
+
+  /// ui-030: the small window. The same top row and columns, as high as
+  /// what is in it (it stops at the screen and its columns scroll then), at
+  /// most [maxWidth] wide, in the middle of the screen or [top] px from its
+  /// top (under the editor's two rows, so the grid shows). Either two
+  /// columns ([left], [right]) or one [body].
+  const PhoneSheet.small({
+    super.key,
+    required this.title,
+    this.leading,
+    this.sub,
+    this.under,
+    this.actions = const [],
+    this.onBack,
+    this.canClose = true,
+    this.left,
+    this.right,
+    this.leftFooter,
+    this.rightFooter,
+    this.body,
+    this.bottom,
+    this.leftFlex = 1,
+    this.rightFlex = 1,
+    this.top,
+    double this.maxWidth = 720,
+    this.wrap,
+  }) : small = true,
+       assert((body == null) != (left == null), 'two columns or one body'),
+       assert((left == null) == (right == null));
 
   /// ui-026 C: one scrolling [body] across the window (a list in a grid of
   /// its own) instead of the two columns.
@@ -70,7 +111,11 @@ class PhoneSheet extends StatelessWidget {
        leftFooter = null,
        rightFooter = null,
        leftFlex = 1,
-       rightFlex = 1;
+       rightFlex = 1,
+       small = false,
+       top = null,
+       maxWidth = null,
+       wrap = null;
 
   final String title;
 
@@ -103,6 +148,17 @@ class PhoneSheet extends StatelessWidget {
   final Widget? bottom;
   final int leftFlex, rightFlex;
 
+  /// ui-030: [PhoneSheet.small].
+  final bool small;
+
+  /// The small window's place from the top of the screen (null: the middle).
+  final double? top;
+  final double? maxWidth;
+
+  /// Something drawn around the small window's card (the hum window's
+  /// border that shows the beat).
+  final Widget Function(Widget card)? wrap;
+
   /// The widest and tallest the frame gets (a tablet: the phone layout until
   /// PWO-09).
   static const maxSize = Size(860, 420);
@@ -113,16 +169,34 @@ class PhoneSheet extends StatelessWidget {
     final safe = MediaQuery.paddingOf(context);
     // (a keyboard: the window ends above it, and its columns scroll)
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    Widget column(String side, Widget child, Widget? footer) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: SingleChildScrollView(key: ValueKey('phone-sheet-$side'), child: child),
-        ),
-        if (footer != null) ...[const SizedBox(height: 8), footer],
-      ],
+    Widget column(String side, Widget child, Widget? footer) {
+      final scroll = SingleChildScrollView(key: ValueKey('phone-sheet-$side'), child: child);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        // (the small window: as high as what is in it)
+        mainAxisSize: small ? MainAxisSize.min : MainAxisSize.max,
+        children: [
+          small ? Flexible(child: scroll) : Expanded(child: scroll),
+          if (footer != null) ...[const SizedBox(height: 8), footer],
+        ],
+      );
+    }
+
+    final columns = Padding(
+      padding: EdgeInsets.fromLTRB(16, 4, 16, bottom == null ? 12 : 4),
+      child:
+          body != null
+              ? column('body', body!, null)
+              : Row(
+                crossAxisAlignment: small ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: leftFlex, child: column('left', left!, leftFooter)),
+                  const SizedBox(width: 16),
+                  Expanded(flex: rightFlex, child: column('right', right!, rightFooter)),
+                ],
+              ),
     );
-    final frame = Material(
+    final Widget frame = Material(
       key: const ValueKey('phone-sheet'),
       color: LT.surface,
       shape: RoundedRectangleBorder(
@@ -132,6 +206,7 @@ class PhoneSheet extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: small ? MainAxisSize.min : MainAxisSize.max,
         children: [
           SizedBox(
             key: const ValueKey('phone-sheet-top'),
@@ -188,22 +263,7 @@ class PhoneSheet extends StatelessWidget {
             ),
           ),
           if (under != null) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 6), child: under),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 4, 16, bottom == null ? 12 : 4),
-              child:
-                  body != null
-                      ? column('body', body!, null)
-                      : Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(flex: leftFlex, child: column('left', left!, leftFooter)),
-                          const SizedBox(width: 16),
-                          Expanded(flex: rightFlex, child: column('right', right!, rightFooter)),
-                        ],
-                      ),
-            ),
-          ),
+          small ? Flexible(child: columns) : Expanded(child: columns),
           if (bottom != null) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 6, 4), child: bottom),
         ],
       ),
@@ -225,6 +285,21 @@ class PhoneSheet extends StatelessWidget {
         removeBottom: true,
         child: LayoutBuilder(
           builder: (context, box) {
+            if (small) {
+              // (the outer padding already keeps clear of the screen's top)
+              final down = top == null ? 0.0 : math.max(0.0, top! - math.max(safe.top, 8));
+              final card = wrap == null ? frame : wrap!(frame);
+              return Align(
+                alignment: top == null ? Alignment.center : Alignment.topCenter,
+                child: Padding(
+                  padding: EdgeInsets.only(top: down),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxWidth ?? 720),
+                    child: card,
+                  ),
+                ),
+              );
+            }
             // a tablet: not the whole screen
             final big = box.maxHeight > maxSize.height + 60;
             return Center(
