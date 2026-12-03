@@ -186,7 +186,9 @@ class _PhoneCloudSongsSheetState extends State<PhoneCloudSongsSheet> {
     ),
   );
 
-  Widget _song(L10n l, CloudCopy c, bool here, String locale) {
+  /// [width]: the row's (the button takes at most 45 % of it).
+  Widget _song(L10n l, CloudCopy c, bool here, String locale, double width) {
+    final actionMax = width * .45;
     final meta = [
       DateFormat.MMMd(locale).add_Hm().format(c.updatedAt.toLocal()),
       _mb(c.sizeBytes),
@@ -255,9 +257,10 @@ class _PhoneCloudSongsSheetState extends State<PhoneCloudSongsSheet> {
             ),
           ),
           const SizedBox(width: 6),
-          // (in a narrow column the button gets smaller rather than push the
-          // name out)
-          Flexible(
+          // (at the right end; in a narrow column the button gets smaller
+          // rather than push the name out)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: actionMax),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
@@ -347,7 +350,7 @@ class _PhoneCloudSongsSheetState extends State<PhoneCloudSongsSheet> {
                       runSpacing: gap,
                       children: [
                         for (final c in d.copies)
-                          SizedBox(width: width, child: _song(l, c, d.here.contains(c.projectId), locale)),
+                          SizedBox(width: width, child: _song(l, c, d.here.contains(c.projectId), locale, width)),
                       ],
                     );
                   },

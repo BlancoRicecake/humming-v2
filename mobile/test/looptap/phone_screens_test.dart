@@ -34,7 +34,12 @@ import 'package:humming/looptap/theme/tokens.dart';
 import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
 import 'package:humming/models/models.dart' as eng;
 import 'package:humming/looptap/state/cloud_auto_backup.dart';
+import 'package:humming/looptap/state/cloud_backup.dart';
+import 'package:humming/looptap/widgets/cloud_backup_actions.dart' show debugCloudApi;
+import 'package:humming/looptap/widgets/sheets/account_sheet.dart';
 import 'package:humming/looptap/widgets/sheets/desktop_export_drawer.dart' show ExportResult;
+import 'package:humming/looptap/widgets/sheets/phone_cloud_songs_sheet.dart';
+import 'package:humming/services/iap_types.dart' show kProductYearly;
 import 'package:humming/looptap/widgets/sheets/paywall_sheet.dart';
 import 'package:humming/looptap/widgets/sheets/phone_export_sheet.dart';
 import 'package:humming/services/free_export.dart';
@@ -42,6 +47,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../support/fake_cloud.dart';
 import '../support/phone_editor.dart';
 import '../support/vocal_take.dart';
 
@@ -62,10 +68,24 @@ class _ShotStore extends PhoneStore {
 /// ui-025: a free account that is signed in, with a store to buy from.
 class _FreeStore extends PhoneStore {
   bool signedIn = true;
+
+  /// ui-026: on a yearly Pro plan.
+  bool pro = false;
   @override
   bool get iapEnabled => true;
   @override
   bool get isSignedIn => signedIn;
+  @override
+  Map<String, String>? get user =>
+      signedIn ? const {'name': 'Heo', 'email': 'heo@example.com', 'provider': 'Google'} : null;
+  @override
+  bool get proActive => pro;
+  @override
+  String? get proStatus => pro ? 'active' : null;
+  @override
+  String? get proProductId => pro ? kProductYearly : null;
+  @override
+  DateTime? get proRenewsAt => pro ? DateTime(2027, 12, 1) : null;
   @override
   Future<void> loadProducts() async {}
 }
@@ -1060,6 +1080,147 @@ void main() {
     await tester.runAsync(
       () => File('$_screensDir/PWO-06/scroll.txt').writeAsString('${scroll6.join('\n')}\n'),
     );
+
+    // ── ui-026 (PWO-07): the account window, the cloud's songs, the marks ──
+    final auto7 = CloudAutoBackup.instance;
+    final cloud7 = FakeCloud();
+    final api7 = fakeCloudApi(cloud7);
+    AccountHost.cloudCount = () async => 4;
+    debugCloudApi = () => api7;
+    LoopPrefs.instance.cloudAutoAsked = true;
+    addTearDown(() {
+      AccountHost.reset();
+      debugCloudApi = null;
+      auto7.debugReset();
+      LoopPrefs.instance.cloudAutoBackup.value = false;
+      LoopPrefs.instance.cloudWifiOnly.value = true;
+      LoopPrefs.instance.cloudAutoAsked = false;
+    });
+    Future<void> wait7(bool Function() done) async {
+      final clock = Stopwatch()..start();
+      while (!done() && clock.elapsed < const Duration(seconds: 20)) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> account7() async {
+      showAccountSheet(tester.element(find.byType(SongsScreen)));
+      await tester.pumpAndSettle();
+    }
+
+    // the songs: two that are here and in the cloud, two only in the cloud
+    Song named(String id, String title) => song(id)..title = title;
+    final here7 = [named('c1', '여름밤'), named('c2', '드럼 연습')];
+    free6.library
+      ..clear()
+      ..addAll(here7);
+    await tester.runAsync(() async {
+      for (final one in [...here7, named('c3', '출근길 허밍'), named('c4', '보컬 스케치')]) {
+        await backupSong(api7, one, includeAudio: false);
+      }
+      await CloudLinks.put(api7.owner, 'c3', null);
+      await CloudLinks.put(api7.owner, 'c4', null);
+    });
+
+    // the account window: Pro with the backup on, Pro with it off, free, signed out
+    free6.pro = true;
+    auto7.debugShow(states: {'c1': CloudAutoState.done, 'c2': CloudAutoState.done});
+    LoopPrefs.instance.cloudAutoBackup.value = true;
+    await list6();
+    await account7();
+    await shot6('../PWO-07/01-account-pro', whole: true);
+    await closeTop();
+    LoopPrefs.instance.cloudAutoBackup.value = false;
+    await list6(insets: kPhoneInsets);
+    await account7();
+    await shot6('../PWO-07/02-account-backup-off-notch', whole: true);
+    // turning it on the first time
+    LoopPrefs.instance.cloudAutoAsked = false;
+    await tap('account-cloud');
+    await shot('PWO-07/03-backup-ask');
+    await tap('cloud-auto-no');
+    LoopPrefs.instance.cloudAutoAsked = true;
+    await closeTop();
+    free6.pro = false;
+    auto7.debugShow(offered: false, teaser: true);
+    await list6();
+    await account7();
+    await shot6('../PWO-07/04-account-free', whole: true);
+    await closeTop();
+    free6.signedIn = false;
+    await list6();
+    await account7();
+    await shot6('../PWO-07/05-account-signed-out', whole: true);
+    await closeTop();
+    free6.signedIn = true;
+    free6.pro = true;
+    auto7.debugShow(states: {'c1': CloudAutoState.failed, 'c2': CloudAutoState.waitingWifi});
+    LoopPrefs.instance.cloudAutoBackup.value = true;
+    await list6(size: kPhoneSmall);
+    await account7();
+    await shot6('../PWO-07/06-account-667');
+    await closeTop();
+    await list6(insets: kPhoneInsets, locale: 'en');
+    await account7();
+    await shot6('../PWO-07/07-account-notch-en');
+    await closeTop();
+
+    // "get songs from the cloud"
+    Future<void> cloud7Songs() async {
+      showPhoneCloudSongs(tester.element(find.byType(SongsScreen)), api: api7);
+      await wait7(() => phoneKey('cloud-copy-c4').evaluate().isNotEmpty);
+    }
+
+    await list6();
+    await cloud7Songs();
+    await shot('PWO-07/08-cloud-songs');
+    await tester.tap(phoneKey('cloud-here-c1'));
+    await tester.pumpAndSettle();
+    await shot('PWO-07/09-cloud-songs-again');
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    await closeTop();
+    await list6(size: kPhoneSmall, insets: kPhoneInsets, locale: 'en');
+    await cloud7Songs();
+    await shot('PWO-07/10-cloud-songs-667-en');
+    await closeTop();
+
+    // the marks on the cards, and the question when a song with a cloud
+    // copy is deleted
+    free6.library.add(named('c5', '올리지 않는 곡'));
+    auto7.debugShow(
+      states: {'c1': CloudAutoState.done, 'c2': CloudAutoState.waitingWifi, 'c5': CloudAutoState.notKept},
+    );
+    await list6();
+    await shot('PWO-07/11-card-marks');
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(of: phoneKey('song-card-c5'), matching: find.byType(Stack)).first,
+        matching: find.byTooltip('더 보기'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await shot('PWO-07/12-card-menu-upload');
+    await tester.tapAt(const Offset(6, 6));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(of: phoneKey('song-card-c1'), matching: find.byType(Stack)).first,
+        matching: find.byTooltip('더 보기'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제').last);
+    await tester.pump();
+    await wait7(() => find.byType(AlertDialog).evaluate().isNotEmpty);
+    await shot('PWO-07/13-delete-ask');
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    await wait7(() => !CloudLinks.busy);
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);
   });
