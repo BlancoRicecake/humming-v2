@@ -376,46 +376,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get ltExportMidiTitle => 'MIDI 파일';
-
-  @override
-  String get ltExportMidiSub => '전체 곡 · 피아노 · 베이스 · 드럼 (ch10)';
-
-  @override
-  String get ltExportWavTitle => '오디오 (WAV)';
-
-  @override
-  String get ltExportWavSub => '믹스된 전체 곡';
-
-  @override
-  String get ltExportStemsTitle => '스템';
-
-  @override
-  String get ltExportStemsSub => '트랙별 WAV 분리';
-
-  @override
-  String get ltExportNewVariation => '다른 변주로';
-
-  @override
-  String get ltExportNewVariationSub => '확률·세기 변화를 새로 뽑습니다 (되돌리기 가능)';
-
-  @override
-  String get ltExportNewVariationDone => '새 변주를 만들었습니다';
-
-  @override
-  String get ltExportMidiAllNotes => 'MIDI: 확률 무시하고 모든 노트 포함';
-
-  @override
   String get ltExportShareTitle => '공유';
-
-  @override
-  String get ltExportShareSub => '다른 앱으로 보내기';
-
-  @override
-  String get ltExportScopeLabel => '내보낼 범위';
-
-  @override
-  String get ltExportScopeAll => '전체 곡';
 
   @override
   String ltExportVocalSkipped(int count) {
@@ -461,9 +422,6 @@ class L10nKo extends L10n {
 
   @override
   String get ltSettingsAboutSub => 'HumTrack · v0.4';
-
-  @override
-  String get ltSettingsLegalSection => '약관 및 정책';
 
   @override
   String get ltSettingsOpenSource => '오픈소스 라이선스';
@@ -1221,9 +1179,6 @@ class L10nKo extends L10n {
 
   @override
   String get ltBackupOpen => '백업 열기';
-
-  @override
-  String get ltBackupOpenSub => '다른 기기에서 만든 .humtrack 파일을 새 곡으로 가져와요';
 
   @override
   String ltBackupMade(String name) {

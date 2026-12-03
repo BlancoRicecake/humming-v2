@@ -389,47 +389,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get ltExportMidiTitle => 'MIDI file';
-
-  @override
-  String get ltExportMidiSub => 'Whole song · piano · bass · drums (ch10)';
-
-  @override
-  String get ltExportWavTitle => 'Audio (WAV)';
-
-  @override
-  String get ltExportWavSub => 'Full song, rendered mix';
-
-  @override
-  String get ltExportStemsTitle => 'Stems';
-
-  @override
-  String get ltExportStemsSub => 'Separate WAV per track';
-
-  @override
-  String get ltExportNewVariation => 'Another variation';
-
-  @override
-  String get ltExportNewVariationSub =>
-      'Re-roll note chance and velocity variation (undoable)';
-
-  @override
-  String get ltExportNewVariationDone => 'New variation ready';
-
-  @override
-  String get ltExportMidiAllNotes => 'MIDI: include all notes (ignore chance)';
-
-  @override
   String get ltExportShareTitle => 'Share';
-
-  @override
-  String get ltExportShareSub => 'Send to another app';
-
-  @override
-  String get ltExportScopeLabel => 'What to export';
-
-  @override
-  String get ltExportScopeAll => 'Whole song';
 
   @override
   String ltExportVocalSkipped(int count) {
@@ -483,9 +443,6 @@ class L10nEn extends L10n {
 
   @override
   String get ltSettingsAboutSub => 'HumTrack · v0.4';
-
-  @override
-  String get ltSettingsLegalSection => 'Legal & Policies';
 
   @override
   String get ltSettingsOpenSource => 'Open-source licenses';
@@ -1291,10 +1248,6 @@ class L10nEn extends L10n {
 
   @override
   String get ltBackupOpen => 'Open backup';
-
-  @override
-  String get ltBackupOpenSub =>
-      'Add a .humtrack file from another device as a new song';
 
   @override
   String ltBackupMade(String name) {

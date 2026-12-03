@@ -739,89 +739,11 @@ abstract class L10n {
   /// **'섹션 {count}개 · {bars}마디 · {bpm} BPM'**
   String ltExportMeta(int count, int bars, int bpm);
 
-  /// No description provided for @ltExportMidiTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'MIDI 파일'**
-  String get ltExportMidiTitle;
-
-  /// No description provided for @ltExportMidiSub.
-  ///
-  /// In ko, this message translates to:
-  /// **'전체 곡 · 피아노 · 베이스 · 드럼 (ch10)'**
-  String get ltExportMidiSub;
-
-  /// No description provided for @ltExportWavTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'오디오 (WAV)'**
-  String get ltExportWavTitle;
-
-  /// No description provided for @ltExportWavSub.
-  ///
-  /// In ko, this message translates to:
-  /// **'믹스된 전체 곡'**
-  String get ltExportWavSub;
-
-  /// No description provided for @ltExportStemsTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'스템'**
-  String get ltExportStemsTitle;
-
-  /// No description provided for @ltExportStemsSub.
-  ///
-  /// In ko, this message translates to:
-  /// **'트랙별 WAV 분리'**
-  String get ltExportStemsSub;
-
-  /// No description provided for @ltExportNewVariation.
-  ///
-  /// In ko, this message translates to:
-  /// **'다른 변주로'**
-  String get ltExportNewVariation;
-
-  /// No description provided for @ltExportNewVariationSub.
-  ///
-  /// In ko, this message translates to:
-  /// **'확률·세기 변화를 새로 뽑습니다 (되돌리기 가능)'**
-  String get ltExportNewVariationSub;
-
-  /// No description provided for @ltExportNewVariationDone.
-  ///
-  /// In ko, this message translates to:
-  /// **'새 변주를 만들었습니다'**
-  String get ltExportNewVariationDone;
-
-  /// No description provided for @ltExportMidiAllNotes.
-  ///
-  /// In ko, this message translates to:
-  /// **'MIDI: 확률 무시하고 모든 노트 포함'**
-  String get ltExportMidiAllNotes;
-
   /// No description provided for @ltExportShareTitle.
   ///
   /// In ko, this message translates to:
   /// **'공유'**
   String get ltExportShareTitle;
-
-  /// No description provided for @ltExportShareSub.
-  ///
-  /// In ko, this message translates to:
-  /// **'다른 앱으로 보내기'**
-  String get ltExportShareSub;
-
-  /// No description provided for @ltExportScopeLabel.
-  ///
-  /// In ko, this message translates to:
-  /// **'내보낼 범위'**
-  String get ltExportScopeLabel;
-
-  /// No description provided for @ltExportScopeAll.
-  ///
-  /// In ko, this message translates to:
-  /// **'전체 곡'**
-  String get ltExportScopeAll;
 
   /// No description provided for @ltExportVocalSkipped.
   ///
@@ -906,12 +828,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'HumTrack · v0.4'**
   String get ltSettingsAboutSub;
-
-  /// No description provided for @ltSettingsLegalSection.
-  ///
-  /// In ko, this message translates to:
-  /// **'약관 및 정책'**
-  String get ltSettingsLegalSection;
 
   /// No description provided for @ltSettingsOpenSource.
   ///
@@ -2250,12 +2166,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'백업 열기'**
   String get ltBackupOpen;
-
-  /// No description provided for @ltBackupOpenSub.
-  ///
-  /// In ko, this message translates to:
-  /// **'다른 기기에서 만든 .humtrack 파일을 새 곡으로 가져와요'**
-  String get ltBackupOpenSub;
 
   /// No description provided for @ltBackupMade.
   ///

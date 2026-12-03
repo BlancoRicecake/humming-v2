@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1424;
+const int kLongL10nTexts = 1409;
 
 class LongL10n extends L10nKo {
   @override
@@ -228,33 +228,7 @@ class LongL10n extends L10nKo {
   @override
   String get ltSettingsDeleteAccountDone => longText(super.ltSettingsDeleteAccountDone);
   @override
-  String get ltExportMidiTitle => longText(super.ltExportMidiTitle);
-  @override
-  String get ltExportMidiSub => longText(super.ltExportMidiSub);
-  @override
-  String get ltExportWavTitle => longText(super.ltExportWavTitle);
-  @override
-  String get ltExportWavSub => longText(super.ltExportWavSub);
-  @override
-  String get ltExportStemsTitle => longText(super.ltExportStemsTitle);
-  @override
-  String get ltExportStemsSub => longText(super.ltExportStemsSub);
-  @override
-  String get ltExportNewVariation => longText(super.ltExportNewVariation);
-  @override
-  String get ltExportNewVariationSub => longText(super.ltExportNewVariationSub);
-  @override
-  String get ltExportNewVariationDone => longText(super.ltExportNewVariationDone);
-  @override
-  String get ltExportMidiAllNotes => longText(super.ltExportMidiAllNotes);
-  @override
   String get ltExportShareTitle => longText(super.ltExportShareTitle);
-  @override
-  String get ltExportShareSub => longText(super.ltExportShareSub);
-  @override
-  String get ltExportScopeLabel => longText(super.ltExportScopeLabel);
-  @override
-  String get ltExportScopeAll => longText(super.ltExportScopeAll);
   @override
   String get ltExportFailed => longText(super.ltExportFailed);
   @override
@@ -281,8 +255,6 @@ class LongL10n extends L10nKo {
   String get ltSettingsAbout => longText(super.ltSettingsAbout);
   @override
   String get ltSettingsAboutSub => longText(super.ltSettingsAboutSub);
-  @override
-  String get ltSettingsLegalSection => longText(super.ltSettingsLegalSection);
   @override
   String get ltSettingsOpenSource => longText(super.ltSettingsOpenSource);
   @override
@@ -661,8 +633,6 @@ class LongL10n extends L10nKo {
   String get ltBackupMake => longText(super.ltBackupMake);
   @override
   String get ltBackupOpen => longText(super.ltBackupOpen);
-  @override
-  String get ltBackupOpenSub => longText(super.ltBackupOpenSub);
   @override
   String get ltBackupShowFiles => longText(super.ltBackupShowFiles);
   @override
