@@ -4,7 +4,7 @@ Claude가 테스트와 그림으로만 확인해서, 실제 폰에서 손가락�
 
 - **최근 갱신:** 2026-12-03
 - **가지:** `feat/ui-phone-refresh` (올리지 않았어요). 폰에는 아직 설치하지 않았어요. "설치해"라고 하시면 `safe_install.sh`로 `.dev` 앱을 깔아요(쓰던 앱과 곡은 그대로 남아요).
-- **폰 없이 먼저 볼 수 있는 것:** 만든 화면의 그림이 [screens-phone/built/PWO-01/](screens-phone/built/PWO-01/)(17장)과 [screens-phone/built/PWO-02/](screens-phone/built/PWO-02/)(22장), [screens-phone/built/PWO-03/](screens-phone/built/PWO-03/)(37장), [screens-phone/built/PWO-04/](screens-phone/built/PWO-04/)(19장), [screens-phone/built/PWO-05/](screens-phone/built/PWO-05/)(30장)에 있어요(글꼴만 맑은 고딕이에요).
+- **폰 없이 먼저 볼 수 있는 것:** 만든 화면의 그림이 [screens-phone/built/PWO-01/](screens-phone/built/PWO-01/)(17장)과 [screens-phone/built/PWO-02/](screens-phone/built/PWO-02/)(22장), [screens-phone/built/PWO-03/](screens-phone/built/PWO-03/)(37장), [screens-phone/built/PWO-04/](screens-phone/built/PWO-04/)(19장), [screens-phone/built/PWO-05/](screens-phone/built/PWO-05/)(30장), [screens-phone/built/WO-12/](screens-phone/built/WO-12/)(8장: PC와 폰)에 있어요(글꼴만 맑은 고딕이에요).
 
 ## PWO-01 편집기 뼈대 (ui-020, 2026-12-02, 아직 확인 전)
 
@@ -200,6 +200,21 @@ PC와 폰 둘 다 바뀌었어요. PC는 드럼 트랙의 "+ 소리", 폰은 PWO
 - [ ] "내 소리" 칩을 누르면 목록이 뜬다. 내 소리가 없으면 "내 소리는 PC에서 만들 수 있어요"다.
 - [ ] (PC에서 만든 내 소리가 든 곡을 옮긴 뒤) 목록의 ▷를 누르면 그 소리가 들린다. 패드 소리 창의 "내 소리" 탭에서 줄을 누르면 그 패드의 소리가 된다.
 - [ ] 파일이 없는 내 소리의 패드는 흐리고 "이 소리는 이 기기에 없어요"다.
+
+## WO-12 곡 카드 (ui-031, 2026-12-03, **PC 프로그램과 폰 둘 다**, 아직 확인 전)
+
+곡 목록의 카드예요. PC 카드도 바뀌어서 PC 프로그램에서도 봐야 해요(이 가지의 PC 실행본은 "PC 실행본 만들어 줘"라고 하시면 만들어요). 그림은 [screens-phone/built/WO-12/](screens-phone/built/WO-12/).
+
+- [ ] **자기 곡들의 카드가 서로 달라 보인다.** 선이 그 곡의 멜로디처럼 보인다(높은 음이 위, 긴 음이 긴 가로선).
+- [ ] 멜로디가 없는 곡: 베이스만 있으면 파란 선, 드럼만 있으면 박(파랑 · 초록 · 주황 세 줄), 보컬만 있으면 분홍 파형, 빈 곡은 점선과 "아직 음이 없어요".
+- [ ] 카드 아래 글자가 "길이 · 고친 때"(PC는 "길이 · 트랙 n개 · 고친 때")다. 곡을 고치고 돌아오면 "방금"이 된다.
+- [ ] 길이가 그 곡을 처음부터 끝까지 재생한 시간과 비슷하다.
+- [ ] 키 칩(PC는 BPM 칩도)이 왼쪽 위에 있고 글자가 맞다.
+- [ ] **선의 빛이 과하지 않다. 폰의 작은 카드에서 선이 뭉개지지 않는다.**
+- [ ] **곡이 많을 때(스무 곡 넘게) 목록을 위아래로 넘겨도 버벅이지 않는다.** 버벅이면 알려 주세요(선의 번짐을 빼요).
+- [ ] 긴 제목이 한 줄에서 잘리고 ⋯ 와 겹치지 않는다.
+- [ ] PC: 마우스를 올리면 카드가 살짝 밝아진다. 카드를 누르면 곡이 열리고, ⋯ 메뉴와 여러 곡 고르기가 전과 같다.
+- [ ] 폰: 카드를 누르면 곡이 열리고, 길게 누르면 고르기가 된다(라임 테두리와 체크).
 
 ## PWO-05 곡 목록과 새 곡 (ui-024, 2026-12-03, 아직 확인 전)
 
