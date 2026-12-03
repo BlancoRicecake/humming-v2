@@ -4625,6 +4625,9 @@ class L10nKo extends L10n {
   String get phoneKitChange => '킷 바꾸기';
 
   @override
+  String get phoneListenSpeaker => '스피커 · 소리 없이 녹음';
+
+  @override
   String get phoneVocalCut => '자르기';
 
   @override

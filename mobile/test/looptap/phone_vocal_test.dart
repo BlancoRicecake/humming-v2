@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/theory.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
+import 'package:humming/looptap/widgets/beat_flash.dart';
 import 'package:humming/looptap/widgets/sheets/vocal_editor.dart';
 import 'package:humming/looptap/widgets/surfaces/vocal_record_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/vocal_surface.dart';
@@ -407,6 +408,204 @@ void main() {
         expect(tester.getRect(k('phone-vocal-actions')).bottom, lessThanOrEqualTo(size.height - insets.bottom));
         expect(tester.getRect(k('phone-vocal-delete')).right, lessThanOrEqualTo(size.width - insets.right));
         expect(h.overflows, isEmpty, reason: 'recorded');
+      });
+    }
+  });
+
+  group('B. how the singer listens', () {
+    String? chipText(WidgetTester tester) {
+      final text = find.descendant(of: k('phone-listen'), matching: find.byType(Text));
+      return text.evaluate().isEmpty ? null : tester.widget<Text>(text).data;
+    }
+
+    for (final route in const ['wired', 'bluetooth']) {
+      testWidgets('7. $route earphones: the chip says so and takes no press; a take has the click and the backing; no question', (tester) async {
+        rig.headset = route;
+        await openVocal(tester, vocalSong());
+        expect(k('phone-listen-earphones'), findsOneWidget);
+        expect(chipText(tester), '이어폰으로 듣는 중');
+        expect(on(tester, 'phone-listen'), isFalse);
+        // at the right end of the row
+        expect(tester.getRect(k('phone-listen-earphones')).right, 844 - 12);
+        rig.midi.clicks = 0;
+        await startTake(tester);
+        expect(k('vocal-ask'), findsNothing);
+        expect(rig.midi.clicks, greaterThanOrEqualTo(3), reason: 'the count-in is heard');
+        expect(k('vocal-beat-flash'), findsNothing, reason: 'heard: nothing flashes');
+        expect(k('beat-count'), findsNothing);
+        await tester.tap(k('vocal-rec'));
+        await tester.pump();
+        await waitFor(tester, 'vocal-take');
+        expect(h.overflows, isEmpty);
+      });
+    }
+
+    testWidgets('8. the speaker: the chip says so and takes no press; a take is silent; no question, whatever a desktop saved', (tester) async {
+      // (what the desktop's question saved does not count where the phone knows)
+      LoopPrefs.instance.vocalBackingOn.value = true;
+      await openVocal(tester, vocalSong());
+      expect(k('phone-listen-speaker'), findsOneWidget);
+      expect(chipText(tester), '스피커 · 소리 없이 녹음');
+      expect(on(tester, 'phone-listen'), isFalse);
+      rig.midi.clicks = 0;
+      rig.midi.notes.clear();
+      await startTake(tester);
+      expect(k('vocal-ask'), findsNothing);
+      expect(rig.midi.clicks, 0, reason: 'no click');
+      expect(rig.midi.notes, isEmpty, reason: 'no backing');
+      expect(LoopPrefs.instance.vocalBackingAsked.value, isFalse);
+      await tester.tap(k('vocal-rec'));
+      await tester.pump();
+      await waitFor(tester, 'vocal-take');
+    });
+
+    testWidgets('9. a silent take shows the beat: the box flashes and the number goes 1, 2, 3', (tester) async {
+      await openVocal(tester, vocalSong());
+      await press(tester, 'vocal-rec');
+      // the count-in: the big number, and the border lit on the beat
+      expect(k('vocal-countin'), findsOneWidget);
+      expect(k('vocal-beat-flash'), findsOneWidget);
+      expect(k('beat-count'), findsNothing, reason: 'the count-in has its own number');
+      for (var i = 0; i < 4 && k('vocal-live').evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        await rig.settleIo(tester);
+      }
+      expect(k('vocal-live'), findsOneWidget);
+      // the take: the beat's number in the corner of the box
+      String number() => tester.widget<Text>(k('beat-count-number')).data!;
+      expect(k('beat-count'), findsOneWidget);
+      final box = tester.getRect(k('vocal-wave'));
+      expect(box.contains(tester.getRect(k('beat-count')).center), isTrue);
+      final seen = <String>{number()};
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        seen.add(number());
+      }
+      expect(seen.length, greaterThanOrEqualTo(2), reason: 'the number moves with the beat');
+      expect(seen.difference({'1', '2', '3', '4'}), isEmpty);
+      // lit right on a beat
+      final flash = tester.state<BeatFlashState>(k('vocal-beat-flash'));
+      var lit = false;
+      for (var i = 0; i < 12 && !lit; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        lit = flash.level > 0;
+      }
+      expect(lit, isTrue);
+      expect(rig.midi.clicks, 0);
+      expect(h.overflows, isEmpty);
+      await tester.tap(k('vocal-rec'));
+      await tester.pump();
+      await waitFor(tester, 'vocal-take');
+      expect(k('vocal-beat-flash'), findsNothing, reason: 'over with the take');
+    });
+
+    testWidgets('10. a headset put on while the screen is up: the chip follows within two seconds', (tester) async {
+      await openVocal(tester, vocalSong());
+      expect(k('phone-listen-speaker'), findsOneWidget);
+      rig.headset = 'bluetooth';
+      await tester.pump(const Duration(milliseconds: 2100));
+      await rig.settleIo(tester);
+      expect(k('phone-listen-earphones'), findsOneWidget);
+      rig.headset = null;
+      await tester.pump(const Duration(milliseconds: 2100));
+      await rig.settleIo(tester);
+      expect(k('phone-listen-speaker'), findsOneWidget);
+      // not asked while another view is up
+      await showPhoneArrange(tester);
+      await tester.pump(const Duration(milliseconds: 2100));
+      final asked = rig.headsetAsked;
+      await tester.pump(const Duration(milliseconds: 4100));
+      expect(rig.headsetAsked, asked);
+    });
+
+    testWidgets('11. the device cannot say: the first take asks; "earphones" records with the click and is remembered', (tester) async {
+      rig.headsetFails = true;
+      await openVocal(tester, vocalSong());
+      expect(k('phone-listen-speaker'), findsOneWidget);
+      expect(on(tester, 'phone-listen'), isTrue, reason: 'a press asks');
+      await press(tester, 'vocal-rec');
+      expect(tester.widget<Text>(k('vocal-ask-title')).data, '어떻게 듣고 있나요?');
+      expect(k('vocal-countin'), findsNothing);
+      expect(h.overflows, isEmpty);
+      // closed without an answer: nothing is recorded, and it asks again
+      await press(tester, 'vocal-ask-close');
+      expect(k('vocal-ask'), findsNothing);
+      expect(k('vocal-countin'), findsNothing);
+      expect(rig.recorder.starts, 0);
+      await press(tester, 'vocal-rec');
+      expect(k('vocal-ask'), findsOneWidget);
+      rig.midi.clicks = 0;
+      await press(tester, 'vocal-ask-earphones');
+      expect(k('vocal-countin'), findsOneWidget, reason: 'the take goes on by itself');
+      expect(LoopPrefs.instance.vocalBackingAsked.value, isTrue);
+      expect(LoopPrefs.instance.vocalBackingOn.value, isTrue);
+      expect(rig.midi.clicks, greaterThanOrEqualTo(1));
+      await press(tester, 'vocal-rec'); // (give the take up)
+      expect(k('phone-listen-earphones'), findsOneWidget);
+      // not asked again
+      await press(tester, 'vocal-rec');
+      expect(k('vocal-ask'), findsNothing);
+      expect(k('vocal-countin'), findsOneWidget);
+      await press(tester, 'vocal-rec');
+    });
+
+    testWidgets('11. the device cannot say: a press on the chip asks; "speaker" is remembered too', (tester) async {
+      rig.headsetFails = true;
+      LoopPrefs.instance.vocalBackingAsked.value = true;
+      LoopPrefs.instance.vocalBackingOn.value = true;
+      await openVocal(tester, vocalSong());
+      expect(k('phone-listen-earphones'), findsOneWidget, reason: 'the saved answer');
+      await press(tester, 'phone-listen');
+      expect(k('vocal-ask'), findsOneWidget);
+      await press(tester, 'vocal-ask-speakers');
+      expect(k('vocal-ask'), findsNothing);
+      expect(k('vocal-countin'), findsNothing, reason: 'the chip only asks');
+      expect(k('phone-listen-speaker'), findsOneWidget);
+      expect(LoopPrefs.instance.vocalBackingOn.value, isFalse);
+      rig.midi.clicks = 0;
+      await startTake(tester);
+      expect(rig.midi.clicks, 0);
+      expect(k('vocal-beat-flash'), findsOneWidget);
+      await tester.tap(k('vocal-rec'));
+      await tester.pump();
+      await waitFor(tester, 'vocal-take');
+    });
+
+    for (final (name, size, locale, long, insets) in const [
+      ('844', kPhone, 'ko', false, EdgeInsets.zero),
+      ('667', kPhoneSmall, 'ko', false, EdgeInsets.zero),
+      ('notch 667', kPhoneSmall, 'ko', false, kPhoneInsets),
+      ('en 667', kPhoneSmall, 'en', false, EdgeInsets.zero),
+      ('en 844', kPhone, 'en', false, EdgeInsets.zero),
+      ('long 667', kPhoneSmall, 'ko', true, EdgeInsets.zero),
+    ]) {
+      testWidgets('26. the chip, the question and the beat fit: $name', (tester) async {
+        rig.headsetFails = true;
+        await openVocal(tester, vocalSong(id: 'listen-$name', two: true), size: size, locale: locale, long: long, insets: insets);
+        final chip = tester.getRect(k('phone-listen'));
+        expect(chip.right, lessThanOrEqualTo(size.width - insets.right));
+        expect(chip.height, greaterThanOrEqualTo(40), reason: 'a finger\'s press');
+        if (size.width - insets.horizontal < 700) {
+          // a narrow phone: the icon, its words as the tooltip
+          expect(find.descendant(of: k('phone-listen'), matching: find.byType(Text)), findsNothing);
+          expect(find.byType(Tooltip), findsWidgets);
+        }
+        expect(h.overflows, isEmpty, reason: 'the row');
+        await press(tester, 'vocal-rec');
+        final ask = tester.getRect(k('vocal-ask'));
+        expect(ask.top, greaterThanOrEqualTo(0));
+        expect(ask.bottom, lessThanOrEqualTo(size.height));
+        expect(h.overflows, isEmpty, reason: 'the question');
+        await press(tester, 'vocal-ask-speakers');
+        for (var i = 0; i < 4 && k('vocal-live').evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+          await rig.settleIo(tester);
+        }
+        expect(k('beat-count'), findsOneWidget);
+        expect(h.overflows, isEmpty, reason: 'the beat');
+        await tester.tap(k('vocal-rec'));
+        await tester.pump();
+        await waitFor(tester, 'vocal-take');
       });
     }
   });

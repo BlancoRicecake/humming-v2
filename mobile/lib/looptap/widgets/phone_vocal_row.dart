@@ -118,3 +118,74 @@ class PhoneVocalActions extends StatelessWidget {
     );
   }
 }
+
+/// ui-023 B: how the singer listens, at the right end of the vocal tool
+/// row. "Listening on earphones" (a take plays the backing and the click)
+/// or "speaker" (a take is silent and the beat is on screen). A phone knows
+/// which: the chip only says so ([onTap] null). Where it does not, a press
+/// asks.
+class PhoneListenChip extends StatelessWidget {
+  const PhoneListenChip({
+    super.key,
+    required this.earphones,
+    required this.height,
+    this.onTap,
+    this.compact = false,
+  });
+
+  final bool earphones;
+
+  /// The row's height (the whole of it takes the press).
+  final double height;
+  final VoidCallback? onTap;
+
+  /// A narrow phone: the icon alone (its words are the tooltip).
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final label = earphones ? l.vocalBackingToggle : l.phoneListenSpeaker;
+    final fg = earphones ? LT.lime : LT.t2;
+    final chip = Semantics(
+      label: label,
+      button: onTap != null,
+      child: GestureDetector(
+        key: const ValueKey('phone-listen'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          height: height,
+          child: Center(
+            widthFactor: 1,
+            child: Container(
+              key: ValueKey(earphones ? 'phone-listen-earphones' : 'phone-listen-speaker'),
+              height: 32,
+              constraints: const BoxConstraints(minWidth: 44),
+              padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 12),
+              alignment: compact ? Alignment.center : null,
+              decoration: BoxDecoration(
+                color: earphones ? LT.lime.withValues(alpha: .08) : LT.surface2,
+                borderRadius: BorderRadius.circular(LTRadius.pill),
+                border: Border.all(color: earphones ? LT.lime.withValues(alpha: .6) : LT.border),
+              ),
+              child: ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Ms(earphones ? LtIcons.headphones : LtIcons.headsetOff, size: 16, color: fg),
+                    if (!compact) ...[
+                      const SizedBox(width: 6),
+                      Text(label, maxLines: 1, style: LTType.inter(size: 12, weight: FontWeight.w700, color: fg)),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return compact ? Tooltip(message: label, child: chip) : chip;
+  }
+}

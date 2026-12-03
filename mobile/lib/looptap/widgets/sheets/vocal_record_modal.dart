@@ -90,7 +90,12 @@ class VocalTake extends StatefulWidget {
     this.stopBacking,
     this.screen,
     this.onExit,
+    this.onBeat,
   });
+
+  /// ui-023 A: every beat of the count-in and of the take (from 0), for a
+  /// screen that shows the beat when no click is heard.
+  final void Function(int beat, bool countIn)? onBeat;
 
   /// ui-010 E-1: the in-screen look. Nothing closes by itself: when the take
   /// is committed, or left ([VocalTakeState.leave]), [onExit] is called.
@@ -154,6 +159,9 @@ class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
   List<double> _levels = List.filled(40, 0.04);
   Timer? _msTimer;
   Timer? _autoStop;
+  // (ui-023: the beats told to [VocalTake.onBeat] while the take records)
+  Timer? _beatTimer;
+  int _beatAt = 0;
   StreamSubscription<Amplitude>? _ampSub;
   StreamSubscription<RecordState>? _stateSub;
   // True once _rec.start() flipped the session to .playAndRecord (and we
@@ -195,6 +203,7 @@ class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
     _closed = true;
     onAutotuneMonitorStopped = null;
     _msTimer?.cancel();
+    _beatTimer?.cancel();
     _autoStop?.cancel();
     _ampSub?.cancel();
     _stateSub?.cancel();
@@ -365,6 +374,7 @@ class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
       _history = const [];
     });
     widget.onClick?.call(true);
+    widget.onBeat?.call(0, true);
     void tick() {
       _autoStop = Timer(Duration(milliseconds: _beatMs), () {
         if (!mounted) return;
@@ -374,6 +384,7 @@ class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
         } else {
           setState(() {});
           widget.onClick?.call(false);
+          widget.onBeat?.call(widget.countInBeats - _count, true);
           tick();
         }
       });
@@ -472,6 +483,19 @@ class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
       _msTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
         if (_phase == 'listen' && mounted) setState(() => _ms += 100);
       });
+      final onBeat = widget.onBeat;
+      if (onBeat != null) {
+        _beatAt = 0;
+        onBeat(0, false);
+        _beatTimer?.cancel();
+        _beatTimer = Timer.periodic(Duration(milliseconds: _beatMs), (timer) {
+          if (_phase != 'listen' || !mounted) {
+            timer.cancel();
+            return;
+          }
+          onBeat(++_beatAt, false);
+        });
+      }
       _ampSub = _rec.onAmplitudeChanged(levelEvery).listen((a) {
         if (_phase == 'listen' && mounted) {
           setState(() {

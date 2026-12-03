@@ -8401,6 +8401,12 @@ abstract class L10n {
   /// **'킷 바꾸기'**
   String get phoneKitChange;
 
+  /// No description provided for @phoneListenSpeaker.
+  ///
+  /// In ko, this message translates to:
+  /// **'스피커 · 소리 없이 녹음'**
+  String get phoneListenSpeaker;
+
   /// No description provided for @phoneVocalCut.
   ///
   /// In ko, this message translates to:

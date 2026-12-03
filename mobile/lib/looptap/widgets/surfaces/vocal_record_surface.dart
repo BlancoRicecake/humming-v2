@@ -15,6 +15,7 @@ import '../../../audio/headset.dart' show openAppSettings;
 import '../../../l10n/generated/app_localizations.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
+import '../beat_flash.dart';
 import '../sheets/vocal_record_modal.dart';
 
 /// A line of the waveform box's ruler: where (0..1 of the width), what it
@@ -85,10 +86,18 @@ class VocalRecordSurface extends StatelessWidget {
     this.note,
     this.span = 1,
     this.phone = false,
+    this.beat,
+    this.bpm = 120,
   });
 
   /// ui-023: the phone's look.
   final bool phone;
+
+  /// ui-023 A: a take without the click (a phone on its speaker): the
+  /// box's border lights up on every beat, and while the take records the
+  /// beat's number is in its corner. Null: nothing of that.
+  final ValueListenable<BeatTick?>? beat;
+  final int bpm;
 
   /// How much of the box's width the recorded take covers (a take shorter
   /// than the section: an instrument take stopped early), 0..1.
@@ -220,30 +229,48 @@ class VocalRecordSurface extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Expanded(
-            child: Container(
-              key: const ValueKey('vocal-wave'),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: LT.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: LT.border),
-              ),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      key: const ValueKey('vocal-wave-ruler'),
-                      painter: _RulerPainter(marks),
-                    ),
-                  ),
-                  Positioned.fill(top: _RulerPainter.height, child: _content(context, l, phase, has)),
-                ],
-              ),
-            ),
-          ),
+          Expanded(child: _box(context, l, phase, has)),
         ],
       ),
+    );
+  }
+
+  Widget _box(BuildContext context, L10n l, String? phase, bool has) {
+    final beat = this.beat;
+    final box = Container(
+      key: const ValueKey('vocal-wave'),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: LT.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: LT.border),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              key: const ValueKey('vocal-wave-ruler'),
+              painter: _RulerPainter(marks),
+            ),
+          ),
+          Positioned.fill(top: _RulerPainter.height, child: _content(context, l, phase, has)),
+          // (the count-in has its own big number)
+          if (beat != null && phase == 'listen')
+            Positioned(
+              top: _RulerPainter.height + 6,
+              right: 12,
+              child: BeatCount(signal: beat, size: 40),
+            ),
+        ],
+      ),
+    );
+    if (beat == null) return box;
+    return BeatFlash(
+      key: const ValueKey('vocal-beat-flash'),
+      signal: beat,
+      bpm: bpm,
+      radius: 16,
+      child: box,
     );
   }
 

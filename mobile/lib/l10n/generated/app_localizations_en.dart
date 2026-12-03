@@ -4905,6 +4905,9 @@ class L10nEn extends L10n {
   String get phoneKitChange => 'Change kit';
 
   @override
+  String get phoneListenSpeaker => 'Speaker · recording without sound';
+
+  @override
   String get phoneVocalCut => 'Trim';
 
   @override

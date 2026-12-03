@@ -95,6 +95,36 @@ Future<HeadsetRoute> headsetRoute() async {
   }
 }
 
+/// ui-023 B: the output route, or null when the device cannot be asked (no
+/// native side answers). [headsetRoute] says "none" then; a caller that
+/// has to know whether it knows asks here.
+Future<HeadsetRoute?> headsetRouteKnown() async {
+  Future<HeadsetRoute?> presence() async {
+    try {
+      final has = await _channel.invokeMethod<bool>('hasHeadset');
+      if (has == null) return null;
+      return has ? HeadsetRoute.bluetooth : HeadsetRoute.none;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  try {
+    final r = await _channel.invokeMethod<String>('headsetRoute');
+    return switch (r) {
+      'wired' => HeadsetRoute.wired,
+      'bluetooth' => HeadsetRoute.bluetooth,
+      _ => HeadsetRoute.none,
+    };
+  } on PlatformException {
+    return presence();
+  } on MissingPluginException {
+    return presence();
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Older native side without headsetRoute — presence only, assume the
 /// conservative type (bluetooth: backing OK, no live monitoring).
 Future<HeadsetRoute> _presenceFallback() async {

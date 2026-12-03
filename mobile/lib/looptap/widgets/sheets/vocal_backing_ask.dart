@@ -12,14 +12,19 @@ import '../../theme/tokens.dart';
 import 'lt_modal.dart';
 
 /// true: headphones, false: speakers, null: closed without an answer.
-Future<bool?> showVocalBackingAsk(BuildContext context) => showLtModal<bool>(
+///
+/// [phone] (ui-023 B, where a phone cannot ask its device): a wide, low
+/// window with the two answers side by side, so that it fits a landscape
+/// phone in every language.
+Future<bool?> showVocalBackingAsk(BuildContext context, {bool phone = false}) => showLtModal<bool>(
   context,
-  width: 460,
-  child: const _VocalBackingAsk(),
+  width: phone ? 620 : 460,
+  child: _VocalBackingAsk(phone: phone),
 );
 
 class _VocalBackingAsk extends StatelessWidget {
-  const _VocalBackingAsk();
+  const _VocalBackingAsk({this.phone = false});
+  final bool phone;
 
   Widget _choice(BuildContext context, String key, IconData icon, String title, String sub, bool answer, {bool primary = false}) => Semantics(
     button: true,
@@ -83,11 +88,28 @@ class _VocalBackingAsk extends StatelessWidget {
         const SizedBox(height: 6),
         Text(l.vocalAskBody, style: LTType.inter(size: 12.5, color: LT.t2, height: 1.45)),
         const SizedBox(height: 14),
-        _choice(context, 'vocal-ask-earphones', LtIcons.headphones, l.vocalAskEarphones, l.vocalAskEarphonesSub, true, primary: true),
-        const SizedBox(height: 8),
-        _choice(context, 'vocal-ask-speakers', LtIcons.headsetOff, l.vocalAskSpeakers, l.vocalAskSpeakersSub, false),
-        const SizedBox(height: 12),
-        Text(l.vocalAskLater, style: LTType.inter(size: 11.5, color: LT.t3, height: 1.4)),
+        if (phone)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _choice(context, 'vocal-ask-earphones', LtIcons.headphones, l.vocalAskEarphones, l.vocalAskEarphonesSub, true, primary: true),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _choice(context, 'vocal-ask-speakers', LtIcons.headsetOff, l.vocalAskSpeakers, l.vocalAskSpeakersSub, false),
+                ),
+              ],
+            ),
+          )
+        else ...[
+          _choice(context, 'vocal-ask-earphones', LtIcons.headphones, l.vocalAskEarphones, l.vocalAskEarphonesSub, true, primary: true),
+          const SizedBox(height: 8),
+          _choice(context, 'vocal-ask-speakers', LtIcons.headsetOff, l.vocalAskSpeakers, l.vocalAskSpeakersSub, false),
+          const SizedBox(height: 12),
+          Text(l.vocalAskLater, style: LTType.inter(size: 11.5, color: LT.t3, height: 1.4)),
+        ],
       ],
     );
   }

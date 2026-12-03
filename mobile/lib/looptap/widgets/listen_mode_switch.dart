@@ -19,8 +19,8 @@ import 'sheets/vocal_backing_ask.dart';
 /// "How are you listening?" (where the program cannot tell). The answer is
 /// kept. true: headphones, false: speakers, null: closed without an answer
 /// (nothing is kept, and nothing should be recorded).
-Future<bool?> askListenMode(BuildContext context) async {
-  final earphones = await showVocalBackingAsk(context);
+Future<bool?> askListenMode(BuildContext context, {bool phone = false}) async {
+  final earphones = await showVocalBackingAsk(context, phone: phone);
   if (earphones == null) return null;
   final prefs = LoopPrefs.instance;
   unawaited(prefs.setVocalBackingOn(earphones));

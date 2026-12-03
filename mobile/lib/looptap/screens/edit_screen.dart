@@ -334,6 +334,60 @@ class _EditScreenState extends State<EditScreen>
   HeadsetRoute? _vocalRoute;
   bool _vocalRouteAsked = false;
 
+  // ── ui-023 B: how the singer listens, on a phone ──
+  /// The device could not be asked: the saved answer (the desktop's) says.
+  bool _vocalRouteUnknown = false;
+  Timer? _vocalRouteTimer;
+
+  /// A take plays the backing and the click.
+  bool get _vocalEarphones =>
+      _vocalRouteUnknown
+          ? LoopPrefs.instance.vocalBackingOn.value
+          : (_vocalRoute ?? HeadsetRoute.none) != HeadsetRoute.none;
+
+  /// The beats of a take that has no click (shown on the record screen).
+  final BeatSignal _vocalBeat = BeatSignal();
+
+  Future<void> _refreshVocalRoute() async {
+    final known = await headsetRouteKnown();
+    if (!mounted) return;
+    final route = known ?? HeadsetRoute.none;
+    if (route != _vocalRoute || (known == null) != _vocalRouteUnknown) {
+      setState(() {
+        _vocalRoute = route;
+        _vocalRouteUnknown = known == null;
+      });
+    }
+  }
+
+  /// The device does not say when a headset goes on or off: while the
+  /// phone's record screen is up and no take runs, it is asked again every
+  /// two seconds.
+  void _watchVocalRoute() {
+    if (_vocalRouteTimer != null) return;
+    _refreshVocalRoute();
+    _vocalRouteTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
+      if (!mounted || _desktop || !_vocalScreen || _phoneArrange || _vocalSoundView) {
+        timer.cancel();
+        _vocalRouteTimer = null;
+        return;
+      }
+      if (_vocalTake == null && !_vocalStarting && !_vocalAsking) _refreshVocalRoute();
+    });
+  }
+
+  /// The chip, where the device cannot say: the question of the first take.
+  Future<void> _askVocalListening() async {
+    if (_vocalTake != null || _vocalStarting || _vocalAsking) return;
+    _vocalAsking = true;
+    try {
+      await askListenMode(context, phone: true);
+    } finally {
+      _vocalAsking = false;
+    }
+    if (mounted) setState(() {});
+  }
+
   // ── ui-010 E-2: "Sound | Record" ──
   /// 'record' | 'sound': the side of the vocal screen that is up (for as
   /// long as the song is open).
@@ -1581,6 +1635,8 @@ class _EditScreenState extends State<EditScreen>
     MySoundLibrary.instance.removeListener(_padLibraryChanged);
     LoopPrefs.instance.vocalBackingOn.removeListener(_onListenMode);
     _humBeat.dispose();
+    _vocalBeat.dispose();
+    _vocalRouteTimer?.cancel();
     LoopPrefs.instance.gridFocus.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.timelineCollapsed.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.desktopView.removeListener(_layoutPrefsChanged);
@@ -6273,32 +6329,42 @@ class _EditScreenState extends State<EditScreen>
     // from the sound side: over to the record side, the section's take
     final song = _vocalView == 'record' && _vocalSong;
     HeadsetRoute route;
+    // The program cannot tell whether headphones are on: a desktop never
+    // can; a phone (ui-023 B) only when the device cannot be asked.
+    bool unknown;
     try {
-      route = await headsetRoute();
+      if (_desktop) {
+        route = await headsetRoute();
+        unknown = route == HeadsetRoute.none;
+      } else {
+        final known = await headsetRouteKnown();
+        route = known ?? HeadsetRoute.none;
+        unknown = known == null;
+      }
     } finally {
       _vocalStarting = false;
     }
     if (!mounted || !_vocalScreen || _vocalTake != null || _vocalFxBusy) return;
-    // (2026-12-01) where the program cannot tell whether headphones are on,
-    // the first take asks how the singer listens; closed without an answer,
-    // nothing is recorded. (ui-023: a phone can tell.)
-    final unknown = _desktop;
-    if (unknown && route == HeadsetRoute.none && !LoopPrefs.instance.vocalBackingAsked.value) {
+    // (2026-12-01) then the first take asks how the singer listens; closed
+    // without an answer, nothing is recorded
+    if (unknown && !LoopPrefs.instance.vocalBackingAsked.value) {
       if (_vocalAsking) return;
       _vocalAsking = true;
       bool? earphones;
       try {
         // (ui-028: the same question as a hum take's; the answer is kept)
-        earphones = await askListenMode(context);
+        earphones = await askListenMode(context, phone: !_desktop);
       } finally {
         _vocalAsking = false;
       }
       if (earphones == null || !mounted || !_vocalScreen || _vocalTake != null || _vocalFxBusy) return;
     }
     // ui-010 E-2: "I am listening on headphones" (the device settings)
-    final backing = unknown && route == HeadsetRoute.none && LoopPrefs.instance.vocalBackingOn.value;
+    final backing = unknown && LoopPrefs.instance.vocalBackingOn.value;
+    _vocalBeat.clear();
     setState(() {
       _vocalRoute = route;
+      _vocalRouteUnknown = !_desktop && unknown;
       if (!song) _vocalRange = 'section';
       _vocalView = 'record';
       // (the conservative type: the backing plays, no live monitoring)
@@ -6337,6 +6403,7 @@ class _EditScreenState extends State<EditScreen>
   }
 
   void _vocalTakeOver() {
+    _vocalBeat.clear();
     if (mounted && _vocalTake != null) setState(() => _vocalTake = null);
   }
 
@@ -6698,12 +6765,16 @@ class _EditScreenState extends State<EditScreen>
     final peaks = clip != null && clip.isNotEmpty ? clip : null;
     final marks = _vocalRulerMarks(song);
     final accent = _meta.color;
-    if (!_vocalRouteAsked) {
+    if (!_desktop) {
+      _watchVocalRoute();
+    } else if (!_vocalRouteAsked) {
       _vocalRouteAsked = true;
       headsetRoute().then((route) {
         if (mounted && route != _vocalRoute) setState(() => _vocalRoute = route);
       });
     }
+    // ui-023 A: a phone's take without the click shows the beat
+    final silent = !_desktop && take != null && take.route == HeadsetRoute.none;
     Widget surface(RecordTakeView? state) => ValueListenableBuilder<double>(
       valueListenable: _playStep,
       builder: (context, step, _) {
@@ -6721,6 +6792,8 @@ class _EditScreenState extends State<EditScreen>
           onRecord: _startVocalTake,
           playhead: at,
           phone: !_desktop,
+          beat: silent ? _vocalBeat : null,
+          bpm: _bpm,
           note:
               _vocalRoute == HeadsetRoute.none && !LoopPrefs.instance.vocalBackingOn.value
                   ? l.vocalRecNoBacking
@@ -6743,6 +6816,14 @@ class _EditScreenState extends State<EditScreen>
       startBacking: backing ? (take.song ? _startSongBacking : _startHumBacking) : null,
       stopBacking: backing ? (take.song ? _stopSongBacking : _stopHumBacking) : null,
       onDone: take.song ? _commitSongVocal : _commitVocalDeskTake,
+      onBeat:
+          silent
+              ? (beat, countIn) => _vocalBeat.tick(
+                beat: beat % kBeatsPerBar + 1,
+                accent: beat % kBeatsPerBar == 0,
+                countIn: countIn,
+              )
+              : null,
       screen: (context, state) => surface(RecordTakeView.vocal(state, L10n.of(context))),
       onExit: _vocalTakeOver,
     );
@@ -9310,6 +9391,15 @@ class _EditScreenState extends State<EditScreen>
                     child: left,
                   ),
                 ),
+                // ui-023 B: how the singer listens (a phone knows: the
+                // chip only says so)
+                if (_vocalScreen && !_vocalSoundView)
+                  PhoneListenChip(
+                    earphones: _vocalEarphones,
+                    height: height,
+                    compact: box.maxWidth < 700,
+                    onTap: _vocalRouteUnknown && _vocalTake == null && !_vocalStarting ? _askVocalListening : null,
+                  ),
                 // (no hum on the sample pad: a hum gives kick, snare and
                 // hi-hat, which its pads may not have)
                 if (_meta.kind != TrackKind.vocal && !_padTrack)
