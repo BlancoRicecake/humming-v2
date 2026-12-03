@@ -128,8 +128,11 @@ void main() {
   /// The i-th card on screen (1 = the first of the first row; the list is
   /// newest first, so that is not "Song 1").
   Rect card(WidgetTester tester, int i) {
+    // (ui-031: the card's parts are "song-card-art-…", "-title-…": the card
+    // itself is "song-card-<the song's id>")
+    final whole = RegExp(r'^song-card-lt\d+$');
     final rects = [
-      for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('song-card-')).evaluate())
+      for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String> && whole.hasMatch((w.key! as ValueKey<String>).value)).evaluate())
         tester.getRect(find.byWidget(e.widget)),
     ]..sort((a, b) => a.top != b.top ? a.top.compareTo(b.top) : a.left.compareTo(b.left));
     return rects[i - 1];

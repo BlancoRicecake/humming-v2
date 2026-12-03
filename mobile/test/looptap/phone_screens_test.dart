@@ -782,6 +782,80 @@ void main() {
       await shot('PWO-05/$name-empty-editor');
       await humSteps(name, size: size, insets: insets, locale: locale, all: name.startsWith('20'));
     }
+
+    // ── ui-031 (WO-12): the song cards, desktop and phone ──
+    final clock = DateTime(2026, 12, 3, 15, 0);
+    SongsScreen.debugNow = () => clock;
+    addTearDown(() => SongsScreen.debugNow = null);
+    Section part(String id, List<String> tracks, {int bars = 2, int repeats = 1}) => Section(
+      id: id,
+      name: id,
+      bars: bars,
+      repeats: repeats,
+      removedBaseTracks: {
+        for (final t in kTracks)
+          if (!tracks.contains(t.id)) t.id,
+      },
+    );
+    Song melodyCard(String id, String title, String key, String scale, int bpm, List<(int, int, int)> tune, Duration ago, {String track = 'melody'}) {
+      final a = part('A', ['melody', 'melodyDec', 'bass', 'drums', 'vocal'], bars: 8, repeats: 2);
+      a.tracks[track] = TrackData(notes: [for (final (midi, step, dur) in tune) _n(midi, step, dur)]);
+      return Song(id: id, title: title, key: key, scale: scale, bpm: bpm, sections: [a])..updatedAt = clock.subtract(ago);
+    }
+
+    final cards = <Song>[
+      melodyCard('c0', '여름밤', 'C', 'major', 110, const [(72, 8, 24), (69, 32, 16), (72, 48, 44), (67, 92, 6), (65, 98, 8), (62, 106, 22)], const Duration(days: 1)),
+      () {
+        final a = part('A', ['drums']);
+        a.tracks['drums'] = TrackData(
+          drums: [
+            for (var st = 0; st < 32; st += 2) DrumNote(kind: 'hihat', step: st),
+            for (final st in [4, 12, 20, 28]) DrumNote(kind: 'snare', step: st),
+            for (final st in [0, 7, 8, 13, 16, 19, 24, 30]) DrumNote(kind: 'kick', step: st),
+          ],
+        );
+        return Song(id: 'c1', title: '드럼 연습', key: 'A', scale: 'minor', bpm: 120, sections: [a])
+          ..updatedAt = clock.subtract(const Duration(days: 13));
+      }(),
+      () {
+        final a = part('A', ['vocal'], bars: 8);
+        a.tracks['vocal'] = TrackData(
+          clip: [for (var i = 0; i < 64; i++) (.15 + .6 * math.sin(i / 64 * math.pi * 5).abs() * (.5 + .5 * math.sin(i * 1.3).abs())).clamp(.05, 1.0)],
+        );
+        return Song(id: 'c2', title: '보컬 스케치', key: 'F', scale: 'major', bpm: 72, sections: [a])
+          ..updatedAt = clock.subtract(const Duration(minutes: 5));
+      }(),
+      Song(id: 'c3', title: 'Untitled loop 9', sections: [part('A', ['melody'])])..updatedAt = clock.subtract(const Duration(seconds: 20)),
+      melodyCard('c4', '출근길 허밍', 'G', 'major', 98, const [(67, 0, 8), (71, 8, 8), (74, 16, 16), (72, 32, 8), (71, 40, 8), (69, 48, 16), (67, 64, 32), (64, 96, 16), (67, 112, 16)], const Duration(hours: 3)),
+      melodyCard('c5', '베이스만 있는 곡', 'E', 'minor', 84, const [(40, 0, 16), (43, 16, 16), (45, 32, 16), (38, 48, 16), (40, 64, 32), (47, 96, 32)], const Duration(days: 3), track: 'bass'),
+      melodyCard('c6', '아주 아주 아주 아주 아주 긴 제목의 곡 입니다', 'D', 'dorian', 76, const [(62, 0, 4), (65, 4, 4), (69, 8, 8), (67, 16, 16), (62, 32, 32), (60, 64, 64)], const Duration(days: 40)),
+    ];
+    shop.library
+      ..clear()
+      ..addAll(cards);
+    SongsScreen.debugDesktopOverride = true;
+    EditScreen.debugDesktopOverride = true;
+    await openHome(const SongsScreen(), size: const Size(1264, 681));
+    await shot('WO-12/01-desktop-1264');
+    await openHome(const SongsScreen(), size: const Size(960, 600));
+    await shot('WO-12/02-desktop-960');
+    await openHome(const SongsScreen(), size: const Size(1264, 681), locale: 'en');
+    await shot('WO-12/03-desktop-en');
+    SongsScreen.debugDesktopOverride = false;
+    EditScreen.debugDesktopOverride = false;
+    await openHome(const SongsScreen());
+    await shot('WO-12/04-phone-844');
+    await tester.longPress(phoneKey('song-card-c0'));
+    await tester.pumpAndSettle();
+    await tap('song-card-c4');
+    await shot('WO-12/05-phone-picking');
+    await tap('songs-select-done');
+    await openHome(const SongsScreen(), size: kPhoneSmall);
+    await shot('WO-12/06-phone-667');
+    await openHome(const SongsScreen(), insets: kPhoneInsets);
+    await shot('WO-12/07-phone-notch');
+    await openHome(const SongsScreen(), size: kPhoneSmall, locale: 'en');
+    await shot('WO-12/08-phone-en-667');
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);
   });

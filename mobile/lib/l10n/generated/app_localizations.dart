@@ -943,12 +943,6 @@ abstract class L10n {
   /// **'새 루프 만들기'**
   String get ltSongsNewCard;
 
-  /// 곡 카드 아래 요약 (키 · 스케일 · BPM · 마디 수)
-  ///
-  /// In ko, this message translates to:
-  /// **'{key} {scale} · {bpm} BPM · {bars}마디'**
-  String ltSongCardMeta(String key, String scale, int bpm, int bars);
-
   /// 스케일 이름 — 펜타토닉 (마이너 펜타토닉)
   ///
   /// In ko, this message translates to:
@@ -8400,6 +8394,48 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'킷 바꾸기'**
   String get phoneKitChange;
+
+  /// No description provided for @songCardEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 음이 없어요'**
+  String get songCardEmpty;
+
+  /// No description provided for @songCardTracks.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙 {n}개'**
+  String songCardTracks(int n);
+
+  /// No description provided for @songEditedNow.
+  ///
+  /// In ko, this message translates to:
+  /// **'방금'**
+  String get songEditedNow;
+
+  /// No description provided for @songEditedMinutes.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}분 전'**
+  String songEditedMinutes(int n);
+
+  /// No description provided for @songEditedHours.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}시간 전'**
+  String songEditedHours(int n);
+
+  /// No description provided for @songEditedYesterday.
+  ///
+  /// In ko, this message translates to:
+  /// **'어제'**
+  String get songEditedYesterday;
+
+  /// No description provided for @songEditedDays.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}일 전'**
+  String songEditedDays(int n);
 
   /// No description provided for @phoneSongsPicked.
   ///

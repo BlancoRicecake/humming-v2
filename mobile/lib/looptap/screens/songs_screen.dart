@@ -17,6 +17,8 @@ import '../theme/tokens.dart';
 import '../widgets/save_error.dart';
 import '../state/cloud_auto_backup.dart';
 import '../widgets/cloud_backup_actions.dart';
+import '../music/song_card_art.dart';
+import '../widgets/song_card_art.dart';
 import '../widgets/song_cloud_badge.dart';
 import '../announcements/announcement_service.dart';
 import '../announcements/announcement_widgets.dart';
@@ -55,6 +57,10 @@ class SongsScreen extends StatefulWidget {
   /// Test seam for "start from a MIDI file"; null = the platform picker.
   @visibleForTesting
   static MidiFilePicker? debugMidiPicker;
+
+  /// Test seam for the cards' "edited ... ago"; null = the clock.
+  @visibleForTesting
+  static DateTime Function()? debugNow;
 
   @override
   State<SongsScreen> createState() => _SongsScreenState();
@@ -784,7 +790,8 @@ class _Grid extends StatelessWidget {
                 ? 150
                 : firstSong
                 ? needed.clamp(210.0, double.infinity)
-                : 150 * (scaler.scale(14) / 14).clamp(1.0, double.infinity),
+                // (ui-031: the desktop's card is 158 high)
+                : 158 * (scaler.scale(14) / 14).clamp(1.0, double.infinity),
       ),
       itemCount: songs.length + 1,
       itemBuilder: (context, i) {
@@ -903,7 +910,12 @@ class _Grid extends StatelessWidget {
   }
 }
 
-class _SongCard extends StatelessWidget {
+/// ui-031 (WO-12): a song's card. The upper 60 % is the song's picture (its
+/// melody as a line; see SongCardArt) with the key chip (and the BPM chip
+/// on the desktop) at the top left and the cloud mark at the top right.
+/// Under it the title and a small line: the length, the number of tracks
+/// (desktop), when it was edited.
+class _SongCard extends StatefulWidget {
   const _SongCard({
     required this.desktop,
     required this.song,
@@ -930,83 +942,170 @@ class _SongCard extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
+  State<_SongCard> createState() => _SongCardState();
+}
+
+class _SongCardState extends State<_SongCard> {
+  // (the desktop: the pointer is over the card)
+  bool _hover = false;
+
+  /// "Yesterday", "5 min ago", "Nov 20".
+  String _edited(BuildContext context, L10n l, DateTime at) {
+    final now = (SongsScreen.debugNow ?? DateTime.now)();
+    final ago = songEditedAgo(at, now);
+    return switch (ago.unit) {
+      SongEditedUnit.now => l.songEditedNow,
+      SongEditedUnit.minutes => l.songEditedMinutes(ago.n),
+      SongEditedUnit.hours => l.songEditedHours(ago.n),
+      SongEditedUnit.yesterday => l.songEditedYesterday,
+      SongEditedUnit.days => l.songEditedDays(ago.n),
+      SongEditedUnit.date =>
+        at.year == now.year
+            ? MaterialLocalizations.of(context).formatShortMonthDay(at)
+            : MaterialLocalizations.of(context).formatShortDate(at),
+    };
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    return Stack(
-      children: [
-        GestureDetector(
-          key: ValueKey('song-card-${song.id}'),
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: AnimatedContainer(
-            duration: LTMotion.state,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: picked ? LT.lime.withValues(alpha: .08) : LT.surface,
-              borderRadius: BorderRadius.circular(LTRadius.card),
-              border: Border.all(
-                color: picked ? LT.lime : LT.border,
-                width: picked ? 1.5 : 1,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final song = widget.song;
+    final desktop = widget.desktop;
+    final picked = widget.picked;
+    final art = SongCardArt.of(song);
+    final color = art.color ?? LT.t2;
+    final at = song.updatedAt;
+    final meta = [
+      songCardLength(art.seconds),
+      if (desktop) l.songCardTracks(art.tracks),
+      if (at != null) _edited(context, l, at),
+    ].join(' · ');
+    Widget chip(String key, String text, {required Color fg, required Color bg}) => Container(
+      key: ValueKey('$key-${song.id}'),
+      height: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(LTRadius.pill)),
+      // (as wide as its words, no wider)
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: LTType.inter(size: 11, weight: FontWeight.w800, color: fg),
+        ),
+      ),
+    );
+    final card = AnimatedContainer(
+      duration: LTMotion.state,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color:
+            picked
+                ? LT.lime.withValues(alpha: .08)
+                : _hover
+                ? LT.surface2
+                : LT.surface,
+        borderRadius: BorderRadius.circular(LTRadius.card),
+        border: Border.all(
+          color:
+              picked
+                  ? LT.lime
+                  : _hover
+                  ? LT.borderStrong
+                  : LT.border,
+          width: picked ? 1.5 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 60,
+            child: Stack(
+              key: ValueKey('song-card-art-${song.id}'),
               children: [
-                // waveform thumbnail (30 bars; every 5th lime)
-                Container(
-                  height: 64,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: LT.bg,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: LT.border),
-                  ),
+                Positioned.fill(
+                  child: SongCardArtView(art: art, emptyLabel: l.songCardEmpty),
+                ),
+                // the key (and the tempo on the desktop); the top right
+                // corner is the cloud mark's
+                Positioned(
+                  left: 10,
+                  top: 10,
+                  right: 44,
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      for (var i = 0; i < song.wave.length; i++)
-                        Expanded(
-                          child: Container(
-                            height: (song.wave[i] * 44).clamp(2, 44),
-                            margin: const EdgeInsets.symmetric(horizontal: 1),
-                            decoration: BoxDecoration(
-                              color: i % 5 == 0 ? LT.lime : LT.surface3,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
+                      Flexible(
+                        child: chip(
+                          'song-card-key',
+                          '${song.key} ${ltScaleLabel(l, song.scale)}',
+                          fg: color,
+                          bg: color.withValues(alpha: .13),
                         ),
+                      ),
+                      if (desktop) ...[
+                        const SizedBox(width: 6),
+                        chip('song-card-bpm', '${song.bpm} BPM', fg: LT.t2, bg: LT.surface3),
+                      ],
                     ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  song.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: LTType.inter(
-                    size: 14,
-                    weight: FontWeight.w700,
-                    color: LT.t1,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l.ltSongCardMeta(
-                    song.key,
-                    ltScaleLabel(l, song.scale),
-                    song.bpm,
-                    song.bars,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: LTType.mono(size: 10, color: LT.t3),
                 ),
               ],
             ),
           ),
+          Expanded(
+            flex: 40,
+            child: Padding(
+              // (the menu's dots are at the right end)
+              padding: EdgeInsets.fromLTRB(desktop ? 14 : 12, 0, 44, 4),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    song.title,
+                    key: ValueKey('song-card-title-${song.id}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: LTType.inter(size: 14, weight: FontWeight.w700, color: LT.t1),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    meta,
+                    key: ValueKey('song-card-meta-${song.id}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: LTType.mono(size: 10, color: LT.t3),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final tap = GestureDetector(
+      key: ValueKey('song-card-${song.id}'),
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      child: card,
+    );
+    return Stack(
+      children: [
+        Positioned.fill(
+          child:
+              desktop
+                  ? MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    onEnter: (_) => setState(() => _hover = true),
+                    onExit: (_) => setState(() => _hover = false),
+                    child: tap,
+                  )
+                  : tap,
         ),
-        // select mode: a check mark instead of the menu
-        if (selecting)
+        // select mode: a check mark instead of the cloud mark and the menu
+        if (widget.selecting)
           Positioned(
             top: 8,
             right: 8,
@@ -1028,24 +1127,24 @@ class _SongCard extends StatelessWidget {
             ),
           )
         else ...[
-        // biz-001 D: the automatic cloud backup's mark, left of the menu
-        Positioned(bottom: 6, right: 38, child: SongCloudBadge(songId: song.id)),
-        // 3-dot 메뉴 — 카드 우하단 overlay. PopupMenuButton 으로 rename/duplicate/delete.
-        Positioned(
-          bottom: desktop ? 6 : 0,
-          right: desktop ? 6 : 0,
-          child: _CardMenu(
-            desktop: desktop,
-            // ui-024 B: "select several" starts the picking with this song
-            onSelectMany: desktop ? null : onLongPress,
-            onExport: onExport,
-            onRename: onRename,
-            onDuplicate: onDuplicate,
-            onBackup: onBackup,
-            onCloud: onCloud,
-            onDelete: onDelete,
+          // biz-001 D: the automatic cloud backup's mark (ui-031: top right)
+          Positioned(top: 8, right: 8, child: SongCloudBadge(songId: song.id)),
+          // the three dots: export, backup, rename, duplicate, delete
+          Positioned(
+            bottom: desktop ? 6 : 0,
+            right: desktop ? 6 : 0,
+            child: _CardMenu(
+              desktop: desktop,
+              // ui-024 B: "select several" starts the picking with this song
+              onSelectMany: desktop ? null : widget.onLongPress,
+              onExport: widget.onExport,
+              onRename: widget.onRename,
+              onDuplicate: widget.onDuplicate,
+              onBackup: widget.onBackup,
+              onCloud: widget.onCloud,
+              onDelete: widget.onDelete,
+            ),
           ),
-        ),
         ],
       ],
     );

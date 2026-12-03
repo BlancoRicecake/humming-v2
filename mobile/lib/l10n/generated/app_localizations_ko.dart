@@ -481,11 +481,6 @@ class L10nKo extends L10n {
   String get ltSongsNewCard => '새 루프 만들기';
 
   @override
-  String ltSongCardMeta(String key, String scale, int bpm, int bars) {
-    return '$key $scale · $bpm BPM · $bars마디';
-  }
-
-  @override
   String get ltScalePenta => '펜타토닉';
 
   @override
@@ -4623,6 +4618,35 @@ class L10nKo extends L10n {
 
   @override
   String get phoneKitChange => '킷 바꾸기';
+
+  @override
+  String get songCardEmpty => '아직 음이 없어요';
+
+  @override
+  String songCardTracks(int n) {
+    return '트랙 $n개';
+  }
+
+  @override
+  String get songEditedNow => '방금';
+
+  @override
+  String songEditedMinutes(int n) {
+    return '$n분 전';
+  }
+
+  @override
+  String songEditedHours(int n) {
+    return '$n시간 전';
+  }
+
+  @override
+  String get songEditedYesterday => '어제';
+
+  @override
+  String songEditedDays(int n) {
+    return '$n일 전';
+  }
 
   @override
   String phoneSongsPicked(int n) {

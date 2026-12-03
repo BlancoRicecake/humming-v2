@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1406;
+const int kLongL10nTexts = 1412;
 
 class LongL10n extends L10nKo {
   @override
@@ -2436,6 +2436,12 @@ class LongL10n extends L10nKo {
   @override
   String get phoneKitChange => longText(super.phoneKitChange);
   @override
+  String get songCardEmpty => longText(super.songCardEmpty);
+  @override
+  String get songEditedNow => longText(super.songEditedNow);
+  @override
+  String get songEditedYesterday => longText(super.songEditedYesterday);
+  @override
   String get phoneSongsNewCard => longText(super.phoneSongsNewCard);
   @override
   String get phoneListenSpeaker => longText(super.phoneListenSpeaker);
@@ -2507,8 +2513,6 @@ class LongL10n extends L10nKo {
   String ltExportMeta(int count, int bars, int bpm) => longText(super.ltExportMeta(count, bars, bpm));
   @override
   String ltExportVocalSkipped(int count) => longText(super.ltExportVocalSkipped(count));
-  @override
-  String ltSongCardMeta(String key, String scale, int bpm, int bars) => longText(super.ltSongCardMeta(key, scale, bpm, bars));
   @override
   String ltInstrumentSheetTitle(String track) => longText(super.ltInstrumentSheetTitle(track));
   @override
@@ -2849,6 +2853,14 @@ class LongL10n extends L10nKo {
   String updateCheckFailed(String version) => longText(super.updateCheckFailed(version));
   @override
   String phoneDrumSounds(int n, int max) => longText(super.phoneDrumSounds(n, max));
+  @override
+  String songCardTracks(int n) => longText(super.songCardTracks(n));
+  @override
+  String songEditedMinutes(int n) => longText(super.songEditedMinutes(n));
+  @override
+  String songEditedHours(int n) => longText(super.songEditedHours(n));
+  @override
+  String songEditedDays(int n) => longText(super.songEditedDays(n));
   @override
   String phoneSongsPicked(int n) => longText(super.phoneSongsPicked(n));
   @override

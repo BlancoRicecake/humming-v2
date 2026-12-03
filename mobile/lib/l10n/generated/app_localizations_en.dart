@@ -503,11 +503,6 @@ class L10nEn extends L10n {
   String get ltSongsNewCard => 'Start a new loop';
 
   @override
-  String ltSongCardMeta(String key, String scale, int bpm, int bars) {
-    return '$key $scale · $bpm BPM · $bars bars';
-  }
-
-  @override
   String get ltScalePenta => 'Penta';
 
   @override
@@ -4903,6 +4898,41 @@ class L10nEn extends L10n {
 
   @override
   String get phoneKitChange => 'Change kit';
+
+  @override
+  String get songCardEmpty => 'No notes yet';
+
+  @override
+  String songCardTracks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n tracks',
+      one: '1 track',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songEditedNow => 'Just now';
+
+  @override
+  String songEditedMinutes(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String songEditedHours(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String get songEditedYesterday => 'Yesterday';
+
+  @override
+  String songEditedDays(int n) {
+    return '$n days ago';
+  }
 
   @override
   String phoneSongsPicked(int n) {
