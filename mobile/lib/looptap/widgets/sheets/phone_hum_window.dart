@@ -11,6 +11,8 @@
 // Through the phone's speaker nothing sounds and the window's border shows
 // the beat; with a headset the click and the section are heard (the editor
 // decides and tells [heard]).
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -213,36 +215,64 @@ class _PhoneHumWindowState extends State<_PhoneHumWindow> {
             borderRadius: BorderRadius.circular(LTRadius.control),
             border: Border.all(color: LT.border),
           ),
-          child: Row(
-            children: [
-              Ms(LtIcons.mic, size: 17, color: mic == HumMic.silent ? LT.t3 : LT.t2),
-              const SizedBox(width: 8),
-              Text(l.vocalDeviceMic, style: LTType.inter(size: 12.5, weight: FontWeight.w700, color: LT.t1)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(LTRadius.pill),
-                  child: Container(
-                    key: const ValueKey('hum-mic-level'),
-                    height: 6,
-                    color: LT.surface3,
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: level.clamp(0.0, 1.0),
-                      child: Container(color: LT.lime),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // (wide words, large text: the two labels get smaller, the
+              // level keeps at least a quarter of the row)
+              final room = math.max(0.0, box.maxWidth - 47);
+              return Row(
+                children: [
+                  Ms(LtIcons.mic, size: 17, color: mic == HumMic.silent ? LT.t3 : LT.t2),
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: room * .3),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        l.vocalDeviceMic,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: LTType.inter(size: 12.5, weight: FontWeight.w700, color: LT.t1),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              if (mic != HumMic.unknown) ...[
-                const SizedBox(width: 10),
-                Text(
-                  mic == HumMic.ok ? l.humReadyMicOk : l.humReadyMicSilent,
-                  key: const ValueKey('hum-mic-status'),
-                  style: LTType.inter(size: 11.5, color: mic == HumMic.ok ? LT.t2 : LT.amber),
-                ),
-              ],
-            ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(LTRadius.pill),
+                      child: Container(
+                        key: const ValueKey('hum-mic-level'),
+                        height: 6,
+                        color: LT.surface3,
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: level.clamp(0.0, 1.0),
+                          child: Container(color: LT.lime),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (mic != HumMic.unknown) ...[
+                    const SizedBox(width: 10),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: room * .45),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          mic == HumMic.ok ? l.humReadyMicOk : l.humReadyMicSilent,
+                          key: const ValueKey('hum-mic-status'),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: LTType.inter(size: 11.5, color: mic == HumMic.ok ? LT.t2 : LT.amber),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
         ),
         const SizedBox(height: 12),

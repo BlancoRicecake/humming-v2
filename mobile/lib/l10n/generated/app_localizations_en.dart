@@ -3085,6 +3085,9 @@ class L10nEn extends L10n {
   String get saveStateFailed => 'Could not save';
 
   @override
+  String get saveStateFailedShort => 'Save failed';
+
+  @override
   String get saveStateRetry => 'Save again';
 
   @override

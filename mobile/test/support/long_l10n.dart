@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1394;
+const int kLongL10nTexts = 1395;
 
 class LongL10n extends L10nKo {
   @override
@@ -1617,6 +1617,8 @@ class LongL10n extends L10nKo {
   String get saveStateSavedPlain => longText(super.saveStateSavedPlain);
   @override
   String get saveStateFailed => longText(super.saveStateFailed);
+  @override
+  String get saveStateFailedShort => longText(super.saveStateFailedShort);
   @override
   String get saveStateRetry => longText(super.saveStateRetry);
   @override

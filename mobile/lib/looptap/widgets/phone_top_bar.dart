@@ -151,10 +151,17 @@ class PhoneTopBar extends StatelessWidget {
     }
 
     // ── widths ──
+    // "could not save" is the one state that must not be cut to "…": the
+    // title keeps room for its short words at least (large text: the rest
+    // of the bar gives way a step earlier)
+    final minTitle =
+        saveFailed
+            ? (textWidth(l.saveStateFailedShort, _saveStyle(ink)) + 13).clamp(_minTitle, _maxTitle)
+            : _minTitle;
     final titleNatural = math.max(
       textWidth(title.isEmpty ? ' ' : title, _titleStyle),
       textWidth(saveText, _saveStyle(ink)) + 13,
-    ).clamp(_minTitle, _maxTitle);
+    ).clamp(minTitle, _maxTitle);
     final viewLabels = [l.viewArrange, l.viewEdit];
     double viewWidth({required bool icons}) =>
         view == null
@@ -187,12 +194,15 @@ class PhoneTopBar extends StatelessWidget {
             bpmWidth(unit: bpmUnitShown) +
             keyWidth(scale: keyScaleShown) +
             (folded ? _hit : 4 * _hit);
-        if (need() + _minTitle > room) keyScaleShown = false;
-        if (need() + _minTitle > room) bpmUnitShown = false;
-        if (need() + _minTitle > room) viewIcons = view != null;
-        if (need() + _minTitle > room) folded = true;
-        final titleWidth = math.min(titleNatural, math.max(_minTitle, room - need()));
+        if (need() + minTitle > room) keyScaleShown = false;
+        if (need() + minTitle > room) bpmUnitShown = false;
+        if (need() + minTitle > room) viewIcons = view != null;
+        if (need() + minTitle > room) folded = true;
+        final titleWidth = math.min(titleNatural, math.max(minTitle, room - need()));
         final total = need() + titleWidth;
+        // where the whole sentence has no room, the short words say it
+        final saveShown =
+            saveFailed && textWidth(saveText, _saveStyle(ink)) + 13 > titleWidth ? l.saveStateFailedShort : saveText;
 
         final row = Row(
           children: [
@@ -208,7 +218,7 @@ class PhoneTopBar extends StatelessWidget {
             SizedBox(
               width: titleWidth,
               height: barHeight,
-              child: _titleBlock(l, saveText, dot, ink),
+              child: _titleBlock(l, saveShown, saveText, dot, ink),
             ),
             const SizedBox(width: 6),
             if (view != null) ...[
@@ -316,7 +326,9 @@ class PhoneTopBar extends StatelessWidget {
     );
   }
 
-  Widget _titleBlock(L10n l, String saveText, Color dot, Color ink) {
+  /// [saveText]: what the line shows; [saveSaid]: what a screen reader
+  /// hears (the whole sentence, also where the short words are shown).
+  Widget _titleBlock(L10n l, String saveText, String saveSaid, Color dot, Color ink) {
     final line = Row(
       key: const ValueKey('phone-save-state'),
       mainAxisSize: MainAxisSize.min,
@@ -331,6 +343,7 @@ class PhoneTopBar extends StatelessWidget {
         Flexible(
           child: Text(
             saveText,
+            semanticsLabel: saveSaid,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: _saveStyle(ink),

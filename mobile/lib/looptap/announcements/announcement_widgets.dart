@@ -279,6 +279,7 @@ class _AnnouncementCenterScreenState extends State<AnnouncementCenterScreen> {
     final lang = _lang(context);
     final items = _s.visible;
     final fmt = DateFormat.yMd(lang);
+    final safe = MediaQuery.paddingOf(context);
     return Scaffold(
       backgroundColor: LT.bg,
       appBar: AppBar(
@@ -295,7 +296,8 @@ class _AnnouncementCenterScreenState extends State<AnnouncementCenterScreen> {
       body: RefreshIndicator(
         onRefresh: () => _s.refresh(force: true),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          // (a phone held sideways: clear of the notch and the home indicator)
+          padding: EdgeInsets.fromLTRB(16 + safe.left, 16, 16 + safe.right, 16 + safe.bottom),
           children: [
             if (_s.stale && _s.fetchedAt != null)
               Padding(

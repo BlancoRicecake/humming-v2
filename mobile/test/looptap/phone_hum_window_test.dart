@@ -249,6 +249,7 @@ void main() {
     Size size = kPhone,
     bool long = false,
     EdgeInsets insets = EdgeInsets.zero,
+    double textScale = 1,
   }) async {
     collectOverflows(overflows);
     addTearDown(() async {
@@ -266,7 +267,11 @@ void main() {
           supportedLocales: L10n.supportedLocales,
           builder:
               (context, child) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(padding: insets, viewPadding: insets),
+                data: MediaQuery.of(context).copyWith(
+                  padding: insets,
+                  viewPadding: insets,
+                  textScaler: TextScaler.linear(textScale),
+                ),
                 child: child!,
               ),
           home: EditScreen(song: song(), humEngine: engine),
@@ -467,6 +472,25 @@ void main() {
     for (final sound in ['킥', '스네어', '하이햇']) {
       expect(find.textContaining(sound), findsWidgets, reason: sound);
     }
+    expect(overflows, isEmpty);
+  });
+
+  // The sweep's G (docs/work-orders/phone-sweep.md): wide words at 1.3 on a
+  // small phone overflowed the microphone row.
+  testWidgets('large English text on a small phone: the microphone row does not overflow, the level keeps its room', (
+    tester,
+  ) async {
+    await open(tester, notes(), size: kPhoneSmall, insets: kPhoneInsets, locale: 'en', textScale: 1.3);
+    final row = tester.getRect(k('hum-mic'));
+    expect(tester.getRect(k('hum-mic-status')).right, lessThanOrEqualTo(row.right - 11.5));
+    expect(tester.getSize(k('hum-mic-level')).width, greaterThan(24));
+    expect(overflows, isEmpty);
+  });
+
+  testWidgets('the usual size: the words of the microphone row are not scaled', (tester) async {
+    await open(tester, notes());
+    final status = k('hum-mic-status');
+    expect(tester.getRect(status).width, closeTo(tester.getSize(status).width, .01));
     expect(overflows, isEmpty);
   });
 

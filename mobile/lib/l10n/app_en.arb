@@ -1051,6 +1051,7 @@
   "saveStateAuto": "Auto-saved · {time}",
   "@saveStateAuto": {"placeholders": {"time": {"type": "String"}}},
   "saveStateFailed": "Could not save",
+  "saveStateFailedShort": "Save failed",
   "saveStateRetry": "Save again",
   "backupMake": "Make a backup file",
   "backupMakeHint": "A working file you can open again later",

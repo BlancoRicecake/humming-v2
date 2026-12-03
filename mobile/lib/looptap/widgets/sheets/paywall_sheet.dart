@@ -756,11 +756,18 @@ class _PaywallSheetState extends State<_PaywallSheet> {
     }
   }
 
+  /// The phone's right column (the plans, what is billed, the auto-renewal
+  /// words, the button) grows with the device's text size only this far, so
+  /// that on a small phone the plans keep most of their room above what is
+  /// billed (the sweep's E). The left column and the links follow the device.
+  static const double _phoneRightTextScale = 1.15;
+
   /// ui-025 C: the phone's two columns. The same states and the same
   /// handlers as the stacked window; only the places differ. Left: why the
   /// window opened, the benefits, the small links. Right: the two plans,
   /// what is billed and the auto-renewal words (App Store Guideline
-  /// 3.1.2(c): never left out), and the button, which stays in view.
+  /// 3.1.2(c): never left out), and the button; those three stay in view
+  /// (the plans scroll above them where the screen is short).
   Widget _phone(BuildContext context, LoopStore store, L10n l, {required bool disabled, required String? hint}) {
     final isYearly = _selected == kProductYearly;
     final billed = isYearly ? IapPricing.yearlyLabel() : IapPricing.monthlyLabel();
@@ -842,114 +849,123 @@ class _PaywallSheetState extends State<_PaywallSheet> {
           link('paywall-refund', l.refundScreenTitle, () => LegalDocScreen.open(context, LegalDoc.refund)),
         ],
       ),
-      right: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _PlanCard(
-            productId: kProductYearly,
-            title: l.payPlanYearly,
-            price: IapPricing.yearlyLabel(),
-            per: l.payPerMonthEquiv(IapPricing.yearlyAsMonthlyLabel()),
-            selected: isYearly,
-            dense: true,
-            onTap: _busy ? null : () => setState(() => _selected = kProductYearly),
-          ),
-          const SizedBox(height: 8),
-          _PlanCard(
-            productId: kProductMonthly,
-            title: l.payPlanMonthly,
-            price: IapPricing.monthlyLabel(),
-            per: l.payBilledMonthly,
-            selected: !isYearly,
-            dense: true,
-            onTap: _busy ? null : () => setState(() => _selected = kProductMonthly),
-          ),
-          const SizedBox(height: 10),
-          // what is billed is the largest price on the screen; the trial
-          // and auto-renewal words sit under it, smaller
-          Text.rich(
-            key: const ValueKey('paywall-billed'),
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: billed,
-                  style: LTType.inter(size: 20, weight: FontWeight.w800, color: LT.t1),
-                ),
-                TextSpan(
-                  text: l.payPerPeriod(period),
-                  style: LTType.inter(size: 12.5, weight: FontWeight.w600, color: LT.t2),
-                ),
-              ],
+      right: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: _phoneRightTextScale,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _PlanCard(
+              productId: kProductYearly,
+              title: l.payPlanYearly,
+              price: IapPricing.yearlyLabel(),
+              per: l.payPerMonthEquiv(IapPricing.yearlyAsMonthlyLabel()),
+              selected: isYearly,
+              dense: true,
+              onTap: _busy ? null : () => setState(() => _selected = kProductYearly),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            disclosure,
-            key: const ValueKey('paywall-disclosure'),
-            style: LTType.inter(size: 11, color: LT.t3, height: 1.4),
-          ),
-        ],
+            const SizedBox(height: 8),
+            _PlanCard(
+              productId: kProductMonthly,
+              title: l.payPlanMonthly,
+              price: IapPricing.monthlyLabel(),
+              per: l.payBilledMonthly,
+              selected: !isYearly,
+              dense: true,
+              onTap: _busy ? null : () => setState(() => _selected = kProductMonthly),
+            ),
+          ],
+        ),
       ),
-      rightFooter: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            button: true,
-            enabled: !(disabled || _busy),
-            child: GestureDetector(
-              key: const ValueKey('paywall-subscribe'),
-              onTap: disabled || _busy ? null : () => _buy(store, _selected),
-              child: Opacity(
-                opacity: disabled || _busy ? 0.55 : 1,
-                child: Container(
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: LT.lime,
-                    borderRadius: BorderRadius.circular(LTRadius.control),
+      rightFooter: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: _phoneRightTextScale,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // what is billed is the largest price on the screen; the trial
+            // and auto-renewal words sit under it, smaller. Both are with
+            // the button, outside the part that scrolls: on a small phone
+            // with large text the two plans scroll, these never leave the
+            // screen (the sweep's E)
+            Text.rich(
+              key: const ValueKey('paywall-billed'),
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: billed,
+                    style: LTType.inter(size: 20, weight: FontWeight.w800, color: LT.t1),
                   ),
-                  child:
-                      _busy
-                          ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2.5, color: LT.bg),
-                              ),
-                              if (_pending) ...[
-                                const SizedBox(width: 10),
-                                Flexible(
-                                  child: Text(
-                                    l.payPendingButton,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.bg),
-                                  ),
+                  TextSpan(
+                    text: l.payPerPeriod(period),
+                    style: LTType.inter(size: 12.5, weight: FontWeight.w600, color: LT.t2),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              disclosure,
+              key: const ValueKey('paywall-disclosure'),
+              style: LTType.inter(size: 11, color: LT.t3, height: 1.4),
+            ),
+            const SizedBox(height: 6),
+            Semantics(
+              button: true,
+              enabled: !(disabled || _busy),
+              child: GestureDetector(
+                key: const ValueKey('paywall-subscribe'),
+                onTap: disabled || _busy ? null : () => _buy(store, _selected),
+                child: Opacity(
+                  opacity: disabled || _busy ? 0.55 : 1,
+                  child: Container(
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: LT.lime,
+                      borderRadius: BorderRadius.circular(LTRadius.control),
+                    ),
+                    child:
+                        _busy
+                            ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2.5, color: LT.bg),
                                 ),
+                                if (_pending) ...[
+                                  const SizedBox(width: 10),
+                                  Flexible(
+                                    child: Text(
+                                      l.payPendingButton,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.bg),
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
-                          )
-                          : Text(
-                            l.paySubscribe,
-                            style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.bg),
-                          ),
+                            )
+                            : Text(
+                              l.paySubscribe,
+                              style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.bg),
+                            ),
+                  ),
                 ),
               ),
             ),
-          ),
-          if (disabled)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                l.payStoreUnavailable,
-                key: const ValueKey('paywall-store-unavailable'),
-                style: LTType.inter(size: 11.5, color: LT.t3),
+            if (disabled)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  l.payStoreUnavailable,
+                  key: const ValueKey('paywall-store-unavailable'),
+                  style: LTType.inter(size: 11.5, color: LT.t3),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

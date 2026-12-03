@@ -89,6 +89,7 @@ void main() {
     EdgeInsets insets = EdgeInsets.zero,
     String locale = 'ko',
     bool long = false,
+    double textScale = 1,
   }) async {
     collectOverflows(overflows);
     await openPhoneSheet(
@@ -98,6 +99,7 @@ void main() {
       insets: insets,
       locale: locale,
       long: long,
+      textScale: textScale,
       open: (context) => showPaywallSheet(context, trigger: trigger),
     );
   }
@@ -106,6 +108,52 @@ void main() {
     final sheet = phoneSheetRect(tester), r = tester.getRect(k(key));
     return sheet.contains(r.topLeft) && sheet.contains(r.bottomRight);
   }
+
+  // The sweep's E (docs/work-orders/phone-sweep.md): at 1.3 on a small phone
+  // the auto-renewal words were pushed out of view. They are with the button
+  // now, outside the part that scrolls.
+  for (final (name, size, insets, locale, long, scale) in const [
+    ('667 ko x1.3', kPhoneSmall, EdgeInsets.zero, 'ko', false, 1.3),
+    ('667 en notch x1.3', kPhoneSmall, kPhoneInsets, 'en', false, 1.3),
+    ('667 long notch', kPhoneSmall, kPhoneInsets, 'ko', true, 1.0),
+    ('844 ko x1.3', kPhone, kPhoneInsets, 'ko', false, 1.3),
+  ]) {
+    testWidgets('what is billed, the auto-renewal words and the button never need scrolling: $name', (tester) async {
+      await show(tester, size: size, insets: insets, locale: locale, long: long, textScale: scale);
+      final sheet = phoneSheetRect(tester);
+      final plans = tester.getRect(k('phone-sheet-right'));
+      Rect? above;
+      for (final key in ['paywall-billed', 'paywall-disclosure', 'paywall-subscribe']) {
+        final r = tester.getRect(k(key));
+        expect(inside(tester, key), isTrue, reason: key);
+        // under the part that scrolls, one under the other
+        expect(r.top, greaterThanOrEqualTo(plans.bottom - .5), reason: key);
+        if (above != null) expect(r.top, greaterThanOrEqualTo(above.bottom - .5), reason: key);
+        above = r;
+        expect(
+          find.ancestor(of: k(key), matching: find.byKey(const ValueKey('phone-sheet-right'))),
+          findsNothing,
+          reason: '$key scrolls',
+        );
+      }
+      expect(sheet.bottom, lessThanOrEqualTo(size.height - insets.bottom));
+      // the yearly plan (the one chosen to start with) is in view from its top
+      expect(tester.getRect(k('paywall-plan-$kProductYearly')).top, greaterThanOrEqualTo(plans.top - .5));
+      expect(plans.height, greaterThan(40));
+      // the right column stops at 1.15; the left one follows the device
+      final cap = scale > 1.15 ? 115.0 : scale * 100;
+      expect(MediaQuery.textScalerOf(tester.element(k('paywall-disclosure'))).scale(100), closeTo(cap, .01));
+      expect(MediaQuery.textScalerOf(tester.element(k('paywall-subscribe'))).scale(100), closeTo(cap, .01));
+      expect(MediaQuery.textScalerOf(tester.element(k('paywall-plan-$kProductYearly'))).scale(100), closeTo(cap, .01));
+      expect(MediaQuery.textScalerOf(tester.element(k('paywall-benefit-songs'))).scale(100), closeTo(scale * 100, .01));
+      expect(overflows, isEmpty);
+    });
+  }
+
+  testWidgets('the usual text size: the right column is not changed by the limit', (tester) async {
+    await show(tester, size: kPhoneSmall, insets: kPhoneInsets);
+    expect(MediaQuery.textScalerOf(tester.element(k('paywall-disclosure'))).scale(100), closeTo(100, .01));
+  });
 
   testWidgets('16. two columns: the benefits and the links on the left, the plans, the price, the words and the button on the right', (tester) async {
     await show(tester);
@@ -119,10 +167,15 @@ void main() {
     expect(find.text('오디오 · MIDI · 스템'), findsOneWidget);
     expect(find.textContaining('MP3'), findsNothing, reason: 'the phone makes no MP3');
     expect(find.text('곡을 올려 두고 다른 컴퓨터나 폰에서 받아요'), findsOneWidget);
-    for (final key in ['paywall-plan-$kProductYearly', 'paywall-plan-$kProductMonthly', 'paywall-billed', 'paywall-disclosure']) {
+    for (final key in ['paywall-plan-$kProductYearly', 'paywall-plan-$kProductMonthly']) {
       expect(right.contains(tester.getCenter(k(key))), isTrue, reason: key);
     }
-    expect(tester.getCenter(k('paywall-subscribe')).dx, greaterThan(right.left));
+    // (what is billed and the words are with the button, under the plans)
+    for (final key in ['paywall-billed', 'paywall-disclosure', 'paywall-subscribe']) {
+      final r = tester.getRect(k(key));
+      expect(r.left, closeTo(right.left, .5), reason: key);
+      expect(r.top, greaterThanOrEqualTo(right.bottom), reason: key);
+    }
     // what is billed, and the auto-renewal words (never left out)
     expect(find.textContaining(IapPricing.yearlyLabel(), findRichText: true), findsWidgets);
     expect(tester.widget<Text>(k('paywall-disclosure')).data, contains('자동 갱신'));

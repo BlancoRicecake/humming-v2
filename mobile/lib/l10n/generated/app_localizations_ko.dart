@@ -2914,6 +2914,9 @@ class L10nKo extends L10n {
   String get saveStateFailed => '저장하지 못했어요';
 
   @override
+  String get saveStateFailedShort => '저장 실패';
+
+  @override
   String get saveStateRetry => '다시 저장하기';
 
   @override

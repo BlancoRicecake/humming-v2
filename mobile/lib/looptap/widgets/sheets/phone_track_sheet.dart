@@ -11,6 +11,8 @@
 //
 // The window only shows; the editor owns the values and the handlers.
 // [read] is asked again after every change made while the window is open.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -174,6 +176,7 @@ class _PhoneTrackSheetState extends State<_PhoneTrackSheet> {
               Symbols.arrow_upward,
               l.phoneTrackMoveUp,
               locked || !d.canMoveUp ? null : () => _stay(widget.onMoveUp),
+              shrink: true,
             ),
           ),
           const SizedBox(width: 8),
@@ -183,6 +186,7 @@ class _PhoneTrackSheetState extends State<_PhoneTrackSheet> {
               Symbols.arrow_downward,
               l.phoneTrackMoveDown,
               locked || !d.canMoveDown ? null : () => _stay(widget.onMoveDown),
+              shrink: true,
             ),
           ),
         ],
@@ -308,8 +312,10 @@ class _PhoneTrackSheetState extends State<_PhoneTrackSheet> {
     String? detail,
     bool chevron = false,
     Color? color,
+    bool shrink = false,
   }) {
     final ink = onTap == null ? LT.t3 : color ?? LT.t1;
+    final style = LTType.inter(size: 13, weight: FontWeight.w700, color: ink);
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -330,12 +336,16 @@ class _PhoneTrackSheetState extends State<_PhoneTrackSheet> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: LTType.inter(size: 13, weight: FontWeight.w700, color: ink),
-                    ),
+                    // (the two half-width buttons: the words get smaller
+                    // where they would be cut to the same "Move …")
+                    if (shrink)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(label, maxLines: 1, softWrap: false, style: style),
+                      )
+                    else
+                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
                     if (detail != null && detail.isNotEmpty)
                       Text(
                         detail,
@@ -362,47 +372,67 @@ class _PhoneTrackSheetState extends State<_PhoneTrackSheet> {
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.only(left: 12, right: 12),
       decoration: _box,
-      child: Row(
-        children: [
-          const Ms(Symbols.sync_alt, size: 18, color: LT.t2),
-          const SizedBox(width: 10),
-          Text(
-            l.inspectorBalance,
-            maxLines: 1,
-            style: LTType.inter(size: 13, weight: FontWeight.w700),
-          ),
-          Expanded(
-            child: GestureDetector(
-              key: const ValueKey('track-sheet-pan-reset'),
-              onDoubleTap: d.locked ? null : () => _stay(widget.onPanReset),
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 4,
-                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
-                ),
-                child: Slider(
-                  key: const ValueKey('track-sheet-pan'),
-                  min: -1,
-                  max: 1,
-                  value: pan,
-                  activeColor: d.color,
-                  semanticFormatterCallback: (v) => '${l.inspectorBalance} ${_panText(l, v)}',
-                  onChanged: d.locked ? null : (v) => _stay(() => widget.onPan(v)),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // (wide words, large text: the name and the value get smaller,
+          // the slider keeps at least three tenths of the row)
+          final room = math.max(0.0, box.maxWidth - 28);
+          return Row(
+            children: [
+              const Ms(Symbols.sync_alt, size: 18, color: LT.t2),
+              const SizedBox(width: 10),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: room * .4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    l.inspectorBalance,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: LTType.inter(size: 13, weight: FontWeight.w700),
+                  ),
                 ),
               ),
-            ),
-          ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 44),
-            child: Text(
-              _panText(l, pan),
-              key: const ValueKey('track-sheet-pan-label'),
-              textAlign: TextAlign.right,
-              maxLines: 1,
-              style: LTType.inter(size: 12, color: LT.t2),
-            ),
-          ),
-        ],
+              Expanded(
+                child: GestureDetector(
+                  key: const ValueKey('track-sheet-pan-reset'),
+                  onDoubleTap: d.locked ? null : () => _stay(widget.onPanReset),
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 4,
+                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                    ),
+                    child: Slider(
+                      key: const ValueKey('track-sheet-pan'),
+                      min: -1,
+                      max: 1,
+                      value: pan,
+                      activeColor: d.color,
+                      semanticFormatterCallback: (v) => '${l.inspectorBalance} ${_panText(l, v)}',
+                      onChanged: d.locked ? null : (v) => _stay(() => widget.onPan(v)),
+                    ),
+                  ),
+                ),
+              ),
+              ConstrainedBox(
+                constraints: BoxConstraints(minWidth: 44, maxWidth: math.max(44, room * .3)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    _panText(l, pan),
+                    key: const ValueKey('track-sheet-pan-label'),
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: LTType.inter(size: 12, color: LT.t2),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -71,7 +71,8 @@ class _FirstSongCardState extends State<FirstSongCard> {
             key: const ValueKey('first-song-start'),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              textStyle: const TextStyle(fontSize: 12),
+              // (a bare TextStyle here would drop the typeface)
+              textStyle: LTType.inter(size: 12, weight: FontWeight.w700),
             ),
             onPressed: widget.onStart,
             icon: Icon(widget.desktop ? Icons.add : Icons.mic, size: 18),

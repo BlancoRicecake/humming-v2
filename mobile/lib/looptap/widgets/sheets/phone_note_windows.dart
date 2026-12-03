@@ -60,11 +60,16 @@ class PhoneApplyRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(LTRadius.control),
                 border: Border.all(color: primary ? bg : LT.border),
               ),
-              child: Text(
-                text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: LTType.inter(size: 13, weight: FontWeight.w700, color: primary ? LT.bg : LT.t1),
+              // ("Apply to 2 notes" in a narrow window with large text:
+              // smaller, never cut)
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: LTType.inter(size: 13, weight: FontWeight.w700, color: primary ? LT.bg : LT.t1),
+                ),
               ),
             ),
           ),

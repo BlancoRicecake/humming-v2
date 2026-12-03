@@ -5395,6 +5395,12 @@ abstract class L10n {
   /// **'저장하지 못했어요'**
   String get saveStateFailed;
 
+  /// No description provided for @saveStateFailedShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장 실패'**
+  String get saveStateFailedShort;
+
   /// No description provided for @saveStateRetry.
   ///
   /// In ko, this message translates to:

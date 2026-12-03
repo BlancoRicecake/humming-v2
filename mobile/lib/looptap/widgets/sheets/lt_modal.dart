@@ -30,14 +30,33 @@ Future<T?> showLtModal<T>(
           child: child,
         ),
       );
-      return Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: width,
-            maxHeight: MediaQuery.of(dialogContext).size.height * 0.88,
+      // A phone's notch and home indicator: the window stays clear of them,
+      // 8 in from a notch (as the phone's own windows are). Where the screen
+      // has neither (the PC) nothing changes.
+      final safe = MediaQuery.paddingOf(dialogContext);
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          safe.left > 0 ? safe.left + 8 : 0,
+          safe.top,
+          safe.right > 0 ? safe.right + 8 : 0,
+          safe.bottom,
+        ),
+        child: MediaQuery.removePadding(
+          context: dialogContext,
+          removeLeft: true,
+          removeTop: true,
+          removeRight: true,
+          removeBottom: true,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: width,
+                maxHeight: MediaQuery.of(dialogContext).size.height * 0.88,
+              ),
+              // (ui-028: the hum window's border shows the beat)
+              child: frame == null ? card : frame(card),
+            ),
           ),
-          // (ui-028: the hum window's border shows the beat)
-          child: frame == null ? card : frame(card),
         ),
       );
     },

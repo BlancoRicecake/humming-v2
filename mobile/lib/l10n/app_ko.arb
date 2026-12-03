@@ -1199,6 +1199,7 @@
   "saveStateAuto": "자동 저장됨 · {time}",
   "@saveStateAuto": {"placeholders": {"time": {"type": "String"}}},
   "saveStateFailed": "저장하지 못했어요",
+  "saveStateFailedShort": "저장 실패",
   "saveStateRetry": "다시 저장하기",
   "backupMake": "백업 파일 만들기",
   "backupMakeHint": "나중에 다시 열 수 있는 작업 파일",

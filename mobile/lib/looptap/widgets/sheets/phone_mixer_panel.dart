@@ -280,14 +280,19 @@ class _PhoneMixerPanelState extends State<PhoneMixerPanel> {
                     on: solo,
                     fill: LT.lime,
                     onTap: () => widget.onToggleSolo(id),
-                    child: Text(
-                      l.mixerSolo,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: LTType.inter(
-                        size: 11,
-                        weight: FontWeight.w800,
-                        color: solo ? LT.bg : LT.t2,
+                    // (a narrow strip with large text: the word gets
+                    // smaller, it is never cut to "S…")
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        l.mixerSolo,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: LTType.inter(
+                          size: 11,
+                          weight: FontWeight.w800,
+                          color: solo ? LT.bg : LT.t2,
+                        ),
                       ),
                     ),
                   ),
