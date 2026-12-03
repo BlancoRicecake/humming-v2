@@ -29,12 +29,15 @@ List<SoloStatus> soloIssues({
   required PlaybackRange range,
   required int steps,
   bool bypass = false,
+  // ui-027: the tracks' names as the track list shows them ("베이스", a
+  // name the user gave). Without one: the track's own label.
+  Map<String, String> names = const {},
 }) {
   if (bypass || solos.isEmpty) return [];
   final issues = <SoloStatus>[];
   for (final meta in metas.where((m) => solos.contains(m.id))) {
     final data = tracks[meta.id];
-    final label = data?.label ?? meta.label;
+    final label = names[meta.id] ?? data?.label ?? meta.label;
     if (mutes[meta.id] ?? false) {
       issues.add(SoloStatus(meta.id, label, SoloIssue.muted));
       continue;

@@ -4875,6 +4875,7 @@ class _EditScreenState extends State<EditScreen>
       range: _playRange,
       steps: _steps,
       bypass: _bypassSolo,
+      names: _trackDisplayNames,
     ),
     onCompare: _compareSolo,
     onClear: _clearSolo,
@@ -9078,6 +9079,7 @@ class _EditScreenState extends State<EditScreen>
         range: _playRange,
         steps: _steps,
         bypass: _bypassSolo,
+        names: _trackDisplayNames,
       ),
       onOpenVelocity:
           _songSection == null

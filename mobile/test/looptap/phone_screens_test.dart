@@ -39,6 +39,7 @@ import 'package:humming/looptap/state/cloud_backup.dart';
 import 'package:humming/looptap/widgets/cloud_backup_actions.dart' show debugCloudApi;
 import 'package:humming/looptap/widgets/sheets/account_sheet.dart';
 import 'package:humming/looptap/widgets/sheets/desktop_export_drawer.dart' show ExportResult;
+import 'package:humming/looptap/widgets/sheets/guitar_stroke_panel.dart';
 import 'package:humming/looptap/widgets/sheets/phone_cloud_songs_sheet.dart';
 import 'package:humming/services/iap_types.dart' show kProductYearly;
 import 'package:humming/looptap/widgets/sheets/paywall_sheet.dart';
@@ -1406,6 +1407,55 @@ void main() {
     await tap('play-loop');
     await shot('PWO-10/21-range-loop-667-en');
     await closeSettings10();
+
+    // ── ui-027 (PWO-08): the names ──
+    // a chromatic song: the key chip, the key window, the solo notice of a
+    // very soft track, the song's card
+    final chromatic = Song.fromJson({...song('p08').toJson(), 'key': 'C', 'scale': 'chromatic'});
+    final bass8 = chromatic.sections.first.tracks['bass']!.pitchNotes;
+    for (var i = 0; i < bass8.length; i++) {
+      bass8[i] = bass8[i].copyWith(velocity: 4 + i);
+    }
+    await open(chromatic);
+    await shot('PWO-08/01-key-chip-chromatic');
+    await tap('phone-key');
+    await shot('PWO-08/02-key-window');
+    Navigator.of(tester.element(find.text('크로매틱').last)).pop();
+    await tester.pumpAndSettle();
+    await tap('solo-bass');
+    await shot('PWO-08/03-solo-notice');
+    await tap('solo-bass');
+    h.store.library
+      ..clear()
+      ..add(chromatic);
+    await openHome(const SongsScreen(), store: h.store);
+    await shot('PWO-08/04-song-card');
+    // a note that only sounds sometimes keeps its mark (nothing is asked)
+    final sometimes = song('p08-chance');
+    final melody8 = sometimes.sections.first.tracks['melody']!.pitchNotes;
+    melody8[0] = melody8[0].copyWith(chance: .5);
+    melody8[3] = melody8[3].copyWith(chance: .3);
+    LoopPrefs.instance.editSurface.value = 'grid';
+    await open(sometimes);
+    await tap('phone-view-edit');
+    await tap('phone-track-chip');
+    await tap('phone-track-item-melody');
+    await shot('PWO-08/05-chance-marks');
+    // the windows: "음 길이", "전위", "강약"
+    await tap('phone-tool-pick');
+    await tapAt(7, 72);
+    await tapAt(10, 71);
+    await hold10('phone-sel-arp');
+    await shot('PWO-08/06-arpeggio-note-length');
+    await closeTop();
+    await hold10('phone-sel-chord');
+    await shot('PWO-08/07-chord-inversion');
+    await closeTop();
+    unawaited(showGuitarStrokePanel(tester.element(find.byType(EditScreen)), canApply: true, canRevert: false));
+    await tester.pumpAndSettle();
+    await shot('PWO-08/08-guitar-stroke');
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
 
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);

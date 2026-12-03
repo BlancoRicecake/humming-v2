@@ -153,7 +153,9 @@ void main() {
       await showPhoneArrange(tester);
       await tester.tap(k('solo-melody'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('노트 강약 3–8/127'), findsOneWidget);
+      // (the track by its name in the track list, not "Melody")
+      expect(find.textContaining('멜로디: 노트 강약 3–8/127'), findsOneWidget);
+      expect(find.textContaining('Melody'), findsNothing);
       expect(find.textContaining('세기'), findsNothing);
       expect(h.overflows, isEmpty);
     });
