@@ -162,6 +162,15 @@ class LoopPrefs {
     await _persist();
   }
 
+  /// ui-023 C: the phone said once that recording again replaces the take
+  /// ("to layer your voice, add another vocal track").
+  final ValueNotifier<bool> vocalReplaceTold = ValueNotifier<bool>(false);
+
+  Future<void> setVocalReplaceTold() async {
+    vocalReplaceTold.value = true;
+    await _persist();
+  }
+
   /// ui-006 B: the microphone chosen for humming (the device id the
   /// recorder lists, and its name). Empty = the system default.
   final ValueNotifier<String> humMicId = ValueNotifier<String>('');
@@ -401,6 +410,7 @@ class LoopPrefs {
     editSurface.value = 'pads';
     notesAdvancedOpen.value = false;
     firstTrackHintSeen.value = false;
+    vocalReplaceTold.value = false;
   }
 
   Future<void> setQuantize({String? grid, double? strength, bool? ends}) async {
@@ -506,6 +516,9 @@ class LoopPrefs {
       }
       if (m['firstTrackHintSeen'] is bool) {
         firstTrackHintSeen.value = m['firstTrackHintSeen'] as bool;
+      }
+      if (m['vocalReplaceTold'] is bool) {
+        vocalReplaceTold.value = m['vocalReplaceTold'] as bool;
       }
       if (m['exportFormat'] is String) exportFormat = m['exportFormat'] as String;
       if (m['exportAudioType'] is String) exportAudioType = m['exportAudioType'] as String;
@@ -655,6 +668,7 @@ class LoopPrefs {
           'editSurface': editSurface.value,
           'notesAdvancedOpen': notesAdvancedOpen.value,
           'firstTrackHintSeen': firstTrackHintSeen.value,
+          if (vocalReplaceTold.value) 'vocalReplaceTold': true,
           if (vocalBackingOn.value) 'vocalBackingOn': true,
           if (vocalBackingAsked.value) 'vocalBackingAsked': true,
           if (exportFormat != 'audio') 'exportFormat': exportFormat,

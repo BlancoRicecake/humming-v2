@@ -13,9 +13,12 @@ import '../theme/tokens.dart';
 /// One option of [PhoneSegments]: words or an icon (an icon needs [tooltip]:
 /// a long press says its name).
 class PhoneSegment<T> {
-  const PhoneSegment(this.value, this.id, {this.label, this.icon, this.tooltip, this.onLongPress})
+  const PhoneSegment(this.value, this.id, {this.label, this.icon, this.tooltip, this.onLongPress, this.enabled = true})
     : assert(label != null || icon != null);
   final T value;
+
+  /// false: this option alone is dim and takes no press.
+  final bool enabled;
 
   /// The option's key is `<segments id>-<id>`.
   final String id;
@@ -53,6 +56,7 @@ class PhoneSegments<T> extends StatelessWidget {
     Widget option(PhoneSegment<T> o) {
       final on = o.value == value;
       final fg = on ? LT.bg : LT.t2;
+      final can = enabled && o.enabled;
       Widget child = Container(
         height: 28,
         constraints: const BoxConstraints(minWidth: 38),
@@ -71,21 +75,23 @@ class PhoneSegments<T> extends StatelessWidget {
                 )
                 : Ms(o.icon!, size: 17, color: fg),
       );
+      if (!o.enabled) child = Opacity(opacity: .4, child: child);
       child = Semantics(
         button: true,
         selected: on,
-        enabled: enabled,
+        enabled: can,
         label: o.label == null ? o.tooltip : null,
         child: GestureDetector(
           key: ValueKey('$id-${o.id}'),
           behavior: HitTestBehavior.opaque,
-          onTap: enabled ? () => onChanged(o.value) : null,
-          onLongPress: enabled ? o.onLongPress : null,
+          onTap: can ? () => onChanged(o.value) : null,
+          onLongPress: can ? o.onLongPress : null,
           // the whole height of the row takes the press
           child: SizedBox(height: height, child: Center(widthFactor: 1, child: child)),
         ),
       );
-      return o.label == null && o.tooltip != null ? Tooltip(message: o.tooltip!, child: child) : child;
+      // (words with a tooltip: why the option is off)
+      return o.tooltip != null && (o.label == null || !o.enabled) ? Tooltip(message: o.tooltip!, child: child) : child;
     }
 
     return Opacity(

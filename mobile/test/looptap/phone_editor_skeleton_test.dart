@@ -235,9 +235,10 @@ void main() {
       expect(tester.widget<Text>(phoneKey('phone-song-title')).data, 'First');
     });
 
-    testWidgets('a vocal track: the record button is dimmed and takes no press', (tester) async {
+    // (ui-023: it was dimmed; now it is the vocal screen's own record)
+    testWidgets('a vocal track: the record button is on (the vocal screen records with it)', (tester) async {
       await h.open(tester, h.song(tracks: ['vocal']));
-      expect(onTapOf(tester, 'phone-record'), isNull);
+      expect(onTapOf(tester, 'phone-record'), isNotNull);
       await h.open(tester, h.song(id: 'drums', tracks: ['drums']));
       expect(onTapOf(tester, 'phone-record'), isNotNull);
     });
@@ -707,8 +708,9 @@ void main() {
       await tester.tap(phoneKey('phone-record'));
       await tester.pump();
       expect(find.byType(Arrangement), findsNothing);
-      expect(find.text('4'), findsNothing, reason: 'no count-in: the vocal screen records itself');
-      expect(onTapOf(tester, 'phone-record'), isNull);
+      expect(find.text('4'), findsNothing, reason: 'no count-in: the first press only shows the vocal screen');
+      // (ui-023: the next press records there: phone_vocal_test.dart)
+      expect(onTapOf(tester, 'phone-record'), isNotNull);
     });
 
     testWidgets('12. no overflow at 667 x 375, 932 x 430 and with a notch; seven tracks scroll', (tester) async {

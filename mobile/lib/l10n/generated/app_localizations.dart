@@ -8401,6 +8401,18 @@ abstract class L10n {
   /// **'킷 바꾸기'**
   String get phoneKitChange;
 
+  /// No description provided for @phoneVocalCut.
+  ///
+  /// In ko, this message translates to:
+  /// **'자르기'**
+  String get phoneVocalCut;
+
+  /// No description provided for @phoneVocalOverdubTip.
+  ///
+  /// In ko, this message translates to:
+  /// **'겹쳐 부르려면 보컬 트랙을 하나 더 만들어요'**
+  String get phoneVocalOverdubTip;
+
   /// No description provided for @phonePadLeft.
   ///
   /// In ko, this message translates to:

@@ -1642,6 +1642,8 @@
   "phoneDrumSounds": "Sounds {n}/{max}",
   "@phoneDrumSounds": {"placeholders": {"n": {"type": "int"}, "max": {"type": "int"}}},
   "phoneKitChange": "Change kit",
+  "phoneVocalCut": "Trim",
+  "phoneVocalOverdubTip": "To layer your voice, add another vocal track",
   "phonePadLeft": "Left {n}",
   "@phonePadLeft": {"placeholders": {"n": {"type": "int"}}},
   "phonePadRight": "Right {n}",

@@ -4625,6 +4625,12 @@ class L10nKo extends L10n {
   String get phoneKitChange => '킷 바꾸기';
 
   @override
+  String get phoneVocalCut => '자르기';
+
+  @override
+  String get phoneVocalOverdubTip => '겹쳐 부르려면 보컬 트랙을 하나 더 만들어요';
+
+  @override
   String phonePadLeft(int n) {
     return '왼쪽 $n';
   }

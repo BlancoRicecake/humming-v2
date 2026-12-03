@@ -123,6 +123,7 @@ import '../widgets/surfaces/step_grid.dart';
 import '../widgets/surfaces/vocal_surface.dart';
 import '../widgets/transport_bar.dart' show showPlaybackSettings;
 import '../widgets/phone_tool_row.dart';
+import '../widgets/phone_vocal_row.dart';
 import '../widgets/phone_top_bar.dart';
 import '../widgets/phone_track_chip.dart';
 import '../../services/product_analytics.dart';
@@ -304,8 +305,15 @@ class _EditScreenState extends State<EditScreen>
   // ── ui-010 E-1: the desktop vocal screen records in place ──
   /// A vocal track (an old song's Audio track too) on desktop; the
   /// instrument recording track keeps its board until its turn (E-3).
-  bool get _vocalDesk =>
-      _desktop && _meta.kind == TrackKind.vocal && !_guitarInput;
+  bool get _vocalDesk => _desktop && _vocalScreen;
+
+  /// ui-023 (PWO-04): a phone's vocal track records in place too, on the
+  /// same parts in a phone's layout. The instrument recording track keeps
+  /// its old screen there (whatever the platform: [_guitarInput] is true on
+  /// Windows only).
+  bool get _vocalScreen =>
+      _meta.kind == TrackKind.vocal &&
+      (_desktop ? !_guitarInput : !_activeId.startsWith('${kGuitarInputTrack.id}_x'));
 
   /// 'section' | 'song': which take the screen shows and records.
   String _vocalRange = 'section';
@@ -331,7 +339,7 @@ class _EditScreenState extends State<EditScreen>
   /// long as the song is open).
   String _vocalView = 'record';
   bool get _vocalSoundView =>
-      _vocalDesk && _vocalView == 'sound' && _vocalTake == null;
+      _vocalScreen && _vocalView == 'sound' && _vocalTake == null;
 
   /// The sound screen folds the track list; its own fold, not the saved one.
   bool _soundTracksFolded = true;
@@ -6257,7 +6265,7 @@ class _EditScreenState extends State<EditScreen>
   bool _vocalAsking = false;
 
   Future<void> _startVocalTake() async {
-    if (!_vocalDesk || _vocalTake != null || _vocalStarting || _vocalAsking) return;
+    if (!_vocalScreen || _vocalTake != null || _vocalStarting || _vocalAsking) return;
     _vocalStarting = true;
     _audio.ensure();
     if (_playing || _songSection != null || _countDown > 0) _stopAll();
@@ -6270,11 +6278,12 @@ class _EditScreenState extends State<EditScreen>
     } finally {
       _vocalStarting = false;
     }
-    if (!mounted || !_vocalDesk || _vocalTake != null || _vocalFxBusy) return;
+    if (!mounted || !_vocalScreen || _vocalTake != null || _vocalFxBusy) return;
     // (2026-12-01) where the program cannot tell whether headphones are on,
     // the first take asks how the singer listens; closed without an answer,
-    // nothing is recorded
-    if (route == HeadsetRoute.none && !LoopPrefs.instance.vocalBackingAsked.value) {
+    // nothing is recorded. (ui-023: a phone can tell.)
+    final unknown = _desktop;
+    if (unknown && route == HeadsetRoute.none && !LoopPrefs.instance.vocalBackingAsked.value) {
       if (_vocalAsking) return;
       _vocalAsking = true;
       bool? earphones;
@@ -6284,10 +6293,10 @@ class _EditScreenState extends State<EditScreen>
       } finally {
         _vocalAsking = false;
       }
-      if (earphones == null || !mounted || !_vocalDesk || _vocalTake != null || _vocalFxBusy) return;
+      if (earphones == null || !mounted || !_vocalScreen || _vocalTake != null || _vocalFxBusy) return;
     }
     // ui-010 E-2: "I am listening on headphones" (the device settings)
-    final backing = route == HeadsetRoute.none && LoopPrefs.instance.vocalBackingOn.value;
+    final backing = unknown && route == HeadsetRoute.none && LoopPrefs.instance.vocalBackingOn.value;
     setState(() {
       _vocalRoute = route;
       if (!song) _vocalRange = 'section';
@@ -6407,7 +6416,7 @@ class _EditScreenState extends State<EditScreen>
   /// effects): every clip of the lane is rendered again, then ONE undo step.
   /// Nothing recorded: the choice is kept for the next take.
   Future<void> _setVocalChain(List<FxNode> chain) async {
-    if (_vocalFxBusy || !_vocalDesk) return;
+    if (_vocalFxBusy || !_vocalScreen) return;
     final section = _sec;
     final vid = _activeId;
     final t = _trackIn(_tracks, vid);
@@ -6620,7 +6629,9 @@ class _EditScreenState extends State<EditScreen>
       }
     }
     if (!identical(section, _sec)) return false;
+    final replaced = _trackIn(_tracks, _vocalId).effectiveClips.isNotEmpty;
     _appendAudioTake(persisted, peaks, aligned: true, replace: true);
+    if (replaced) _tellVocalReplaced();
     final done = sounded;
     if (done != null) {
       // the same undo step as the take itself
@@ -6635,6 +6646,21 @@ class _EditScreenState extends State<EditScreen>
     }
     _vocalSoundPending.remove(_activeId);
     return true;
+  }
+
+  /// ui-023 C: the first time a phone's take replaces one that was there,
+  /// it says how to layer voices instead. Once per device.
+  void _tellVocalReplaced() {
+    final prefs = LoopPrefs.instance;
+    if (_desktop || prefs.vocalReplaceTold.value || !mounted) return;
+    prefs.setVocalReplaceTold();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const ValueKey('vocal-replace-notice'),
+        content: Text(L10n.of(context).phoneVocalOverdubTip),
+        duration: const Duration(seconds: 4),
+      ),
+    );
   }
 
   /// The lines of the waveform box: beats and bars of the section, or the
@@ -6694,6 +6720,7 @@ class _EditScreenState extends State<EditScreen>
           take: state,
           onRecord: _startVocalTake,
           playhead: at,
+          phone: !_desktop,
           note:
               _vocalRoute == HeadsetRoute.none && !LoopPrefs.instance.vocalBackingOn.value
                   ? l.vocalRecNoBacking
@@ -6718,6 +6745,32 @@ class _EditScreenState extends State<EditScreen>
       onDone: take.song ? _commitSongVocal : _commitVocalDeskTake,
       screen: (context, state) => surface(RecordTakeView.vocal(state, L10n.of(context))),
       onExit: _vocalTakeOver,
+    );
+  }
+
+  /// ui-023 A: the phone's record side: the button and the waveform box,
+  /// and under them (when something is recorded) the row of what can be
+  /// done with the take.
+  Widget _phoneVocalSurface() {
+    final song = _vocalTake?.song ?? _vocalSong;
+    final has = song ? _songVocalPath != null : _trackIn(_sec.tracks, _activeId).effectiveClips.isNotEmpty;
+    final free = _vocalTake == null && !_vocalStarting && !_vocalFxBusy && _songSection == null;
+    // (a whole-song take has no place for a sound, a trim or notes)
+    final section = !song && free;
+    return Column(
+      children: [
+        Expanded(child: _vocalDeskSurface()),
+        if (has) ...[
+          const SizedBox(height: 4),
+          PhoneVocalActions(
+            accent: _meta.color,
+            onAgain: free ? _startVocalTake : null,
+            onCut: section ? _openVocalEditor : null,
+            onConvert: section ? () => _openVocalEditor(convertImmediately: true) : null,
+            onDelete: free ? _clearVocalTake : null,
+          ),
+        ],
+      ],
     );
   }
 
@@ -8704,13 +8757,14 @@ class _EditScreenState extends State<EditScreen>
       view: _phoneView,
       onView: _viewLocked ? null : _setPhoneView,
       playing: _playing,
-      recording: _recording,
-      // a vocal track records on its own screen (the arrange view's record
-      // goes to the selected track's edit view first)
-      canRecord: _phoneArrange || !vocal,
+      recording: _recording || _vocalTake != null,
+      // ui-023: a vocal track's record is its screen's own button (the
+      // arrange view's record goes to the selected track's edit view
+      // first). The instrument recording track has its window.
+      canRecord: _phoneArrange || !vocal || _vocalScreen,
       playTip: _phoneArrange ? l.ltSectionPlaySong : l.topPlaySection,
-      onPlay: _phonePlay,
-      onStop: _stopAll,
+      onPlay: _vocalTake != null ? () {} : _phonePlay,
+      onStop: _vocalTake != null ? _stopVocalTake : _stopAll,
       onRec: _phoneRecord,
       bpm: _bpm,
       onBpm: _openPlaybackSettings,
@@ -8950,13 +9004,18 @@ class _EditScreenState extends State<EditScreen>
   /// gets its screen, where it records.
   void _phoneRecord() {
     if (_noTracks) return;
-    if ((_phoneArrange || _mixerOpen) && !_recording && _countDown == 0) {
+    final away = _phoneArrange || _mixerOpen;
+    if (away && !_recording && _countDown == 0 && _vocalTake == null) {
       setState(() {
         _phoneView = 'edit';
         _mixerOpen = false; // the pads have to show
       });
     }
-    if (_meta.kind == TrackKind.vocal) return;
+    if (_meta.kind == TrackKind.vocal) {
+      // ui-023 A: on its screen the button does what the screen's does
+      if (_vocalScreen && (!away || _vocalTake != null)) _toggleVocalTake();
+      return;
+    }
     _armRecord();
   }
 
@@ -9108,6 +9167,27 @@ class _EditScreenState extends State<EditScreen>
             options: [
               PhoneSegment('pads', 'pads', label: l.ltEditorModePads),
               PhoneSegment('grid', 'grid', label: l.ltEditorModeGrid),
+            ],
+          ),
+        ],
+        // ui-023 A: which take the vocal screen shows and records
+        if (_vocalScreen && !_vocalSoundView) ...[
+          const SizedBox(width: 6),
+          PhoneSegments<String>(
+            id: 'phone-vocal-range',
+            height: height,
+            enabled: _vocalTake == null && !_vocalStarting,
+            value: _vocalSong ? 'song' : 'section',
+            onChanged: (v) => setState(() => _vocalRange = v),
+            options: [
+              PhoneSegment('section', 'section', label: l.vocalRangeSection),
+              PhoneSegment(
+                'song',
+                'song',
+                label: l.vocalRangeSong,
+                enabled: _songRangeOk,
+                tooltip: _songRangeOk ? null : l.vocalRangeSongOff,
+              ),
             ],
           ),
         ],
@@ -9869,6 +9949,8 @@ class _EditScreenState extends State<EditScreen>
       // sound side
       if (_vocalSoundView) return _vocalSoundSurface();
       if (_vocalDesk) return _vocalDeskSurface();
+      // ui-023: the phone's vocal screen (the same take, a phone's layout)
+      if (_vocalScreen) return _phoneVocalSurface();
       // (the desk keeps its board, and the engine with it, through a song
       // preview too)
       final guitar = _guitarInput && (_songSection == null || _guitarDesk);

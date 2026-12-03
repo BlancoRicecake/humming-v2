@@ -4905,6 +4905,13 @@ class L10nEn extends L10n {
   String get phoneKitChange => 'Change kit';
 
   @override
+  String get phoneVocalCut => 'Trim';
+
+  @override
+  String get phoneVocalOverdubTip =>
+      'To layer your voice, add another vocal track';
+
+  @override
   String phonePadLeft(int n) {
     return 'Left $n';
   }

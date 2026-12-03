@@ -1,8 +1,11 @@
 // ui-010 E-1 (desktop vocal screen): the big record button and the wide
 // waveform box. The take itself is the record window's own component
 // ([VocalTake]); while one runs, its state is drawn here (the count-in, the
-// take growing from the left, saving, an error). Phones and tablets keep
-// VocalSurface and the record window.
+// take growing from the left, saving, an error).
+//
+// ui-023 (PWO-04): a phone's vocal track has the same screen ([phone]: no
+// margins of its own, no sentences in the empty box). The instrument
+// recording track keeps VocalSurface and the record window on a phone.
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -81,7 +84,11 @@ class VocalRecordSurface extends StatelessWidget {
     this.playhead,
     this.note,
     this.span = 1,
+    this.phone = false,
   });
+
+  /// ui-023: the phone's look.
+  final bool phone;
 
   /// How much of the box's width the recorded take covers (a take shorter
   /// than the section: an instrument take stopped early), 0..1.
@@ -137,7 +144,7 @@ class VocalRecordSurface extends StatelessWidget {
 
     final stopShape = phase == 'countin' || phase == 'listen';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      padding: phone ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 4, 16, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -347,6 +354,8 @@ class VocalRecordSurface extends StatelessWidget {
         key: const ValueKey('vocal-empty'),
         children: [
           const Positioned.fill(child: CustomPaint(painter: _DashPainter())),
+          // (the phone's screen says nothing here: the button is beside it)
+          if (!phone)
           Align(
             alignment: const Alignment(0, .22),
             child: Padding(

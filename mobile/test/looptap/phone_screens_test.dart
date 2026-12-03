@@ -468,6 +468,40 @@ void main() {
       await shot('PWO-03/$name-pad-sound-window-mine');
       await closeWindow('pad-sound-close');
     }
+
+    // ── ui-023 (PWO-04): the vocal track ──
+    /// The song with a vocal take in section A ([fx]: the effects on it).
+    Song vocalSong(String id, {bool recorded = true, List<FxNode> fx = const []}) {
+      final base = song(id);
+      if (recorded) {
+        final peaks = [
+          for (var i = 0; i < 64; i++)
+            (.18 + .5 * math.sin(i / 64 * math.pi * 6).abs() * (.6 + .4 * math.sin(i * 1.7).abs())).clamp(.05, 1.0),
+        ];
+        base.sections.first.tracks['vocal'] = TrackData(
+          clip: peaks,
+          vocalPath: 'shot_vocal.wav',
+          vocalAligned: true,
+          clips: [VocalClip(path: 'shot_vocal.wav', durSteps: 32, peaks: peaks, fx: [for (final f in fx) f.copy()])],
+        );
+      }
+      return base;
+    }
+
+    await openTrack(vocalSong('v1', recorded: false), 'vocal');
+    await shot('PWO-04/01-record-empty');
+    await openTrack(vocalSong('v2'), 'vocal');
+    await shot('PWO-04/02-record-recorded');
+    await tap('phone-vocal-range-song');
+    await shot('PWO-04/03-record-whole-song-empty');
+    for (final (name, size, insets, locale) in const [
+      ('10-667x375', kPhoneSmall, EdgeInsets.zero, 'ko'),
+      ('11-notch', kPhone, kPhoneInsets, 'ko'),
+      ('12-en-667x375', kPhoneSmall, EdgeInsets.zero, 'en'),
+    ]) {
+      await openTrack(vocalSong('vx-$name'), 'vocal', size: size, insets: insets, locale: locale);
+      await shot('PWO-04/$name-record-recorded');
+    }
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);
   });

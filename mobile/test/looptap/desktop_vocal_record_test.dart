@@ -521,10 +521,14 @@ void main() {
     expect(errors, isEmpty);
   });
 
-  uiTest('phone: the vocal screen and its record window as they were', (tester) async {
+  // (ui-023: a phone's vocal track has this screen too, in its own layout:
+  // test/looptap/phone_vocal_test.dart)
+  uiTest('phone: none of the tool row of the desktop', (tester) async {
     await open(tester, desktop: false, size: const Size(844, 390));
     final state = tester.state(find.byType(EditScreen)) as EditScreenDebug;
     expect(state.debugSections.single.tracks['vocal']!.effectiveClips, isEmpty);
-    expect(find.byType(VocalRecordSurface), findsNothing);
+    expect(k('desktop-tool-row'), findsNothing);
+    expect(k('vocal-range-section'), findsNothing);
+    expect(k('vocal-backing-toggle'), findsNothing);
   });
 }
