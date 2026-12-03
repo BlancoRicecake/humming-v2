@@ -285,23 +285,7 @@ class _VocalEditorScreenState extends State<VocalEditorScreen> {
 
   /// Display name for an FX node type (the codes are persisted in the clip's
   /// history, so they stay English on disk and are localized only here).
-  String _fxName(L10n l, String type) {
-    for (final effect in localVocalEffects) {
-      if (effect.type == type) {
-        return effect.label(l);
-      }
-    }
-    return switch (type) {
-      'eq' => l.ltFxEq,
-      'reverb' => l.ltFxReverb,
-      'comp' => l.ltFxComp,
-      'delay' => l.ltFxDelay,
-      'stretch' => l.ltFxStretch,
-      'pitch' => l.ltFxPitch,
-      'autotune' => l.ltEditorAutotuneTitle,
-      _ => type,
-    };
-  }
+  String _fxName(L10n l, String type) => vocalEffectLabel(l, type);
 
   Future<void> _applyPreset(VocalEffectPreset preset) => _changeFx(
     vocalPresetChain(_clip, preset),

@@ -221,6 +221,23 @@ void main() {
     },
   );
 
+  // ui-023 E (PWO-04): a take that a later version of the app gave an effect
+  // this one cannot render.
+  test('an effect this version does not know is left out: the rest is rendered, the take no longer lists it', () async {
+    final input = wet()..fx.insert(1, FxNode(type: 'shimmer', params: {'size': 2.0}));
+    final out = await render(input, input.fx);
+    expect(calls, ['eq', 'comp'], reason: 'nobody is asked for "shimmer"');
+    expect([for (final f in out.fx) f.type], ['eq', 'comp']);
+    expect(saves, 1);
+    // only unknown effects: the take as it was recorded, nothing rendered
+    calls.clear();
+    final only = await render(input, [FxNode(type: 'shimmer')]);
+    expect(calls, isEmpty);
+    expect(only.fx, isEmpty);
+    expect(only.path, 'dry.wav');
+    expect(only.origPath, isNull);
+  });
+
   test('stretch removal remaps trim and waveform to source samples', () async {
     files['long.wav'] = wav(.2, count: 16000);
     final c =

@@ -3059,6 +3059,9 @@ class L10nEn extends L10n {
   String get vocalFxAdd => 'Add effect';
 
   @override
+  String get vocalFxUnknown => 'Unknown effect';
+
+  @override
   String get vocalFxAddTaken => 'The dimmed ones are already on.';
 
   @override

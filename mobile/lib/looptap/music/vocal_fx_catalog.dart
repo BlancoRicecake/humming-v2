@@ -66,6 +66,33 @@ const localVocalEffects = [
   VocalEffectChoice('robot', {'rate': 110.0, 'wet': 1.0}),
 ];
 
+/// The effects the server renders (the take editor's six).
+const kServerVocalEffects = {'eq', 'reverb', 'comp', 'delay', 'stretch', 'pitch'};
+
+/// ui-023 E: this version can render [type] (on the device, on the server,
+/// or it is autotune). A take made by a later version may carry others:
+/// they are left out when the take is rendered again, never sent anywhere.
+bool isKnownVocalEffect(String type) =>
+    type == 'autotune' || kServerVocalEffects.contains(type) || localVocalEffects.any((e) => e.type == type);
+
+/// The name of effect [type] on screen. An effect this version does not
+/// know is "unknown effect" (its code is never shown).
+String vocalEffectLabel(L10n l, String type) {
+  for (final effect in localVocalEffects) {
+    if (effect.type == type) return effect.label(l);
+  }
+  return switch (type) {
+    'eq' => l.ltFxEq,
+    'reverb' => l.ltFxReverb,
+    'comp' => l.ltFxComp,
+    'delay' => l.ltFxDelay,
+    'stretch' => l.ltFxStretch,
+    'pitch' => l.ltFxPitch,
+    'autotune' => l.ltEditorAutotuneTitle,
+    _ => l.vocalFxUnknown,
+  };
+}
+
 class VocalEffectPreset {
   const VocalEffectPreset(this.id, this.effects);
   final String id;

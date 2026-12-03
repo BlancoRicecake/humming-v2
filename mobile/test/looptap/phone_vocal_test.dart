@@ -837,6 +837,53 @@ void main() {
       expect(sound(tester).previewing, isFalse);
     });
 
+    testWidgets('24. an effect this version does not know: "unknown effect" on its chip; the next change leaves it out', (tester) async {
+      await openVocal(tester, vocalSong());
+      await take(tester);
+      await toSound(tester);
+      await tester.tap(k('vocal-fx-add'));
+      await tester.pumpAndSettle();
+      await change(tester, () => tester.tap(k('vocal-fx-add-gate')));
+      expect(fx(tester), ['gate']);
+      // a later version put "shimmer" on the take (the song as it is opened)
+      clips(tester).single.fx.add(FxNode(type: 'shimmer', params: {'size': 2.0}));
+      await tester.tap(k('vocal-go-record'));
+      await tester.pumpAndSettle();
+      expect(chipLabel(tester), '효과 2개');
+      await toSound(tester);
+      expect(find.descendant(of: k('vocal-fx-1'), matching: find.text('알 수 없는 효과')), findsOneWidget);
+      expect(find.text('shimmer'), findsNothing, reason: 'never the code');
+      expect(h.overflows, isEmpty);
+      // another effect: rendered without it, and it is gone from the take
+      await tester.tap(k('vocal-fx-add'));
+      await tester.pumpAndSettle();
+      await change(tester, () => tester.tap(k('vocal-fx-add-chorus')));
+      expect(rendered.last, ['gate', 'chorus'], reason: 'nobody is asked for "shimmer"');
+      expect(fx(tester), ['gate', 'chorus']);
+      expect(find.text('알 수 없는 효과'), findsNothing);
+      expect(find.text('소리를 바꾸지 못했어요'), findsNothing);
+    });
+
+    testWidgets('24. the server\'s effects have their names (an old take from the take editor)', (tester) async {
+      await openVocal(tester, vocalSong());
+      await take(tester);
+      await toSound(tester);
+      await tester.tap(k('vocal-fx-add'));
+      await tester.pumpAndSettle();
+      await change(tester, () => tester.tap(k('vocal-fx-add-gate')));
+      clips(tester).single.fx.add(FxNode(type: 'reverb', params: {'wet': .3, 'decay': 1.4}));
+      await tester.tap(k('vocal-go-record'));
+      await tester.pumpAndSettle();
+      await toSound(tester);
+      expect(find.descendant(of: k('vocal-fx-1'), matching: find.text('리버브')), findsOneWidget);
+      // it stays through the next change (this version can render it)
+      await tester.tap(k('vocal-fx-add'));
+      await tester.pumpAndSettle();
+      await change(tester, () => tester.tap(k('vocal-fx-add-chorus')));
+      expect(rendered.last, ['gate', 'reverb', 'chorus']);
+      expect(fx(tester), ['gate', 'reverb', 'chorus']);
+    });
+
     testWidgets('a sound that cannot be made: it says so and nothing changes', (tester) async {
       await openVocal(tester, vocalSong());
       await take(tester);

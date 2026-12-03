@@ -1044,6 +1044,7 @@
   "vocalNeedsInternet": "needs an internet connection",
   "vocalEffects": "Effects",
   "vocalFxAdd": "Add effect",
+  "vocalFxUnknown": "Unknown effect",
   "vocalFxAddTaken": "The dimmed ones are already on.",
   "vocalFxRemove": "Remove {name}",
   "@vocalFxRemove": {"placeholders": {"name": {"type": "String"}}},

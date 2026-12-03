@@ -6629,14 +6629,15 @@ class _EditScreenState extends State<EditScreen>
     final chain = _vocalChain;
     final effects = _vocalEffects(chain);
     final tune = _vocalTune(chain).firstOrNull;
-    final names = {for (final fx in localVocalEffects) fx.type: fx.label(L10n.of(context))};
     final clip = clips.firstOrNull;
     final canDry = clip != null && (clip.origPath ?? clip.fxSourcePath) != null && (clip.origPath ?? clip.fxSourcePath) != clip.path;
     final desk = VocalSoundSurface(
       accent: _meta.color,
       presetId: _vocalPresetOf(effects)?.id,
       autotune: tune == null ? 'off' : ((tune.params['strength'] as num?) ?? 0) >= 1 ? 'strong' : 'natural',
-      effects: [for (final f in effects) (type: f.type, label: names[f.type] ?? f.type)],
+      // (ui-023 E: never an effect's code: the server's six have their
+      // names, one this version does not know is "unknown effect")
+      effects: [for (final f in effects) (type: f.type, label: vocalEffectLabel(L10n.of(context), f.type))],
       amount: _vocalFxAmount,
       hasTake: clips.isNotEmpty,
       busy: _vocalFxBusy || _vocalRestoreBusy,

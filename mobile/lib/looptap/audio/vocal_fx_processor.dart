@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show compute;
 import '../../api/engine_api.dart';
 import '../models/loop_models.dart';
 import '../music/vocal_fx.dart';
+import '../music/vocal_fx_catalog.dart';
 import '../music/vocal_fx_local.dart';
 import '../music/wav_codec.dart';
 import '../state/loop_storage.dart';
@@ -28,6 +29,9 @@ VocalFxRenderer vocalFxRenderer(String songId, String sectionId) =>
 /// Only the completed chain is persisted. Intermediate PCM travels in memory,
 /// so a failed upload cannot leave an open temporary file on Windows.
 Future<Uint8List> processVocalFx(Uint8List audio, FxNode fx) async {
+  // (ui-023 E: the renderer leaves unknown effects out; this is the same
+  // rule for a caller that does not)
+  if (!isKnownVocalEffect(fx.type)) return audio;
   if (isLocalVocalEffect(fx.type)) {
     return compute(renderLocalVocalFx, {
       'audio': audio,

@@ -111,15 +111,15 @@ void main() {
         expect(restored.trimStart, 0);
         expect(restored.gain, 1);
         final before = jsonEncode(wet.toJson());
-        await expectLater(
-          renderer.render(
-            wet,
-            [eq, FxNode(type: 'unsupported')],
-            bpm: 120,
-            bars: 2,
-          ),
-          throwsA(isA<EngineApiException>()),
+        // (ui-023 E: an effect this version does not know is left out, not
+        // sent to the server)
+        final skipped = await renderer.render(
+          wet,
+          [eq, FxNode(type: 'unsupported')],
+          bpm: 120,
+          bars: 2,
         );
+        expect([for (final f in skipped.fx) f.type], ['eq']);
         expect(jsonEncode(wet.toJson()), before);
         expect(
           await File(LoopStorage.resolveVocal('dry.wav')).readAsBytes(),

@@ -2894,6 +2894,9 @@ class L10nKo extends L10n {
   String get vocalFxAdd => '효과 추가';
 
   @override
+  String get vocalFxUnknown => '알 수 없는 효과';
+
+  @override
   String get vocalFxAddTaken => '흐린 것은 이미 넣은 효과예요.';
 
   @override

@@ -5359,6 +5359,12 @@ abstract class L10n {
   /// **'효과 추가'**
   String get vocalFxAdd;
 
+  /// No description provided for @vocalFxUnknown.
+  ///
+  /// In ko, this message translates to:
+  /// **'알 수 없는 효과'**
+  String get vocalFxUnknown;
+
   /// No description provided for @vocalFxAddTaken.
   ///
   /// In ko, this message translates to:

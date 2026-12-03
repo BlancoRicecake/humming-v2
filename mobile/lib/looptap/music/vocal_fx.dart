@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../models/loop_models.dart';
 import 'theory.dart';
+import 'vocal_fx_catalog.dart';
 import 'wav_codec.dart';
 
 class VocalFxSourceMissing implements Exception {}
@@ -25,7 +26,14 @@ class VocalFxRenderer {
     required int bpm,
     required int bars,
   }) async {
-    final chain = effects.map((f) => f.copy()).toList();
+    // ui-023 E: an effect this version does not know (a later version put
+    // it on) is left out: the audio passes as it is, and the take no
+    // longer lists it. It used to go to the server and fail the whole
+    // change.
+    final chain = [
+      for (final f in effects)
+        if (isKnownVocalEffect(f.type)) f.copy(),
+    ];
     final base =
         clip.fxSourcePath ?? (clip.fx.isEmpty ? clip.path : clip.origPath);
     if (base == null) throw VocalFxSourceMissing();
