@@ -269,6 +269,13 @@ void main() {
       for (final text in ['전체 선택', '백업 파일 만들기', '삭제']) {
         expect(find.descendant(of: k('songs-select-bar'), matching: find.text(text)), findsOneWidget);
       }
+      // the three buttons are whole, at the right end
+      expect(tester.getRect(k('songs-delete-picked')).right, 844 - 12);
+      expect(tester.getRect(k('songs-select-all')).left, greaterThan(tester.getRect(k('songs-select-count')).right));
+      expect(
+        tester.state<ScrollableState>(find.descendant(of: k('songs-select-bar'), matching: find.byType(Scrollable)).first).position.maxScrollExtent,
+        0,
+      );
       await tester.tap(k('songs-select-all'));
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(k('songs-select-count')).data, '7곡 고름');

@@ -569,8 +569,10 @@ class _SelectBar extends StatelessWidget {
             maxLines: 1,
             style: LTType.inter(size: desktop ? 18 : 15, weight: FontWeight.w800, color: LT.t1),
           ),
-          const Spacer(),
-          Flexible(
+          const SizedBox(width: 12),
+          // (the buttons have all the width the count leaves; with a spacer
+          // beside them they had half of it and were cut on a phone)
+          Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               reverse: true,

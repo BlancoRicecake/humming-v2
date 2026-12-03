@@ -14,8 +14,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/api/engine_api.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/audio/my_sound_kit.dart';
 import 'package:humming/looptap/models/loop_models.dart';
@@ -24,10 +26,12 @@ import 'package:humming/looptap/music/vocal_fx_catalog.dart';
 import 'package:humming/looptap/state/my_sound_library.dart';
 import 'package:humming/looptap/music/theory.dart';
 import 'package:humming/looptap/screens/edit_screen.dart';
+import 'package:humming/looptap/screens/songs_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/theme/tokens.dart';
 import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
+import 'package:humming/models/models.dart' as eng;
 import 'package:provider/provider.dart';
 
 import '../support/phone_editor.dart';
@@ -39,6 +43,36 @@ String get _screensDir =>
 
 PitchNote _n(int midi, int step, int dur) =>
     PitchNote(midi: midi, freq: midiToFreq(midi), step: step, dur: dur);
+
+/// The song list's store for the pictures: a Pro account (no quota window
+/// in the way of "new song").
+class _ShotStore extends PhoneStore {
+  @override
+  bool get proActive => true;
+}
+
+/// A hum "converted" to a little melody.
+class _ShotEngine extends EngineApi {
+  _ShotEngine() : super(baseUrl: 'http://test.invalid');
+  @override
+  Future<eng.AnalyzeResponse> analyze(String path, eng.AnalyzeOptions options, {CancelToken? cancelToken}) async =>
+      eng.AnalyzeResponse.fromJson({
+        'waveform': <String, dynamic>{},
+        'notes': <Map<String, dynamic>>[
+          for (final (i, (pitch, len)) in const [(57, 4), (60, 2), (59, 2), (57, 8), (62, 4), (64, 4), (65, 6)].indexed)
+            <String, dynamic>{
+              'pitch': pitch,
+              'pitch_original': pitch,
+              'step': const [0, 4, 6, 8, 16, 20, 24][i],
+              'dur_steps': len,
+              'start': const [0, 4, 6, 8, 16, 20, 24][i] * .163,
+              'duration': len * .163,
+              'end': (const [0, 4, 6, 8, 16, 20, 24][i] + len) * .163,
+              'confidence': .9,
+            },
+        ],
+      });
+}
 
 void main() {
   final h = PhoneEditorHarness();
@@ -579,6 +613,175 @@ void main() {
     await shot('PWO-04/13-en-667x375-listen-question');
     await press('vocal-ask-close');
     rig.headsetFails = false;
+
+    // ── ui-024 (PWO-05): the song list and what a new song opens ──
+    final shop = _ShotStore();
+    SongsScreen.debugDesktopOverride = false;
+    addTearDown(() => SongsScreen.debugDesktopOverride = null);
+
+    Future<void> openHome(
+      Widget home, {
+      PhoneStore? store,
+      Size size = kPhone,
+      EdgeInsets insets = EdgeInsets.zero,
+      String locale = 'ko',
+    }) async {
+      EditScreen.debugForgetPhoneViews();
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: capture,
+          child: ChangeNotifierProvider<LoopStore>.value(
+            value: store ?? shop,
+            child: MaterialApp(
+              theme: loopTapTheme(),
+              debugShowCheckedModeBanner: false,
+              locale: Locale(locale),
+              localizationsDelegates: L10n.localizationsDelegates,
+              supportedLocales: L10n.supportedLocales,
+              builder:
+                  (context, child) => MediaQuery(
+                    data: MediaQuery.of(context).copyWith(padding: insets, viewPadding: insets),
+                    child: child!,
+                  ),
+              home: home,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    void fill(int count) {
+      const titles = ['보컬 스케치', 'Untitled loop 6', '드럼 연습', '출근길 허밍', 'Untitled loop 3', '여름밤', 'Untitled loop 1'];
+      const keys = ['F', 'E', 'A', 'G', 'D', 'C', 'A'];
+      const bpms = [72, 84, 120, 98, 76, 110, 92];
+      shop.library
+        ..clear()
+        ..addAll([
+          for (var i = 0; i < count; i++)
+            Song(
+              id: 'lt${i + 1}',
+              title: titles[i % titles.length],
+              key: keys[i % keys.length],
+              scale: i.isEven ? 'major' : 'minor',
+              bpm: bpms[i % bpms.length],
+              bars: const [8, 2, 4, 8, 2, 16, 2][i % 7],
+            ),
+        ]);
+    }
+
+    Song blankSong(String id) => Song(
+      id: id,
+      title: 'Untitled loop 8',
+      sections: [
+        Section(id: 'A', name: 'A', removedBaseTracks: {for (final t in kTracks) t.id}),
+      ],
+    );
+    Song humSong(String id) => Song(
+      id: id,
+      title: 'Untitled loop 8',
+      key: 'A',
+      scale: 'minor',
+      bpm: 92,
+      sections: [
+        Section(
+          id: 'A',
+          name: 'A',
+          bars: 2,
+          removedBaseTracks: {
+            for (final t in kTracks)
+              if (t.id != 'melody') t.id,
+          },
+        ),
+      ],
+    );
+
+    Future<void> waitKey(String key) async {
+      for (var i = 0; i < 150 && phoneKey(key).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    /// The hum start from "ready" to "listen", a picture of each step.
+    Future<void> humSteps(String prefix, {Size size = kPhone, EdgeInsets insets = EdgeInsets.zero, String locale = 'ko', bool all = true}) async {
+      await openHome(
+        EditScreen(key: ValueKey('hum-$prefix'), song: humSong('h-$prefix'), humStart: true, humEngine: _ShotEngine()),
+        size: size,
+        insets: insets,
+        locale: locale,
+      );
+      await rig.settleIo(tester);
+      await shot('PWO-05/$prefix-hum-1-ready');
+      await press('hum-start');
+      if (all) await shot('PWO-05/$prefix-hum-2-count-in');
+      for (var i = 0; i < 6 && phoneKey('hum-recording').evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 660));
+        await rig.settleIo(tester);
+      }
+      await tester.pump(const Duration(milliseconds: 700));
+      if (all) await shot('PWO-05/$prefix-hum-3-recording');
+      await tester.tap(phoneKey('hum-done'));
+      await tester.pump();
+      await waitKey('hum-review');
+      await tester.pump(const Duration(milliseconds: 300));
+      await shot('PWO-05/$prefix-hum-4-listen');
+    }
+
+    // A. the list
+    fill(7);
+    await openHome(const SongsScreen());
+    await shot('PWO-05/01-songs');
+    await tester.tap(find.byType(PopupMenuButton<String>).first);
+    await tester.pumpAndSettle();
+    await shot('PWO-05/02-songs-card-menu');
+    await tap('card-select');
+    await tap('song-card-lt5');
+    await shot('PWO-05/03-songs-picking');
+    await tap('songs-select-done');
+    // C. the three ways
+    await tap('songs-new');
+    await shot('PWO-05/04-new-song-window');
+    await tap('new-song-close');
+    fill(0);
+    await openHome(const SongsScreen());
+    await shot('PWO-05/05-songs-first-song');
+    fill(20);
+    await openHome(const SongsScreen());
+    await shot('PWO-05/06-songs-twenty');
+    // D. the empty editor
+    await openHome(EditScreen(key: const ValueKey('blank-1'), song: blankSong('b1')));
+    await shot('PWO-05/07-empty-editor');
+    // E. start with a hum: the speaker, then a headset on the ready step
+    rig.headset = null;
+    await humSteps('08');
+    rig.headset = 'wired';
+    await openHome(EditScreen(key: const ValueKey('hum-ear'), song: humSong('h-ear'), humStart: true, humEngine: _ShotEngine()));
+    await rig.settleIo(tester);
+    await shot('PWO-05/09-hum-1-ready-earphones');
+    rig.headset = null;
+    // F. a MIDI file opened
+    await openHome(
+      EditScreen(key: const ValueKey('midi-1'), song: song('m1'), midiOpenedNote: 'my tune.mid을 열었어요 · 트랙 6개 · 6마디'),
+    );
+    await shot('PWO-05/10-midi-opened');
+
+    for (final (name, size, insets, locale) in const [
+      ('20-667x375', kPhoneSmall, EdgeInsets.zero, 'ko'),
+      ('21-notch', kPhone, kPhoneInsets, 'ko'),
+      ('22-en-667x375', kPhoneSmall, EdgeInsets.zero, 'en'),
+    ]) {
+      fill(7);
+      await openHome(const SongsScreen(), size: size, insets: insets, locale: locale);
+      await shot('PWO-05/$name-songs');
+      await tap('songs-new');
+      await shot('PWO-05/$name-new-song-window');
+      await tap('new-song-close');
+      await openHome(EditScreen(key: ValueKey('blank-$name'), song: blankSong('b-$name')), size: size, insets: insets, locale: locale);
+      await shot('PWO-05/$name-empty-editor');
+      await humSteps(name, size: size, insets: insets, locale: locale, all: name.startsWith('20'));
+    }
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);
   });
