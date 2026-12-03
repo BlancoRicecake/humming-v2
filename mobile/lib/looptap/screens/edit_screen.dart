@@ -60,6 +60,7 @@ import '../../api/engine_api.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/models.dart' as eng;
 import '../audio/loop_audio.dart';
+import '../layout_mode.dart';
 import '../audio/my_sound_kit.dart';
 import '../audio/vocal_fx_processor.dart';
 import '../models/loop_models.dart';
@@ -171,7 +172,8 @@ class EditScreen extends StatefulWidget {
 
   /// Tests force the desktop (true) or phone (false) layout; null = platform.
   @visibleForTesting
-  static bool? debugDesktopOverride;
+  static bool? get debugDesktopOverride => LayoutMode.debugDesktopOverride;
+  static set debugDesktopOverride(bool? value) => LayoutMode.debugDesktopOverride = value;
 
   /// Test seam for the instrument recording screen's audio engine (ui-010
   /// E-3); null = the real one (humtrack_guitar.dll).
@@ -190,9 +192,7 @@ class EditScreen extends StatefulWidget {
 
   /// The desktop UI is in use (Windows / macOS / Linux; tests may force it).
   /// The song list follows the same rule for its desktop-only parts.
-  static bool get desktopUi =>
-      debugDesktopOverride ??
-      (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
+  static bool get desktopUi => LayoutMode.desktop;
 
   @override
   State<EditScreen> createState() => _EditScreenState();

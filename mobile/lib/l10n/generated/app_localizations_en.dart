@@ -4966,6 +4966,21 @@ class L10nEn extends L10n {
       'Couldn\'t save the file. Check your phone\'s free space.';
 
   @override
+  String get payBenefitExportSubPhone => 'Audio · MIDI · stems';
+
+  @override
+  String get playCountIn => 'Count-in';
+
+  @override
+  String get playCountInSub => 'Four beats before recording';
+
+  @override
+  String get playLoopRange => 'Loop a range';
+
+  @override
+  String get playTapTempo => 'Tap tempo';
+
+  @override
   String phoneSongsPicked(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

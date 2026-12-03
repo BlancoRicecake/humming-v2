@@ -32,6 +32,8 @@ import 'account_sheet.dart';
 import '../store_qr.dart';
 import '../store_qr_data.dart';
 import 'lt_modal.dart';
+import 'phone_sheet.dart';
+import '../../layout_mode.dart';
 
 /// Free-plan song quota shown in the benefits line. Keep in sync with
 /// `kFreeSongQuota` in screens/songs_screen.dart (not imported to avoid a
@@ -70,12 +72,43 @@ Future<void> showPaywallSheet(
   if (usesWebCheckout(defaultTargetPlatform)) {
     return showLtModal(context, width: 640, child: _WebPaywall(trigger: trigger));
   }
+  // ui-025 C: on a phone the window is the landscape frame, in two columns
+  if (!LayoutMode.desktop && hasStorePurchases(defaultTargetPlatform)) {
+    return showPhoneSheet<void>(
+      context,
+      label: 'paywall',
+      builder: (_) => _PaywallSheet(trigger: trigger, phone: true),
+    );
+  }
   return showLtModal(
     context,
     width: 440,
     child: _PaywallSheet(trigger: trigger),
   );
 }
+
+/// ui-025 C: one benefit of the phone's subscription window.
+Widget _phoneBenefit(String key, IconData icon, String title, String sub) => Padding(
+  key: ValueKey(key),
+  padding: const EdgeInsets.only(bottom: 12),
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(padding: const EdgeInsets.only(top: 1), child: Ms(icon, size: 18, color: LT.lime)),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: LTType.inter(size: 13.5, weight: FontWeight.w800, color: LT.t1)),
+            const SizedBox(height: 2),
+            Text(sub, style: LTType.inter(size: 12, color: LT.t2, height: 1.35)),
+          ],
+        ),
+      ),
+    ],
+  ),
+);
 
 /// biz-001 A.1 + E: the subscription window of the channel without a store
 /// (Windows). Three benefits; "subscribe in the phone app": three steps, the
@@ -453,9 +486,12 @@ String restoreMessageFor(L10n l, RestoreOutcome o) => switch (o) {
 };
 
 class _PaywallSheet extends StatefulWidget {
-  const _PaywallSheet({required this.trigger});
+  const _PaywallSheet({required this.trigger, this.phone = false});
 
   final PaywallTrigger trigger;
+
+  /// ui-025 C: drawn in the phone's landscape frame (two columns).
+  final bool phone;
 
   @override
   State<_PaywallSheet> createState() => _PaywallSheetState();
@@ -720,12 +756,211 @@ class _PaywallSheetState extends State<_PaywallSheet> {
     }
   }
 
+  /// ui-025 C: the phone's two columns. The same states and the same
+  /// handlers as the stacked window; only the places differ. Left: why the
+  /// window opened, the benefits, the small links. Right: the two plans,
+  /// what is billed and the auto-renewal words (App Store Guideline
+  /// 3.1.2(c): never left out), and the button, which stays in view.
+  Widget _phone(BuildContext context, LoopStore store, L10n l, {required bool disabled, required String? hint}) {
+    final isYearly = _selected == kProductYearly;
+    final billed = isYearly ? IapPricing.yearlyLabel() : IapPricing.monthlyLabel();
+    final period = isYearly ? l.payPeriodYear : l.payPeriodMonth;
+    final disclosure =
+        IapPricing.hasFreeTrial(_selected)
+            ? l.payDisclosureTrial(IapPricing.trialDays, billed, period)
+            : l.payDisclosureNoTrial(billed, period);
+    Widget link(String key, String text, VoidCallback? onTap) => TextButton(
+      key: ValueKey(key),
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: LT.t2,
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: LTType.inter(size: 11.5, weight: FontWeight.w600),
+      ),
+      child: Text(text),
+    );
+    return PhoneSheet(
+      key: const ValueKey('paywall-phone'),
+      leading: Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(color: LT.lime, borderRadius: BorderRadius.circular(7)),
+        child: const Center(child: Ms(LtIcons.workspacePremium, size: 16, color: LT.bg)),
+      ),
+      title: l.payTitlePro,
+      under:
+          hint == null
+              ? null
+              : Text(
+                hint,
+                key: const ValueKey('paywall-hint'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: LTType.inter(size: 12, weight: FontWeight.w600, color: LT.t1, height: 1.35),
+              ),
+      left: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // someone whose trial or subscription ran out reads why first
+          if (store.proLapsedAt != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                store.proLapsedWasTrial
+                    ? l.payLapsedTrial(_fmtDate(context, store.proLapsedAt!))
+                    : l.payLapsedSub(_fmtDate(context, store.proLapsedAt!)),
+                key: const ValueKey('paywall-lapsed'),
+                style: LTType.inter(size: 12, weight: FontWeight.w600, color: LT.t1, height: 1.4),
+              ),
+            ),
+          const SizedBox(height: 4),
+          _phoneBenefit(
+            'paywall-benefit-songs',
+            LtIcons.musicNote,
+            l.payBenefitSongs,
+            l.payBenefitSongsSub(_kFreeSongQuota),
+          ),
+          _phoneBenefit(
+            'paywall-benefit-export',
+            LtIcons.iosShare,
+            l.payBenefitExport,
+            l.payBenefitExportSubPhone,
+          ),
+          if (cloudBackupBuilt)
+            _phoneBenefit('paywall-benefit-cloud', LtIcons.cloudDone, l.payBenefitCloud, l.payBenefitCloudSub),
+        ],
+      ),
+      // the small links: restore, and the three documents
+      leftFooter: Wrap(
+        key: const ValueKey('paywall-links'),
+        children: [
+          link('restore-purchases', l.payRestore, disabled || _busy ? null : () => _restore(store)),
+          link('paywall-terms', l.termsTitle, () => LegalDocScreen.open(context, LegalDoc.terms)),
+          link('paywall-privacy', l.privacyTitle, () => LegalDocScreen.open(context, LegalDoc.privacy)),
+          link('paywall-refund', l.refundScreenTitle, () => LegalDocScreen.open(context, LegalDoc.refund)),
+        ],
+      ),
+      right: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PlanCard(
+            productId: kProductYearly,
+            title: l.payPlanYearly,
+            price: IapPricing.yearlyLabel(),
+            per: l.payPerMonthEquiv(IapPricing.yearlyAsMonthlyLabel()),
+            selected: isYearly,
+            dense: true,
+            onTap: _busy ? null : () => setState(() => _selected = kProductYearly),
+          ),
+          const SizedBox(height: 8),
+          _PlanCard(
+            productId: kProductMonthly,
+            title: l.payPlanMonthly,
+            price: IapPricing.monthlyLabel(),
+            per: l.payBilledMonthly,
+            selected: !isYearly,
+            dense: true,
+            onTap: _busy ? null : () => setState(() => _selected = kProductMonthly),
+          ),
+          const SizedBox(height: 10),
+          // what is billed is the largest price on the screen; the trial
+          // and auto-renewal words sit under it, smaller
+          Text.rich(
+            key: const ValueKey('paywall-billed'),
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: billed,
+                  style: LTType.inter(size: 20, weight: FontWeight.w800, color: LT.t1),
+                ),
+                TextSpan(
+                  text: l.payPerPeriod(period),
+                  style: LTType.inter(size: 12.5, weight: FontWeight.w600, color: LT.t2),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            disclosure,
+            key: const ValueKey('paywall-disclosure'),
+            style: LTType.inter(size: 11, color: LT.t3, height: 1.4),
+          ),
+        ],
+      ),
+      rightFooter: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            button: true,
+            enabled: !(disabled || _busy),
+            child: GestureDetector(
+              key: const ValueKey('paywall-subscribe'),
+              onTap: disabled || _busy ? null : () => _buy(store, _selected),
+              child: Opacity(
+                opacity: disabled || _busy ? 0.55 : 1,
+                child: Container(
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: LT.lime,
+                    borderRadius: BorderRadius.circular(LTRadius.control),
+                  ),
+                  child:
+                      _busy
+                          ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2.5, color: LT.bg),
+                              ),
+                              if (_pending) ...[
+                                const SizedBox(width: 10),
+                                Flexible(
+                                  child: Text(
+                                    l.payPendingButton,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.bg),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          )
+                          : Text(
+                            l.paySubscribe,
+                            style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.bg),
+                          ),
+                ),
+              ),
+            ),
+          ),
+          if (disabled)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                l.payStoreUnavailable,
+                key: const ValueKey('paywall-store-unavailable'),
+                style: LTType.inter(size: 11.5, color: LT.t3),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = context.watch<LoopStore>();
     final l = L10n.of(context);
     final disabled = !store.iapEnabled;
     final hint = widget.trigger.hint(l);
+    if (widget.phone) return _phone(context, store, l, disabled: disabled, hint: hint);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -1001,6 +1236,7 @@ class _PlanCard extends StatelessWidget {
     required this.per,
     required this.selected,
     required this.onTap,
+    this.dense = false,
   });
   final String productId;
   final String title;
@@ -1009,12 +1245,16 @@ class _PlanCard extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
 
+  /// ui-025 C (the phone's two columns): a lower card.
+  final bool dense;
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      key: ValueKey('paywall-plan-$productId'),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: EdgeInsets.symmetric(horizontal: dense ? 14 : 16, vertical: dense ? 8 : 14),
         decoration: BoxDecoration(
           color: selected ? LT.surface3 : LT.surface2,
           borderRadius: BorderRadius.circular(LTRadius.control),

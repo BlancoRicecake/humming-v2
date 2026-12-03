@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1419;
+const int kLongL10nTexts = 1424;
 
 class LongL10n extends L10nKo {
   @override
@@ -2453,6 +2453,16 @@ class LongL10n extends L10nKo {
   String get phoneExportFreeSpent => longText(super.phoneExportFreeSpent);
   @override
   String get phoneExportFailedWrite => longText(super.phoneExportFailedWrite);
+  @override
+  String get payBenefitExportSubPhone => longText(super.payBenefitExportSubPhone);
+  @override
+  String get playCountIn => longText(super.playCountIn);
+  @override
+  String get playCountInSub => longText(super.playCountInSub);
+  @override
+  String get playLoopRange => longText(super.playLoopRange);
+  @override
+  String get playTapTempo => longText(super.playTapTempo);
   @override
   String get phoneSongsNewCard => longText(super.phoneSongsNewCard);
   @override

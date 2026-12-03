@@ -8479,6 +8479,36 @@ abstract class L10n {
   /// **'파일을 저장하지 못했어요. 폰의 저장 공간을 확인해 주세요.'**
   String get phoneExportFailedWrite;
 
+  /// No description provided for @payBenefitExportSubPhone.
+  ///
+  /// In ko, this message translates to:
+  /// **'오디오 · MIDI · 스템'**
+  String get payBenefitExportSubPhone;
+
+  /// No description provided for @playCountIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 박자'**
+  String get playCountIn;
+
+  /// No description provided for @playCountInSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 전에 네 번'**
+  String get playCountInSub;
+
+  /// No description provided for @playLoopRange.
+  ///
+  /// In ko, this message translates to:
+  /// **'구간 반복'**
+  String get playLoopRange;
+
+  /// No description provided for @playTapTempo.
+  ///
+  /// In ko, this message translates to:
+  /// **'탭해서 맞추기'**
+  String get playTapTempo;
+
   /// No description provided for @phoneSongsPicked.
   ///
   /// In ko, this message translates to:

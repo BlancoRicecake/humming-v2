@@ -4672,6 +4672,21 @@ class L10nKo extends L10n {
   String get phoneExportFailedWrite => '파일을 저장하지 못했어요. 폰의 저장 공간을 확인해 주세요.';
 
   @override
+  String get payBenefitExportSubPhone => '오디오 · MIDI · 스템';
+
+  @override
+  String get playCountIn => '준비 박자';
+
+  @override
+  String get playCountInSub => '녹음 전에 네 번';
+
+  @override
+  String get playLoopRange => '구간 반복';
+
+  @override
+  String get playTapTempo => '탭해서 맞추기';
+
+  @override
   String phoneSongsPicked(int n) {
     return '$n곡 고름';
   }
