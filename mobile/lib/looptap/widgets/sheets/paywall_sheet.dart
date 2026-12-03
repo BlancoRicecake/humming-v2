@@ -73,7 +73,8 @@ Future<void> showPaywallSheet(
     return showLtModal(context, width: 640, child: _WebPaywall(trigger: trigger));
   }
   // ui-025 C: on a phone the window is the landscape frame, in two columns
-  if (!LayoutMode.desktop && hasStorePurchases(defaultTargetPlatform)) {
+  // (ui-029 F: a tablet's too)
+  if (LayoutMode.touch && hasStorePurchases(defaultTargetPlatform)) {
     return showPhoneSheet<void>(
       context,
       label: 'paywall',

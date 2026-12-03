@@ -30,7 +30,7 @@ Future<VocalMidiResult?> showVocalMidiSheet(
     initialProgram: initialProgram,
   );
   // ui-030 D: the phone's small window
-  if (!LayoutMode.desktop) return showPhoneSheet<VocalMidiResult>(context, label: 'midi', builder: sheet);
+  if (!LayoutMode.wide(context)) return showPhoneSheet<VocalMidiResult>(context, label: 'midi', builder: sheet);
   return showDialog<VocalMidiResult>(context: context, barrierDismissible: false, builder: sheet);
 }
 
@@ -385,7 +385,7 @@ class _VocalMidiSheetState extends State<VocalMidiSheet> {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    if (!LayoutMode.desktop) return _phone(l);
+    if (!LayoutMode.wide(context)) return _phone(l);
     return AlertDialog(
       backgroundColor: LT.surface,
       title: Text(l.ltMidiTitle),

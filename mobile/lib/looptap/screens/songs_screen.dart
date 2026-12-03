@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/iap_types.dart' show usesWebCheckout;
+import '../layout_mode.dart';
 import '../widgets/first_song_card.dart';
 import '../widgets/new_song_dialog.dart';
 import '../models/loop_models.dart';
@@ -53,6 +54,10 @@ class SongsScreen extends StatefulWidget {
   /// the editor's rule ([EditScreen.desktopUi]).
   @visibleForTesting
   static bool? debugDesktopOverride;
+
+  /// ui-029: the device is a PC (file windows; the settings window's rows).
+  /// Not the layout: a tablet shows the desktop layout and is not a PC.
+  static bool get pcDevice => debugDesktopOverride ?? LayoutMode.desktopOs;
 
   /// Test seam for "start from a MIDI file"; null = the platform picker.
   @visibleForTesting
@@ -163,7 +168,7 @@ class _SongsScreenState extends State<SongsScreen> {
   Future<void> _exportPicked(BuildContext context) async {
     final songs = _pickedSongs(context.read<LoopStore>());
     if (songs.isEmpty) return;
-    final made = await backupSongs(context, songs, desktop: _desktop);
+    final made = await backupSongs(context, songs, desktop: SongsScreen.pcDevice);
     if (made > 0 && mounted) _endSelect();
   }
 
@@ -486,7 +491,7 @@ class _Header extends StatelessWidget {
           icon: LtIcons.settings,
           size: size,
           tooltip: l.ltSettingsTitle,
-          onTap: () => showSettingsSheet(context, desktop: desktop),
+          onTap: () => showSettingsSheet(context, desktop: SongsScreen.pcDevice),
         ),
         _MyPageButton(desktop: desktop, size: size),
         Pill(
@@ -832,7 +837,7 @@ class _Grid extends StatelessWidget {
           onExport: () => onExport(song),
           onRename: () => _renameSong(context, song),
           onDuplicate: () => _duplicateSong(context, song),
-          onBackup: () => backupSong(context, song, desktop: desktop),
+          onBackup: () => backupSong(context, song, desktop: SongsScreen.pcDevice),
           onCloud: () => backupSongToCloud(context, song),
           onDelete: () => _deleteSong(context, song),
         );

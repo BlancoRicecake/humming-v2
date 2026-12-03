@@ -32,7 +32,7 @@ Future<void> showInstrumentSheet(
     onPick: onPick,
     phone: phone,
   );
-  if (!LayoutMode.desktop) {
+  if (!LayoutMode.wide(context)) {
     return showPhoneSheet<void>(context, label: 'instrument', builder: (_) => sheet(phone: true));
   }
   return showLtModal(context, child: sheet());

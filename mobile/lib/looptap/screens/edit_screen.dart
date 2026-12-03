@@ -190,9 +190,9 @@ class EditScreen extends StatefulWidget {
   @visibleForTesting
   static void debugForgetPhoneViews() => _EditScreenState._phoneViewOf.clear();
 
-  /// The desktop UI is in use (Windows / macOS / Linux; tests may force it).
-  /// The song list follows the same rule for its desktop-only parts.
-  static bool get desktopUi => LayoutMode.desktop;
+  /// The device is a PC (Windows / macOS / Linux; tests may force it). The
+  /// song list follows the same rule.
+  static bool get desktopUi => LayoutMode.desktopOs;
 
   @override
   State<EditScreen> createState() => _EditScreenState();
@@ -249,7 +249,14 @@ class _EditScreenState extends State<EditScreen>
   final LoopAudio _audio = LoopAudio.instance;
   final PitchClipboard _noteClipboard = PitchClipboard();
   bool _desktopClosing = false;
+
+  /// ui-029: the desktop LAYOUT is in use (a PC; a tablet whose window is
+  /// large enough). What the device can do is [_pc].
   bool get _desktop => EditScreen.desktopUi;
+
+  /// ui-029: the device is a PC: it has file windows and a web checkout, and
+  /// cannot say whether a headset is on.
+  bool get _pc => LayoutMode.desktopOs;
 
   // ── ui-020: the phone editor's two views ──
   /// 'arrange' = the section row and the track rows; 'edit' = the tool row
@@ -370,7 +377,7 @@ class _EditScreenState extends State<EditScreen>
     _refreshVocalRoute();
     _vocalRouteTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
       final watched = _humStart || _phoneHumWindow || (_vocalScreen && !_phoneArrange && !_vocalSoundView);
-      if (!mounted || _desktop || !watched) {
+      if (!mounted || _pc || !watched) {
         timer.cancel();
         _vocalRouteTimer = null;
         return;
@@ -6350,7 +6357,7 @@ class _EditScreenState extends State<EditScreen>
     // can; a phone (ui-023 B) only when the device cannot be asked.
     bool unknown;
     try {
-      if (_desktop) {
+      if (_pc) {
         route = await headsetRoute();
         unknown = route == HeadsetRoute.none;
       } else {
@@ -6381,7 +6388,7 @@ class _EditScreenState extends State<EditScreen>
     _vocalBeat.clear();
     setState(() {
       _vocalRoute = route;
-      _vocalRouteUnknown = !_desktop && unknown;
+      _vocalRouteUnknown = !_pc && unknown;
       if (!song) _vocalRange = 'section';
       _vocalView = 'record';
       // (the conservative type: the backing plays, no live monitoring)
@@ -6785,7 +6792,7 @@ class _EditScreenState extends State<EditScreen>
     final peaks = clip != null && clip.isNotEmpty ? clip : null;
     final marks = _vocalRulerMarks(song);
     final accent = _meta.color;
-    if (!_desktop) {
+    if (!_pc) {
       _watchVocalRoute();
     } else if (!_vocalRouteAsked) {
       _vocalRouteAsked = true;
@@ -8453,7 +8460,9 @@ class _EditScreenState extends State<EditScreen>
       groove: _grooveCtx,
       articulations: _artPlan,
     );
-    if (_desktop) {
+    // (the PC's drawer starts with a save window; a phone and a tablet make
+    // the file in the app's folder and hand it to the share sheet)
+    if (_pc) {
       await showDesktopExportDrawer(context, song);
     } else {
       await showPhoneExportSheet(context, song);

@@ -747,7 +747,7 @@ class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
     // ui-030 B: through the speaker the phone says it in the words of the
     // vocal screen's chip (ui-023). The desktop's lines are as they were.
     final speaker = widget.headset == HeadsetRoute.none;
-    final phoneSpeaker = speaker && !LayoutMode.desktop ? l.phoneListenSpeaker : null;
+    final phoneSpeaker = speaker && !LayoutMode.desktopOs ? l.phoneListenSpeaker : null;
     final subtitle = switch (_phase) {
       'countin' => phoneSpeaker ?? (speaker ? l.ltVocalRecCountInNoHeadset : l.ltVocalRecCountIn),
       'listen' => phoneSpeaker ?? (speaker ? l.ltVocalRecListenMuted : l.ltVocalRecListen),

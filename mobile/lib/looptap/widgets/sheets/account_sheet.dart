@@ -132,7 +132,9 @@ Future<void> showAccountSheet(
   bool forFreeExport = false,
 }) {
   // ui-026 A: on a phone the window is the landscape frame, in two columns
-  if (!LayoutMode.desktop) {
+  // (ui-029 F: a tablet's too: the window goes with the device's store and
+  // cloud, not with the layout)
+  if (LayoutMode.touch) {
     return showPhoneSheet<void>(
       context,
       label: 'account',
