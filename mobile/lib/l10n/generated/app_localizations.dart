@@ -2719,113 +2719,11 @@ abstract class L10n {
   /// **'선택 구간 듣기'**
   String get ltSamplePreview;
 
-  /// No description provided for @ltSongPlanTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'곡 구성'**
-  String get ltSongPlanTitle;
-
-  /// No description provided for @ltSongPlanHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'구간의 순서와 반복을 정하고, 자동 편곡에서 지킬 트랙을 잠가두세요.'**
-  String get ltSongPlanHint;
-
-  /// No description provided for @ltSongPlanBars.
-  ///
-  /// In ko, this message translates to:
-  /// **'마디'**
-  String get ltSongPlanBars;
-
-  /// No description provided for @ltSongPlanLocks.
-  ///
-  /// In ko, this message translates to:
-  /// **'자동 편곡 잠금'**
-  String get ltSongPlanLocks;
-
-  /// No description provided for @ltSongPlanLocksHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'잠근 트랙은 다른 후보를 적용해도 그대로 유지됩니다.'**
-  String get ltSongPlanLocksHint;
-
-  /// No description provided for @ltSongPlanMelody.
-  ///
-  /// In ko, this message translates to:
-  /// **'내 멜로디'**
-  String get ltSongPlanMelody;
-
-  /// No description provided for @ltSongPlanHarmony.
-  ///
-  /// In ko, this message translates to:
-  /// **'코드'**
-  String get ltSongPlanHarmony;
-
-  /// No description provided for @ltSongPlanBass.
-  ///
-  /// In ko, this message translates to:
-  /// **'베이스'**
-  String get ltSongPlanBass;
-
-  /// No description provided for @ltSongPlanDrums.
-  ///
-  /// In ko, this message translates to:
-  /// **'드럼'**
-  String get ltSongPlanDrums;
-
   /// No description provided for @ltSampleLimit.
   ///
   /// In ko, this message translates to:
   /// **'곡에 넣을 구간은 {seconds}초 이하로 골라주세요. 위치는 직접 편집에서 조정할 수 있어요.'**
   String ltSampleLimit(String seconds);
-
-  /// No description provided for @ltMelodyReview.
-  ///
-  /// In ko, this message translates to:
-  /// **'멜로디 확인'**
-  String get ltMelodyReview;
-
-  /// No description provided for @ltMelodyReviewHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'변환이 불확실한 음을 먼저 표시했어요. 원음정과 보정음정을 비교하고 필요한 음만 고쳐보세요.'**
-  String get ltMelodyReviewHint;
-
-  /// No description provided for @ltMelodyOctaveDown.
-  ///
-  /// In ko, this message translates to:
-  /// **'옥타브 내림'**
-  String get ltMelodyOctaveDown;
-
-  /// No description provided for @ltMelodyOctaveUp.
-  ///
-  /// In ko, this message translates to:
-  /// **'옥타브 올림'**
-  String get ltMelodyOctaveUp;
-
-  /// No description provided for @ltMelodySplit.
-  ///
-  /// In ko, this message translates to:
-  /// **'둘로 나누기'**
-  String get ltMelodySplit;
-
-  /// No description provided for @ltMelodyMerge.
-  ///
-  /// In ko, this message translates to:
-  /// **'다음 음과 합치기'**
-  String get ltMelodyMerge;
-
-  /// No description provided for @ltMelodyConfidence.
-  ///
-  /// In ko, this message translates to:
-  /// **'신뢰도 {percent}%'**
-  String ltMelodyConfidence(int percent);
-
-  /// No description provided for @ltMelodyNoIssues.
-  ///
-  /// In ko, this message translates to:
-  /// **'확인이 필요한 음이 없어요.'**
-  String get ltMelodyNoIssues;
 
   /// No description provided for @ltFirstSongTitle.
   ///
@@ -7723,84 +7621,6 @@ abstract class L10n {
   /// **'MIDI를 열지 못했습니다: {error}'**
   String midiImportOpenFailed(String error);
 
-  /// Title of the groove settings; {track} is the track name. Groove = a timing feel applied at playback.
-  ///
-  /// In ko, this message translates to:
-  /// **'그루브 — {track}'**
-  String grooveTitleFor(String track);
-
-  /// A slider label with its value: how strongly grooves apply to the whole song.
-  ///
-  /// In ko, this message translates to:
-  /// **'전체 양 {percent}%'**
-  String grooveAmountValue(int percent);
-
-  /// No description provided for @grooveTimingValue.
-  ///
-  /// In ko, this message translates to:
-  /// **'타이밍 {percent}%'**
-  String grooveTimingValue(int percent);
-
-  /// No description provided for @grooveVelocityValue.
-  ///
-  /// In ko, this message translates to:
-  /// **'세기 {percent}%'**
-  String grooveVelocityValue(int percent);
-
-  /// No description provided for @grooveQuantizeValue.
-  ///
-  /// In ko, this message translates to:
-  /// **'퀀타이즈 {percent}%'**
-  String grooveQuantizeValue(int percent);
-
-  /// No description provided for @grooveSwingNote.
-  ///
-  /// In ko, this message translates to:
-  /// **'Swing 노브는 그루브가 없는 트랙에 적용됩니다. 그루브는 재생할 때만 적용되고 노트는 바뀌지 않습니다.'**
-  String get grooveSwingNote;
-
-  /// No description provided for @grooveGrooveName.
-  ///
-  /// In ko, this message translates to:
-  /// **'그루브 이름'**
-  String get grooveGrooveName;
-
-  /// No description provided for @grooveScopeSection.
-  ///
-  /// In ko, this message translates to:
-  /// **'이 섹션만'**
-  String get grooveScopeSection;
-
-  /// No description provided for @grooveNone.
-  ///
-  /// In ko, this message translates to:
-  /// **'그루브 없음 (Swing)'**
-  String get grooveNone;
-
-  /// No description provided for @grooveClearOverride.
-  ///
-  /// In ko, this message translates to:
-  /// **'섹션 덮어쓰기 해제'**
-  String get grooveClearOverride;
-
-  /// No description provided for @grooveMakeLength.
-  ///
-  /// In ko, this message translates to:
-  /// **'만들기 길이'**
-  String get grooveMakeLength;
-
-  /// No description provided for @grooveFromLastTake.
-  ///
-  /// In ko, this message translates to:
-  /// **'마지막 녹음에서 만들기'**
-  String get grooveFromLastTake;
-
-  /// No description provided for @grooveFromTrack.
-  ///
-  /// In ko, this message translates to:
-  /// **'이 트랙에서 만들기'**
-  String get grooveFromTrack;
-
   /// Name of the live guitar input track in the track picker.
   ///
   /// In ko, this message translates to:
@@ -7812,12 +7632,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'녹음은 전체 구간에서 진행합니다. 비교용 구간 반복을 해제했습니다.'**
   String get editRecordFullSection;
-
-  /// No description provided for @editLoopListenTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'반복 · 구간 듣기'**
-  String get editLoopListenTitle;
 
   /// After a MIDI passage became a new section: its name and three counts.
   ///

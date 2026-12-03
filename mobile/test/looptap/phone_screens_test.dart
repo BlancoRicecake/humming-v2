@@ -26,6 +26,7 @@ import 'package:humming/looptap/music/pad_sounds.dart';
 import 'package:humming/looptap/music/vocal_fx_catalog.dart';
 import 'package:humming/looptap/state/my_sound_library.dart';
 import 'package:humming/looptap/music/theory.dart';
+import 'package:humming/looptap/music/vocal_midi.dart';
 import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/screens/songs_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
@@ -42,6 +43,8 @@ import 'package:humming/looptap/widgets/sheets/phone_cloud_songs_sheet.dart';
 import 'package:humming/services/iap_types.dart' show kProductYearly;
 import 'package:humming/looptap/widgets/sheets/paywall_sheet.dart';
 import 'package:humming/looptap/widgets/sheets/phone_export_sheet.dart';
+import 'package:humming/looptap/widgets/sheets/phone_sheet.dart';
+import 'package:humming/looptap/widgets/sheets/vocal_midi_sheet.dart';
 import 'package:humming/services/free_export.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -122,6 +125,19 @@ class _ShotEngine extends EngineApi {
             },
         ],
       });
+}
+
+/// "Convert to MIDI" that never answers (the window before a conversion).
+class _ShotMidi extends VocalMidiService {
+  @override
+  Future<VocalMidiAnalysis> convert(
+    VocalClip clip, {
+    required int bpm,
+    required int bars,
+    required String keyRoot,
+    required String scale,
+    required double swing,
+  }) => Completer<VocalMidiAnalysis>().future;
 }
 
 void main() {
@@ -1221,6 +1237,176 @@ void main() {
     await tester.tap(find.text('취소'));
     await tester.pumpAndSettle();
     await wait7(() => !CloudLinks.busy);
+
+    // ── ui-030 (PWO-10): the small windows ──
+    SongsScreen.debugDesktopOverride = false;
+    EditScreen.debugDesktopOverride = false;
+    rig.headset = null;
+    rig.headsetFails = false;
+    Future<void> gone10(String key) async {
+      for (var i = 0; i < 60 && phoneKey(key).evaluate().isNotEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    /// The editor on [track]'s pads with its hum window open.
+    Future<void> hum10(
+      String id,
+      String track, {
+      Size size = kPhone,
+      EdgeInsets insets = EdgeInsets.zero,
+      String locale = 'ko',
+    }) async {
+      LoopPrefs.instance.editSurface.value = 'pads';
+      await openHome(
+        EditScreen(key: ValueKey('shot10-$id'), song: song('p10-$id'), humEngine: _ShotEngine()),
+        size: size,
+        insets: insets,
+        locale: locale,
+      );
+      await tap('phone-view-edit');
+      await tap('phone-track-chip');
+      await tap('phone-track-item-$track');
+      await tester.tap(phoneKey('phone-hum'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await rig.settleIo(tester);
+    }
+
+    Future<void> closeHum10() async {
+      await tester.tap(phoneKey('phone-sheet-close'));
+      await gone10('hum-window');
+    }
+
+    Future<void> closeSettings10() async {
+      Navigator.of(tester.element(phoneKey('playback-settings'))).pop();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> hold10(String key) async {
+      await tester.longPress(phoneKey(key));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> show10(String key) async {
+      await tester.ensureVisible(phoneKey(key));
+      await tester.pumpAndSettle();
+      await tap(key);
+    }
+
+    // the hum window: ready, the count-in, the take (through the speaker
+    // the border shows the beat), with earphones, a drum track
+    await hum10('hum', 'melody');
+    await shot('PWO-10/01-hum-ready');
+    await press('hum-start');
+    await shot('PWO-10/02-hum-count-in');
+    for (var i = 0; i < 6 && phoneKey('hum-recording').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 660));
+      await rig.settleIo(tester);
+    }
+    await tester.pump(const Duration(milliseconds: 700));
+    await shot('PWO-10/03-hum-recording-speaker');
+    await closeHum10();
+    rig.headset = 'wired';
+    await hum10('hum-ear', 'melody');
+    await shot('PWO-10/04-hum-ready-earphones');
+    await closeHum10();
+    rig.headset = null;
+    await hum10('beatbox', 'drums');
+    await shot('PWO-10/05-beatbox-ready');
+    await closeHum10();
+    await hum10('hum-small', 'melody', size: kPhoneSmall, insets: kPhoneInsets, locale: 'en');
+    await shot('PWO-10/06-hum-ready-667-en');
+    await closeHum10();
+
+    // the range loop: a page of the playback settings
+    await melodyGrid('p10-loop');
+    await tap('phone-bpm');
+    await tap('play-loop');
+    await tap('loop-range');
+    await tap('loop-end-less');
+    await shot('PWO-10/07-range-loop');
+    await closeSettings10();
+    await tap('phone-view-arrange');
+    await tap('solo-melody');
+    await tap('phone-bpm');
+    await tap('play-loop');
+    await shot('PWO-10/08-range-loop-solo');
+    await tap('loop-clear-solo');
+    await tap('loop-whole');
+    await closeSettings10();
+
+    // the windows of the picked notes
+    await melodyGrid('p10-notes');
+    await tap('phone-tool-pick');
+    await tapAt(7, 72);
+    await tapAt(10, 71);
+    await hold10('phone-sel-quantize');
+    await shot('PWO-10/09-quantize');
+    await closeTop();
+    await hold10('phone-sel-arp');
+    await shot('PWO-10/10-arpeggio');
+    await closeTop();
+    await hold10('phone-sel-chord');
+    await shot('PWO-10/11-chord-kind');
+    await closeTop();
+    await tap('phone-sel-more');
+    await shot('PWO-10/12-more');
+    await show10('note-split');
+    await shot('PWO-10/13-split');
+    await closeTop();
+    await show10('note-humanize-settings');
+    await shot('PWO-10/14-humanize');
+    await closeTop();
+    await closeTop();
+    // the instrument window, "convert to MIDI"
+    await tap('phone-tool-more');
+    await tap('phone-more-instrument');
+    await shot('PWO-10/15-instrument');
+    await closeTop();
+    unawaited(
+      showPhoneSheet<void>(
+        tester.element(find.byType(EditScreen)),
+        builder:
+            (_) => VocalMidiSheet(
+              clip: VocalClip(path: 'shot.wav'),
+              bpm: 92,
+              bars: 2,
+              keyRoot: 'A',
+              scale: 'minor',
+              swing: 0,
+              service: _ShotMidi(),
+            ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await shot('PWO-10/16-midi');
+    await closeTop();
+
+    // a small phone in English
+    await melodyGrid('p10-small', size: kPhoneSmall, insets: kPhoneInsets, locale: 'en');
+    await tap('phone-tool-pick');
+    await tapAt(7, 72);
+    await tapAt(10, 71);
+    await hold10('phone-sel-quantize');
+    await shot('PWO-10/17-quantize-667-en');
+    await closeTop();
+    await hold10('phone-sel-arp');
+    await shot('PWO-10/18-arpeggio-667-en');
+    await closeTop();
+    await tap('phone-sel-more');
+    await shot('PWO-10/19-more-667-en');
+    await closeTop();
+    await tap('phone-tool-more');
+    await tap('phone-more-instrument');
+    await shot('PWO-10/20-instrument-667-en');
+    await closeTop();
+    await tap('phone-bpm');
+    await tap('play-loop');
+    await shot('PWO-10/21-range-loop-667-en');
+    await closeSettings10();
+
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);
   });

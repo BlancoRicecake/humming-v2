@@ -9,12 +9,10 @@ import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/looptap/models/loop_models.dart';
-import 'package:humming/looptap/music/groove.dart';
 import 'package:humming/looptap/music/midi_import.dart';
 import 'package:humming/looptap/theme/tokens.dart';
 import 'package:humming/looptap/widgets/sheets/arp_sheet.dart';
 import 'package:humming/looptap/widgets/sheets/chord_type_sheet.dart';
-import 'package:humming/looptap/widgets/sheets/groove_sheet.dart';
 import 'package:humming/looptap/widgets/sheets/guitar_stroke_panel.dart';
 import 'package:humming/looptap/widgets/sheets/midi_import_sheet.dart';
 import 'package:humming/looptap/widgets/sheets/note_tool_sheets.dart';
@@ -24,37 +22,6 @@ import '../support/step_grid_harness.dart';
 
 const _states = <WidgetState>{};
 const _selected = {WidgetState.selected};
-
-class _FakeGrooveHost implements GrooveSheetHost {
-  @override
-  String get trackLabel => 'Melody';
-  @override
-  List<GrooveTemplate> get songGrooves => const [];
-  @override
-  double get amount => 1.0;
-  @override
-  GrooveAssign? get trackGroove => null;
-  @override
-  bool get hasSectionOverride => false;
-  @override
-  GrooveAssign? get sectionGroove => null;
-  @override
-  int get defaultLength => 16;
-  @override
-  bool get hasTake => false;
-  @override
-  void assign(GrooveAssign? a, {required bool section, bool coalesce = false}) {}
-  @override
-  void clearSectionOverride() {}
-  @override
-  void setAmount(double v, {bool coalesce = false}) {}
-  @override
-  String? extractFromTake(int length) => null;
-  @override
-  String? extractFromTrack(int length) => null;
-  @override
-  void rename(String id, String name) {}
-}
 
 MidiReference _oneNoteMidi() {
   final track = [0, 0xc0, 28, 61, 0x90, 60, 47, 121, 0x80, 60, 0, 0, 0xff, 0x2f, 0];
@@ -242,7 +209,6 @@ void main() {
       'chord': (c) => showChordTypeSheet(c, chromatic: false),
       'quantize': (c) => showQuantizeSheet(c, canApply: true),
       'humanize': (c) => showHumanizeSheet(c, canApply: true),
-      'groove': (c) => showGrooveSheet(c, _FakeGrooveHost()),
       'guitar stroke': (c) => showGuitarStrokePanel(c, canApply: true, canRevert: false),
     };
 

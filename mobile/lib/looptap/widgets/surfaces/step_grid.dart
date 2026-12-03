@@ -713,6 +713,18 @@ class _StepGridState extends State<StepGrid> {
     // ui-030 D: the small window under the editor's two rows (the grid
     // behind shows what a button did). Moving, length and octave on the
     // left; the rest on the right.
+    // (in the window the buttons have an outline: they read as buttons
+    // next to each other; the button that is "on" keeps its own colour)
+    Widget outlined(Widget child) => TextButtonTheme(
+      data: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          backgroundColor: LT.surface2,
+          side: const BorderSide(color: LT.border),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LTRadius.chip)),
+        ),
+      ),
+      child: child,
+    );
     showPhoneNoteWindow<void>(
       context,
       builder:
@@ -725,7 +737,7 @@ class _StepGridState extends State<StepGrid> {
                   top: kPhoneNoteWindowTop,
                   leftFlex: 2,
                   rightFlex: 3,
-                  left: Wrap(
+                  left: outlined(Wrap(
                     spacing: 4,
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -792,15 +804,15 @@ class _StepGridState extends State<StepGrid> {
                         ),
                       ],
                     ],
-                  ),
+                  )),
                   // (quantize with its value, humanize, split, glue, mute,
                   // lock, …: the list there was)
-                  right: Wrap(
+                  right: outlined(Wrap(
                     spacing: 4,
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: _inspectorItems(),
-                  ),
+                  )),
                 ),
           ),
     );

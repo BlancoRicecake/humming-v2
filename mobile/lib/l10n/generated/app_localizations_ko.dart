@@ -1483,63 +1483,9 @@ class L10nKo extends L10n {
   String get ltSamplePreview => '선택 구간 듣기';
 
   @override
-  String get ltSongPlanTitle => '곡 구성';
-
-  @override
-  String get ltSongPlanHint => '구간의 순서와 반복을 정하고, 자동 편곡에서 지킬 트랙을 잠가두세요.';
-
-  @override
-  String get ltSongPlanBars => '마디';
-
-  @override
-  String get ltSongPlanLocks => '자동 편곡 잠금';
-
-  @override
-  String get ltSongPlanLocksHint => '잠근 트랙은 다른 후보를 적용해도 그대로 유지됩니다.';
-
-  @override
-  String get ltSongPlanMelody => '내 멜로디';
-
-  @override
-  String get ltSongPlanHarmony => '코드';
-
-  @override
-  String get ltSongPlanBass => '베이스';
-
-  @override
-  String get ltSongPlanDrums => '드럼';
-
-  @override
   String ltSampleLimit(String seconds) {
     return '곡에 넣을 구간은 $seconds초 이하로 골라주세요. 위치는 직접 편집에서 조정할 수 있어요.';
   }
-
-  @override
-  String get ltMelodyReview => '멜로디 확인';
-
-  @override
-  String get ltMelodyReviewHint =>
-      '변환이 불확실한 음을 먼저 표시했어요. 원음정과 보정음정을 비교하고 필요한 음만 고쳐보세요.';
-
-  @override
-  String get ltMelodyOctaveDown => '옥타브 내림';
-
-  @override
-  String get ltMelodyOctaveUp => '옥타브 올림';
-
-  @override
-  String get ltMelodySplit => '둘로 나누기';
-
-  @override
-  String get ltMelodyMerge => '다음 음과 합치기';
-
-  @override
-  String ltMelodyConfidence(int percent) {
-    return '신뢰도 $percent%';
-  }
-
-  @override
-  String get ltMelodyNoIssues => '확인이 필요한 음이 없어요.';
 
   @override
   String get ltFirstSongTitle => '첫 곡을 만들어 보세요';
@@ -4229,63 +4175,10 @@ class L10nKo extends L10n {
   }
 
   @override
-  String grooveTitleFor(String track) {
-    return '그루브 — $track';
-  }
-
-  @override
-  String grooveAmountValue(int percent) {
-    return '전체 양 $percent%';
-  }
-
-  @override
-  String grooveTimingValue(int percent) {
-    return '타이밍 $percent%';
-  }
-
-  @override
-  String grooveVelocityValue(int percent) {
-    return '세기 $percent%';
-  }
-
-  @override
-  String grooveQuantizeValue(int percent) {
-    return '퀀타이즈 $percent%';
-  }
-
-  @override
-  String get grooveSwingNote =>
-      'Swing 노브는 그루브가 없는 트랙에 적용됩니다. 그루브는 재생할 때만 적용되고 노트는 바뀌지 않습니다.';
-
-  @override
-  String get grooveGrooveName => '그루브 이름';
-
-  @override
-  String get grooveScopeSection => '이 섹션만';
-
-  @override
-  String get grooveNone => '그루브 없음 (Swing)';
-
-  @override
-  String get grooveClearOverride => '섹션 덮어쓰기 해제';
-
-  @override
-  String get grooveMakeLength => '만들기 길이';
-
-  @override
-  String get grooveFromLastTake => '마지막 녹음에서 만들기';
-
-  @override
-  String get grooveFromTrack => '이 트랙에서 만들기';
-
-  @override
   String get editGuitarInputLabel => '기타 입력 · 페달보드';
 
   @override
   String get editRecordFullSection => '녹음은 전체 구간에서 진행합니다. 비교용 구간 반복을 해제했습니다.';
-
-  @override
-  String get editLoopListenTitle => '반복 · 구간 듣기';
 
   @override
   String midiSectionAdded(String name, int notes, int skipped, int outOfScale) {

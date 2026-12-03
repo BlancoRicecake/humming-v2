@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1438;
+const int kLongL10nTexts = 1407;
 
 class LongL10n extends L10nKo {
   @override
@@ -801,38 +801,6 @@ class LongL10n extends L10nKo {
   String get ltSampleAdd => longText(super.ltSampleAdd);
   @override
   String get ltSamplePreview => longText(super.ltSamplePreview);
-  @override
-  String get ltSongPlanTitle => longText(super.ltSongPlanTitle);
-  @override
-  String get ltSongPlanHint => longText(super.ltSongPlanHint);
-  @override
-  String get ltSongPlanBars => longText(super.ltSongPlanBars);
-  @override
-  String get ltSongPlanLocks => longText(super.ltSongPlanLocks);
-  @override
-  String get ltSongPlanLocksHint => longText(super.ltSongPlanLocksHint);
-  @override
-  String get ltSongPlanMelody => longText(super.ltSongPlanMelody);
-  @override
-  String get ltSongPlanHarmony => longText(super.ltSongPlanHarmony);
-  @override
-  String get ltSongPlanBass => longText(super.ltSongPlanBass);
-  @override
-  String get ltSongPlanDrums => longText(super.ltSongPlanDrums);
-  @override
-  String get ltMelodyReview => longText(super.ltMelodyReview);
-  @override
-  String get ltMelodyReviewHint => longText(super.ltMelodyReviewHint);
-  @override
-  String get ltMelodyOctaveDown => longText(super.ltMelodyOctaveDown);
-  @override
-  String get ltMelodyOctaveUp => longText(super.ltMelodyOctaveUp);
-  @override
-  String get ltMelodySplit => longText(super.ltMelodySplit);
-  @override
-  String get ltMelodyMerge => longText(super.ltMelodyMerge);
-  @override
-  String get ltMelodyNoIssues => longText(super.ltMelodyNoIssues);
   @override
   String get ltFirstSongTitle => longText(super.ltFirstSongTitle);
   @override
@@ -2262,27 +2230,9 @@ class LongL10n extends L10nKo {
   @override
   String get midiImportImportAsNewSong => longText(super.midiImportImportAsNewSong);
   @override
-  String get grooveSwingNote => longText(super.grooveSwingNote);
-  @override
-  String get grooveGrooveName => longText(super.grooveGrooveName);
-  @override
-  String get grooveScopeSection => longText(super.grooveScopeSection);
-  @override
-  String get grooveNone => longText(super.grooveNone);
-  @override
-  String get grooveClearOverride => longText(super.grooveClearOverride);
-  @override
-  String get grooveMakeLength => longText(super.grooveMakeLength);
-  @override
-  String get grooveFromLastTake => longText(super.grooveFromLastTake);
-  @override
-  String get grooveFromTrack => longText(super.grooveFromTrack);
-  @override
   String get editGuitarInputLabel => longText(super.editGuitarInputLabel);
   @override
   String get editRecordFullSection => longText(super.editRecordFullSection);
-  @override
-  String get editLoopListenTitle => longText(super.editLoopListenTitle);
   @override
   String get sectionDuplicateLinked => longText(super.sectionDuplicateLinked);
   @override
@@ -2638,8 +2588,6 @@ class LongL10n extends L10nKo {
   @override
   String ltSampleLimit(String seconds) => longText(super.ltSampleLimit(seconds));
   @override
-  String ltMelodyConfidence(int percent) => longText(super.ltMelodyConfidence(percent));
-  @override
   String ltMidiOctave(int value) => longText(super.ltMidiOctave(value));
   @override
   String keyApply(String from, String to, String scale) => longText(super.keyApply(from, to, scale));
@@ -2841,16 +2789,6 @@ class LongL10n extends L10nKo {
   String midiImportBars(int count) => longText(super.midiImportBars(count));
   @override
   String midiImportOpenFailed(String error) => longText(super.midiImportOpenFailed(error));
-  @override
-  String grooveTitleFor(String track) => longText(super.grooveTitleFor(track));
-  @override
-  String grooveAmountValue(int percent) => longText(super.grooveAmountValue(percent));
-  @override
-  String grooveTimingValue(int percent) => longText(super.grooveTimingValue(percent));
-  @override
-  String grooveVelocityValue(int percent) => longText(super.grooveVelocityValue(percent));
-  @override
-  String grooveQuantizeValue(int percent) => longText(super.grooveQuantizeValue(percent));
   @override
   String midiSectionAdded(String name, int notes, int skipped, int outOfScale) => longText(super.midiSectionAdded(name, notes, skipped, outOfScale));
   @override

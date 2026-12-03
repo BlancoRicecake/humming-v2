@@ -1564,65 +1564,9 @@ class L10nEn extends L10n {
   String get ltSamplePreview => 'Listen to selection';
 
   @override
-  String get ltSongPlanTitle => 'Song structure';
-
-  @override
-  String get ltSongPlanHint =>
-      'Arrange sections and repeats, then lock the tracks that automatic arrangement must preserve.';
-
-  @override
-  String get ltSongPlanBars => 'bars';
-
-  @override
-  String get ltSongPlanLocks => 'Arrangement locks';
-
-  @override
-  String get ltSongPlanLocksHint =>
-      'Locked tracks stay unchanged when you apply another option.';
-
-  @override
-  String get ltSongPlanMelody => 'My melody';
-
-  @override
-  String get ltSongPlanHarmony => 'Chords';
-
-  @override
-  String get ltSongPlanBass => 'Bass';
-
-  @override
-  String get ltSongPlanDrums => 'Drums';
-
-  @override
   String ltSampleLimit(String seconds) {
     return 'Choose up to $seconds seconds to add to this section. Adjust its position in the editor.';
   }
-
-  @override
-  String get ltMelodyReview => 'Review melody';
-
-  @override
-  String get ltMelodyReviewHint =>
-      'Check uncertain notes first. Compare raw and corrected pitches, then fix only what needs attention.';
-
-  @override
-  String get ltMelodyOctaveDown => 'Octave down';
-
-  @override
-  String get ltMelodyOctaveUp => 'Octave up';
-
-  @override
-  String get ltMelodySplit => 'Split in two';
-
-  @override
-  String get ltMelodyMerge => 'Merge with next';
-
-  @override
-  String ltMelodyConfidence(int percent) {
-    return '$percent% confidence';
-  }
-
-  @override
-  String get ltMelodyNoIssues => 'No notes need attention.';
 
   @override
   String get ltFirstSongTitle => 'Make your first song';
@@ -4492,64 +4436,11 @@ class L10nEn extends L10n {
   }
 
   @override
-  String grooveTitleFor(String track) {
-    return 'Groove — $track';
-  }
-
-  @override
-  String grooveAmountValue(int percent) {
-    return 'Amount $percent%';
-  }
-
-  @override
-  String grooveTimingValue(int percent) {
-    return 'Timing $percent%';
-  }
-
-  @override
-  String grooveVelocityValue(int percent) {
-    return 'Velocity $percent%';
-  }
-
-  @override
-  String grooveQuantizeValue(int percent) {
-    return 'Quantize $percent%';
-  }
-
-  @override
-  String get grooveSwingNote =>
-      'The Swing knob applies to tracks without a groove. Grooves change playback only; notes stay as written.';
-
-  @override
-  String get grooveGrooveName => 'Groove name';
-
-  @override
-  String get grooveScopeSection => 'This section';
-
-  @override
-  String get grooveNone => 'None (Swing)';
-
-  @override
-  String get grooveClearOverride => 'Use the song groove here';
-
-  @override
-  String get grooveMakeLength => 'Length';
-
-  @override
-  String get grooveFromLastTake => 'From the last take';
-
-  @override
-  String get grooveFromTrack => 'From this track';
-
-  @override
   String get editGuitarInputLabel => 'Guitar IN';
 
   @override
   String get editRecordFullSection =>
       'Recording uses the full section. Audition range loop turned off.';
-
-  @override
-  String get editLoopListenTitle => 'Loop · listen to a part';
 
   @override
   String midiSectionAdded(String name, int notes, int skipped, int outOfScale) {
