@@ -31,6 +31,7 @@ import 'package:humming/looptap/theme/tokens.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart' show DesktopCommands;
 import 'package:humming/looptap/widgets/sheets/paywall_sheet.dart';
 import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
+import 'package:humming/services/iap_service.dart' show kProductMonthly, kProductYearly;
 import 'package:provider/provider.dart';
 
 import '../support/long_l10n.dart';
@@ -287,6 +288,28 @@ void main() {
         }
       }
 
+      /// The words under [keys] are whole (not ended with "…").
+      void whole(String stop, List<String> keys) {
+        for (final key in keys) {
+          final text = find.descendant(of: k(key), matching: find.byType(RichText));
+          if (text.evaluate().isEmpty) continue;
+          if (tester.renderObject<RenderParagraph>(text.first).didExceedMaxLines) note(stop, 'CUT', key);
+        }
+      }
+
+      /// [keys] are seen in the column [view] without scrolling it.
+      void inView(String stop, String view, List<String> keys) {
+        if (k(view).evaluate().isEmpty) return;
+        final box = tester.getRect(k(view));
+        for (final key in keys) {
+          if (k(key).evaluate().isEmpty) continue;
+          final r = tester.getRect(k(key).first);
+          if (r.top < box.top - .5 || r.bottom > box.bottom + .5) {
+            note(stop, 'NEEDS-SCROLL', '$key ${r.top.round()}..${r.bottom.round()} in ${box.top.round()}..${box.bottom.round()}');
+          }
+        }
+      }
+
       String summary(String report) {
         final by = RegExp(r'overflowed by ([\d.]+) pixels on the (\w+)').firstMatch(report);
         final where = RegExp(r'(\w+\.dart):(\d+)').firstMatch(report);
@@ -300,11 +323,13 @@ void main() {
         Future<void> Function() go, {
         List<String> keys = const [],
         bool shot = true,
+        void Function()? also,
       }) async {
         final before = overflows.length;
         try {
           await go();
           if (shot) await picture(name);
+          also?.call();
           await inSafeArea(name, keys);
         } catch (e) {
           note(name, 'FAILED', e.toString().split('\n').first);
@@ -333,11 +358,11 @@ void main() {
       await stop('03-track-window', () async {
         await editor();
         await hold('track-name-melody');
-      }, keys: ['phone-sheet', 'track-sheet-close']);
+      }, keys: ['phone-sheet', 'track-sheet-close'], also: () => whole('03-track-window', ['track-sheet-up', 'track-sheet-down']));
       await stop('04-mixer', () async {
         await editor();
         await barAction('mixer');
-      }, keys: ['phone-mixer-close']);
+      }, keys: ['phone-mixer-close'], also: () => whole('04-mixer', ['mixer-solo-melody', 'mixer-solo-drums']));
       await stop('05-playback-settings', () async {
         await editor();
         await tap('phone-bpm');
@@ -366,7 +391,7 @@ void main() {
         await settle();
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
         await settle();
-      }, keys: bar);
+      }, keys: bar, also: () => whole('09-save-failed', ['phone-save-state']));
       h.store.failing = false;
       await stop('10-edit-drum-pads', () async {
         await editor();
@@ -438,7 +463,7 @@ void main() {
           await tester.ensureVisible(k(key));
           await settle();
           await hold(key);
-        }, keys: ['phone-sheet']);
+        }, keys: ['phone-sheet'], also: () => whole(name, ['quantize-window-apply', 'arp-window-apply', 'chord-window-apply']));
       }
       await stop('21-more-window', () async {
         await picked();
@@ -533,7 +558,12 @@ void main() {
         await list(3);
         showPaywallSheet(tester.element(find.byType(SongsScreen)), trigger: PaywallTrigger.export);
         await settle();
-      }, keys: ['phone-sheet']);
+      }, keys: ['phone-sheet'], also: () {
+        // (what is billed and the auto-renewal words are with the button;
+        // the plans are in the part that scrolls)
+        inView('37-paywall', 'phone-sheet', ['paywall-billed', 'paywall-disclosure', 'paywall-subscribe']);
+        inView('37-paywall', 'phone-sheet-right', ['paywall-plan-$kProductYearly', 'paywall-plan-$kProductMonthly']);
+      });
       await stop('38-announcements', () async {
         await list(3);
         await tap('songs-announcements');
