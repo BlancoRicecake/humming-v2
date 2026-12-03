@@ -1247,9 +1247,6 @@ class L10nKo extends L10n {
   String get ltSongsImportMidi => 'MIDI 가져오기';
 
   @override
-  String get ltSongsSelect => '작업물 선택';
-
-  @override
   String ltSongsSelected(int count) {
     return '$count개 선택';
   }
@@ -4626,6 +4623,19 @@ class L10nKo extends L10n {
 
   @override
   String get phoneKitChange => '킷 바꾸기';
+
+  @override
+  String phoneSongsPicked(int n) {
+    return '$n곡 고름';
+  }
+
+  @override
+  String phoneSongsDeleteTitle(int n) {
+    return '곡 $n개를 삭제할까요?';
+  }
+
+  @override
+  String get phoneSongsNewCard => '새 곡 만들기';
 
   @override
   String get phoneListenSpeaker => '스피커 · 소리 없이 녹음';

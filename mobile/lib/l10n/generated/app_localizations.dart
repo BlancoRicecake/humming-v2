@@ -2287,12 +2287,6 @@ abstract class L10n {
   /// **'MIDI 가져오기'**
   String get ltSongsImportMidi;
 
-  /// No description provided for @ltSongsSelect.
-  ///
-  /// In ko, this message translates to:
-  /// **'작업물 선택'**
-  String get ltSongsSelect;
-
   /// No description provided for @ltSongsSelected.
   ///
   /// In ko, this message translates to:
@@ -8406,6 +8400,24 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'킷 바꾸기'**
   String get phoneKitChange;
+
+  /// No description provided for @phoneSongsPicked.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}곡 고름'**
+  String phoneSongsPicked(int n);
+
+  /// No description provided for @phoneSongsDeleteTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡 {n}개를 삭제할까요?'**
+  String phoneSongsDeleteTitle(int n);
+
+  /// No description provided for @phoneSongsNewCard.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 곡 만들기'**
+  String get phoneSongsNewCard;
 
   /// No description provided for @phoneListenSpeaker.
   ///

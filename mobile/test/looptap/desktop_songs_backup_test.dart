@@ -262,25 +262,23 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
   });
 
-  uiTest('phone: the list, the menu and Settings are as they were', (tester) async {
+  // (ui-024: the phone's list has its own row and menu order now:
+  // test/looptap/phone_songs_test.dart)
+  uiTest('phone: its own row and menu; Settings as they were', (tester) async {
     await show(tester, desktop: false, size: const Size(1000, 700));
     final l = lookupL10n(const Locale('ko'));
-    expect(k('songs-open-backup'), findsNothing);
-    expect(k('songs-import-midi'), findsOneWidget);
-    expect(tooltip('songs-select', l.ltSongsSelect), isTrue);
-    expect(tooltip('songs-account', l.songsAccountTip), isFalse);
+    expect(k('songs-open-backup'), findsOneWidget);
+    expect(k('songs-select'), findsNothing);
+    expect(tooltip('songs-account', l.songsAccountTip), isTrue);
 
     await tester.tap(find.byTooltip(l.ltCardMore));
     await tester.pumpAndSettle();
-    expect(menu(tester), ['export', 'rename', 'duplicate', 'backup', 'delete']);
+    expect(menu(tester), ['export', 'backup', 'rename', 'duplicate', 'select', 'delete']);
     expect(k('card-export-hint'), findsNothing);
     expect(k('card-backup-hint'), findsNothing);
-    await tester.tapAt(const Offset(5, 5)); // close the menu
+    await tester.tap(k('card-select'));
     await tester.pumpAndSettle();
-
-    await tester.tap(k('songs-select'));
-    await tester.pumpAndSettle();
-    expect(find.text(l.ltSongsExportPicked), findsOneWidget);
+    expect(find.descendant(of: k('songs-select-bar'), matching: find.text(l.ltBackupMake)), findsOneWidget);
     await tester.tap(k('songs-select-done'));
     await tester.pumpAndSettle();
 

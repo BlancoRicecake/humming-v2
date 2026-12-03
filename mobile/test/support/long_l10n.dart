@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1404;
+const int kLongL10nTexts = 1406;
 
 class LongL10n extends L10nKo {
   @override
@@ -667,8 +667,6 @@ class LongL10n extends L10nKo {
   String get ltBackupShowFiles => longText(super.ltBackupShowFiles);
   @override
   String get ltSongsImportMidi => longText(super.ltSongsImportMidi);
-  @override
-  String get ltSongsSelect => longText(super.ltSongsSelect);
   @override
   String get ltSongsSelectAll => longText(super.ltSongsSelectAll);
   @override
@@ -2438,6 +2436,8 @@ class LongL10n extends L10nKo {
   @override
   String get phoneKitChange => longText(super.phoneKitChange);
   @override
+  String get phoneSongsNewCard => longText(super.phoneSongsNewCard);
+  @override
   String get phoneListenSpeaker => longText(super.phoneListenSpeaker);
   @override
   String get phoneVocalCut => longText(super.phoneVocalCut);
@@ -2849,6 +2849,10 @@ class LongL10n extends L10nKo {
   String updateCheckFailed(String version) => longText(super.updateCheckFailed(version));
   @override
   String phoneDrumSounds(int n, int max) => longText(super.phoneDrumSounds(n, max));
+  @override
+  String phoneSongsPicked(int n) => longText(super.phoneSongsPicked(n));
+  @override
+  String phoneSongsDeleteTitle(int n) => longText(super.phoneSongsDeleteTitle(n));
   @override
   String phonePadLeft(int n) => longText(super.phonePadLeft(n));
   @override

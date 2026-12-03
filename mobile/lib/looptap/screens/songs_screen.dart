@@ -96,7 +96,7 @@ class _SongsScreenState extends State<SongsScreen> {
           (dctx) => AlertDialog(
             backgroundColor: LT.surface,
             title: Text(
-              l.ltSongsDeletePickedTitle(songs.length),
+              _desktop ? l.ltSongsDeletePickedTitle(songs.length) : l.phoneSongsDeleteTitle(songs.length),
               style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.danger),
             ),
             content: Text(
@@ -261,11 +261,20 @@ class _SongsScreenState extends State<SongsScreen> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<LoopStore>();
-    return Scaffold(
+    // ui-024 A: a phone's list has small margins and one top row, so that
+    // two rows of cards show. (Enlarged text keeps the roomy layout.)
+    final phone = !_desktop && MediaQuery.textScalerOf(context).scale(14) <= 19;
+    // ui-024 B: the system's back ends the picking (it used to leave the app)
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _selecting) _endSelect();
+      },
+      child: Scaffold(
       backgroundColor: LT.bg,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
+          padding: phone ? const EdgeInsets.fromLTRB(12, 0, 12, 8) : const EdgeInsets.fromLTRB(28, 20, 28, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -292,13 +301,16 @@ class _SongsScreenState extends State<SongsScreen> {
                 _Header(
                   desktop: _desktop,
                   // ui-013 B: the one place a backup file is opened (desktop)
-                  onOpenBackup: _desktop ? () => openBackupAsNewSong(context) : null,
+                  // (ui-024 A: on a phone too; it stays in Settings as well)
+                  onOpenBackup: () => openBackupAsNewSong(context),
                   onNew: () => _new(context),
                   // ui-006 A: on desktop the MIDI file is one of the three
                   // ways in the "new song" window
                   onImportMidi: _desktop ? null : () => _importMidi(context),
+                  // ui-024 B: a phone picks with a long press or the card's
+                  // menu; its row has no "select" button
                   onSelect:
-                      store.songs.isEmpty ? null : () => _startSelect(),
+                      !_desktop || store.songs.isEmpty ? null : () => _startSelect(),
                 ),
               if (store.loaded) const LibraryNoticeBanner(),
               // biz-001 A.4: Pro could not be checked (Windows)
@@ -308,7 +320,7 @@ class _SongsScreenState extends State<SongsScreen> {
               // remote announcements (one banner; critical popup gate)
               // popup only (critical); no banners over the songs
               if (store.loaded) const AnnouncementHomeBanner(showBanner: false),
-              const SizedBox(height: 18),
+              SizedBox(height: phone ? 6 : 18),
               Expanded(
                 child:
                     !store.loaded
@@ -331,6 +343,7 @@ class _SongsScreenState extends State<SongsScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -363,6 +376,27 @@ class _Header extends StatelessWidget {
 
   Widget _row(BuildContext context) {
     final l = L10n.of(context);
+    // ui-024 A: a phone's row is 44 px: the logo's words, then the buttons
+    final phone = !desktop && MediaQuery.textScalerOf(context).scale(14) <= 19;
+    final double size = phone ? 36 : 40;
+    Widget logo(double fontSize) => Text.rich(
+      TextSpan(
+        style: LTType.inter(
+          size: fontSize,
+          weight: FontWeight.w800,
+          color: LT.t1,
+          letterSpacing: -0.4,
+        ),
+        children: [
+          const TextSpan(text: 'Hum'),
+          TextSpan(
+            text: 'Track',
+            style: const TextStyle(color: LT.lime),
+          ),
+        ],
+      ),
+      maxLines: 1,
+    );
     return LayoutBuilder(builder: (context, constraints) {
       final brand = Row(children: [
         // logo — HumTrack app icon (lime hummingbird), rounded to match the badge
@@ -381,29 +415,12 @@ class _Header extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text.rich(
-              TextSpan(
-                style: LTType.inter(
-                  size: 20,
-                  weight: FontWeight.w800,
-                  color: LT.t1,
-                  letterSpacing: -0.4,
-                ),
-                children: [
-                  const TextSpan(text: 'Hum'),
-                  TextSpan(
-                    text: 'Track',
-                    style: const TextStyle(color: LT.lime),
-                  ),
-                ],
-              ),
-            ),
+            logo(20),
             LtLabel(l.ltSongsTagline, color: LT.t3),
           ],
         )),
       ]);
-      final controls = Wrap(spacing: 10, runSpacing: 8, alignment: WrapAlignment.end,
-        crossAxisAlignment: WrapCrossAlignment.center, children: [
+      final items = <Widget>[
         // 2026-11-02: our announcements, with a dot while some are unread
         ListenableBuilder(
           listenable: Listenable.merge([
@@ -420,7 +437,7 @@ class _Header extends StatelessWidget {
                 IconBtn(
                   key: const ValueKey('songs-announcements'),
                   icon: Symbols.campaign,
-                  size: 40,
+                  size: size,
                   tooltip: l.annTitle,
                   onTap: () => AnnouncementCenterScreen.open(context),
                 ),
@@ -448,8 +465,8 @@ class _Header extends StatelessWidget {
         if (onOpenBackup != null)
           IconBtn(
             key: const ValueKey('songs-open-backup'),
-            icon: LtIcons.download,
-            size: 40,
+            icon: desktop ? LtIcons.download : LtIcons.openBackup,
+            size: size,
             tooltip: l.backupOpen,
             onTap: onOpenBackup!,
           ),
@@ -459,7 +476,7 @@ class _Header extends StatelessWidget {
           IconBtn(
             key: const ValueKey('songs-import-midi'),
             icon: LtIcons.download,
-            size: 40,
+            size: size,
             tooltip: l.ltSongsImportMidi,
             onTap: onImportMidi!,
           ),
@@ -467,8 +484,8 @@ class _Header extends StatelessWidget {
           IconBtn(
             key: const ValueKey('songs-select'),
             icon: Symbols.checklist,
-            size: 40,
-            tooltip: desktop ? l.songsSelectTip : l.ltSongsSelect,
+            size: size,
+            tooltip: l.songsSelectTip,
             onTap: onSelect!,
           ),
         ],
@@ -476,28 +493,55 @@ class _Header extends StatelessWidget {
         // subscription window for a free account, the account window for Pro.
         // Elsewhere it shows only when Pro (and opens the account).
         if (context.watch<LoopStore>().proActive)
-          _ProBadge(onTap: () => showAccountSheet(context))
+          _ProBadge(height: phone ? 32 : 40, onTap: () => showAccountSheet(context))
         else if (usesWebCheckout(defaultTargetPlatform))
-          _ProBadge(onTap: () => showPaywallSheet(context)),
+          _ProBadge(height: phone ? 32 : 40, onTap: () => showPaywallSheet(context)),
         IconBtn(
           key: const ValueKey('songs-settings'),
           icon: LtIcons.settings,
-          size: 40,
+          size: size,
           tooltip: l.ltSettingsTitle,
           onTap: () => showSettingsSheet(context, desktop: desktop),
         ),
-        _MyPageButton(desktop: desktop),
+        _MyPageButton(desktop: desktop, size: size),
         Pill(
           key: const ValueKey('songs-new'),
           label: l.ltSongsNewSong,
           icon: LtIcons.add,
           tone: PillTone.lime,
-          height: 40,
-          fontSize: 14,
-          horizontalPadding: 18,
+          height: size,
+          fontSize: phone ? 13 : 14,
+          horizontalPadding: phone ? 14 : 18,
           onTap: onNew,
         ),
-      ]);
+      ];
+      if (phone) {
+        return SizedBox(
+          key: const ValueKey('songs-header'),
+          height: 44,
+          child: Row(
+            children: [
+              logo(18),
+              const SizedBox(width: 12),
+              // (a narrow phone, long words: the buttons scroll, "new" first)
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  reverse: true,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      for (final (i, item) in items.indexed) ...[if (i > 0) const SizedBox(width: 4), item],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+      final controls = Wrap(spacing: 10, runSpacing: 8, alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center, children: items);
       if (constraints.maxWidth < 1000 || MediaQuery.textScalerOf(context).scale(14) > 19) {
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [brand, const SizedBox(height: 8), controls]);
       }
@@ -561,9 +605,11 @@ class _SelectBar extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Text(
-            l.ltSongsSelected(count),
+            // ui-024 B: the phone's words ("2 songs picked")
+            desktop ? l.ltSongsSelected(count) : l.phoneSongsPicked(count),
             key: const ValueKey('songs-select-count'),
-            style: LTType.inter(size: 18, weight: FontWeight.w800, color: LT.t1),
+            maxLines: 1,
+            style: LTType.inter(size: desktop ? 18 : 15, weight: FontWeight.w800, color: LT.t1),
           ),
           const Spacer(),
           Flexible(
@@ -581,7 +627,7 @@ class _SelectBar extends StatelessWidget {
                   action(
                     'songs-export-picked',
                     Icons.archive_outlined,
-                    desktop ? l.backupMake : l.ltSongsExportPicked,
+                    desktop ? l.backupMake : l.ltBackupMake,
                     count == 0 ? null : onExport,
                   ),
                   action(
@@ -604,16 +650,25 @@ class _SelectBar extends StatelessWidget {
 /// Pro 활성 시 헤더에 노출되는 lime pill — 시각적 active 피드백.
 /// 탭하면 account sheet 로 이동 (구독 관리 진입점).
 class _ProBadge extends StatelessWidget {
-  const _ProBadge({required this.onTap});
+  const _ProBadge({required this.onTap, this.height = 40});
   final VoidCallback onTap;
+
+  /// (ui-024 A: 32 in a phone's 44 px row; the press takes the row's height)
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       key: const ValueKey('songs-pro'),
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Container(
-        height: 40,
+      child: height >= 40 ? _chip() : SizedBox(height: 44, child: Center(widthFactor: 1, child: _chip())),
+    );
+  }
+
+  Widget _chip() {
+    return Container(
+        height: height,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           color: LT.lime,
@@ -635,21 +690,28 @@ class _ProBadge extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
 
 class _MyPageButton extends StatelessWidget {
-  const _MyPageButton({required this.desktop});
+  const _MyPageButton({required this.desktop, this.size = 40});
 
   /// ui-013 B: on desktop the button says what it is (a tooltip).
   final bool desktop;
 
+  /// (ui-024 A: 36 in a phone's row, with a 44 px press and its name on a
+  /// long press)
+  final double size;
+
   @override
   Widget build(BuildContext context) {
     final button = _button(context);
-    if (!desktop) return button;
+    if (!desktop) {
+      if (size >= 40) return button;
+      final tip = L10n.of(context).songsAccountTip;
+      return Tooltip(message: tip, child: Semantics(button: true, label: tip, child: button));
+    }
     final tip = L10n.of(context).songsAccountTip;
     return Tooltip(
       message: tip,
@@ -669,12 +731,9 @@ class _MyPageButton extends StatelessWidget {
             : ((user['name'] ?? 'U').isNotEmpty
                 ? user['name']![0].toUpperCase()
                 : 'U');
-    return GestureDetector(
-      key: const ValueKey('songs-account'),
-      onTap: () => showAccountSheet(context),
-      child: Container(
-        width: 40,
-        height: 40,
+    final circle = Container(
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           color: user != null ? LT.lime : LT.surface2,
           shape: BoxShape.circle,
@@ -695,7 +754,12 @@ class _MyPageButton extends StatelessWidget {
                   )
                   : const Ms(LtIcons.person, size: 20, color: LT.t1),
         ),
-      ),
+    );
+    return GestureDetector(
+      key: const ValueKey('songs-account'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showAccountSheet(context),
+      child: size >= 40 ? circle : SizedBox(width: 44, height: 44, child: Center(child: circle)),
     );
   }
 }
@@ -725,8 +789,17 @@ class _Grid extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final enlarged = scaler.scale(14) > 19;
     return LayoutBuilder(builder: (context, constraints) {
-      final columns = enlarged ? (constraints.maxWidth < 760 ? 1 : 2) : (constraints.maxWidth < 700 ? 2 : 3);
-      final width = (constraints.maxWidth - 14 * (columns - 1)) / columns;
+      // ui-024 A: a phone has four cards a row (three when it is narrower
+      // than 800), 150 high: two rows show on 844 x 390
+      final phone = !desktop && !enlarged;
+      final columns =
+          enlarged
+              ? (constraints.maxWidth < 760 ? 1 : 2)
+              : phone
+              ? (constraints.maxWidth >= 776 ? 4 : 3)
+              : (constraints.maxWidth < 700 ? 2 : 3);
+      final gap = phone ? 12.0 : 14.0;
+      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
       double textHeight(String text, double size, double lineHeight, {FontWeight weight = FontWeight.w400, double inset = 28}) {
         final painter = TextPainter(text: TextSpan(text: text,
           style: DefaultTextStyle.of(context).style.copyWith(fontSize: size, height: lineHeight, fontWeight: weight)),
@@ -740,16 +813,21 @@ class _Grid extends StatelessWidget {
       return GridView.builder(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: columns,
-        mainAxisSpacing: 14,
-        crossAxisSpacing: 14,
-        mainAxisExtent: firstSong ? needed.clamp(210.0, double.infinity) : 150 * (scaler.scale(14) / 14).clamp(1.0, double.infinity),
+        mainAxisSpacing: gap,
+        crossAxisSpacing: gap,
+        mainAxisExtent:
+            phone
+                ? 150
+                : firstSong
+                ? needed.clamp(210.0, double.infinity)
+                : 150 * (scaler.scale(14) / 14).clamp(1.0, double.infinity),
       ),
       itemCount: songs.length + 1,
       itemBuilder: (context, i) {
-        if (firstSong && i == 0) return FirstSongCard(onStart: onNew, desktop: desktop);
+        if (firstSong && i == 0) return FirstSongCard(onStart: onNew, desktop: desktop, compact: phone);
         if (!firstSong && i == songs.length) {
           // no "new" card while picking songs
-          return selecting ? const SizedBox.shrink() : _NewCard(onTap: onNew);
+          return selecting ? const SizedBox.shrink() : _NewCard(onTap: onNew, phone: !desktop);
         }
         final song = songs[firstSong ? i - 1 : i];
         return _SongCard(
@@ -990,10 +1068,12 @@ class _SongCard extends StatelessWidget {
         Positioned(bottom: 6, right: 38, child: SongCloudBadge(songId: song.id)),
         // 3-dot 메뉴 — 카드 우하단 overlay. PopupMenuButton 으로 rename/duplicate/delete.
         Positioned(
-          bottom: 6,
-          right: 6,
+          bottom: desktop ? 6 : 0,
+          right: desktop ? 6 : 0,
           child: _CardMenu(
             desktop: desktop,
+            // ui-024 B: "select several" starts the picking with this song
+            onSelectMany: desktop ? null : onLongPress,
             onExport: onExport,
             onRename: onRename,
             onDuplicate: onDuplicate,
@@ -1017,7 +1097,12 @@ class _CardMenu extends StatelessWidget {
     required this.onBackup,
     required this.onCloud,
     required this.onDelete,
+    this.onSelectMany,
   });
+
+  /// "Select several" (the phone; null: no such item).
+  final VoidCallback? onSelectMany;
+
   /// ui-013 B: on desktop "Export" and "Make a backup file" come first, each
   /// with a line that says what it makes.
   final bool desktop;
@@ -1099,6 +1184,22 @@ class _CardMenu extends StatelessWidget {
       l.projectOptionDelete,
       color: LT.danger,
     );
+    final select = item(
+      'select',
+      const Ms(Symbols.checklist, size: 16, color: LT.t1),
+      l.songsSelectTip,
+      key: const ValueKey('card-select'),
+    );
+    final dots = Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: LT.surface2.withValues(alpha: 0.85),
+        shape: BoxShape.circle,
+      ),
+      child: const Ms(LtIcons.moreHoriz, size: 16, color: LT.t2),
+    );
     return PopupMenuButton<String>(
       tooltip: l.ltCardMore,
       color: LT.surface2,
@@ -1107,16 +1208,9 @@ class _CardMenu extends StatelessWidget {
         side: const BorderSide(color: LT.border),
       ),
       padding: EdgeInsets.zero,
-      icon: Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: LT.surface2.withValues(alpha: 0.85),
-          shape: BoxShape.circle,
-        ),
-        child: const Ms(LtIcons.moreHoriz, size: 16, color: LT.t2),
-      ),
+      // ui-024 A: on a phone the dots take a 44 px press
+      icon: desktop ? dots : null,
+      child: desktop ? null : SizedBox(width: 44, height: 44, child: Center(child: dots)),
       onSelected: (v) {
         switch (v) {
           case 'export':
@@ -1137,23 +1231,31 @@ class _CardMenu extends StatelessWidget {
           case 'delete':
             onDelete();
             break;
+          case 'select':
+            onSelectMany?.call();
+            break;
         }
       },
       itemBuilder: (_) {
         // biz-001 D: while songs go up by themselves there is nothing to
         // back up by hand
         final cloud = cloudBackupBuilt && !CloudAutoBackup.instance.active ? cloudItem : null;
+        // ui-024 B: the phone's order is the desktop's, with the cloud
+        // backup and "select several" before delete
         return desktop
             ? [export, backup, if (cloud != null) cloud, rename, duplicate, delete]
-            : [export, rename, duplicate, backup, if (cloud != null) cloud, delete];
+            : [export, backup, rename, duplicate, if (cloud != null) cloud, if (onSelectMany != null) select, delete];
       },
     );
   }
 }
 
 class _NewCard extends StatelessWidget {
-  const _NewCard({required this.onTap});
+  const _NewCard({required this.onTap, this.phone = false});
   final VoidCallback onTap;
+
+  /// ui-024: the phone's tile says "new song" (the desktop's words stay).
+  final bool phone;
 
   @override
   Widget build(BuildContext context) {
@@ -1166,7 +1268,7 @@ class _NewCard extends StatelessWidget {
             const Ms(LtIcons.add, size: 28, color: LT.t2),
             const SizedBox(height: 8),
             Text(
-              L10n.of(context).ltSongsNewCard,
+              phone ? L10n.of(context).phoneSongsNewCard : L10n.of(context).ltSongsNewCard,
               style: LTType.inter(
                 size: 13,
                 weight: FontWeight.w700,

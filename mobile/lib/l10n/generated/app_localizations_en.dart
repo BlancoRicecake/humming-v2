@@ -1318,9 +1318,6 @@ class L10nEn extends L10n {
   String get ltSongsImportMidi => 'Import MIDI';
 
   @override
-  String get ltSongsSelect => 'Select songs';
-
-  @override
   String ltSongsSelected(int count) {
     return '$count selected';
   }
@@ -4906,6 +4903,31 @@ class L10nEn extends L10n {
 
   @override
   String get phoneKitChange => 'Change kit';
+
+  @override
+  String phoneSongsPicked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n songs picked',
+      one: '1 song picked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String phoneSongsDeleteTitle(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Delete $n songs?',
+      one: 'Delete this song?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get phoneSongsNewCard => 'Start a new song';
 
   @override
   String get phoneListenSpeaker => 'Speaker · recording without sound';

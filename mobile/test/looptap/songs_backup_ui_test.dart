@@ -173,16 +173,16 @@ void main() {
       await store.upsert(Song(id: 'lt3', title: 'Three'));
     });
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('songs-import-midi')), findsOneWidget);
     expect(find.text('MIDI +'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('songs-select')));
+    // (ui-024 B: no "select" button in a phone's row; a long press picks)
+    expect(find.byKey(const ValueKey('songs-select')), findsNothing);
+    await tester.longPress(find.text('Mine'));
     await tester.pumpAndSettle();
-    expect(find.text('0 selected'), findsOneWidget);
+    expect(find.text('1 song picked'), findsOneWidget);
     expect(find.byTooltip('More'), findsNothing, reason: 'no card menus while picking');
-    await tester.tap(find.text('Mine'));
     await tester.tap(find.text('Two'));
     await tester.pumpAndSettle();
-    expect(find.text('2 selected'), findsOneWidget);
+    expect(find.text('2 songs picked'), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const ValueKey('songs-export-picked')));
       await Future<void>.delayed(const Duration(milliseconds: 800));
@@ -197,7 +197,7 @@ void main() {
     // a long press starts picking with that song
     await tester.longPress(find.text('Three'));
     await tester.pumpAndSettle();
-    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.text('1 song picked'), findsOneWidget);
     await tester.tap(find.text('Two'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('songs-delete-picked')));
