@@ -4649,6 +4649,29 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get phoneExportReady => '파일을 만들었어요';
+
+  @override
+  String get phoneExportShare => '보내기 · 저장하기';
+
+  @override
+  String get phoneExportListen => '들어 보기';
+
+  @override
+  String get phoneExportStop => '멈추기';
+
+  @override
+  String phoneExportStemsCount(int n) {
+    return '스템 $n개';
+  }
+
+  @override
+  String get phoneExportFreeSpent => '무료 내보내기 한 번을 썼어요. 다음부터는 PRO에서 할 수 있어요.';
+
+  @override
+  String get phoneExportFailedWrite => '파일을 저장하지 못했어요. 폰의 저장 공간을 확인해 주세요.';
+
+  @override
   String phoneSongsPicked(int n) {
     return '$n곡 고름';
   }

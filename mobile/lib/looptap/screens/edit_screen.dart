@@ -104,9 +104,8 @@ import '../widgets/track_clear_notice.dart';
 import '../widgets/phone_section_row.dart';
 import '../widgets/sheets/phone_track_sheet.dart';
 import '../widgets/sheets/hum_modal.dart';
-import '../widgets/sheets/paywall_sheet.dart';
 import '../widgets/sheets/desktop_export_drawer.dart';
-import '../widgets/sheets/export_drawer.dart';
+import '../widgets/sheets/phone_export_sheet.dart';
 import '../widgets/sheets/instrument_sheet.dart';
 import '../widgets/sheets/key_sheet.dart';
 import '../widgets/sheets/lt_modal.dart';
@@ -8415,20 +8414,11 @@ class _EditScreenState extends State<EditScreen>
     }
   }
 
-  /// Pro 활성이면 export drawer, 아니면 paywall 먼저. paywall 닫힌 시점에
-  /// Pro 가 됐으면 자동으로 export drawer 진입.
+  /// ui-012 (desktop), ui-025 B (phone): the export window opens for
+  /// everyone; a free user meets the subscription window only on the
+  /// window's button.
   Future<void> _exportOrPaywall() async {
-    final store = context.read<LoopStore>();
-    debugPrint('[export] tap proActive=${store.proActive}');
-    // ui-012: on desktop the panel opens for everyone; a free user meets the
-    // subscription window only on the panel's button
-    if (!_desktop && !store.proActive) {
-      await showPaywallSheet(context, trigger: PaywallTrigger.export);
-      if (!mounted) return;
-      if (!context.read<LoopStore>().proActive) return; // 결제 안 한 채 닫힘.
-    }
     if (!mounted) return;
-    debugPrint('[export] opening drawer');
     // union of added instances across sections (kept consistent by _addTrack).
     final extras = <TrackRef>[];
     final seen = <String>{};
@@ -8445,38 +8435,11 @@ class _EditScreenState extends State<EditScreen>
       if (e.value) exportVol[e.key] = 0.0;
     }
     _syncChannelRoles(); // gt-003: the plan live playback uses
-    if (_desktop) {
-      await showDesktopExportDrawer(
-        context,
-        ExportSong(
-          title: _title,
-          songId: widget.song.id,
-          sections: _sections,
-          activeSection: _activeIdx,
-          bpm: _bpm,
-          swing: _swing,
-          vol: exportVol,
-          pan: _savedPan(),
-          melodyProgram: _instruments['melody'] ?? 0,
-          bassProgram: _instruments['bass'] ?? 33,
-          melodyDecProgram: _instruments['melodyDec'] ?? 48,
-          drumProgram: _instruments['drums'] ?? kDefaultDrumKit,
-          extras: extras,
-          instruments: Map.of(_instruments),
-          trackNames: _trackDisplayNames,
-          songVocalPath: _songVocalPath,
-          variationSeed: _seed,
-          groove: _grooveCtx,
-          articulations: _artPlan,
-        ),
-      );
-      return;
-    }
-    await showExportDrawer(
-      context,
+    final song = ExportSong(
       title: _title,
       songId: widget.song.id,
       sections: _sections,
+      activeSection: _activeIdx,
       bpm: _bpm,
       swing: _swing,
       vol: exportVol,
@@ -8487,22 +8450,17 @@ class _EditScreenState extends State<EditScreen>
       drumProgram: _instruments['drums'] ?? kDefaultDrumKit,
       extras: extras,
       instruments: Map.of(_instruments),
+      trackNames: _trackDisplayNames,
       songVocalPath: _songVocalPath,
       variationSeed: _seed,
-      onNewVariation: _newVariation,
       groove: _grooveCtx,
       articulations: _artPlan,
     );
-  }
-
-  /// "Another variation": re-roll the song's chance/velocity seed (undoable).
-  int _newVariation() {
-    _pushUndo();
-    var next = DateTime.now().microsecondsSinceEpoch & 0x7FFFFFFF;
-    if (next == _seed) next = (next + 1) & 0x7FFFFFFF;
-    setState(() => _variationSeed = next);
-    if (_songSection != null) _reflattenSong();
-    return next;
+    if (_desktop) {
+      await showDesktopExportDrawer(context, song);
+    } else {
+      await showPhoneExportSheet(context, song);
+    }
   }
 
   // ── build ─────────────────────────────────────────────────────────

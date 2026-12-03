@@ -4935,6 +4935,37 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get phoneExportReady => 'Your file is ready';
+
+  @override
+  String get phoneExportShare => 'Share or save';
+
+  @override
+  String get phoneExportListen => 'Listen';
+
+  @override
+  String get phoneExportStop => 'Stop';
+
+  @override
+  String phoneExportStemsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n stems',
+      one: '1 stem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get phoneExportFreeSpent =>
+      'You\'ve used your one free export. From now on it takes PRO.';
+
+  @override
+  String get phoneExportFailedWrite =>
+      'Couldn\'t save the file. Check your phone\'s free space.';
+
+  @override
   String phoneSongsPicked(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

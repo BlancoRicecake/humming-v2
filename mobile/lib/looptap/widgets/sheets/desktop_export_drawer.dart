@@ -2,7 +2,8 @@
 // Pick the range and one of three formats, press "Export", choose where in
 // the Windows save window; the file is made right there (no in-app "exported
 // files", no share sheet). While it is made the button's place shows the
-// progress and "Cancel". Phones keep export_drawer.dart.
+// progress and "Cancel". The phone's window is phone_export_sheet.dart
+// (ui-025 B): the same making, the same free export, its own layout.
 import 'dart:async';
 import 'dart:io';
 
@@ -694,7 +695,7 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
                               ),
                               const SizedBox(width: 14),
                               Flexible(
-                                child: _Segments(
+                                child: ExportSegments(
                                   keys: const ['export-scope-song', 'export-scope-section'],
                                   labels: [l.exportScopeSong, l.exportScopeSection(active.name)],
                                   index: _sectionOnly ? 1 : 0,
@@ -711,7 +712,7 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
                           ),
                           const SizedBox(height: 14),
                         ],
-                        _FormatCard(
+                        ExportFormatCard(
                           id: 'audio',
                           icon: LtIcons.graphicEq,
                           title: l.exportAudio,
@@ -724,7 +725,7 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
                                   : Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      _Segments(
+                                      ExportSegments(
                                         keys: const ['export-audio-wav', 'export-audio-mp3'],
                                         labels: const ['WAV', 'MP3'],
                                         mono: true,
@@ -748,7 +749,7 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
                                   ),
                         ),
                         const SizedBox(height: 12),
-                        _FormatCard(
+                        ExportFormatCard(
                           id: 'midi',
                           icon: LtIcons.piano,
                           title: l.exportMidi,
@@ -767,7 +768,7 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
                             ),
                           ),
                         const SizedBox(height: 12),
-                        _FormatCard(
+                        ExportFormatCard(
                           id: 'stems',
                           icon: LtIcons.layers,
                           title: l.exportStems,
@@ -793,9 +794,9 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
                     ),
                   ),
                 if (_busy)
-                  _Progress(job: _job!, onCancel: () => _job?.cancel())
+                  ExportProgress(job: _job!, onCancel: () => _job?.cancel())
                 else ...[
-                  _GoButton(
+                  ExportGoButton(
                     label: _error == null ? l.exportGo : l.exportRetry,
                     pro: !pro && free != FreeExportState.available,
                     onTap: _go,
@@ -863,8 +864,9 @@ class _DesktopExportDrawerState extends State<DesktopExportDrawer> {
 }
 
 /// A two-way switch in a pill: the picked side is lime.
-class _Segments extends StatelessWidget {
-  const _Segments({
+class ExportSegments extends StatelessWidget {
+  const ExportSegments({
+    super.key,
     required this.keys,
     required this.labels,
     required this.index,
@@ -940,8 +942,9 @@ class _Segments extends StatelessWidget {
 }
 
 /// One of the three formats: a radio mark, the name, what it is for.
-class _FormatCard extends StatelessWidget {
-  const _FormatCard({
+class ExportFormatCard extends StatelessWidget {
+  const ExportFormatCard({
+    super.key,
     required this.id,
     required this.icon,
     required this.title,
@@ -949,6 +952,7 @@ class _FormatCard extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.child,
+    this.dense = false,
   });
   final String id;
   final IconData icon;
@@ -956,6 +960,10 @@ class _FormatCard extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
   final Widget? child;
+
+  /// ui-025 B (the phone's export window): three cards in a 390 px high
+  /// screen.
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -971,7 +979,7 @@ class _FormatCard extends StatelessWidget {
           onTap: onTap,
           child: AnimatedContainer(
             duration: LTMotion.state,
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            padding: dense ? const EdgeInsets.fromLTRB(12, 9, 12, 9) : const EdgeInsets.fromLTRB(14, 14, 14, 14),
             decoration: BoxDecoration(
               color: selected ? LT.lime.withValues(alpha: .06) : LT.surface2.withValues(alpha: .5),
               borderRadius: BorderRadius.circular(LTRadius.card),
@@ -1016,8 +1024,11 @@ class _FormatCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(description, style: LTType.inter(size: 12, color: LT.t2, height: 1.5)),
+                      SizedBox(height: dense ? 2 : 4),
+                      Text(
+                        description,
+                        style: LTType.inter(size: dense ? 11.5 : 12, color: LT.t2, height: dense ? 1.35 : 1.5),
+                      ),
                       if (child != null) ...[const SizedBox(height: 12), child!],
                     ],
                   ),
@@ -1031,8 +1042,8 @@ class _FormatCard extends StatelessWidget {
   }
 }
 
-class _GoButton extends StatelessWidget {
-  const _GoButton({required this.label, required this.pro, required this.onTap});
+class ExportGoButton extends StatelessWidget {
+  const ExportGoButton({super.key, required this.label, required this.pro, required this.onTap});
   final String label;
 
   /// Free user: the button carries a PRO mark (pressing opens the paywall).
@@ -1099,10 +1110,13 @@ class _GoButton extends StatelessWidget {
 
 /// In the button's place while a file is made: what is being made, how far,
 /// and "Cancel".
-class _Progress extends StatelessWidget {
-  const _Progress({required this.job, required this.onCancel});
+class ExportProgress extends StatelessWidget {
+  const ExportProgress({super.key, required this.job, required this.onCancel, this.touch = false});
   final ExportJob job;
   final VoidCallback onCancel;
+
+  /// ui-025 B (the phone): "Cancel" takes a 44 px press.
+  final bool touch;
 
   @override
   Widget build(BuildContext context) {
@@ -1160,7 +1174,7 @@ class _Progress extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: LT.t1,
                   backgroundColor: LT.surface2,
-                  minimumSize: const Size(0, 40),
+                  minimumSize: Size(0, touch ? 44 : 40),
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(LTRadius.control),

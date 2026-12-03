@@ -8437,6 +8437,48 @@ abstract class L10n {
   /// **'{n}일 전'**
   String songEditedDays(int n);
 
+  /// No description provided for @phoneExportReady.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일을 만들었어요'**
+  String get phoneExportReady;
+
+  /// No description provided for @phoneExportShare.
+  ///
+  /// In ko, this message translates to:
+  /// **'보내기 · 저장하기'**
+  String get phoneExportShare;
+
+  /// No description provided for @phoneExportListen.
+  ///
+  /// In ko, this message translates to:
+  /// **'들어 보기'**
+  String get phoneExportListen;
+
+  /// No description provided for @phoneExportStop.
+  ///
+  /// In ko, this message translates to:
+  /// **'멈추기'**
+  String get phoneExportStop;
+
+  /// No description provided for @phoneExportStemsCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'스템 {n}개'**
+  String phoneExportStemsCount(int n);
+
+  /// No description provided for @phoneExportFreeSpent.
+  ///
+  /// In ko, this message translates to:
+  /// **'무료 내보내기 한 번을 썼어요. 다음부터는 PRO에서 할 수 있어요.'**
+  String get phoneExportFreeSpent;
+
+  /// No description provided for @phoneExportFailedWrite.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일을 저장하지 못했어요. 폰의 저장 공간을 확인해 주세요.'**
+  String get phoneExportFailedWrite;
+
   /// No description provided for @phoneSongsPicked.
   ///
   /// In ko, this message translates to:
