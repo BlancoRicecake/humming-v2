@@ -24,6 +24,8 @@ import '../sheets/arp_sheet.dart';
 import '../sheets/chord_type_sheet.dart';
 import '../sheets/guitar_stroke_panel.dart';
 import '../sheets/note_tool_sheets.dart';
+import '../sheets/phone_note_windows.dart';
+import '../sheets/phone_sheet.dart';
 import '../shortcut_help.dart' show shortcutKey;
 import 'grid_chrome.dart';
 import 'notes_tab_parts.dart';
@@ -708,110 +710,98 @@ class _StepGridState extends State<StepGrid> {
     bool allArt(ArticulationKind k) =>
         _editable.isNotEmpty &&
         _editable.every((n) => n.articulation?.kind == k);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: LT.surface,
+    // ui-030 D: the small window under the editor's two rows (the grid
+    // behind shows what a button did). Moving, length and octave on the
+    // left; the rest on the right.
+    showPhoneNoteWindow<void>(
+      context,
       builder:
-          (ctx) => SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(ctx).height * .8,
-              ),
-              child: ValueListenableBuilder<int>(
-                valueListenable: _sheetRev,
-                builder:
-                    (ctx, _, _) => SingleChildScrollView(
-                      key: const ValueKey('phone-more-sheet'),
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _l.phoneNotesCount(_selected.length),
-                            style: const TextStyle(
-                              color: LT.t1,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 4,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              _button(
-                                'phone-duplicate',
-                                _l.projectOptionDuplicate,
-                                _canEdit ? _duplicate : null,
-                              ),
-                              _button(
-                                'phone-octave-down',
-                                _l.gridOctaveDown,
-                                _canEdit ? () => _shift(0, -12) : null,
-                              ),
-                              _button(
-                                'phone-octave-up',
-                                _l.gridOctaveUp,
-                                _canEdit ? () => _shift(0, 12) : null,
-                              ),
-                              _button(
-                                'phone-pitch-down',
-                                _l.phonePitchDown,
-                                _canEdit ? () => _semitone(-1) : null,
-                              ),
-                              _button(
-                                'phone-pitch-up',
-                                _l.phonePitchUp,
-                                _canEdit ? () => _semitone(1) : null,
-                              ),
-                              _button(
-                                'phone-length-down',
-                                _l.gridLengthShorter,
-                                _canEdit ? () => _length(-_nudge) : null,
-                              ),
-                              _button(
-                                'phone-length-up',
-                                _l.gridLengthLonger,
-                                _canEdit ? () => _length(_nudge) : null,
-                              ),
-                              if (widget.guitar) ...[
-                                _button(
-                                  'phone-palm',
-                                  _l.gridPalmMute,
-                                  _canScope
-                                      ? () => _articulate(
-                                        allArt(ArticulationKind.palmTone)
-                                            ? null
-                                            : ArticulationKind.palmTone,
-                                      )
-                                      : null,
-                                  active: allArt(ArticulationKind.palmTone),
-                                ),
-                                _button(
-                                  'phone-harmonic',
-                                  _l.gridHarmonics,
-                                  _canScope
-                                      ? () => _articulate(
-                                        allArt(ArticulationKind.harmonicTone)
-                                            ? null
-                                            : ArticulationKind.harmonicTone,
-                                      )
-                                      : null,
-                                  active: allArt(ArticulationKind.harmonicTone),
-                                ),
-                              ],
-                              // (quantize with its value, humanize, split,
-                              // glue, mute, lock, …: the list there was)
-                              ..._inspectorItems(),
-                            ],
-                          ),
-                        ],
+          (ctx) => ValueListenableBuilder<int>(
+            valueListenable: _sheetRev,
+            builder:
+                (ctx, _, _) => PhoneSheet.small(
+                  key: const ValueKey('phone-more-sheet'),
+                  title: _l.phoneNotesCount(_selected.length),
+                  top: kPhoneNoteWindowTop,
+                  leftFlex: 2,
+                  rightFlex: 3,
+                  left: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _button(
+                        'phone-duplicate',
+                        _l.projectOptionDuplicate,
+                        _canEdit ? _duplicate : null,
                       ),
-                    ),
-              ),
-            ),
+                      _button(
+                        'phone-octave-down',
+                        _l.gridOctaveDown,
+                        _canEdit ? () => _shift(0, -12) : null,
+                      ),
+                      _button(
+                        'phone-octave-up',
+                        _l.gridOctaveUp,
+                        _canEdit ? () => _shift(0, 12) : null,
+                      ),
+                      _button(
+                        'phone-pitch-down',
+                        _l.phonePitchDown,
+                        _canEdit ? () => _semitone(-1) : null,
+                      ),
+                      _button(
+                        'phone-pitch-up',
+                        _l.phonePitchUp,
+                        _canEdit ? () => _semitone(1) : null,
+                      ),
+                      _button(
+                        'phone-length-down',
+                        _l.gridLengthShorter,
+                        _canEdit ? () => _length(-_nudge) : null,
+                      ),
+                      _button(
+                        'phone-length-up',
+                        _l.gridLengthLonger,
+                        _canEdit ? () => _length(_nudge) : null,
+                      ),
+                      if (widget.guitar) ...[
+                        _button(
+                          'phone-palm',
+                          _l.gridPalmMute,
+                          _canScope
+                              ? () => _articulate(
+                                allArt(ArticulationKind.palmTone)
+                                    ? null
+                                    : ArticulationKind.palmTone,
+                              )
+                              : null,
+                          active: allArt(ArticulationKind.palmTone),
+                        ),
+                        _button(
+                          'phone-harmonic',
+                          _l.gridHarmonics,
+                          _canScope
+                              ? () => _articulate(
+                                allArt(ArticulationKind.harmonicTone)
+                                    ? null
+                                    : ArticulationKind.harmonicTone,
+                              )
+                              : null,
+                          active: allArt(ArticulationKind.harmonicTone),
+                        ),
+                      ],
+                    ],
+                  ),
+                  // (quantize with its value, humanize, split, glue, mute,
+                  // lock, …: the list there was)
+                  right: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: _inspectorItems(),
+                  ),
+                ),
           ),
     );
   }
@@ -1130,7 +1120,12 @@ class _StepGridState extends State<StepGrid> {
   }
 
   Future<void> _chordSheet() async {
-    await showChordTypeSheet(context, chromatic: _chordScale == null);
+    if (widget.phoneSimple) {
+      // ui-030 D: the phone's small window
+      await showPhoneChordTypeWindow(context, chromatic: _chordScale == null);
+    } else {
+      await showChordTypeSheet(context, chromatic: _chordScale == null);
+    }
     if (!mounted) return;
     setState(() {});
     _focus.requestFocus();
@@ -1248,12 +1243,12 @@ class _StepGridState extends State<StepGrid> {
   }
 
   Future<void> _quantizeSettings() async {
-    final apply = await showQuantizeSheet(
-      context,
-      canApply: _canScope,
-      // (the title's words; ui-021 G: the phone says them as the desktop)
-      desktop: widget.chrome != null || widget.phoneSimple,
-    );
+    // ui-030 D: the phone's small window (its button says what it is
+    // applied to)
+    final apply =
+        widget.phoneSimple
+            ? await showPhoneQuantizeWindow(context, canApply: _canScope, selected: _selected.length)
+            : await showQuantizeSheet(context, canApply: _canScope, desktop: widget.chrome != null);
     if (!mounted) return;
     setState(() {});
     if (apply) _quantize();
@@ -1299,6 +1294,25 @@ class _StepGridState extends State<StepGrid> {
 
   /// Split / Chop sheet: playhead, middle, N equal parts or a grid.
   Future<void> _splitSheet() async {
+    if (widget.phoneSimple) {
+      // ui-030 D: the phone's small window
+      final split = await showPhoneSplitWindow(context);
+      if (!mounted) return;
+      switch (split?.kind) {
+        case PhoneSplitKind.playhead:
+          _splitAtPlayhead();
+        case PhoneSplitKind.middle:
+          _splitMiddle();
+        case PhoneSplitKind.parts:
+          _chop(parts: split!.parts);
+        case PhoneSplitKind.grid:
+          _chop(grid: split!.grid!.steps);
+        case null:
+          break;
+      }
+      _focus.requestFocus();
+      return;
+    }
     var parts = 2;
     final action = await showModalBottomSheet<VoidCallback>(
       context: context,
@@ -1403,7 +1417,10 @@ class _StepGridState extends State<StepGrid> {
   }
 
   Future<void> _humanizeSettings() async {
-    final apply = await showHumanizeSheet(context, canApply: _canScope);
+    final apply =
+        widget.phoneSimple
+            ? await showPhoneHumanizeWindow(context, canApply: _canScope, selected: _selected.length)
+            : await showHumanizeSheet(context, canApply: _canScope);
     if (!mounted) return;
     if (apply) _humanize();
     _focus.requestFocus();
@@ -1422,11 +1439,10 @@ class _StepGridState extends State<StepGrid> {
   );
 
   Future<void> _arpSettings() async {
-    final apply = await showArpSheet(
-      context,
-      canApply: _canEdit,
-      desktop: widget.chrome != null || widget.phoneSimple,
-    );
+    final apply =
+        widget.phoneSimple
+            ? await showPhoneArpWindow(context, canApply: _canEdit, selected: _selected.length)
+            : await showArpSheet(context, canApply: _canEdit, desktop: widget.chrome != null);
     if (!mounted) return;
     setState(() {});
     if (apply) _arpeggiate();

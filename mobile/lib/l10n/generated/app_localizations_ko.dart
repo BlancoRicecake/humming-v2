@@ -4735,6 +4735,14 @@ class L10nKo extends L10n {
   String get phoneLoopFromStart => '처음부터';
 
   @override
+  String phoneApplyToNotes(int n) {
+    return '음 $n개에 적용';
+  }
+
+  @override
+  String get phoneApplyToTrack => '트랙 전체에 적용';
+
+  @override
   String phoneSongsPicked(int n) {
     return '$n곡 고름';
   }

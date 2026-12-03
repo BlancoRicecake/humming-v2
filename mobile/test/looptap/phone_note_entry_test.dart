@@ -693,18 +693,12 @@ void main() {
       expect(picked(tester), {69, 72, 76}, reason: 'a chord that was put in is picked');
       await undo(tester);
       expect(melody(tester), [(69, 0, 4), (72, 8, 4), (76, 16, 2)]);
-      // a long press on "chord": its kind. (The window is the one there
-      // was; with the wide test font it does not fit a landscape phone.
-      // Its frame is PWO-10 D's.)
-      final onError = FlutterError.onError;
-      FlutterError.onError = (d) {
-        if (!d.toString().contains('chord_type_sheet.dart')) onError?.call(d);
-      };
-      addTearDown(() => FlutterError.onError = onError);
+      // a long press on "chord": its kind (ui-030 D: the small window)
       await tester.longPress(k('phone-add-chord'));
       await tester.pumpAndSettle();
       expect(find.text('코드 종류'), findsWidgets);
-      FlutterError.onError = onError;
+      expect(k('chord-window'), findsOneWidget);
+      expect(h.overflows, isEmpty);
     });
 
     testWidgets('the tools are the phone\'s: PhoneGridTools has add, pick, erase', (tester) async {
@@ -885,18 +879,13 @@ void main() {
       expect(melody(tester), before);
       // the window of "fix timing"
       await tapAt(tester, 9.5, 72);
-      final onError = FlutterError.onError;
-      FlutterError.onError = (d) {
-        // (the window there was; with the wide test font it does not fit a
-        // landscape phone: PWO-10 D)
-        if (!d.toString().contains('note_tool_sheets.dart')) onError?.call(d);
-      };
-      addTearDown(() => FlutterError.onError = onError);
+      // (ui-030 D: the small window)
       await tester.longPress(k('phone-sel-quantize'));
       await tester.pumpAndSettle();
       expect(find.text('박자 맞추기'), findsWidgets);
       expect(find.text('퀀타이즈'), findsNothing);
-      FlutterError.onError = onError;
+      expect(k('quantize-window'), findsOneWidget);
+      expect(h.overflows, isEmpty);
     });
 
     testWidgets('16. copy, then "more" › paste puts the notes in; delete takes the picked notes away', (tester) async {

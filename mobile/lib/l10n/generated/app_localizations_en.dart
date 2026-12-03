@@ -5041,6 +5041,20 @@ class L10nEn extends L10n {
   String get phoneLoopFromStart => 'From the start';
 
   @override
+  String phoneApplyToNotes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Apply to $n notes',
+      one: 'Apply to 1 note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get phoneApplyToTrack => 'Apply to the whole track';
+
+  @override
   String phoneSongsPicked(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

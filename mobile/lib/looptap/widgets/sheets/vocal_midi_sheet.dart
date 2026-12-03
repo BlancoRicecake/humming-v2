@@ -3,10 +3,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../audio/loop_audio.dart';
+import '../../layout_mode.dart';
 import '../../models/loop_models.dart';
 import '../../music/theory.dart';
 import '../../music/vocal_midi.dart';
 import '../../theme/tokens.dart';
+import 'phone_sheet.dart';
 
 Future<VocalMidiResult?> showVocalMidiSheet(
   BuildContext context, {
@@ -17,20 +19,20 @@ Future<VocalMidiResult?> showVocalMidiSheet(
   required String scale,
   required double swing,
   int initialProgram = 0,
-}) => showDialog<VocalMidiResult>(
-  context: context,
-  barrierDismissible: false,
-  builder:
-      (_) => VocalMidiSheet(
-        clip: clip.copy(),
-        bpm: bpm,
-        bars: bars,
-        keyRoot: keyRoot,
-        scale: scale,
-        swing: swing,
-        initialProgram: initialProgram,
-      ),
-);
+}) {
+  Widget sheet(BuildContext _) => VocalMidiSheet(
+    clip: clip.copy(),
+    bpm: bpm,
+    bars: bars,
+    keyRoot: keyRoot,
+    scale: scale,
+    swing: swing,
+    initialProgram: initialProgram,
+  );
+  // ui-030 D: the phone's small window
+  if (!LayoutMode.desktop) return showPhoneSheet<VocalMidiResult>(context, label: 'midi', builder: sheet);
+  return showDialog<VocalMidiResult>(context: context, barrierDismissible: false, builder: sheet);
+}
 
 class VocalMidiSheet extends StatefulWidget {
   const VocalMidiSheet({
@@ -203,9 +205,187 @@ class _VocalMidiSheetState extends State<VocalMidiSheet> {
     }
   }
 
+  /// ui-030 D: the phone's small window. The hint on the left; the sounds,
+  /// what was found and the buttons on the right. The same controls and
+  /// words as the desktop's dialog.
+  Widget _phone(L10n l) {
+    Widget button(String key, String label, VoidCallback? onTap, {bool primary = false}) {
+      final bg = primary ? LT.lime : LT.surface2;
+      return Semantics(
+        button: true,
+        enabled: onTap != null,
+        child: Opacity(
+          opacity: onTap != null ? 1 : .4,
+          child: GestureDetector(
+            key: ValueKey(key),
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Container(
+              height: 44,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(LTRadius.control),
+                border: Border.all(color: primary ? bg : LT.border),
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: LTType.inter(size: 13, weight: FontWeight.w700, color: primary ? LT.bg : LT.t1),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final analysis = _analysis;
+    return PhoneSheet.small(
+      key: const ValueKey('midi-window'),
+      title: l.ltMidiTitle,
+      left: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l.ltMidiHint, style: LTType.inter(size: 13, color: LT.t2, height: 1.4)),
+          if (_busy) ...[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(),
+            const SizedBox(height: 6),
+            Text(l.ltMidiAnalyzing, style: LTType.inter(size: 12, color: LT.t2)),
+          ],
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(_error!, key: const ValueKey('midi-error'), style: LTType.inter(size: 13, color: LT.danger)),
+              ),
+            ),
+          if (analysis != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              l.ltEditorHumAdded(analysis.notes.length),
+              style: LTType.inter(size: 13, weight: FontWeight.w700, color: LT.t1),
+            ),
+          ],
+        ],
+      ),
+      right: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final instrument in [
+                (0, l.ltMidiPiano),
+                (24, l.ltMidiGuitar),
+                (80, l.ltMidiSynth),
+                if (![0, 24, 80].contains(widget.initialProgram)) (widget.initialProgram, l.ltMidiTargetSound),
+              ])
+                ChoiceChip(
+                  key: ValueKey('midi-sound-${instrument.$1}'),
+                  label: Text(instrument.$2),
+                  selected: _program == instrument.$1,
+                  onSelected:
+                      _busy
+                          ? null
+                          : (_) {
+                            _stop();
+                            setState(() => _program = instrument.$1);
+                          },
+                ),
+            ],
+          ),
+          if (analysis != null) ...[
+            SwitchListTile(
+              key: const ValueKey('midi-raw'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(l.ltMidiRawPitch, style: LTType.inter(size: 13, weight: FontWeight.w600, color: LT.t1)),
+              value: _raw,
+              onChanged: (v) {
+                _stop();
+                setState(() => _raw = v);
+              },
+            ),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: l.ltMidiOctaveDown,
+                  icon: const Icon(Icons.remove),
+                  onPressed:
+                      _octave > -2
+                          ? () {
+                            _stop();
+                            setState(() => _octave--);
+                          }
+                          : null,
+                ),
+                Text(l.ltMidiOctave(_octave)),
+                IconButton(
+                  tooltip: l.ltMidiOctaveUp,
+                  icon: const Icon(Icons.add),
+                  onPressed:
+                      _octave < 2
+                          ? () {
+                            _stop();
+                            setState(() => _octave++);
+                          }
+                          : null,
+                ),
+              ],
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(onPressed: () => _preview(true), child: Text(l.ltMidiOriginal)),
+                TextButton(onPressed: () => _preview(false), child: Text(l.ltMidiInstrument)),
+                if (_previewing) TextButton(onPressed: _stop, child: Text(l.ltMidiStop)),
+              ],
+            ),
+          ],
+        ],
+      ),
+      rightFooter: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          children: [
+            button('midi-cancel', l.cancel, () {
+              _stop();
+              Navigator.of(context).pop();
+            }),
+            const SizedBox(width: 8),
+            Expanded(
+              child:
+                  analysis == null
+                      ? button(
+                        'midi-convert',
+                        _error == null ? l.ltMidiConvert : l.retry,
+                        _busy ? null : _convert,
+                        primary: true,
+                      )
+                      : button('midi-add', l.ltMidiAddTrack, () {
+                        _stop();
+                        Navigator.of(context).pop(VocalMidiResult(_notes, _program));
+                      }, primary: true),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    if (!LayoutMode.desktop) return _phone(l);
     return AlertDialog(
       backgroundColor: LT.surface,
       title: Text(l.ltMidiTitle),

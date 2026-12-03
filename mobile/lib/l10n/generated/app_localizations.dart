@@ -8581,6 +8581,18 @@ abstract class L10n {
   /// **'처음부터'**
   String get phoneLoopFromStart;
 
+  /// No description provided for @phoneApplyToNotes.
+  ///
+  /// In ko, this message translates to:
+  /// **'음 {n}개에 적용'**
+  String phoneApplyToNotes(int n);
+
+  /// No description provided for @phoneApplyToTrack.
+  ///
+  /// In ko, this message translates to:
+  /// **'트랙 전체에 적용'**
+  String get phoneApplyToTrack;
+
   /// No description provided for @phoneSongsPicked.
   ///
   /// In ko, this message translates to:
