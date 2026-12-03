@@ -17,14 +17,11 @@ String ltScaleLabel(L10n l, String scale) => switch (scale) {
       'major' => l.keyPickerMajor,
       'pentatonic' => l.ltScalePenta,
       'dorian' => l.ltScaleDorian,
+      // ui-027 A: "크로매틱" on every screen (ui-007 E had it in the desktop
+      // editor only; phones and the song cards said "chromatic")
+      'chromatic' => l.scaleChromatic,
       _ => scale,
     };
-
-/// ui-007 E: the scale name in the desktop editor (key window, top bar):
-/// `chromatic` reads "크로매틱" there. Phones, tablets and the song cards keep
-/// [ltScaleLabel] as it is (Heo, 2026-11-26).
-String ltScaleLabelDesktop(L10n l, String scale) =>
-    scale == 'chromatic' ? l.scaleChromatic : ltScaleLabel(l, scale);
 
 /// [onPick]: every tap on a root / scale applies at once (phones, tablets, the
 /// guided start).
@@ -95,7 +92,7 @@ class _KeySheetState extends State<_KeySheet> {
   List<Widget> _confirmFooter(L10n l) {
     final changed = _root != widget.initialRoot || _scale != widget.initialScale;
     String name(String root, String scale) =>
-        '$root ${ltScaleLabelDesktop(l, scale)}';
+        '$root ${ltScaleLabel(l, scale)}';
     return [
       const SizedBox(height: 16),
       Semantics(
@@ -227,7 +224,7 @@ class _KeySheetState extends State<_KeySheet> {
           children: [
             for (final s in kScales.keys)
               _PickButton(
-                label: _confirm ? ltScaleLabelDesktop(l, s) : ltScaleLabel(l, s),
+                label: ltScaleLabel(l, s),
                 selected: s == _scale,
                 tinted: true,
                 onTap: () => _pick(_root, s),

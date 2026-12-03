@@ -117,7 +117,7 @@ class AuditionBar extends StatelessWidget {
                 child: Text(
                   bypassSolo
                       ? L10n.of(context).soloCompareBack
-                      : L10n.of(context).auditionSoloCompare(soloCount),
+                      : L10n.of(context).soloCompareFull(soloCount),
                 ),
               ),
             ],

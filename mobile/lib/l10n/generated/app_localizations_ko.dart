@@ -669,11 +669,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String ltHumModalTitle(String track) {
-    return '허밍 to MIDI · $track';
-  }
-
-  @override
   String get ltHumCountIn => '준비하세요 — 박자에 맞춰 흥얼거려요.';
 
   @override
@@ -1688,10 +1683,10 @@ class L10nKo extends L10n {
   String get topMetroOff => '메트로놈 꺼짐 · 눌러서 켜기';
 
   @override
-  String get topCountInOn => '카운트인 켜짐 · 눌러서 끄기';
+  String get topCountInOn => '준비 박자 켜짐 · 눌러서 끄기';
 
   @override
-  String get topCountInOff => '카운트인 꺼짐 · 눌러서 켜기';
+  String get topCountInOff => '준비 박자 꺼짐 · 눌러서 켜기';
 
   @override
   String get topLoopOn => '구간 반복 켜짐 · 눌러서 끄기';
@@ -3482,9 +3477,6 @@ class L10nKo extends L10n {
   String get gridHarmonics => '하모닉스';
 
   @override
-  String get gridVelocity => '세기';
-
-  @override
   String get gridPaste => '붙여넣기';
 
   @override
@@ -3570,9 +3562,6 @@ class L10nKo extends L10n {
 
   @override
   String get gridDefaultValue => '기본';
-
-  @override
-  String get gridQuantize => '퀀타이즈';
 
   @override
   String get gridGuitarStroke => '기타 스트로크';
@@ -3783,11 +3772,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String gridQuantizeValue(String value) {
-    return '퀀타이즈 $value';
-  }
-
-  @override
   String gridNoString(int count) {
     return '줄 없음 $count';
   }
@@ -3795,11 +3779,6 @@ class L10nKo extends L10n {
   @override
   String gridChanceValue(int percent) {
     return '확률 $percent%';
-  }
-
-  @override
-  String gridVariationValue(String value) {
-    return '세기 변화 $value';
   }
 
   @override
@@ -3818,12 +3797,6 @@ class L10nKo extends L10n {
 
   @override
   String get strokeFalloff => '줄별 감쇠';
-
-  @override
-  String get strokeAccentDown => '↓ 세기';
-
-  @override
-  String get strokeAccentUp => '↑ 세기';
 
   @override
   String get strokeAccentDownDesktop => '↓ 강약';
@@ -4200,11 +4173,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String drumVelocityValue(int value) {
-    return '세기 $value';
-  }
-
-  @override
   String laneNoteChance(String note, int percent) {
     return '$note · $percent%';
   }
@@ -4233,10 +4201,6 @@ class L10nKo extends L10n {
 
   @override
   String get lanePlayChance => '재생 확률';
-
-  @override
-  String get laneHelp =>
-      '빈 원은 기본 세기입니다. 같은 시각의 화음은 위 그리드에서 노트를 먼저 선택하세요. 여러 노트는 강약 차이를 유지하며 함께 조절합니다.';
 
   @override
   String get laneHelpDesktop =>
@@ -4296,11 +4260,6 @@ class L10nKo extends L10n {
   String get auditionLastBar => '끝 마디 (포함)';
 
   @override
-  String auditionSoloCompare(int count) {
-    return 'Solo $count · 전체와 비교';
-  }
-
-  @override
   String get auditionClearSolo => 'Solo 해제';
 
   @override
@@ -4322,18 +4281,10 @@ class L10nKo extends L10n {
   String get quantizeEndsToo => '끝도 맞추기';
 
   @override
-  String soloIssueQuiet(int min, int max) {
-    return '노트 세기 $min–$max/127 · 매우 작게 들릴 수 있어요';
-  }
-
-  @override
   String get arrangeHeaderTracks => '트랙 · 악기';
 
   @override
   String get arrangeResizeLabels => '좌우로 끌어 이름 영역 조절';
-
-  @override
-  String get arpSheetTitle => '펼치기 (아르페지오)';
 
   @override
   String get arpKeepChord => '원래 코드는 소리 끄고 남기기';
@@ -4612,7 +4563,7 @@ class L10nKo extends L10n {
   String get cloudAutoAskYes => '켜기';
 
   @override
-  String phoneHumTitle(String track) {
+  String humWindowTitle(String track) {
     return '허밍 · $track';
   }
 
@@ -4636,6 +4587,14 @@ class L10nKo extends L10n {
   String get phoneApplyToTrack => '트랙 전체에 적용';
 
   @override
+  String get phoneChordInversion => '전위';
+
+  @override
+  String arpGateValue(int percent) {
+    return '음 길이 $percent%';
+  }
+
+  @override
   String phoneSongsPicked(int n) {
     return '$n곡 고름';
   }
@@ -4650,9 +4609,6 @@ class L10nKo extends L10n {
 
   @override
   String get phoneListenSpeaker => '스피커 · 소리 없이 녹음';
-
-  @override
-  String get phoneVocalCut => '자르기';
 
   @override
   String get phoneVocalOverdubTip => '겹쳐 부르려면 보컬 트랙을 하나 더 만들어요';
@@ -4701,12 +4657,6 @@ class L10nKo extends L10n {
 
   @override
   String get phoneZoom => '좌우 확대 · 축소';
-
-  @override
-  String get phoneZoomOut => '축소';
-
-  @override
-  String get phoneZoomIn => '확대';
 
   @override
   String get phoneMySoundAbsent => '이 소리는 이 기기에 없어요';

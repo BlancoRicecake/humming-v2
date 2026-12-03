@@ -3280,7 +3280,7 @@ class _EditScreenState extends State<EditScreen>
                         _gridKeySwitch(
                           'grid-in-key-only',
                           l.gridKeyOnlyTitle,
-                          l.gridKeyOnlyHint('$_keyRoot ${ltScaleLabelDesktop(l, _scale)}'),
+                          l.gridKeyOnlyHint('$_keyRoot ${ltScaleLabel(l, _scale)}'),
                           only,
                           (v) => prefs.setGridInKeyOnly(v),
                         ),
@@ -6052,9 +6052,10 @@ class _EditScreenState extends State<EditScreen>
     showInstrumentSheet(
       context,
       trackId: _activeType, // base type drives the instrument list
-      // instance label (e.g. "Bass 2"); ui-020 G: the phone shows the
-      // desktop's track name
-      trackLabel: _desktop ? _meta.label : _trackDisplayNames[id] ?? _meta.label,
+      // the track's name as the track list shows it ("멜로디", "베이스 2",
+      // a name the user gave). ui-027 B: on the desktop too (it said
+      // "Melody" there)
+      trackLabel: _trackDisplayNames[id] ?? _meta.label,
       currentProgram: _instruments[id] ?? _meta.defaultProgram,
       onPick: (program) {
         // A not-yet-downloaded catalog sound (200–400MB): keep the current
@@ -6185,7 +6186,8 @@ class _EditScreenState extends State<EditScreen>
     if (_playingTake) setState(() => _playingTake = false);
     showHumModal(
       context,
-      trackLabel: _desktop ? _meta.label : _trackDisplayNames[_activeId] ?? _meta.label,
+      // (ui-027 B: the name of the track list on the desktop too)
+      trackLabel: _trackDisplayNames[_activeId] ?? _meta.label,
       accent: _meta.color,
       onConvert: _humConvert,
       bpm: _bpm,
@@ -6224,7 +6226,7 @@ class _EditScreenState extends State<EditScreen>
     try {
       await showPhoneHumWindow(
         context,
-        title: beatbox ? l.beatboxTitle : l.phoneHumTitle(_trackDisplayNames[_activeId] ?? _meta.label),
+        title: beatbox ? l.beatboxTitle : l.humWindowTitle(_trackDisplayNames[_activeId] ?? _meta.label),
         sub: l.phoneHumMeta(_sec.name, _bars, _bpm),
         accent: _meta.color,
         onConvert: _humConvert,
@@ -8556,7 +8558,7 @@ class _EditScreenState extends State<EditScreen>
                       playingTake: _playingTake,
                       hasTake: _guidedTakePath != null,
                       keyLabel:
-                          '$_keyRoot ${ltScaleLabelDesktop(L10n.of(context), _scale)}',
+                          '$_keyRoot ${ltScaleLabel(L10n.of(context), _scale)}',
                       program:
                           _instruments['melody'] ??
                           trackById('melody').defaultProgram,
@@ -8753,7 +8755,7 @@ class _EditScreenState extends State<EditScreen>
               : _armRecord,
       bpm: _bpm,
       onBpm: _setBpm,
-      keyLabel: '$_keyRoot ${ltScaleLabelDesktop(l, _scale)}',
+      keyLabel: '$_keyRoot ${ltScaleLabel(l, _scale)}',
       onKey: _openKey,
       canUndo: _undo.isNotEmpty,
       canRedo: _redo.isNotEmpty,
@@ -9613,8 +9615,8 @@ class _EditScreenState extends State<EditScreen>
               canPlus: () => view.zoom < view.maxZoom,
               onMinus: () => view.setZoom(view.zoom / 2),
               onPlus: () => view.setZoom(view.zoom * 2),
-              minusTooltip: l.phoneZoomOut,
-              plusTooltip: l.phoneZoomIn,
+              minusTooltip: l.timelineZoomOut,
+              plusTooltip: l.timelineZoomIn,
             ),
         ],
         PhoneMoreAction(

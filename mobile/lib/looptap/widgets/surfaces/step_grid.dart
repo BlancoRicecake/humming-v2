@@ -1260,7 +1260,7 @@ class _StepGridState extends State<StepGrid> {
     final apply =
         widget.phoneSimple
             ? await showPhoneQuantizeWindow(context, canApply: _canScope, selected: _selected.length)
-            : await showQuantizeSheet(context, canApply: _canScope, desktop: widget.chrome != null);
+            : await showQuantizeSheet(context, canApply: _canScope);
     if (!mounted) return;
     setState(() {});
     if (apply) _quantize();
@@ -1454,7 +1454,7 @@ class _StepGridState extends State<StepGrid> {
     final apply =
         widget.phoneSimple
             ? await showPhoneArpWindow(context, canApply: _canEdit, selected: _selected.length)
-            : await showArpSheet(context, canApply: _canEdit, desktop: widget.chrome != null);
+            : await showArpSheet(context, canApply: _canEdit);
     if (!mounted) return;
     setState(() {});
     if (apply) _arpeggiate();
@@ -1517,7 +1517,6 @@ class _StepGridState extends State<StepGrid> {
   Future<void> _strokePanel() async {
     final result = await showGuitarStrokePanel(
       context,
-      desktop: widget.chrome != null,
       canApply: _canScope,
       canRevert: _canRevertStroke,
       canAssign: _canScope,

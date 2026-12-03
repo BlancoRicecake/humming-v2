@@ -542,6 +542,9 @@ void main() {
         expect(k('vocal-ask'), findsNothing);
         expect(window(), findsOneWidget);
         expect((tester.widget(window()) as dynamic).beatbox, track == 'drums');
+        // ui-027 B: the window's title is the phone's ("허밍 · 멜로디")
+        expect(find.textContaining('to MIDI'), findsNothing);
+        expect(find.text(track == 'drums' ? '비트박스로 넣기' : '허밍 · 멜로디'), findsOneWidget);
         expect(k('hum-listen-mode'), findsOneWidget, reason: 'the switch is in the window');
         expect(k('hum-beat-flash'), findsOneWidget);
         await tester.pump(const Duration(milliseconds: 100));

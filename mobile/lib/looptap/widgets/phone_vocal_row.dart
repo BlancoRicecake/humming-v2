@@ -100,7 +100,7 @@ class PhoneVocalActions extends StatelessWidget {
                 children: [
                   _button('phone-vocal-again', LtIcons.restart, l.vocalRecAgain, onAgain),
                   const SizedBox(width: 6),
-                  _button('phone-vocal-cut', LtIcons.cut, l.phoneVocalCut, onCut),
+                  _button('phone-vocal-cut', LtIcons.cut, l.ltVocalEditorTrim, onCut),
                   const SizedBox(width: 6),
                   _button('phone-vocal-convert', LtIcons.piano, l.ltMidiTitle, onConvert),
                   if (sound != null) ...[

@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1407;
+const int kLongL10nTexts = 1394;
 
 class LongL10n extends L10nKo {
   @override
@@ -1896,8 +1896,6 @@ class LongL10n extends L10nKo {
   @override
   String get gridHarmonics => longText(super.gridHarmonics);
   @override
-  String get gridVelocity => longText(super.gridVelocity);
-  @override
   String get gridPaste => longText(super.gridPaste);
   @override
   String get gridScaleSnap => longText(super.gridScaleSnap);
@@ -1955,8 +1953,6 @@ class LongL10n extends L10nKo {
   String get gridFreeMove => longText(super.gridFreeMove);
   @override
   String get gridDefaultValue => longText(super.gridDefaultValue);
-  @override
-  String get gridQuantize => longText(super.gridQuantize);
   @override
   String get gridGuitarStroke => longText(super.gridGuitarStroke);
   @override
@@ -2057,10 +2053,6 @@ class LongL10n extends L10nKo {
   String get strokeSpreadUp => longText(super.strokeSpreadUp);
   @override
   String get strokeFalloff => longText(super.strokeFalloff);
-  @override
-  String get strokeAccentDown => longText(super.strokeAccentDown);
-  @override
-  String get strokeAccentUp => longText(super.strokeAccentUp);
   @override
   String get strokeAccentDownDesktop => longText(super.strokeAccentDownDesktop);
   @override
@@ -2250,8 +2242,6 @@ class LongL10n extends L10nKo {
   @override
   String get lanePlayChance => longText(super.lanePlayChance);
   @override
-  String get laneHelp => longText(super.laneHelp);
-  @override
   String get laneHelpDesktop => longText(super.laneHelpDesktop);
   @override
   String get workspaceTimeline => longText(super.workspaceTimeline);
@@ -2293,8 +2283,6 @@ class LongL10n extends L10nKo {
   String get arrangeHeaderTracks => longText(super.arrangeHeaderTracks);
   @override
   String get arrangeResizeLabels => longText(super.arrangeResizeLabels);
-  @override
-  String get arpSheetTitle => longText(super.arpSheetTitle);
   @override
   String get arpKeepChord => longText(super.arpKeepChord);
   @override
@@ -2430,11 +2418,11 @@ class LongL10n extends L10nKo {
   @override
   String get phoneApplyToTrack => longText(super.phoneApplyToTrack);
   @override
+  String get phoneChordInversion => longText(super.phoneChordInversion);
+  @override
   String get phoneSongsNewCard => longText(super.phoneSongsNewCard);
   @override
   String get phoneListenSpeaker => longText(super.phoneListenSpeaker);
-  @override
-  String get phoneVocalCut => longText(super.phoneVocalCut);
   @override
   String get phoneVocalOverdubTip => longText(super.phoneVocalOverdubTip);
   @override
@@ -2457,10 +2445,6 @@ class LongL10n extends L10nKo {
   String get phoneRowLarger => longText(super.phoneRowLarger);
   @override
   String get phoneZoom => longText(super.phoneZoom);
-  @override
-  String get phoneZoomOut => longText(super.phoneZoomOut);
-  @override
-  String get phoneZoomIn => longText(super.phoneZoomIn);
   @override
   String get phoneMySoundAbsent => longText(super.phoneMySoundAbsent);
   @override
@@ -2521,8 +2505,6 @@ class LongL10n extends L10nKo {
   String ltDrumGridMetaEditable(int bars) => longText(super.ltDrumGridMetaEditable(bars));
   @override
   String ltPadsDegree(int n) => longText(super.ltPadsDegree(n));
-  @override
-  String ltHumModalTitle(String track) => longText(super.ltHumModalTitle(track));
   @override
   String ltVocalEditorMeta(int takes, int bpm, int bars) => longText(super.ltVocalEditorMeta(takes, bpm, bars));
   @override
@@ -2748,13 +2730,9 @@ class LongL10n extends L10nKo {
   @override
   String gridVelocityValue(String value) => longText(super.gridVelocityValue(value));
   @override
-  String gridQuantizeValue(String value) => longText(super.gridQuantizeValue(value));
-  @override
   String gridNoString(int count) => longText(super.gridNoString(count));
   @override
   String gridChanceValue(int percent) => longText(super.gridChanceValue(percent));
-  @override
-  String gridVariationValue(String value) => longText(super.gridVariationValue(value));
   @override
   String strokeScopeSelected(int count) => longText(super.strokeScopeSelected(count));
   @override
@@ -2794,8 +2772,6 @@ class LongL10n extends L10nKo {
   @override
   String drumStackedHits(int count) => longText(super.drumStackedHits(count));
   @override
-  String drumVelocityValue(int value) => longText(super.drumVelocityValue(value));
-  @override
   String laneNoteChance(String note, int percent) => longText(super.laneNoteChance(note, percent));
   @override
   String laneNoteVelocity(String note, String velocity) => longText(super.laneNoteVelocity(note, velocity));
@@ -2809,10 +2785,6 @@ class LongL10n extends L10nKo {
   String humanizeVelocityValue(int value) => longText(super.humanizeVelocityValue(value));
   @override
   String arpOctavesValue(int count) => longText(super.arpOctavesValue(count));
-  @override
-  String auditionSoloCompare(int count) => longText(super.auditionSoloCompare(count));
-  @override
-  String soloIssueQuiet(int min, int max) => longText(super.soloIssueQuiet(min, max));
   @override
   String updateBannerTitle(String version) => longText(super.updateBannerTitle(version));
   @override
@@ -2846,11 +2818,13 @@ class LongL10n extends L10nKo {
   @override
   String cloudAutoWifiWaiting(int n) => longText(super.cloudAutoWifiWaiting(n));
   @override
-  String phoneHumTitle(String track) => longText(super.phoneHumTitle(track));
+  String humWindowTitle(String track) => longText(super.humWindowTitle(track));
   @override
   String phoneHumMeta(String section, int bars, int bpm) => longText(super.phoneHumMeta(section, bars, bpm));
   @override
   String phoneApplyToNotes(int n) => longText(super.phoneApplyToNotes(n));
+  @override
+  String arpGateValue(int percent) => longText(super.arpGateValue(percent));
   @override
   String phoneSongsPicked(int n) => longText(super.phoneSongsPicked(n));
   @override

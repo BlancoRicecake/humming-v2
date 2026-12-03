@@ -194,6 +194,17 @@ void main() {
       await done(tester);
     });
 
+    // ui-027 A: the scale's name is the same on every screen
+    for (final desktop in const [true, false]) {
+      testWidgets('ui-027 2. a chromatic song\'s key chip says "C 크로매틱" (${desktop ? 'desktop' : 'phone'})', (tester) async {
+        final chromatic = Song.fromJson({...melodySong(id: 'c').toJson(), 'scale': 'chromatic'});
+        await show(tester, [chromatic], desktop: desktop);
+        expect(chip(tester, 'song-card-key-c'), 'C 크로매틱');
+        expect(find.textContaining('chromatic'), findsNothing);
+        expect(overflows, isEmpty);
+      });
+    }
+
     testWidgets('5, 11. drums: the beats; a vocal take: its waveform; an empty song: the dashed line and "no notes yet"', (tester) async {
       await show(tester, [drumSong(), vocalSong(), emptySong()], desktop: true);
       expect(art('d', 'beats'), findsOneWidget);

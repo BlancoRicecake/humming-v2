@@ -1279,12 +1279,6 @@ abstract class L10n {
   /// **'{n}도'**
   String ltPadsDegree(int n);
 
-  /// 허밍 녹음 모달 제목
-  ///
-  /// In ko, this message translates to:
-  /// **'허밍 to MIDI · {track}'**
-  String ltHumModalTitle(String track);
-
   /// 허밍 모달 — 카운트인 안내
   ///
   /// In ko, this message translates to:
@@ -3112,13 +3106,13 @@ abstract class L10n {
   /// No description provided for @topCountInOn.
   ///
   /// In ko, this message translates to:
-  /// **'카운트인 켜짐 · 눌러서 끄기'**
+  /// **'준비 박자 켜짐 · 눌러서 끄기'**
   String get topCountInOn;
 
   /// No description provided for @topCountInOff.
   ///
   /// In ko, this message translates to:
-  /// **'카운트인 꺼짐 · 눌러서 켜기'**
+  /// **'준비 박자 꺼짐 · 눌러서 켜기'**
   String get topCountInOff;
 
   /// No description provided for @topLoopOn.
@@ -6403,12 +6397,6 @@ abstract class L10n {
   /// **'하모닉스'**
   String get gridHarmonics;
 
-  /// No description provided for @gridVelocity.
-  ///
-  /// In ko, this message translates to:
-  /// **'세기'**
-  String get gridVelocity;
-
   /// No description provided for @gridPaste.
   ///
   /// In ko, this message translates to:
@@ -6582,12 +6570,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'기본'**
   String get gridDefaultValue;
-
-  /// No description provided for @gridQuantize.
-  ///
-  /// In ko, this message translates to:
-  /// **'퀀타이즈'**
-  String get gridQuantize;
 
   /// No description provided for @gridGuitarStroke.
   ///
@@ -6949,12 +6931,6 @@ abstract class L10n {
   /// **'강약 {value}'**
   String gridVelocityValue(String value);
 
-  /// Button: snap notes to the grid; {value} is the grid size, e.g. 1/16 (not translated).
-  ///
-  /// In ko, this message translates to:
-  /// **'퀀타이즈 {value}'**
-  String gridQuantizeValue(String value);
-
   /// Button with a count: guitar notes that have no string yet.
   ///
   /// In ko, this message translates to:
@@ -6966,12 +6942,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'확률 {percent}%'**
   String gridChanceValue(int percent);
-
-  /// A label and its value: random change of velocity; {value} is a signed number.
-  ///
-  /// In ko, this message translates to:
-  /// **'세기 변화 {value}'**
-  String gridVariationValue(String value);
 
   /// No description provided for @strokeScopeSelected.
   ///
@@ -7002,18 +6972,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'줄별 감쇠'**
   String get strokeFalloff;
-
-  /// No description provided for @strokeAccentDown.
-  ///
-  /// In ko, this message translates to:
-  /// **'↓ 세기'**
-  String get strokeAccentDown;
-
-  /// No description provided for @strokeAccentUp.
-  ///
-  /// In ko, this message translates to:
-  /// **'↑ 세기'**
-  String get strokeAccentUp;
 
   /// No description provided for @strokeAccentDownDesktop.
   ///
@@ -7663,12 +7621,6 @@ abstract class L10n {
   /// **'같은 줄·같은 위치 히트 {count}개가 겹쳤습니다 (합치지 않음).'**
   String drumStackedHits(int count);
 
-  /// A label and its value: how hard the drum hit is (1-127).
-  ///
-  /// In ko, this message translates to:
-  /// **'세기 {value}'**
-  String drumVelocityValue(int value);
-
   /// The note under the pointer and its play chance. {note} is a note name such as C4 (not translated).
   ///
   /// In ko, this message translates to:
@@ -7716,12 +7668,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'재생 확률'**
   String get lanePlayChance;
-
-  /// No description provided for @laneHelp.
-  ///
-  /// In ko, this message translates to:
-  /// **'빈 원은 기본 세기입니다. 같은 시각의 화음은 위 그리드에서 노트를 먼저 선택하세요. 여러 노트는 강약 차이를 유지하며 함께 조절합니다.'**
-  String get laneHelp;
 
   /// No description provided for @laneHelpDesktop.
   ///
@@ -7819,12 +7765,6 @@ abstract class L10n {
   /// **'끝 마디 (포함)'**
   String get auditionLastBar;
 
-  /// Button: {count} tracks are soloed; pressing compares with the full mix.
-  ///
-  /// In ko, this message translates to:
-  /// **'Solo {count} · 전체와 비교'**
-  String auditionSoloCompare(int count);
-
   /// No description provided for @auditionClearSolo.
   ///
   /// In ko, this message translates to:
@@ -7867,12 +7807,6 @@ abstract class L10n {
   /// **'끝도 맞추기'**
   String get quantizeEndsToo;
 
-  /// No description provided for @soloIssueQuiet.
-  ///
-  /// In ko, this message translates to:
-  /// **'노트 세기 {min}–{max}/127 · 매우 작게 들릴 수 있어요'**
-  String soloIssueQuiet(int min, int max);
-
   /// No description provided for @arrangeHeaderTracks.
   ///
   /// In ko, this message translates to:
@@ -7884,12 +7818,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'좌우로 끌어 이름 영역 조절'**
   String get arrangeResizeLabels;
-
-  /// No description provided for @arpSheetTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'펼치기 (아르페지오)'**
-  String get arpSheetTitle;
 
   /// No description provided for @arpKeepChord.
   ///
@@ -8371,11 +8299,11 @@ abstract class L10n {
   /// **'켜기'**
   String get cloudAutoAskYes;
 
-  /// No description provided for @phoneHumTitle.
+  /// No description provided for @humWindowTitle.
   ///
   /// In ko, this message translates to:
   /// **'허밍 · {track}'**
-  String phoneHumTitle(String track);
+  String humWindowTitle(String track);
 
   /// No description provided for @phoneHumMeta.
   ///
@@ -8407,6 +8335,18 @@ abstract class L10n {
   /// **'트랙 전체에 적용'**
   String get phoneApplyToTrack;
 
+  /// No description provided for @phoneChordInversion.
+  ///
+  /// In ko, this message translates to:
+  /// **'전위'**
+  String get phoneChordInversion;
+
+  /// No description provided for @arpGateValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'음 길이 {percent}%'**
+  String arpGateValue(int percent);
+
   /// No description provided for @phoneSongsPicked.
   ///
   /// In ko, this message translates to:
@@ -8430,12 +8370,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'스피커 · 소리 없이 녹음'**
   String get phoneListenSpeaker;
-
-  /// No description provided for @phoneVocalCut.
-  ///
-  /// In ko, this message translates to:
-  /// **'자르기'**
-  String get phoneVocalCut;
 
   /// No description provided for @phoneVocalOverdubTip.
   ///
@@ -8520,18 +8454,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'좌우 확대 · 축소'**
   String get phoneZoom;
-
-  /// No description provided for @phoneZoomOut.
-  ///
-  /// In ko, this message translates to:
-  /// **'축소'**
-  String get phoneZoomOut;
-
-  /// No description provided for @phoneZoomIn.
-  ///
-  /// In ko, this message translates to:
-  /// **'확대'**
-  String get phoneZoomIn;
 
   /// ui-022 C: 폰 드럼 패드. 곡에 든 내 소리의 파일이 이 기기에 없을 때 패드 이름 아래에
   ///

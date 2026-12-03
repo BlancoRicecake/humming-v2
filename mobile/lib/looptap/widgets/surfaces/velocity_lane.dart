@@ -227,7 +227,7 @@ class _VelocityLaneState extends State<VelocityLane> {
                   Text(
                     widget.chanceMode
                         ? l.lanePlayChance
-                        : l.gridVelocity,
+                        : l.velocityLaneRow,
                     style: TextStyle(
                       fontSize: 10,
                       color: widget.accent,
@@ -293,7 +293,7 @@ class _VelocityLaneState extends State<VelocityLane> {
                     onExit: (_) => setState(() => _hover = null),
                     child: Tooltip(
                       message:
-                          widget.desktop ? l.laneHelpDesktop : l.laneHelp,
+                          l.laneHelpDesktop,
                       child: Listener(
                         key: const ValueKey('velocity-lane'),
                         behavior: HitTestBehavior.opaque,

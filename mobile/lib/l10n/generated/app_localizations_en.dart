@@ -713,11 +713,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String ltHumModalTitle(String track) {
-    return 'Hum to MIDI · $track';
-  }
-
-  @override
   String get ltHumCountIn => 'Get ready — hum on the beat.';
 
   @override
@@ -3690,9 +3685,6 @@ class L10nEn extends L10n {
   String get gridHarmonics => 'Harmonics';
 
   @override
-  String get gridVelocity => 'Velocity';
-
-  @override
   String get gridPaste => 'Paste';
 
   @override
@@ -3780,9 +3772,6 @@ class L10nEn extends L10n {
 
   @override
   String get gridDefaultValue => 'Default';
-
-  @override
-  String get gridQuantize => 'Quantize';
 
   @override
   String get gridGuitarStroke => 'Guitar stroke';
@@ -4020,11 +4009,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String gridQuantizeValue(String value) {
-    return 'Quantize $value';
-  }
-
-  @override
   String gridNoString(int count) {
     return 'No string $count';
   }
@@ -4032,11 +4016,6 @@ class L10nEn extends L10n {
   @override
   String gridChanceValue(int percent) {
     return 'Chance $percent%';
-  }
-
-  @override
-  String gridVariationValue(String value) {
-    return 'Variation $value';
   }
 
   @override
@@ -4061,12 +4040,6 @@ class L10nEn extends L10n {
 
   @override
   String get strokeFalloff => 'Falloff';
-
-  @override
-  String get strokeAccentDown => '↓ Accent';
-
-  @override
-  String get strokeAccentUp => '↑ Accent';
 
   @override
   String get strokeAccentDownDesktop => '↓ Accent';
@@ -4468,11 +4441,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String drumVelocityValue(int value) {
-    return 'Velocity $value';
-  }
-
-  @override
   String laneNoteChance(String note, int percent) {
     return '$note · $percent%';
   }
@@ -4501,10 +4469,6 @@ class L10nEn extends L10n {
 
   @override
   String get lanePlayChance => 'Play chance';
-
-  @override
-  String get laneHelp =>
-      'Hollow heads use default velocity. For chords, select notes in the roll first. Group edits keep relative velocities.';
 
   @override
   String get laneHelpDesktop =>
@@ -4564,11 +4528,6 @@ class L10nEn extends L10n {
   String get auditionLastBar => 'Last bar (inclusive)';
 
   @override
-  String auditionSoloCompare(int count) {
-    return 'Solo $count · compare full mix';
-  }
-
-  @override
   String get auditionClearSolo => 'Clear Solo';
 
   @override
@@ -4589,21 +4548,13 @@ class L10nEn extends L10n {
   String get instrumentKeysReset => 'Reset';
 
   @override
-  String get quantizeEndsToo => 'Quantize ends';
-
-  @override
-  String soloIssueQuiet(int min, int max) {
-    return 'Velocity $min–$max/127 · may be very quiet';
-  }
+  String get quantizeEndsToo => 'Fix ends too';
 
   @override
   String get arrangeHeaderTracks => 'Track · instrument';
 
   @override
   String get arrangeResizeLabels => 'Drag to resize track labels';
-
-  @override
-  String get arpSheetTitle => 'Arpeggiate';
 
   @override
   String get arpKeepChord => 'Keep the chord (muted)';
@@ -4916,7 +4867,7 @@ class L10nEn extends L10n {
   String get cloudAutoAskYes => 'Turn on';
 
   @override
-  String phoneHumTitle(String track) {
+  String humWindowTitle(String track) {
     return 'Hum · $track';
   }
 
@@ -4946,6 +4897,14 @@ class L10nEn extends L10n {
   String get phoneApplyToTrack => 'Apply to the whole track';
 
   @override
+  String get phoneChordInversion => 'Inversion';
+
+  @override
+  String arpGateValue(int percent) {
+    return 'Note length $percent%';
+  }
+
+  @override
   String phoneSongsPicked(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -4972,9 +4931,6 @@ class L10nEn extends L10n {
 
   @override
   String get phoneListenSpeaker => 'Speaker · recording without sound';
-
-  @override
-  String get phoneVocalCut => 'Trim';
 
   @override
   String get phoneVocalOverdubTip =>
@@ -5030,12 +4986,6 @@ class L10nEn extends L10n {
 
   @override
   String get phoneZoom => 'Zoom';
-
-  @override
-  String get phoneZoomOut => 'Zoom out';
-
-  @override
-  String get phoneZoomIn => 'Zoom in';
 
   @override
   String get phoneMySoundAbsent => 'This sound is not on this device';

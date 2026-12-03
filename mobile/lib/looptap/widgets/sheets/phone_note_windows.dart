@@ -292,7 +292,7 @@ Future<bool> showPhoneArpWindow(BuildContext context, {required bool canApply, i
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _sliderRow(
-                    'Gate ${prefs.arpGate.value}%',
+                    l.arpGateValue(prefs.arpGate.value),
                     Slider(
                       key: const ValueKey('arp-gate'),
                       min: 10,
@@ -377,7 +377,7 @@ Future<void> showPhoneChordTypeWindow(BuildContext context, {required bool chrom
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l.chordSheetInversion, style: LTType.inter(size: 12, weight: FontWeight.w600, color: LT.t2)),
+                  Text(l.phoneChordInversion, style: LTType.inter(size: 12, weight: FontWeight.w600, color: LT.t2)),
                   const SizedBox(height: 6),
                   SegmentedButton<int>(
                     key: const ValueKey('chord-inversion'),

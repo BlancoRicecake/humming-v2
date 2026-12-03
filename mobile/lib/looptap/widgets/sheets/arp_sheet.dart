@@ -24,8 +24,6 @@ ArpSettings currentArpSettings() {
 Future<bool> showArpSheet(
   BuildContext context, {
   required bool canApply,
-  // the PC calls it by its new name (the phone keeps the old one)
-  bool desktop = false,
 }) async {
   final prefs = LoopPrefs.instance;
   final apply = await showModalBottomSheet<bool>(
@@ -40,7 +38,7 @@ Future<bool> showArpSheet(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(desktop ? L10n.of(context).noteArpeggio : L10n.of(context).arpSheetTitle),
+                    Text(L10n.of(context).noteArpeggio),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -77,7 +75,7 @@ Future<bool> showArpSheet(
                     ),
                     Row(
                       children: [
-                        Text('Gate ${prefs.arpGate.value}%'),
+                        Text(L10n.of(context).arpGateValue(prefs.arpGate.value)),
                         Expanded(
                           child: Slider(
                             key: const ValueKey('arp-gate'),

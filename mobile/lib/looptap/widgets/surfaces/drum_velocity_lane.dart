@@ -143,7 +143,7 @@ class _DrumVelocityLaneState extends State<DrumVelocityLane> {
                 if (widget.onModeChanged == null)
                   // no chance switch (the phone): just what the bars are
                   Text(
-                    widget.heading ?? L10n.of(context).gridVelocity,
+                    widget.heading ?? L10n.of(context).velocityLaneRow,
                     key: const ValueKey('drum-lane-heading'),
                     style: TextStyle(fontSize: 10, color: widget.accent, fontWeight: FontWeight.w700),
                   )

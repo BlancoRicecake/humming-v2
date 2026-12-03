@@ -1085,7 +1085,8 @@ class HumTakeState extends State<HumTake> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  widget.beatbox ? l.beatboxTitle : l.ltHumModalTitle(widget.trackLabel),
+                  // (ui-027 B: "허밍 · {track}", as the phone's window)
+                  widget.beatbox ? l.beatboxTitle : l.humWindowTitle(widget.trackLabel),
                   textAlign: TextAlign.center,
                   style: LTType.inter(
                     size: 16,

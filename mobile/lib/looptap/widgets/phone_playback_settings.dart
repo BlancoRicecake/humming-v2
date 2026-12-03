@@ -468,7 +468,7 @@ class _PlaybackPanelState extends State<_PlaybackPanel> {
                   if (v.soloCount > 0) ...[
                     _loopButton(
                       'loop-compare',
-                      v.bypassSolo ? l.soloCompareBack : l.auditionSoloCompare(v.soloCount),
+                      v.bypassSolo ? l.soloCompareBack : l.soloCompareFull(v.soloCount),
                       () => _loopDo(loop.onCompare),
                       on: !v.bypassSolo,
                     ),

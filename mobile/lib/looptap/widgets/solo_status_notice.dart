@@ -22,7 +22,8 @@ class SoloStatusNotice extends StatelessWidget {
       SoloIssue.noNotes =>
         L10n.of(context).soloIssueNoNotes,
       SoloIssue.veryQuiet =>
-        L10n.of(context).soloIssueQuiet(s.minVelocity ?? 0, s.maxVelocity ?? 0),
+        // (ui-027 A: the desktop's words: "강약", not "세기")
+        L10n.of(context).soloIssueVeryQuiet(s.minVelocity ?? 0, s.maxVelocity ?? 0),
     };
     final message = issues.map((s) => '${s.label}: ${reason(s)}').join('\n');
     final quiet =

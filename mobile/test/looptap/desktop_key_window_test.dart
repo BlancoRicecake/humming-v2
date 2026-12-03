@@ -238,7 +238,7 @@ void main() {
     expect(l.keyApply('A 메이저', 'C 마이너', 'minor'), 'A 메이저 → C 마이너로 바꾸기');
   });
 
-  editorTest('phone keeps the instant pick, its hint and the old scale name', (tester) async {
+  editorTest('phone keeps the instant pick and its hint; the scale has the same name as on the desktop (ui-027)', (tester) async {
     await open(tester, song(scale: 'chromatic'), desktop: false, size: const Size(844, 390));
     // ui-020 A: the key is a chip in the phone top bar
     await tester.tap(find.byKey(const ValueKey('phone-key')));
@@ -247,7 +247,8 @@ void main() {
     expect(apply, findsNothing);
     expect(find.byKey(const ValueKey('key-move-notes')), findsNothing);
     expect(inSheet("Only in-key notes show on the pads — you can't play a wrong note."), findsOneWidget);
-    expect(inSheet('chromatic'), findsOneWidget);
+    expect(inSheet('Chromatic'), findsOneWidget);
+    expect(inSheet('chromatic'), findsNothing);
     await pick(tester, 'C');
     final s = await saved(tester);
     expect(s.key, 'C', reason: 'applied by the pick itself');

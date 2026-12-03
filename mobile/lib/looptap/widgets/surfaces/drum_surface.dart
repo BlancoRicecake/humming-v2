@@ -1111,7 +1111,6 @@ class _DrumGridState extends State<DrumGrid> {
   Future<void> _quantizeSettings() async {
     final apply = await showQuantizeSheet(
       context,
-      desktop: widget.chrome != null,
       canApply: _canScope,
       showEnds: false,
     );
@@ -1568,7 +1567,7 @@ class _DrumGridState extends State<DrumGrid> {
       _button('drum-time-left', '←', _canEdit ? () => _move(-1) : null),
       _button('drum-time-right', '→', _canEdit ? () => _move(1) : null),
       Text(
-        _l.drumVelocityValue(velocity.round()),
+        _l.gridVelocityValue('${velocity.round()}'),
         style: const TextStyle(fontSize: 11, color: LT.t2),
       ),
       _slider('drum-velocity', 1, 127, velocity, (v) {
@@ -1577,7 +1576,7 @@ class _DrumGridState extends State<DrumGrid> {
       }),
       _button(
         'drum-quantize',
-        _l.gridQuantizeValue(quantizeLabel),
+        _l.noteQuantizeValue(quantizeLabel),
         _canScope ? _quantize : null,
         onLongPress: _quantizeSettings,
       ),
@@ -1604,7 +1603,7 @@ class _DrumGridState extends State<DrumGrid> {
         }),
       ],
       Text(
-        _l.gridVariationValue('${deviation > 0 ? '+' : ''}$deviation'),
+        _l.noteVariationValue('${deviation > 0 ? '+' : ''}$deviation'),
         style: const TextStyle(fontSize: 11, color: LT.t2),
       ),
       _slider('drum-velocity-deviation', -64, 64, deviation.toDouble(), (v) {
