@@ -4,7 +4,7 @@ Claude가 테스트와 그림으로만 확인해서, 실제 폰에서 손가락�
 
 - **최근 갱신:** 2026-12-04
 - **가지:** `feat/ui-phone-refresh` (올리지 않았어요). 폰에는 아직 설치하지 않았어요. "설치해"라고 하시면 `safe_install.sh`로 `.dev` 앱을 깔아요(쓰던 앱과 곡은 그대로 남아요).
-- **폰 없이 먼저 볼 수 있는 것:** 만든 화면의 그림이 [screens-phone/built/PWO-01/](screens-phone/built/PWO-01/)(17장)과 [screens-phone/built/PWO-02/](screens-phone/built/PWO-02/)(22장), [screens-phone/built/PWO-03/](screens-phone/built/PWO-03/)(37장), [screens-phone/built/PWO-04/](screens-phone/built/PWO-04/)(19장), [screens-phone/built/PWO-05/](screens-phone/built/PWO-05/)(30장), [screens-phone/built/WO-12/](screens-phone/built/WO-12/)(8장: PC와 폰), [screens-phone/built/PWO-06/](screens-phone/built/PWO-06/)(21장), [screens-phone/built/PWO-07/](screens-phone/built/PWO-07/)(13장), [screens-phone/built/PWO-10/](screens-phone/built/PWO-10/)(21장)에 있어요(글꼴만 맑은 고딕이에요).
+- **폰 없이 먼저 볼 수 있는 것:** 만든 화면의 그림이 [screens-phone/built/PWO-01/](screens-phone/built/PWO-01/)(17장)과 [screens-phone/built/PWO-02/](screens-phone/built/PWO-02/)(22장), [screens-phone/built/PWO-03/](screens-phone/built/PWO-03/)(37장), [screens-phone/built/PWO-04/](screens-phone/built/PWO-04/)(19장), [screens-phone/built/PWO-05/](screens-phone/built/PWO-05/)(30장), [screens-phone/built/WO-12/](screens-phone/built/WO-12/)(8장: PC와 폰), [screens-phone/built/PWO-06/](screens-phone/built/PWO-06/)(21장), [screens-phone/built/PWO-07/](screens-phone/built/PWO-07/)(13장), [screens-phone/built/PWO-10/](screens-phone/built/PWO-10/)(21장), [screens-phone/built/PWO-08/](screens-phone/built/PWO-08/)(8장)에 있어요(글꼴만 맑은 고딕이에요).
 
 ## PWO-01 편집기 뼈대 (ui-020, 2026-12-02, 아직 확인 전)
 
@@ -200,6 +200,26 @@ PC와 폰 둘 다 바뀌었어요. PC는 드럼 트랙의 "+ 소리", 폰은 PWO
 - [ ] "내 소리" 칩을 누르면 목록이 뜬다. 내 소리가 없으면 "내 소리는 PC에서 만들 수 있어요"다.
 - [ ] (PC에서 만든 내 소리가 든 곡을 옮긴 뒤) 목록의 ▷를 누르면 그 소리가 들린다. 패드 소리 창의 "내 소리" 탭에서 줄을 누르면 그 패드의 소리가 된다.
 - [ ] 파일이 없는 내 소리의 패드는 흐리고 "이 소리는 이 기기에 없어요"다.
+
+## PWO-08 이름 통일 (ui-027, 2026-12-04, **폰과 PC 프로그램 둘 다**, 아직 확인 전)
+
+글자만 바뀌었어요. 그림은 [screens-phone/built/PWO-08/](screens-phone/built/PWO-08/).
+
+**폰**
+- [ ] 상단 바의 키를 눌러 스케일을 "크로매틱"으로 고르면 키 칩이 "C 크로매틱"이 된다("chromatic"이 아니다). 곡 목록의 카드도 "C 크로매틱"이다.
+- [ ] 아르페지오 창(고른 음 줄의 "아르페지오"를 길게)에 "음 길이 90%"가 있다("Gate"가 아니다). 슬라이더를 움직이면 아르페지오의 음 길이가 전처럼 바뀐다.
+- [ ] 코드 종류 창("화음 넣기"를 길게)의 오른쪽 제목이 "전위"다.
+- [ ] 기타 트랙에서 더 보기 › ▸ (스트로크 창)에 "↓ 강약", "↑ 강약"이 있다.
+- [ ] 음을 아주 약하게(강약 8 이하) 넣은 트랙에 솔로를 걸면 "베이스: 노트 강약 4–7/127 · 매우 작게 들릴 수 있어요"처럼 나온다("Bass", "세기"가 아니다).
+- [ ] 예전 버전에서 확률을 걸어 둔 곡이 있으면: 열 때 아무것도 묻지 않고, 그 음에 "50%" 같은 표시가 보이고, 소리가 전과 같다(가끔만 난다).
+
+**PC 프로그램** (이 가지의 실행본을 만든 뒤)
+- [ ] 상단 바의 준비 박자 버튼에 마우스를 올리면 "준비 박자 켜짐 · 눌러서 끄기"(또는 "꺼짐 · 눌러서 켜기")가 나온다.
+- [ ] 허밍 창의 제목이 "허밍 · 멜로디"다. 트랙 이름을 바꾼 트랙에서는 그 이름이 나온다. 드럼은 "비트박스로 넣기" 그대로다.
+- [ ] 악기 고르기 창의 제목이 "멜로디 악기"다("Melody 악기"가 아니다).
+- [ ] 솔로 알림이 트랙을 "베이스:"처럼 트랙 목록의 이름으로 부른다.
+- [ ] 아르페지오 창에 "음 길이 90%"가 있다.
+- [ ] 곡 목록에서 크로매틱 곡의 카드가 "C 크로매틱"이다.
 
 ## PWO-10 남은 작은 창들 (ui-030, 2026-12-04, 아직 확인 전)
 
