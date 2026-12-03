@@ -1846,6 +1846,8 @@
   "@phoneHumTitle": {"placeholders": {"track": {"type": "String"}}},
   "phoneHumMeta": "섹션 {section} · {bars}마디 · {bpm} BPM",
   "@phoneHumMeta": {"placeholders": {"section": {"type": "String"}, "bars": {"type": "int"}, "bpm": {"type": "int"}}},
+  "phoneLoopRangeOnly": "구간만",
+  "phoneLoopFromStart": "처음부터",
   "phoneSongsPicked": "{n}곡 고름",
   "@phoneSongsPicked": {"placeholders": {"n": {"type": "int"}}},
   "phoneSongsDeleteTitle": "곡 {n}개를 삭제할까요?",

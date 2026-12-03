@@ -22,6 +22,7 @@ import '../../../audio/headset.dart';
 import '../../../audio/synth.dart';
 import '../../../services/observability_service.dart';
 import '../../../services/product_analytics.dart';
+import '../../layout_mode.dart';
 import '../../music/wav_codec.dart';
 import '../../state/loop_prefs.dart';
 import '../../theme/atoms.dart';
@@ -743,15 +744,13 @@ class VocalTakeState extends State<VocalTake> with WidgetsBindingObserver {
     if (screen != null) return screen(context, this);
     final l = L10n.of(context);
     final time = '0:${(_ms ~/ 1000).toString().padLeft(2, '0')}';
+    // ui-030 B: through the speaker the phone says it in the words of the
+    // vocal screen's chip (ui-023). The desktop's lines are as they were.
+    final speaker = widget.headset == HeadsetRoute.none;
+    final phoneSpeaker = speaker && !LayoutMode.desktop ? l.phoneListenSpeaker : null;
     final subtitle = switch (_phase) {
-      'countin' =>
-        widget.headset == HeadsetRoute.none
-            ? l.ltVocalRecCountInNoHeadset
-            : l.ltVocalRecCountIn,
-      'listen' =>
-        widget.headset == HeadsetRoute.none
-            ? l.ltVocalRecListenMuted
-            : l.ltVocalRecListen,
+      'countin' => phoneSpeaker ?? (speaker ? l.ltVocalRecCountInNoHeadset : l.ltVocalRecCountIn),
+      'listen' => phoneSpeaker ?? (speaker ? l.ltVocalRecListenMuted : l.ltVocalRecListen),
       'saving' => l.editSaveSaving,
       'error' => _errorText(l),
       _ => l.ltVocalRecDone,

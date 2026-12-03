@@ -1679,6 +1679,8 @@
   "@phoneHumTitle": {"placeholders": {"track": {"type": "String"}}},
   "phoneHumMeta": "Section {section} · {bars} bars · {bpm} BPM",
   "@phoneHumMeta": {"placeholders": {"section": {"type": "String"}, "bars": {"type": "int"}, "bpm": {"type": "int"}}},
+  "phoneLoopRangeOnly": "Range only",
+  "phoneLoopFromStart": "From the start",
   "phoneSongsPicked": "{n, plural, =1{1 song picked} other{{n} songs picked}}",
   "@phoneSongsPicked": {"placeholders": {"n": {"type": "int"}}},
   "phoneSongsDeleteTitle": "{n, plural, =1{Delete this song?} other{Delete {n} songs?}}",

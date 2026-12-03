@@ -5035,6 +5035,12 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get phoneLoopRangeOnly => 'Range only';
+
+  @override
+  String get phoneLoopFromStart => 'From the start';
+
+  @override
   String phoneSongsPicked(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

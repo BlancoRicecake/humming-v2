@@ -396,7 +396,7 @@ void main() {
     });
 
     for (final size in const [Size(390, 844), Size(844, 390)]) {
-      testWidgets('phone ${size.width.toInt()}x${size.height.toInt()}: section row, AuditionBar from the loop button, no band', (tester) async {
+      testWidgets('phone ${size.width.toInt()}x${size.height.toInt()}: section row, the range loop in the playback settings, no band', (tester) async {
         await open(tester, size: size, desktop: false);
         await showPhoneArrange(tester); // ui-020: the sections are in the arrange view
         expect(find.byType(PhoneSectionRow), findsOneWidget);
@@ -413,12 +413,19 @@ void main() {
         await tester.ensureVisible(find.byKey(const ValueKey('play-loop')));
         await tester.tap(find.byKey(const ValueKey('play-loop')));
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey('audition-sheet')), findsOneWidget);
-        expect(find.byType(AuditionBar), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('audition-loop')));
+        // ui-030 C: the range loop is a page of the same window (no sheet
+        // from the bottom, no AuditionBar)
+        expect(find.byKey(const ValueKey('audition-sheet')), findsNothing);
+        expect(find.byType(AuditionBar), findsNothing);
+        expect(find.byKey(const ValueKey('play-loop-page')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('loop-range')));
         await tester.pumpAndSettle();
-        expect(find.text('Range loop on'), findsOneWidget, reason: 'the sheet follows the editor');
-        Navigator.of(tester.element(find.byKey(const ValueKey('audition-sheet')))).pop();
+        expect(
+          tester.widget<Arrangement>(find.byType(Arrangement)).loopRange,
+          isNotNull,
+          reason: 'the page changes the editor',
+        );
+        Navigator.of(tester.element(find.byKey(const ValueKey('playback-settings')))).pop();
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('desktop-section-band')), findsNothing);
         expect(find.byKey(const ValueKey('arrangement-header')), findsNothing);

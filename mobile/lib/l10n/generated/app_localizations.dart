@@ -8569,6 +8569,18 @@ abstract class L10n {
   /// **'섹션 {section} · {bars}마디 · {bpm} BPM'**
   String phoneHumMeta(String section, int bars, int bpm);
 
+  /// No description provided for @phoneLoopRangeOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'구간만'**
+  String get phoneLoopRangeOnly;
+
+  /// No description provided for @phoneLoopFromStart.
+  ///
+  /// In ko, this message translates to:
+  /// **'처음부터'**
+  String get phoneLoopFromStart;
+
   /// No description provided for @phoneSongsPicked.
   ///
   /// In ko, this message translates to:

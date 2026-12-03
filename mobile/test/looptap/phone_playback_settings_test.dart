@@ -151,7 +151,7 @@ void main() {
       expect(h.overflows, isEmpty);
     });
 
-    testWidgets('30. the metronome and the count-in are switched by their rows; "loop a range" opens the range window', (tester) async {
+    testWidgets('30. the metronome and the count-in are switched by their rows; "loop a range" turns the window to its range page', (tester) async {
       await h.open(tester, h.song());
       await openPanel(tester);
       bool on(String key) => tester.widget<Switch>(find.descendant(of: k(key), matching: find.byType(Switch))).value;
@@ -178,8 +178,12 @@ void main() {
       expect(find.text('구간 반복'), findsOneWidget);
       await tester.tap(k('play-loop'));
       await tester.pumpAndSettle();
-      expect(k('playback-settings'), findsNothing);
-      expect(k('audition-sheet'), findsOneWidget);
+      // ui-030 C: the range loop is a page of the same window
+      // (phone_range_loop_test.dart)
+      expect(k('playback-settings'), findsOneWidget);
+      expect(k('play-loop-page'), findsOneWidget);
+      expect(k('audition-sheet'), findsNothing);
+      await closePanel(tester);
       LoopPrefs.instance.metro.value = false;
     });
 

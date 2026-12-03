@@ -83,7 +83,6 @@ import '../music/guitar_articulation.dart';
 import '../music/solo_status.dart';
 import '../widgets/solo_status_notice.dart';
 import '../music/timeline_view.dart';
-import '../widgets/audition_bar.dart';
 import '../music/instruments.dart';
 import '../music/song_util.dart';
 import '../music/soundfont_catalog.dart';
@@ -5943,63 +5942,6 @@ class _EditScreenState extends State<EditScreen>
   }
 
   // ── sheets ────────────────────────────────────────────────────────
-  /// Phone: range loop · bars · restart · Solo compare, in a sheet from the
-  /// transport's loop button (the row took editor height, 2026-11-02).
-  void _openAuditionSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: LT.surface,
-      builder:
-          (ctx) => StatefulBuilder(
-            builder: (ctx, setSheet) {
-              void then(VoidCallback f) {
-                f();
-                setSheet(() {});
-              }
-
-              return SafeArea(
-                child: Padding(
-                  key: const ValueKey('audition-sheet'),
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        L10n.of(context).editLoopListenTitle,
-                        style: const TextStyle(
-                          color: LT.t1,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      AuditionBar(
-                        bars: _bars,
-                        range: _selectedRange,
-                        looping: _rangeLoop && _songSection == null,
-                        soloCount: _solos.length,
-                        bypassSolo: _bypassSolo,
-                        enabled:
-                            _songSection == null &&
-                            !_recording &&
-                            _countDown == 0,
-                        onRange: (r) => then(() => _changeLoop(range: r)),
-                        onLoop:
-                            () => then(() => _changeLoop(enabled: !_rangeLoop)),
-                        onCompare: () => then(_compareSolo),
-                        onClearSolo: () => then(_clearSolo),
-                        onRestart: () => then(_restartPhrase),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-    );
-  }
-
   /// ui-007 E.5: every pitched and bass track's notes, in every section,
   /// moved from the current key to [root] / [scale]. Drums, vocal, audio and
   /// guitar input lanes stay. Linked sections share one `tracks` map: it is
@@ -8870,8 +8812,8 @@ class _EditScreenState extends State<EditScreen>
   }
 
   /// ui-025 E: the BPM chip opens the playback settings right under it
-  /// (the tempo with "tap tempo", the metronome, the count-in, the way to
-  /// the range loop). The bar count is on the section row and "clear track"
+  /// (the tempo with "tap tempo", the metronome, the count-in, and the
+  /// range loop on a second page: ui-030 C). The bar count is on the section row and "clear track"
   /// in the track's window; swing has no control (as on the desktop).
   void _openPlaybackSettings(Rect chip) {
     showPhonePlaybackSettings(
@@ -8886,8 +8828,26 @@ class _EditScreenState extends State<EditScreen>
       },
       countIn: _countIn,
       onCountIn: (v) => setState(() => _countIn = v),
-      rangeLoop: _rangeLoop && _songSection == null,
-      onLoop: _openAuditionSheet,
+      // ui-030 C: the range loop is a page of the same window
+      loop: PhoneLoop(
+        view: () {
+          final range = _selectedRange;
+          return PhoneLoopView(
+            bars: _bars,
+            first: range.start ~/ 16 + 1,
+            last: (range.end / 16).ceil(),
+            ranged: _rangeLoop && _songSection == null,
+            soloCount: _solos.length,
+            bypassSolo: _bypassSolo,
+            enabled: _songSection == null && !_recording && _countDown == 0,
+          );
+        },
+        onBars: (first, last) => _changeLoop(range: PlaybackRange((first - 1) * 16, last * 16)),
+        onRanged: (on) => _changeLoop(enabled: on),
+        onRestart: _restartPhrase,
+        onCompare: _compareSolo,
+        onClearSolo: _clearSolo,
+      ),
     );
   }
 
