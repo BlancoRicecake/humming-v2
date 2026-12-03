@@ -4647,6 +4647,20 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get cloudSongsGet => '받기';
+
+  @override
+  String get cloudSongsHere => '이 기기에 있어요';
+
+  @override
+  String get cloudSongsAgain => '한 번 더 받을까요? 새 곡으로 하나 더 생겨요.';
+
+  @override
+  String cloudSongsTakes(int n) {
+    return '녹음 $n개';
+  }
+
+  @override
   String phoneSongsPicked(int n) {
     return '$n곡 고름';
   }

@@ -43,14 +43,34 @@ class PhoneSheet extends StatelessWidget {
     this.actions = const [],
     this.onBack,
     this.canClose = true,
-    required this.left,
-    required this.right,
+    required Widget this.left,
+    required Widget this.right,
     this.leftFooter,
     this.rightFooter,
     this.bottom,
     this.leftFlex = 1,
     this.rightFlex = 1,
-  });
+  }) : body = null;
+
+  /// ui-026 C: one scrolling [body] across the window (a list in a grid of
+  /// its own) instead of the two columns.
+  const PhoneSheet.single({
+    super.key,
+    required this.title,
+    this.leading,
+    this.sub,
+    this.under,
+    this.actions = const [],
+    this.onBack,
+    this.canClose = true,
+    required Widget this.body,
+    this.bottom,
+  }) : left = null,
+       right = null,
+       leftFooter = null,
+       rightFooter = null,
+       leftFlex = 1,
+       rightFlex = 1;
 
   final String title;
 
@@ -71,8 +91,13 @@ class PhoneSheet extends StatelessWidget {
 
   /// false: "close" is dim and takes no press.
   final bool canClose;
-  final Widget left, right;
+
+  /// The two columns ([PhoneSheet.single] has [body] instead).
+  final Widget? left, right;
   final Widget? leftFooter, rightFooter;
+
+  /// The one scrolling area of [PhoneSheet.single] (key `phone-sheet-body`).
+  final Widget? body;
 
   /// One line under both columns (the settings window's version).
   final Widget? bottom;
@@ -166,14 +191,17 @@ class PhoneSheet extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: EdgeInsets.fromLTRB(16, 4, 16, bottom == null ? 12 : 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(flex: leftFlex, child: column('left', left, leftFooter)),
-                  const SizedBox(width: 16),
-                  Expanded(flex: rightFlex, child: column('right', right, rightFooter)),
-                ],
-              ),
+              child:
+                  body != null
+                      ? column('body', body!, null)
+                      : Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: leftFlex, child: column('left', left!, leftFooter)),
+                          const SizedBox(width: 16),
+                          Expanded(flex: rightFlex, child: column('right', right!, rightFooter)),
+                        ],
+                      ),
             ),
           ),
           if (bottom != null) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 6, 4), child: bottom),

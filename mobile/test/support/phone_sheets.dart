@@ -24,6 +24,30 @@ Future<void> openPhoneSheet(
   bool long = false,
   double textScale = 1,
 }) async {
+  final host = await pumpPhoneHost(
+    tester,
+    store: store,
+    size: size,
+    insets: insets,
+    locale: locale,
+    long: long,
+    textScale: textScale,
+  );
+  open(host);
+  await tester.pumpAndSettle();
+}
+
+/// The bare screen alone: a context under its navigator. For a window that
+/// never "settles" (a spinner): the test opens it and pumps by itself.
+Future<BuildContext> pumpPhoneHost(
+  WidgetTester tester, {
+  required LoopStore store,
+  Size size = kPhone,
+  EdgeInsets insets = EdgeInsets.zero,
+  String locale = 'ko',
+  bool long = false,
+  double textScale = 1,
+}) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   late BuildContext host;
@@ -57,8 +81,7 @@ Future<void> openPhoneSheet(
       ),
     ),
   );
-  open(host);
-  await tester.pumpAndSettle();
+  return host;
 }
 
 /// The rect of the window's frame.

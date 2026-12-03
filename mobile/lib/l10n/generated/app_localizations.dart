@@ -8425,6 +8425,30 @@ abstract class L10n {
   /// **'올려 둔 곡 {n}개'**
   String acctCloudSongsCount(int n);
 
+  /// No description provided for @cloudSongsGet.
+  ///
+  /// In ko, this message translates to:
+  /// **'받기'**
+  String get cloudSongsGet;
+
+  /// No description provided for @cloudSongsHere.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 기기에 있어요'**
+  String get cloudSongsHere;
+
+  /// No description provided for @cloudSongsAgain.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 번 더 받을까요? 새 곡으로 하나 더 생겨요.'**
+  String get cloudSongsAgain;
+
+  /// No description provided for @cloudSongsTakes.
+  ///
+  /// In ko, this message translates to:
+  /// **'녹음 {n}개'**
+  String cloudSongsTakes(int n);
+
   /// No description provided for @phoneSongsPicked.
   ///
   /// In ko, this message translates to:

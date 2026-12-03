@@ -26,6 +26,7 @@ import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import '../social_sign_in_buttons.dart';
 import 'lt_modal.dart';
+import 'phone_cloud_songs_sheet.dart';
 import 'phone_sheet.dart';
 import '../../layout_mode.dart';
 import '../cloud_backup_actions.dart' show cloudApi;
@@ -94,9 +95,14 @@ class AccountHost {
   /// ui-026 A: how many songs the account has in the cloud (the phone's
   /// "get songs from the cloud" row), or null when that cannot be told.
   static Future<int?> Function() cloudCount = _cloudCount;
+
+  /// Tests: what the phone's "get songs from the cloud" row opens (null:
+  /// the window itself).
+  static Future<void> Function(BuildContext context)? openCloudSongs;
   static void reset() {
     openUrl = _open;
     cloudCount = _cloudCount;
+    openCloudSongs = null;
   }
 
   static Future<int?> _cloudCount() async {
@@ -480,7 +486,16 @@ class _AccountSheetState extends State<_AccountSheet> {
                     icon: Icons.cloud_download_outlined,
                     title: l.acctCloudSongs,
                     sub: snap.data == null ? null : l.acctCloudSongsCount(snap.data!),
-                    onTap: () => CloudBackupScreen.open(context),
+                    // ui-026 C: the cloud's songs, in the same frame
+                    onTap: () async {
+                      await (AccountHost.openCloudSongs ?? showPhoneCloudSongs)(context);
+                      // (songs may have been deleted there)
+                      if (!mounted) return;
+                      final again = AccountHost.cloudCount();
+                      setState(() {
+                        _cloudSongs = again;
+                      });
+                    },
                   ),
             ),
           _PhoneAccRow(
