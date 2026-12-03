@@ -7,6 +7,7 @@
 //
 // Malgun Gothic stands in for Inter (Korean and Latin in one file), so the
 // widths are close to the app's, not equal.
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -32,7 +33,14 @@ import 'package:humming/looptap/state/loop_store.dart';
 import 'package:humming/looptap/theme/tokens.dart';
 import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
 import 'package:humming/models/models.dart' as eng;
+import 'package:humming/looptap/state/cloud_auto_backup.dart';
+import 'package:humming/looptap/widgets/sheets/desktop_export_drawer.dart' show ExportResult;
+import 'package:humming/looptap/widgets/sheets/paywall_sheet.dart';
+import 'package:humming/looptap/widgets/sheets/phone_export_sheet.dart';
+import 'package:humming/services/free_export.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../support/phone_editor.dart';
 import '../support/vocal_take.dart';
@@ -49,6 +57,28 @@ PitchNote _n(int midi, int step, int dur) =>
 class _ShotStore extends PhoneStore {
   @override
   bool get proActive => true;
+}
+
+/// ui-025: a free account that is signed in, with a store to buy from.
+class _FreeStore extends PhoneStore {
+  bool signedIn = true;
+  @override
+  bool get iapEnabled => true;
+  @override
+  bool get isSignedIn => signedIn;
+  @override
+  Future<void> loadProducts() async {}
+}
+
+/// ui-025: the server's count of the account's one free export.
+class _FreeServer implements FreeExportServer {
+  bool left = true;
+  @override
+  Future<bool> offered() async => true;
+  @override
+  Future<bool> available() async => left;
+  @override
+  Future<void> record(String type) async => left = false;
 }
 
 /// A hum "converted" to a little melody.
@@ -197,7 +227,7 @@ void main() {
     // 09 the playback settings from the BPM chip
     await tap('phone-bpm');
     await shot('09-playback-settings');
-    Navigator.of(tester.element(find.text('재생 설정'))).pop();
+    Navigator.of(tester.element(phoneKey('playback-settings'))).pop();
     await tester.pumpAndSettle();
     // 10 the small phone, 11 the large phone, 12 a notch and a home bar
     await open(song('s2'), size: kPhoneSmall);
@@ -856,6 +886,180 @@ void main() {
     await shot('WO-12/07-phone-notch');
     await openHome(const SongsScreen(), size: kPhoneSmall, locale: 'en');
     await shot('WO-12/08-phone-en-667');
+
+    // ── ui-025 (PWO-06): export, subscription, settings, playback settings ──
+    final free6 = _FreeStore();
+    final server6 = _FreeServer();
+    FreeExport.instance.debugReset();
+    FreeExport.debugServer = server6;
+    FreeExport.debugAccount = () => (enabled: true, userId: free6.signedIn ? 'shot' : null);
+    final out6 = Directory('${h.root.path}/exports6')..createSync();
+    Completer<void>? hold6;
+    PhoneExportSheet.debugFolder = () async => out6;
+    PhoneExportSheet.debugShare = (files, text, origin) async => ShareResultStatus.success;
+    PhoneExportSheet.debugMaker = (request, job) async {
+      job.step.value = 'audio';
+      job.report(.42);
+      await hold6?.future;
+      File(request.target).writeAsBytesSync(Uint8List(2200000));
+      return ExportResult(files: [File(request.target)]);
+    };
+    CloudAutoBackup.debugBuilt = true;
+    PackageInfo.setMockInitialValues(
+      appName: 'HumTrack',
+      packageName: 'app.humtrack',
+      version: '1.0.14',
+      buildNumber: '48',
+      buildSignature: '',
+    );
+    addTearDown(() {
+      FreeExport.debugServer = null;
+      FreeExport.debugAccount = null;
+      FreeExport.instance.debugReset();
+      PhoneExportSheet.debugFolder = null;
+      PhoneExportSheet.debugShare = null;
+      PhoneExportSheet.debugMaker = null;
+      CloudAutoBackup.debugBuilt = null;
+    });
+    free6.library.add(song('s6'));
+    // what the real font says of the windows' scrolling (name: left, right)
+    final scroll6 = <String>[];
+    double scrollOf(String side) =>
+        tester
+            .state<ScrollableState>(
+              find.descendant(of: phoneKey('phone-sheet-$side').last, matching: find.byType(Scrollable)),
+            )
+            .position
+            .maxScrollExtent;
+    Future<void> shot6(String name, {bool whole = false}) async {
+      final left = scrollOf('left'), right = scrollOf('right');
+      scroll6.add('$name: left $left, right $right');
+      if (whole) {
+        expect(left, 0, reason: '$name: the left column scrolls');
+        expect(right, 0, reason: '$name: the right column scrolls');
+      }
+      await shot('PWO-06/$name');
+    }
+
+    Future<void> io6() async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 12)));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    Future<void> closeTop() async {
+      await tester.tap(phoneKey('phone-sheet-close').last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> editor6({Size size = kPhone, EdgeInsets insets = EdgeInsets.zero, String locale = 'ko'}) => openHome(
+      EditScreen(key: ValueKey('shot6-${size.width}-${insets.left}-$locale'), song: song('s6')),
+      store: free6,
+      size: size,
+      insets: insets,
+      locale: locale,
+    );
+    Future<void> list6({Size size = kPhone, EdgeInsets insets = EdgeInsets.zero, String locale = 'ko'}) =>
+        openHome(const SongsScreen(), store: free6, size: size, insets: insets, locale: locale);
+    Future<void> paywall6(PaywallTrigger trigger) async {
+      showPaywallSheet(tester.element(find.byType(SongsScreen)), trigger: trigger);
+      await tester.pumpAndSettle();
+    }
+
+    // the export window: a free account's one free export, from start to end
+    await editor6();
+    await tap('phone-export');
+    await shot6('01-export-free-once', whole: true);
+    hold6 = Completer<void>();
+    await tester.tap(phoneKey('export-go'));
+    await tester.pump();
+    await io6();
+    await shot6('02-export-making', whole: true);
+    hold6.complete();
+    hold6 = null;
+    await io6();
+    await shot6('03-export-made', whole: true);
+    await tap('export-format-midi');
+    await shot6('04-export-free-used', whole: true);
+    // its button now opens the subscription window
+    await tap('export-go');
+    await shot6('05-paywall-from-export', whole: true);
+    await closeTop();
+    await tap('export-format-stems');
+    await shot6('06-export-stems', whole: true);
+    await closeTop();
+    // nobody signed in
+    free6.signedIn = false;
+    FreeExport.instance.debugReset();
+    await editor6(size: kPhoneSmall);
+    await tap('phone-export');
+    await shot6('07-export-signed-out-667');
+    await closeTop();
+    await editor6(insets: kPhoneInsets, locale: 'en');
+    await tap('phone-export');
+    await shot6('08-export-notch-en');
+    await closeTop();
+    free6.signedIn = true;
+
+    // the subscription window
+    await list6();
+    await paywall6(PaywallTrigger.upgrade);
+    await shot6('09-paywall', whole: true);
+    await tap('paywall-plan-humtrack_pro_monthly_v2');
+    await shot6('10-paywall-monthly', whole: true);
+    await closeTop();
+    await paywall6(PaywallTrigger.songQuota);
+    await shot6('11-paywall-song-limit', whole: true);
+    await closeTop();
+    await list6(insets: kPhoneInsets);
+    await paywall6(PaywallTrigger.export);
+    await shot6('12-paywall-notch', whole: true);
+    await closeTop();
+    await list6(size: kPhoneSmall);
+    await paywall6(PaywallTrigger.export);
+    await shot6('13-paywall-667');
+    await closeTop();
+    await list6(insets: kPhoneInsets, locale: 'en');
+    await paywall6(PaywallTrigger.export);
+    await shot6('14-paywall-notch-en');
+    await closeTop();
+
+    // settings
+    await list6();
+    await tap('songs-settings');
+    await shot6('15-settings', whole: true);
+    await tap('settings-legal');
+    await shot6('16-settings-legal', whole: true);
+    await tap('phone-sheet-back');
+    await closeTop();
+    await list6(insets: kPhoneInsets);
+    await tap('songs-settings');
+    await shot6('17-settings-notch', whole: true);
+    await closeTop();
+    await list6(size: kPhoneSmall);
+    await tap('songs-settings');
+    await shot6('18-settings-667');
+    await closeTop();
+    await list6(insets: kPhoneInsets, locale: 'en');
+    await tap('songs-settings');
+    await shot6('19-settings-notch-en');
+    await closeTop();
+
+    // the playback settings under the BPM chip
+    await editor6();
+    await tap('phone-bpm');
+    await shot('PWO-06/20-playback');
+    Navigator.of(tester.element(phoneKey('playback-settings'))).pop();
+    await tester.pumpAndSettle();
+    await editor6(size: kPhoneSmall, insets: kPhoneInsets, locale: 'en');
+    await tap('phone-bpm');
+    await shot('PWO-06/21-playback-667-en');
+    Navigator.of(tester.element(phoneKey('playback-settings'))).pop();
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => File('$_screensDir/PWO-06/scroll.txt').writeAsString('${scroll6.join('\n')}\n'),
+    );
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);
   });

@@ -59,12 +59,9 @@ void main() {
         .onTap;
   }
 
-  /// In the open playback settings: the bar count chip.
-  Future<void> pickBars(WidgetTester tester, int bars) async {
-    final chip = find.widgetWithText(ChoiceChip, '$bars');
-    await tester.ensureVisible(chip);
-    await tester.pumpAndSettle();
-    await tester.tap(chip);
+  /// In the open playback settings (ui-025 E): one step up of the tempo.
+  Future<void> tempoUp(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('템포 높이기'));
     await tester.pumpAndSettle();
   }
 
@@ -168,13 +165,16 @@ void main() {
       expect(find.text('92'), findsNothing); // "92 BPM" is one text
       await tester.tap(phoneKey('phone-bpm'));
       await tester.pumpAndSettle();
-      expect(find.text('재생 설정'), findsOneWidget);
-      for (final text in ['메트로놈', '카운트인', '반복 · 구간 듣기', '마디 수', '트랙 비우기']) {
+      // ui-025 E: a small window under the chip (phone_playback_settings_test)
+      expect(phoneKey('playback-settings'), findsOneWidget);
+      for (final text in ['메트로놈', '준비 박자', '구간 반복', '탭해서 맞추기']) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      // the bar count is set there, as before
-      await pickBars(tester, 4);
-      expect(h.editor(tester).debugSections.single.bars, 4);
+      for (final text in ['카운트인', '마디 수', '트랙 비우기']) {
+        expect(find.text(text), findsNothing, reason: text);
+      }
+      await tempoUp(tester);
+      expect(find.descendant(of: phoneKey('playback-settings'), matching: find.text('93 BPM')), findsOneWidget);
     });
 
     testWidgets('the key chip opens the key window', (tester) async {
@@ -194,11 +194,11 @@ void main() {
       h.commands(tester).undo(); // nothing to undo: still saved
       await tester.pump();
       expect(saveText(tester), '저장됨');
-      // an edit (the bar count goes through the editor's undo)
+      // an edit (the tempo goes through the editor's undo)
       await tester.tap(phoneKey('phone-bpm'));
       await tester.pumpAndSettle();
-      await pickBars(tester, 4);
-      Navigator.of(tester.element(find.text('재생 설정'))).pop();
+      await tempoUp(tester);
+      Navigator.of(tester.element(phoneKey('playback-settings'))).pop();
       await tester.pumpAndSettle();
       expect(saveText(tester), '저장 안 됨');
       await h.save(tester);

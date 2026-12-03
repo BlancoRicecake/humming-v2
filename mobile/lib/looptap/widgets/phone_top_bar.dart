@@ -78,7 +78,9 @@ class PhoneTopBar extends StatelessWidget {
   final String playTip;
   final VoidCallback onPlay, onStop, onRec;
   final int bpm;
-  final VoidCallback onBpm;
+  /// A press on the BPM chip, with the chip's place on the screen (ui-025 E:
+  /// the playback settings open right under it).
+  final ValueChanged<Rect> onBpm;
   final String keyRoot, keyScale;
   final VoidCallback onKey;
   final bool canUndo, canRedo, mixerOpen;
@@ -215,23 +217,29 @@ class PhoneTopBar extends StatelessWidget {
             ],
             _transport(l, barHeight),
             const SizedBox(width: 6),
-            _chip(
-              key: const ValueKey('phone-bpm'),
-              tooltip: l.ltTransportSettings,
-              semantics: '$bpm BPM',
-              onTap: onBpm,
-              barHeight: barHeight,
-              chipHeight: chipHeight,
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: '$bpm', style: _bpmStyle),
-                    if (bpmUnitShown) TextSpan(text: ' BPM', style: _bpmUnitStyle),
-                  ],
-                ),
-                maxLines: 1,
-                softWrap: false,
-              ),
+            Builder(
+              builder:
+                  (chip) => _chip(
+                    key: const ValueKey('phone-bpm'),
+                    tooltip: l.ltTransportSettings,
+                    semantics: '$bpm BPM',
+                    onTap: () {
+                      final box = chip.findRenderObject();
+                      if (box is RenderBox && box.hasSize) onBpm(box.localToGlobal(Offset.zero) & box.size);
+                    },
+                    barHeight: barHeight,
+                    chipHeight: chipHeight,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: '$bpm', style: _bpmStyle),
+                          if (bpmUnitShown) TextSpan(text: ' BPM', style: _bpmUnitStyle),
+                        ],
+                      ),
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                  ),
             ),
             const SizedBox(width: 4),
             _chip(

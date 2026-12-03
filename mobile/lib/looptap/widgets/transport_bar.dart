@@ -4,9 +4,12 @@
 // right: SWING slider · 2|4 bars · clear track
 //
 // ui-020: the editor no longer draws this bar (the desktop since ui-001, the
-// phone since ui-020: both have the transport in their top bar). What the
-// editor still uses from here: [showPlaybackSettings] (the phone's BPM chip)
-// and the BPM popover / stepper (the desktop top bar).
+// phone since ui-020: both have the transport in their top bar).
+// ui-025 E: nor [showPlaybackSettings]: the phone's BPM chip opens
+// widgets/phone_playback_settings.dart. Both are kept only because three
+// hand-run check tools under test/ still name the bar. What the app uses
+// from here: the BPM stepper (the phone's playback settings) and the BPM
+// popover (the desktop top bar).
 import 'dart:async';
 
 import 'package:flutter/material.dart';

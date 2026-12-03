@@ -401,8 +401,8 @@ void main() {
         await showPhoneArrange(tester); // ui-020: the sections are in the arrange view
         expect(find.byType(PhoneSectionRow), findsOneWidget);
         // 2026-11-02: no audition row over the editor; the playback
-        // settings' loop row opens it in a sheet (ui-020 H: the settings
-        // open from the top bar's BPM chip)
+        // settings' loop row opens it in a sheet (ui-025 E: the settings
+        // are a small window under the top bar's BPM chip)
         expect(find.byType(AuditionBar), findsNothing);
         // (390 wide is narrower than the top bar: it scrolls sideways there;
         // the app itself is landscape only)
@@ -410,8 +410,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('phone-bpm')));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byKey(const ValueKey('transport-loop-options')));
-        await tester.tap(find.byKey(const ValueKey('transport-loop-options')));
+        await tester.ensureVisible(find.byKey(const ValueKey('play-loop')));
+        await tester.tap(find.byKey(const ValueKey('play-loop')));
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('audition-sheet')), findsOneWidget);
         expect(find.byType(AuditionBar), findsOneWidget);

@@ -122,7 +122,7 @@ import '../widgets/surfaces/drum_surface.dart';
 import '../widgets/surfaces/live_pads.dart';
 import '../widgets/surfaces/step_grid.dart';
 import '../widgets/surfaces/vocal_surface.dart';
-import '../widgets/transport_bar.dart' show showPlaybackSettings;
+import '../widgets/phone_playback_settings.dart';
 import '../widgets/phone_tool_row.dart';
 import '../widgets/phone_vocal_row.dart';
 import '../widgets/phone_top_bar.dart';
@@ -8817,11 +8817,14 @@ class _EditScreenState extends State<EditScreen>
     );
   }
 
-  /// ui-020 H: the BPM chip opens the playback settings the bottom
-  /// transport row used to open (same contents, same handlers).
-  void _openPlaybackSettings() {
-    showPlaybackSettings(
+  /// ui-025 E: the BPM chip opens the playback settings right under it
+  /// (the tempo with "tap tempo", the metronome, the count-in, the way to
+  /// the range loop). The bar count is on the section row and "clear track"
+  /// in the track's window; swing has no control (as on the desktop).
+  void _openPlaybackSettings(Rect chip) {
+    showPhonePlaybackSettings(
       context,
+      anchor: chip,
       bpm: _bpm,
       onBpm: _setBpm,
       metro: _metro,
@@ -8831,14 +8834,6 @@ class _EditScreenState extends State<EditScreen>
       },
       countIn: _countIn,
       onCountIn: (v) => setState(() => _countIn = v),
-      swing: _swing,
-      onSwing: (v) {
-        _pushUndo(coalesce: true);
-        setState(() => _swing = v);
-      },
-      bars: _bars,
-      onBars: _setBars,
-      onClear: _clearTrack,
       rangeLoop: _rangeLoop && _songSection == null,
       onLoop: _openAuditionSheet,
     );
