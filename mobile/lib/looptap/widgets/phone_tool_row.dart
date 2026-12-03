@@ -40,7 +40,12 @@ class PhoneSegments<T> extends StatelessWidget {
     required this.onChanged,
     this.height = 40,
     this.enabled = true,
+    this.color = LT.lime,
   });
+
+  /// The chosen option's colour (the tool row's is lime; a track's own
+  /// screen may use the track's colour).
+  final Color color;
 
   final String id;
   final List<PhoneSegment<T>> options;
@@ -63,7 +68,7 @@ class PhoneSegments<T> extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: o.label != null ? 12 : 8),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: on ? LT.lime : Colors.transparent,
+          color: on ? color : Colors.transparent,
           borderRadius: BorderRadius.circular(LTRadius.pill),
         ),
         child:

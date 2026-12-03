@@ -20,6 +20,7 @@ import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/audio/my_sound_kit.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/pad_sounds.dart';
+import 'package:humming/looptap/music/vocal_fx_catalog.dart';
 import 'package:humming/looptap/state/my_sound_library.dart';
 import 'package:humming/looptap/music/theory.dart';
 import 'package:humming/looptap/screens/edit_screen.dart';
@@ -30,6 +31,7 @@ import 'package:humming/looptap/widgets/surfaces/pitch_grid_surface.dart';
 import 'package:provider/provider.dart';
 
 import '../support/phone_editor.dart';
+import '../support/vocal_take.dart';
 
 const _screensOut = String.fromEnvironment('HUMTRACK_SCREENS_OUT');
 String get _screensDir =>
@@ -470,6 +472,10 @@ void main() {
     }
 
     // ── ui-023 (PWO-04): the vocal track ──
+    final rig = VocalTakeRig();
+    await rig.setUp(h.root);
+    addTearDown(rig.tearDown);
+
     /// The song with a vocal take in section A ([fx]: the effects on it).
     Song vocalSong(String id, {bool recorded = true, List<FxNode> fx = const []}) {
       final base = song(id);
@@ -488,20 +494,91 @@ void main() {
       return base;
     }
 
-    await openTrack(vocalSong('v1', recorded: false), 'vocal');
-    await shot('PWO-04/01-record-empty');
-    await openTrack(vocalSong('v2'), 'vocal');
-    await shot('PWO-04/02-record-recorded');
+    Future<void> openVocal(
+      Song s, {
+      Size size = kPhone,
+      EdgeInsets insets = EdgeInsets.zero,
+      String locale = 'ko',
+    }) async {
+      await openTrack(s, 'vocal', size: size, insets: insets, locale: locale);
+      await rig.settleIo(tester); // the headset route
+    }
+
+    Future<void> press(String key) async {
+      await tester.tap(phoneKey(key));
+      await tester.pump();
+      await rig.settleIo(tester);
+    }
+
+    final warm = vocalEffectPresets.firstWhere((p) => p.id == 'warm').nodes();
+
+    // the record side: earphones, nothing recorded
+    rig.headset = 'wired';
+    await openVocal(vocalSong('v1', recorded: false));
+    await shot('PWO-04/01-record-empty-earphones');
+    // the speaker, a take with a sound on it
+    rig.headset = null;
+    await openVocal(vocalSong('v2', fx: warm));
+    await shot('PWO-04/02-record-recorded-speaker');
     await tap('phone-vocal-range-song');
     await shot('PWO-04/03-record-whole-song-empty');
+    await tap('phone-vocal-range-section');
+    // a take on the speaker: the count-in, then the beat in the box
+    await press('vocal-rec');
+    await shot('PWO-04/04-record-count-in');
+    for (var i = 0; i < 6 && phoneKey('vocal-live').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 660));
+      await rig.settleIo(tester);
+    }
+    await tester.pump(const Duration(milliseconds: 700));
+    await shot('PWO-04/05-record-take-beat-on-screen');
+    await press('vocal-rec');
+    for (var i = 0; i < 150 && phoneKey('vocal-take').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    for (var i = 0; i < 7; i++) {
+      await tester.pump(const Duration(seconds: 1)); // (the "add a track" note goes)
+    }
+    await tester.pumpAndSettle();
+    // the device cannot say: the question
+    rig.headsetFails = true;
+    await openVocal(vocalSong('v3', recorded: false));
+    await press('vocal-rec');
+    await shot('PWO-04/06-listen-question');
+    await press('vocal-ask-close');
+    rig.headsetFails = false;
+
+    // the sound side
+    await openVocal(vocalSong('v4', fx: warm));
+    await tap('phone-vocal-view-sound');
+    await shot('PWO-04/07-sound');
+    await tap('vocal-fx-add');
+    await shot('PWO-04/08-sound-add-effect');
+    await tap('vocal-fx-add-close');
+    await openVocal(vocalSong('v5', recorded: false));
+    await tap('phone-vocal-view-sound');
+    await shot('PWO-04/09-sound-nothing-recorded');
+
     for (final (name, size, insets, locale) in const [
       ('10-667x375', kPhoneSmall, EdgeInsets.zero, 'ko'),
       ('11-notch', kPhone, kPhoneInsets, 'ko'),
       ('12-en-667x375', kPhoneSmall, EdgeInsets.zero, 'en'),
     ]) {
-      await openTrack(vocalSong('vx-$name'), 'vocal', size: size, insets: insets, locale: locale);
-      await shot('PWO-04/$name-record-recorded');
+      await openVocal(vocalSong('vx-$name', fx: warm), size: size, insets: insets, locale: locale);
+      await shot('PWO-04/$name-record');
+      await tap('phone-vocal-view-sound');
+      await shot('PWO-04/$name-sound');
+      await tap('vocal-fx-add');
+      await shot('PWO-04/$name-sound-add-effect');
+      await tap('vocal-fx-add-close');
     }
+    rig.headsetFails = true;
+    await openVocal(vocalSong('vq', recorded: false), size: kPhoneSmall, locale: 'en');
+    await press('vocal-rec');
+    await shot('PWO-04/13-en-667x375-listen-question');
+    await press('vocal-ask-close');
+    rig.headsetFails = false;
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);
   });

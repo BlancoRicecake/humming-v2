@@ -557,6 +557,10 @@ class LoopAudio {
           .catchError((Object _) {})
           .then((_) => operation());
 
+  /// Test hook: the file of every [playVocal] call (a preview, a take).
+  @visibleForTesting
+  void Function(String path)? debugOnPlayVocal;
+
   Future<void> playVocal(
     String path, {
     double vol = .85,
@@ -564,6 +568,7 @@ class LoopAudio {
     Duration position = Duration.zero,
     double balance = 0,
   }) {
+    debugOnPlayVocal?.call(path);
     final epoch = ++_vocalEpoch;
     return _enqueueVocal(() async {
       if (epoch != _vocalEpoch) return;

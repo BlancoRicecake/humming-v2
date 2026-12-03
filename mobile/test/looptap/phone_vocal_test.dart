@@ -7,14 +7,22 @@
 // recorder that writes a WAV made in code. The numbers in the test names
 // are the spec's acceptance tests.
 // ignore_for_file: depend_on_referenced_packages
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:humming/looptap/audio/loop_audio.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/music/theory.dart';
+import 'package:humming/looptap/music/vocal_fx.dart';
+import 'package:humming/looptap/screens/edit_screen.dart';
+import 'package:humming/looptap/state/loop_storage.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
 import 'package:humming/looptap/widgets/beat_flash.dart';
 import 'package:humming/looptap/widgets/sheets/vocal_editor.dart';
+import 'package:humming/looptap/widgets/surfaces/phone_vocal_sound_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/vocal_record_surface.dart';
+import 'package:humming/looptap/widgets/surfaces/vocal_sound_surface.dart';
 import 'package:humming/looptap/widgets/surfaces/vocal_surface.dart';
 
 import '../support/desktop_view.dart';
@@ -609,4 +617,311 @@ void main() {
       });
     }
   });
+
+  group('D. the sound side', () {
+    // what the renderer was asked to put on, one list a render
+    final rendered = <List<String>>[];
+    var failRender = false;
+
+    setUp(() {
+      rendered.clear();
+      failRender = false;
+      EditScreen.debugVocalFxRenderer =
+          (songId, sectionId) => VocalFxRenderer(
+            read: (path) => File(LoopStorage.resolveVocal(path)).readAsBytes(),
+            process: (audio, fx) async {
+              if (failRender) throw const FormatException('offline');
+              rendered.last.add(fx.type);
+              return audio;
+            },
+            persist: (bytes) async => (await LoopStorage.saveVocalBytes(bytes, songId, sectionId, suffix: '_fx'))!,
+          );
+    });
+    tearDown(() => EditScreen.debugVocalFxRenderer = null);
+
+    VocalSoundSurface sound(WidgetTester tester) =>
+        tester.widget<PhoneVocalSoundSurface>(find.byType(PhoneVocalSoundSurface)).data;
+    List<String> fx(WidgetTester tester) => [for (final f in clips(tester).single.fx) f.type];
+
+    Future<void> toSound(WidgetTester tester) async {
+      await tester.tap(k('phone-vocal-view-sound'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PhoneVocalSoundSurface), findsOneWidget);
+    }
+
+    Future<void> wait(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 150 && !done(); i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(done(), isTrue);
+    }
+
+    /// A change on the sound side, and the render it starts.
+    Future<void> change(WidgetTester tester, Future<void> Function() act) async {
+      rendered.add([]);
+      await act();
+      await tester.pump();
+      await wait(tester, () => !sound(tester).busy);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    Future<void> take(WidgetTester tester) async {
+      rendered.add([]);
+      await record(tester);
+    }
+
+    String chipLabel(WidgetTester tester) =>
+        tester.widget<Text>(find.descendant(of: k('phone-vocal-sound'), matching: find.byType(Text))).data!;
+
+    testWidgets('17. sound | record; eight presets four to a row (52 high), autotune, the effects, the bottom row', (tester) async {
+      await openVocal(tester, vocalSong());
+      expect(find.text('소리'), findsOneWidget);
+      expect(tester.getRect(k('phone-vocal-view-sound')).left, lessThan(tester.getRect(k('phone-vocal-range-section')).left));
+      await toSound(tester);
+      expect(find.byType(VocalSoundSurface), findsNothing, reason: 'the phone\'s own layout');
+      // the row: no range, no listening chip on this side
+      expect(k('phone-vocal-range-section'), findsNothing);
+      expect(k('phone-listen'), findsNothing);
+      const ids = ['clean', 'warm', 'double', 'choral', 'phone', 'cassette', 'robot', 'underwater'];
+      final cards = [for (final id in ids) tester.getRect(k('vocal-preset-$id'))];
+      expect({for (final r in cards) r.left.round()}.length, 4, reason: 'four columns');
+      expect({for (final r in cards) r.top.round()}.length, 2, reason: 'two rows');
+      for (final r in cards) {
+        expect(r.height, 52);
+      }
+      expect(cards.first.left, 16);
+      expect(cards[3].right, 844 - 16);
+      for (final name in ['깔끔한 보컬', '따뜻한 보컬', '두꺼운 더블링', '풍성한 코러스', '전화 속 목소리', '낡은 테이프', '로봇 보컬', '물속 목소리']) {
+        expect(find.text(name), findsOneWidget);
+      }
+      for (final (key, text) in [('vocal-autotune-off', '끔'), ('vocal-autotune-natural', '자연스럽게'), ('vocal-autotune-strong', '강하게')]) {
+        expect(find.descendant(of: k(key), matching: find.text(text)), findsOneWidget);
+      }
+      expect(find.textContaining('인터넷'), findsNothing, reason: 'no sentence beside autotune');
+      expect(k('vocal-fx-add'), findsOneWidget);
+      expect(k('vocal-fx-amount'), findsOneWidget);
+      expect(tester.widget<Text>(k('vocal-fx-amount-value')).data, '70%');
+      // the bottom row is at the bottom, whole
+      final bottom = tester.getRect(k('vocal-sound-bottom'));
+      expect(bottom.height, 44);
+      expect(bottom.bottom, lessThanOrEqualTo(390));
+      expect(tester.getRect(k('vocal-go-record')).right, 844 - 16);
+      for (final key in ['vocal-preview', 'vocal-preview-fx', 'vocal-preview-dry', 'vocal-go-record']) {
+        expect(k(key), findsOneWidget, reason: key);
+      }
+      // nothing scrolls on 844 x 390
+      expect(tester.state<ScrollableState>(find.descendant(of: k('vocal-sound'), matching: find.byType(Scrollable)).first).position.maxScrollExtent, 0);
+      expect(h.overflows, isEmpty);
+      // back
+      await tester.tap(k('vocal-go-record'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VocalRecordSurface), findsOneWidget);
+    });
+
+    testWidgets('18. nothing recorded: no listening, "the next take gets this sound"; the preset picked goes on the take', (tester) async {
+      await openVocal(tester, vocalSong());
+      await toSound(tester);
+      expect(tester.widget<GestureDetector>(k('vocal-preview')).onTap, isNull);
+      expect(tester.widget<Text>(k('vocal-presets-hint')).data, '녹음하면 이 소리가 걸려요');
+      await tester.tap(k('vocal-preset-warm'));
+      await tester.pump();
+      expect(sound(tester).presetId, 'warm');
+      expect(rendered, isEmpty, reason: 'nothing to render yet');
+      expect(clips(tester), isEmpty);
+      await tester.tap(k('vocal-go-record'));
+      await tester.pumpAndSettle();
+      await take(tester);
+      expect(fx(tester), ['tone', 'saturation', 'deess', 'compressor']);
+      expect(rendered.last, ['tone', 'saturation', 'deess', 'compressor']);
+      expect(clips(tester).single.origPath, isNotNull, reason: 'the take as it was recorded is kept');
+      // 19. the record side's row names the sound
+      expect(chipLabel(tester), '따뜻한 보컬');
+      // recorded again: the sound stays
+      await take(tester);
+      expect(fx(tester), ['tone', 'saturation', 'deess', 'compressor']);
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('19, 21, 22. with a take: a preset, autotune, an effect in and out, back to the original; one undo each', (tester) async {
+      await openVocal(tester, vocalSong());
+      await take(tester);
+      expect(fx(tester), isEmpty);
+      expect(chipLabel(tester), '효과 없음');
+      // the row's chip goes to the sound side
+      await tester.tap(k('phone-vocal-sound'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PhoneVocalSoundSurface), findsOneWidget);
+      expect(k('vocal-presets-hint'), findsNothing);
+      expect(tester.widget<GestureDetector>(k('vocal-preview')).onTap, isNotNull);
+      expect(k('vocal-original'), findsNothing);
+      final dry = clips(tester).single.path;
+      await change(tester, () => tester.tap(k('vocal-preset-clean')));
+      expect(fx(tester), ['gate', 'tone', 'deess', 'compressor']);
+      expect(sound(tester).presetId, 'clean');
+      expect(clips(tester).single.origPath, dry);
+      expect(clips(tester).single.path, isNot(dry));
+      for (final name in ['노이즈 게이트', '톤 보정', '치찰음 완화', '컴프레서']) {
+        expect(find.descendant(of: k('vocal-fx-row'), matching: find.text(name)), findsOneWidget);
+      }
+      // "add" is right after the chips (they scroll when they need more
+      // than there is: the test font is wide), the amount at the end
+      expect(tester.getRect(k('vocal-fx-add')).left, closeTo(tester.getRect(k('vocal-fx-row')).right, 1));
+      expect(tester.getRect(k('vocal-fx-add')).right, lessThan(tester.getRect(k('vocal-fx-amount')).left));
+      expect(tester.getRect(k('vocal-fx-amount-value')).right, 844 - 16);
+      // autotune goes in front; a preset change keeps it
+      await change(tester, () => tester.tap(k('vocal-autotune-strong')));
+      expect(fx(tester), ['autotune', 'gate', 'tone', 'deess', 'compressor']);
+      expect(sound(tester).autotune, 'strong');
+      await change(tester, () => tester.tap(k('vocal-preset-phone')));
+      expect(fx(tester), ['autotune', 'telephone', 'saturation', 'compressor']);
+      await change(tester, () => tester.tap(k('vocal-autotune-off')));
+      expect(fx(tester), ['telephone', 'saturation', 'compressor']);
+      // 21. add an effect: a window with the twelve, four to a row
+      await tester.tap(k('vocal-fx-add'));
+      await tester.pumpAndSettle();
+      expect(k('vocal-fx-add-list'), findsOneWidget);
+      const twelve = ['gate', 'deess', 'tone', 'compressor', 'saturation', 'chorus', 'doubler', 'flanger', 'telephone', 'lofi', 'tremolo', 'robot'];
+      final tiles = [for (final t in twelve) tester.getRect(k('vocal-fx-add-$t'))];
+      expect({for (final r in tiles) r.left.round()}.length, 4);
+      expect({for (final r in tiles) r.top.round()}.length, 3);
+      expect(tiles.first.height, 44);
+      expect(tester.widget<GestureDetector>(k('vocal-fx-add-telephone')).onTap, isNull, reason: 'already on');
+      final list = tester.getRect(k('vocal-fx-add-list'));
+      expect(list.top, greaterThanOrEqualTo(0));
+      expect(list.bottom, lessThanOrEqualTo(390));
+      expect(h.overflows, isEmpty);
+      await change(tester, () => tester.tap(k('vocal-fx-add-chorus')));
+      expect(k('vocal-fx-add-list'), findsNothing, reason: 'the window closes');
+      expect(fx(tester), ['telephone', 'saturation', 'compressor', 'chorus']);
+      expect(clips(tester).single.fx.last.params['mix'], closeTo(.7, .001));
+      expect(sound(tester).presetId, isNull, reason: 'not a preset any more');
+      await change(tester, () => tester.tap(k('vocal-fx-remove-0')));
+      expect(fx(tester), ['saturation', 'compressor', 'chorus']);
+      await tester.tap(k('phone-undo'));
+      await tester.pumpAndSettle();
+      expect(fx(tester), ['telephone', 'saturation', 'compressor', 'chorus'], reason: 'one step a change');
+      // 22. back to the original take
+      await tester.tap(k('vocal-original'));
+      await tester.pump();
+      await wait(tester, () => clips(tester).single.fx.isEmpty);
+      expect(clips(tester).single.path, dry);
+      expect(clips(tester).single.origPath, isNull);
+      await tester.pumpAndSettle();
+      expect(h.overflows, isEmpty);
+    });
+
+    testWidgets('20. listen plays the processed take; "original" plays the take as it was recorded', (tester) async {
+      await openVocal(tester, vocalSong());
+      await take(tester);
+      await toSound(tester);
+      await change(tester, () => tester.tap(k('vocal-preset-warm')));
+      final clip = clips(tester).single;
+      expect(clip.origPath, isNotNull);
+      final played = <String>[];
+      LoopAudio.instance.debugOnPlayVocal = played.add;
+      addTearDown(() => LoopAudio.instance.debugOnPlayVocal = null);
+      await tester.tap(k('vocal-preview'));
+      await tester.pump();
+      expect(played.single, endsWith(clip.path));
+      expect(sound(tester).previewing, isTrue);
+      // the original (the preview goes on with it)
+      await tester.tap(k('vocal-preview-dry'));
+      await tester.pump();
+      expect(sound(tester).previewDry, isTrue);
+      expect(played.last, endsWith(clip.origPath!));
+      expect(played.last, isNot(endsWith(clip.path)));
+      // listen again stops it
+      await tester.tap(k('vocal-preview'));
+      await tester.pump();
+      expect(sound(tester).previewing, isFalse);
+    });
+
+    testWidgets('a sound that cannot be made: it says so and nothing changes', (tester) async {
+      await openVocal(tester, vocalSong());
+      await take(tester);
+      await toSound(tester);
+      failRender = true;
+      final before = clips(tester).single.path;
+      await change(tester, () => tester.tap(k('vocal-preset-robot')));
+      expect(fx(tester), isEmpty);
+      expect(clips(tester).single.path, before);
+      expect(find.text('소리를 바꾸지 못했어요'), findsOneWidget);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('23. the preset a phone put on is the preset the desktop shows', (tester) async {
+      await openVocal(tester, vocalSong());
+      await take(tester);
+      await toSound(tester);
+      await change(tester, () => tester.tap(k('vocal-preset-cassette')));
+      final saved = await h.save(tester);
+      // the same song on the desktop's screen
+      await disposeUi(tester);
+      EditScreen.debugDesktopOverride = true;
+      await h.open(tester, saved, size: const Size(1280, 720));
+      await editTrack(tester, 'vocal');
+      await tester.pumpAndSettle();
+      await tester.tap(k('vocal-view-sound'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<VocalSoundSurface>(find.byType(VocalSoundSurface)).presetId, 'cassette');
+      EditScreen.debugDesktopOverride = false;
+    });
+
+    testWidgets('the top bar\'s record on the sound side goes over to the record side and records', (tester) async {
+      await openVocal(tester, vocalSong());
+      await toSound(tester);
+      await press(tester, 'phone-record');
+      expect(find.byType(VocalRecordSurface), findsOneWidget);
+      expect(k('vocal-countin'), findsOneWidget);
+      await press(tester, 'phone-record');
+      expect(k('vocal-countin'), findsNothing);
+    });
+
+    for (final (name, size, locale, long, insets) in const [
+      ('667', kPhoneSmall, 'ko', false, EdgeInsets.zero),
+      ('932', kPhoneLarge, 'ko', false, EdgeInsets.zero),
+      ('notch', kPhone, 'ko', false, kPhoneInsets),
+      ('notch 667', kPhoneSmall, 'ko', false, kPhoneInsets),
+      ('en 667', kPhoneSmall, 'en', false, EdgeInsets.zero),
+      ('long 667', kPhoneSmall, 'ko', true, EdgeInsets.zero),
+    ]) {
+      testWidgets('26. the sound side fits (nothing recorded, four effects), and the effects window: $name', (tester) async {
+        await openVocal(tester, vocalSong(id: 'sound-$name'), size: size, locale: locale, long: long, insets: insets);
+        await toSound(tester);
+        expect(h.overflows, isEmpty, reason: 'nothing recorded');
+        final bottom = tester.getRect(k('vocal-sound-bottom'));
+        expect(bottom.bottom, lessThanOrEqualTo(size.height - insets.bottom));
+        expect(tester.getRect(k('vocal-go-record')).right, lessThanOrEqualTo(size.width - insets.right));
+        // (the upper part is whole above the bottom row: nothing to scroll)
+        if (!long) {
+          expect(
+            tester.state<ScrollableState>(find.descendant(of: k('vocal-sound'), matching: find.byType(Scrollable)).first).position.maxScrollExtent,
+            0,
+            reason: 'no scrolling',
+          );
+        }
+        await tester.tap(k('vocal-preset-clean'));
+        await tester.pump();
+        expect(sound(tester).effects.length, 4);
+        expect(h.overflows, isEmpty, reason: 'four effects');
+        // "add effect" and the amount stay in view whatever the chips need
+        final row = tester.getRect(k('vocal-sound'));
+        expect(tester.getRect(k('vocal-fx-add')).right, lessThan(tester.getRect(k('vocal-fx-amount')).left));
+        expect(tester.getRect(k('vocal-fx-amount-value')).right, lessThanOrEqualTo(row.right));
+        await tester.tap(k('vocal-fx-add'));
+        await tester.pumpAndSettle();
+        final list = tester.getRect(k('vocal-fx-add-list'));
+        expect(list.top, greaterThanOrEqualTo(0));
+        expect(list.bottom, lessThanOrEqualTo(size.height));
+        expect(h.overflows, isEmpty, reason: 'the effects window');
+        await tester.tap(k('vocal-fx-add-close'));
+        await tester.pumpAndSettle();
+      });
+    }
+  });
 }
+

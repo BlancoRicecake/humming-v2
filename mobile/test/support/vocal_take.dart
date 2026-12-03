@@ -108,6 +108,9 @@ class VocalTakeRig {
   /// How often the device was asked.
   int headsetAsked = 0;
 
+  /// The files the audio player was given (a vocal preview, a take played).
+  final List<String> sources = [];
+
   late RecordPlatform _record;
   late PathProviderPlatform _paths;
   static const _channels = [
@@ -127,6 +130,7 @@ class VocalTakeRig {
     headset = null;
     headsetFails = false;
     headsetAsked = 0;
+    sources.clear();
     RecordPlatform.instance = recorder;
     PathProviderPlatform.instance = _Paths(root.path);
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -136,6 +140,10 @@ class VocalTakeRig {
           headsetAsked++;
           if (headsetFails) throw PlatformException(code: 'unavailable');
           return call.method == 'hasHeadset' ? headset != null : headset;
+        }
+        final args = call.arguments;
+        if (channel == 'xyz.luan/audioplayers' && args is Map && args['url'] is String) {
+          sources.add(args['url'] as String);
         }
         if (channel == 'xyz.luan/audioplayers' && call.method == 'create') {
           final name = 'xyz.luan/audioplayers/events/${(call.arguments as Map)['playerId']}';

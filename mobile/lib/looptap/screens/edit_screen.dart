@@ -7,6 +7,7 @@ import '../widgets/surfaces/pitch_grid_surface.dart'
 import '../widgets/surfaces/grid_chrome.dart';
 import '../widgets/surfaces/phone_drum_grid.dart';
 import '../widgets/surfaces/phone_grid_tools.dart';
+import '../widgets/surfaces/phone_vocal_sound_surface.dart';
 import '../widgets/desktop_inspector.dart';
 import '../widgets/desktop_mixer_panel.dart';
 import '../widgets/desktop_song_sections.dart';
@@ -6631,7 +6632,7 @@ class _EditScreenState extends State<EditScreen>
     final names = {for (final fx in localVocalEffects) fx.type: fx.label(L10n.of(context))};
     final clip = clips.firstOrNull;
     final canDry = clip != null && (clip.origPath ?? clip.fxSourcePath) != null && (clip.origPath ?? clip.fxSourcePath) != clip.path;
-    return VocalSoundSurface(
+    final desk = VocalSoundSurface(
       accent: _meta.color,
       presetId: _vocalPresetOf(effects)?.id,
       autotune: tune == null ? 'off' : ((tune.params['strength'] as num?) ?? 0) >= 1 ? 'strong' : 'natural',
@@ -6656,6 +6657,8 @@ class _EditScreenState extends State<EditScreen>
       onPreviewDry: _setVocalPreviewDry,
       onGoRecord: () => _setVocalView('record'),
     );
+    // ui-023 D: the same values and presses in a phone's layout
+    return _desktop ? desk : PhoneVocalSoundSurface(data: desk);
   }
 
   /// The desktop take is in: the section's lane is this take, with the
@@ -6849,6 +6852,8 @@ class _EditScreenState extends State<EditScreen>
             onCut: section ? _openVocalEditor : null,
             onConvert: section ? () => _openVocalEditor(convertImmediately: true) : null,
             onDelete: free ? _clearVocalTake : null,
+            soundLabel: _vocalSoundLabel(L10n.of(context)),
+            onSound: section ? () => _setVocalView('sound') : null,
           ),
         ],
       ],
@@ -9248,6 +9253,21 @@ class _EditScreenState extends State<EditScreen>
             options: [
               PhoneSegment('pads', 'pads', label: l.ltEditorModePads),
               PhoneSegment('grid', 'grid', label: l.ltEditorModeGrid),
+            ],
+          ),
+        ],
+        // ui-023 D: sound | record, where a melody has pads | grid
+        if (_vocalScreen) ...[
+          const SizedBox(width: 6),
+          PhoneSegments<String>(
+            id: 'phone-vocal-view',
+            height: height,
+            enabled: _vocalTake == null && !_vocalStarting && !_vocalFxBusy,
+            value: _vocalSoundView ? 'sound' : 'record',
+            onChanged: _setVocalView,
+            options: [
+              PhoneSegment('sound', 'sound', label: l.vocalViewSound),
+              PhoneSegment('record', 'record', label: l.vocalViewRecord),
             ],
           ),
         ],

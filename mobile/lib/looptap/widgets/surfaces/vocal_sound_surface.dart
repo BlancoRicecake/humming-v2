@@ -73,7 +73,8 @@ class VocalSoundSurface extends StatelessWidget {
   final ValueChanged<bool> onPreviewDry;
   final VoidCallback onGoRecord;
 
-  static const _presetIcons = <String, IconData>{
+  /// (ui-023: the phone's sound side draws the same cards)
+  static const presetIcons = <String, IconData>{
     'clean': Symbols.auto_awesome,
     'warm': Symbols.local_fire_department,
     'double': Symbols.layers,
@@ -155,7 +156,7 @@ class VocalSoundSurface extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Ms(_presetIcons[p.id] ?? LtIcons.graphicEq, size: 20, color: on ? accent : LT.t2),
+                Ms(presetIcons[p.id] ?? LtIcons.graphicEq, size: 20, color: on ? accent : LT.t2),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
