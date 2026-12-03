@@ -58,6 +58,8 @@ class FakeRecorder extends RecordPlatform with MockPlatformInterfaceMixin {
   @override
   Future<Amplitude> getAmplitude(String id) async => Amplitude(current: -18, max: -18);
   @override
+  Future<List<InputDevice>> listInputDevices(String id) async => const [];
+  @override
   Stream<RecordState> onStateChanged(String id) => const Stream.empty();
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -111,6 +113,7 @@ class VocalTakeRig {
   /// The files the audio player was given (a vocal preview, a take played).
   final List<String> sources = [];
 
+  bool _synth = true;
   late RecordPlatform _record;
   late PathProviderPlatform _paths;
   static const _channels = [
@@ -121,9 +124,12 @@ class VocalTakeRig {
   ];
 
   /// After the editor harness's own set-up ([root]: its folder).
-  Future<void> setUp(Directory root) async {
+  /// [synth] false: the sound plugin is left as the test has it (no notes
+  /// are written down).
+  Future<void> setUp(Directory root, {bool synth = true}) async {
     midi = ClickMidi();
-    SynthEngine().debugUseMidiPro(midi, loadedSfId: 1);
+    _synth = synth;
+    if (synth) SynthEngine().debugUseMidiPro(midi, loadedSfId: 1);
     _record = RecordPlatform.instance;
     _paths = PathProviderPlatform.instance;
     recorder = FakeRecorder();
@@ -157,7 +163,7 @@ class VocalTakeRig {
 
   /// Before the editor harness's own tear-down.
   Future<void> tearDown() async {
-    SynthEngine().debugUseMidiPro(null);
+    if (_synth) SynthEngine().debugUseMidiPro(null);
     RecordPlatform.instance = _record;
     PathProviderPlatform.instance = _paths;
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

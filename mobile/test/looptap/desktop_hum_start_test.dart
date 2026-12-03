@@ -835,11 +835,14 @@ void main() {
     expect(errors, isEmpty);
   });
 
-  uiTest('phone / tablet: the guided start, as before', (tester) async {
+  // (ui-024 E: a phone has this screen too, in its own look:
+  // test/looptap/phone_hum_start_test.dart)
+  uiTest('phone / tablet: the same screen in the phone\'s look (not the old guide)', (tester) async {
     final engine = _Engine()..respond = (_) async => _melody([60]);
     await open(tester, engine, desktop: false, size: const Size(800, 1200));
-    expect(find.byType(HumStartScreen), findsNothing);
-    expect(find.byType(GuidedHumPanel), findsOneWidget);
+    expect(find.byType(HumStartScreen), findsOneWidget);
+    expect(screen(tester).phone, isTrue);
+    expect(find.byType(GuidedHumPanel), findsNothing);
   });
 
   uiTest('the new song window\'s humming card opens the hum start with the melody track only', (tester) async {

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../support/desktop_view.dart';
 import '../support/offline_fonts.dart';
+import '../support/vocal_take.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
 import 'package:humming/looptap/models/loop_models.dart';
 import 'package:humming/looptap/screens/edit_screen.dart';
@@ -16,6 +17,7 @@ import 'package:humming/looptap/widgets/desktop_top_bar.dart';
 import 'package:humming/looptap/widgets/first_song_card.dart';
 import 'package:humming/looptap/widgets/arrangement.dart';
 import 'package:humming/looptap/widgets/guided_hum_panel.dart';
+import 'package:humming/looptap/widgets/hum_start_screen.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/music/audition.dart';
 import 'package:humming/looptap/widgets/surfaces/step_grid.dart';
@@ -62,6 +64,9 @@ void main() {
   });
   late Directory root;
   late _Store store;
+  // (ui-024 E: the first song goes to "start with a hum", which opens the
+  // microphone for its level meter)
+  final rig = VocalTakeRig();
   setUp(() async {
     // (ui-006: these are the phone / tablet song list's flows; the desktop's
     // "new song" window has its own test)
@@ -95,9 +100,12 @@ void main() {
     LoopStorage.rootOverride = root;
     await LoopStorage.ensureDirs();
     store = _Store();
+    // (outside the test body: a plugin answer awaited inside it never comes)
+    await rig.setUp(root, synth: false);
     sink.events.clear();
   });
   tearDown(() async {
+    await rig.tearDown();
     SongsScreen.debugDesktopOverride = null;
     store.dispose();
     LoopStorage.rootOverride = null;
@@ -146,20 +154,28 @@ void main() {
           hasLength(1),
         );
         await tester.tap(find.byKey(const ValueKey('first-song-start')));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
         expect(find.byType(SimpleDialog), findsNothing);
-        expect(find.byType(GuidedHumPanel), findsOneWidget);
+        expect(find.byKey(const ValueKey('new-song-dialog')), findsNothing);
+        // (ui-024 E: straight to "start with a hum", the phone's own screen)
+        expect(find.byType(HumStartScreen), findsOneWidget);
+        expect(find.byType(GuidedHumPanel), findsNothing);
         expect(store.isSignedIn, isFalse);
         expect(
           tester.widget<EditScreen>(find.byType(EditScreen)).guidedEntrySource,
           'first_song',
         );
         await tester.runAsync(() async {
-          await tester.tap(find.byIcon(Icons.arrow_back));
+          await tester.tap(find.byKey(const ValueKey('hum-back')));
           await store.operation;
           await Future<void>.delayed(const Duration(milliseconds: 50));
         });
-        await tester.pumpAndSettle();
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        await rig.settleIo(tester);
+        expect(find.byType(EditScreen), findsNothing);
         expect(userSongCount(store.songs), 0);
         final exit = sink.events.lastWhere(
           (e) => e.$1 == ProductEvent.guidedExited,

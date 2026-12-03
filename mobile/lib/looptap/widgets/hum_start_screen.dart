@@ -140,7 +140,14 @@ class HumStartScreen extends StatefulWidget {
     this.heard = true,
     this.listenSwitch = false,
     this.beforeTake,
+    this.phone = false,
   });
+
+  /// ui-024 E: the phone's look. The same three steps and words, lower (a
+  /// landscape phone is 375 to 430 high), without what belongs to a
+  /// keyboard and a desk: the key names on the buttons, the microphone
+  /// list. The listen step is its own layout.
+  final bool phone;
 
   /// ui-028: the beats of a take that is not heard, for the screen.
   final ValueListenable<BeatTick?>? beat;
@@ -436,7 +443,7 @@ class HumStartScreenState extends State<HumStartScreen> {
   Widget _frame(L10n l, {required int step, required Widget body}) => Column(
     children: [
       Container(
-        height: 52,
+        height: widget.phone ? 44 : 52,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: const BoxDecoration(
           color: LT.surface,
@@ -476,7 +483,7 @@ class HumStartScreenState extends State<HumStartScreen> {
       Center(
         key: key,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          padding: EdgeInsets.symmetric(horizontal: 24, vertical: widget.phone ? 8 : 20),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: width),
             child: Column(
@@ -501,17 +508,18 @@ class HumStartScreenState extends State<HumStartScreen> {
   }
 
   Widget _ready(L10n l, HumTakeState take) {
+    final phone = widget.phone;
     Widget tip(IconData icon, String text) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: EdgeInsets.symmetric(vertical: phone ? 2 : 5),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Ms(icon, size: 19, color: LT.lime),
+          Ms(icon, size: phone ? 17 : 19, color: LT.lime),
           const SizedBox(width: 10),
           Flexible(
             child: Text(
               text,
-              style: LTType.inter(size: 14, color: LT.t1, height: 1.35),
+              style: LTType.inter(size: phone ? 13 : 14, color: LT.t1, height: 1.35),
             ),
           ),
         ],
@@ -523,9 +531,9 @@ class HumStartScreenState extends State<HumStartScreen> {
       Text(
         l.humReadyTitle,
         textAlign: TextAlign.center,
-        style: LTType.inter(size: 30, weight: FontWeight.w800, color: LT.t1, height: 1.2),
+        style: LTType.inter(size: phone ? 22 : 30, weight: FontWeight.w800, color: LT.t1, height: 1.2),
       ),
-      const SizedBox(height: 16),
+      SizedBox(height: phone ? 6 : 16),
       Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,10 +543,10 @@ class HumStartScreenState extends State<HumStartScreen> {
           tip(LtIcons.wifi, l.humReadyTip3),
         ],
       ),
-      const SizedBox(height: 18),
+      SizedBox(height: phone ? 8 : 18),
       Container(
         key: const ValueKey('hum-mic'),
-        constraints: const BoxConstraints(minHeight: 46),
+        constraints: BoxConstraints(minHeight: phone ? 40 : 46),
         padding: const EdgeInsets.fromLTRB(14, 4, 16, 4),
         decoration: BoxDecoration(
           color: LT.surface,
@@ -549,7 +557,19 @@ class HumStartScreenState extends State<HumStartScreen> {
           children: [
             const Ms(LtIcons.mic, size: 18, color: LT.t1),
             const SizedBox(width: 4),
-            Flexible(child: _MicPicker(take: take)),
+            // (a phone records with its own microphone: no list)
+            if (phone)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  l.vocalDeviceMic,
+                  key: const ValueKey('hum-mic-name'),
+                  maxLines: 1,
+                  style: LTType.inter(size: 13, weight: FontWeight.w600, color: LT.t1),
+                ),
+              )
+            else
+              Flexible(child: _MicPicker(take: take)),
             if (level != null) ...[
               const SizedBox(width: 10),
               Expanded(
@@ -599,17 +619,17 @@ class HumStartScreenState extends State<HumStartScreen> {
         const SizedBox(height: 10),
         const ListenModeSwitch(id: 'hum-listen-mode'),
       ],
-      const SizedBox(height: 18),
+      SizedBox(height: phone ? 8 : 18),
       _Pill(
         key: const ValueKey('hum-start'),
         label: l.humReadyStart,
         icon: LtIcons.mic,
-        kbd: 'Space',
+        kbd: widget.phone ? null : 'Space',
         primary: true,
-        height: 56,
+        height: phone ? 48 : 56,
         onTap: _startTake,
       ),
-      const SizedBox(height: 16),
+      SizedBox(height: phone ? 6 : 16),
       Text(
         // ui-028: heard (headphones) or shown (speakers)
         widget.heard ? l.humReadyTempo(widget.bpm) : l.humReadyTempoFlash(widget.bpm),
@@ -628,7 +648,7 @@ class HumStartScreenState extends State<HumStartScreen> {
         '${take.count}',
         key: const ValueKey('hum-countin-number'),
         textScaler: TextScaler.noScaling,
-        style: LTType.mono(size: 120, weight: FontWeight.w800, color: LT.lime),
+        style: LTType.mono(size: widget.phone ? 84 : 120, weight: FontWeight.w800, color: LT.lime).copyWith(height: widget.phone ? 1.05 : null),
       ),
       const SizedBox(height: 8),
       Row(
@@ -646,7 +666,7 @@ class HumStartScreenState extends State<HumStartScreen> {
             ),
         ],
       ),
-      const SizedBox(height: 18),
+      SizedBox(height: widget.phone ? 8 : 18),
       Semantics(
         liveRegion: true,
         child: Text(
@@ -655,11 +675,11 @@ class HumStartScreenState extends State<HumStartScreen> {
           style: LTType.inter(size: 14, color: LT.t2),
         ),
       ),
-      const SizedBox(height: 22),
+      SizedBox(height: widget.phone ? 10 : 22),
       _Pill(
         key: const ValueKey('hum-cancel'),
         label: l.cancel,
-        kbd: 'Esc',
+        kbd: widget.phone ? null : 'Esc',
         onTap: _cancelTake,
       ),
     ]);
@@ -690,19 +710,19 @@ class HumStartScreenState extends State<HumStartScreen> {
         ],
       ),
       if (!widget.heard && widget.beat != null) ...[
-        const SizedBox(height: 10),
-        BeatCount(signal: widget.beat!),
+        SizedBox(height: widget.phone ? 4 : 10),
+        BeatCount(signal: widget.beat!, size: widget.phone ? 44 : 64),
       ],
-      const SizedBox(height: 18),
+      SizedBox(height: widget.phone ? 6 : 18),
       SizedBox(
-        height: 130,
+        height: widget.phone ? 60 : 130,
         width: double.infinity,
         child: CustomPaint(
           key: const ValueKey('hum-levels'),
           painter: _LevelsPainter(take.levels),
         ),
       ),
-      const SizedBox(height: 22),
+      SizedBox(height: widget.phone ? 8 : 22),
       ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: Row(
@@ -741,7 +761,7 @@ class HumStartScreenState extends State<HumStartScreen> {
           ],
         ),
       ),
-      const SizedBox(height: 20),
+      SizedBox(height: widget.phone ? 8 : 20),
       Wrap(
         alignment: WrapAlignment.center,
         spacing: 12,
@@ -750,23 +770,23 @@ class HumStartScreenState extends State<HumStartScreen> {
           _Pill(
             key: const ValueKey('hum-cancel'),
             label: l.cancel,
-            height: 56,
+            height: widget.phone ? 48 : 56,
             onTap: _cancelTake,
           ),
           _Pill(
             key: const ValueKey('hum-restart'),
             label: l.humRecRestart,
             icon: LtIcons.restart,
-            height: 56,
+            height: widget.phone ? 48 : 56,
             onTap: take.restartTake,
           ),
           _Pill(
             key: const ValueKey('hum-done'),
             label: l.humRecDone,
             icon: LtIcons.check,
-            kbd: 'Enter',
+            kbd: widget.phone ? null : 'Enter',
             primary: true,
-            height: 56,
+            height: widget.phone ? 48 : 56,
             onTap: take.finishTake,
           ),
         ],
@@ -799,7 +819,7 @@ class HumStartScreenState extends State<HumStartScreen> {
     _Pill(
       key: const ValueKey('hum-cancel'),
       label: l.cancel,
-      kbd: 'Esc',
+      kbd: widget.phone ? null : 'Esc',
       onTap: _cancelTake,
     ),
   ]);
@@ -905,7 +925,154 @@ class HumStartScreenState extends State<HumStartScreen> {
     return instrumentLabel('melody', widget.program);
   }
 
+  /// ui-024 E: the listen step on a phone. The notes take the height that
+  /// is left; under them the instruments (the chips scroll) with "listen",
+  /// then the key and the hummed take; at the bottom "record again" and
+  /// "add this melody". (← leaves without a song, after asking.)
+  Widget _reviewPhone(BuildContext context, L10n l) {
+    final ko = Localizations.localeOf(context).languageCode == 'ko';
+    final name = _instrumentName(l);
+    final withName = ko ? koWithRo(name) : name;
+    final playLabel = widget.playing ? l.humReviewPlaying(withName) : l.humReviewPlay(withName);
+    return Padding(
+      key: const ValueKey('hum-review'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Container(
+              key: const ValueKey('hum-review-roll'),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: LT.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: LT.border),
+              ),
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: MelodyRollPainter(
+                  notes: widget.notes,
+                  steps: widget.steps,
+                  playhead: widget.playing ? widget.playhead : null,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    key: const ValueKey('hum-review-instruments'),
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final i in HumStartInstrument.values) ...[
+                          _Chip(
+                            key: ValueKey('hum-inst-${i.name}'),
+                            label: i.label(l),
+                            selected: i.program == widget.program,
+                            onTap: () => widget.onInstrument(i.program),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Semantics(
+                  button: true,
+                  label: playLabel,
+                  child: ExcludeSemantics(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('hum-review-play'),
+                      onPressed: widget.onListen,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: LT.t1,
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        side: BorderSide(color: widget.playing ? LT.lime : LT.borderStrong),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: Ms(
+                        widget.playing ? LtIcons.stop : LtIcons.playArrow,
+                        size: 18,
+                        color: widget.playing ? LT.lime : LT.t1,
+                        fill: widget.playing ? 1 : 0,
+                      ),
+                      label: Text(
+                        playLabel,
+                        key: const ValueKey('hum-review-play-label'),
+                        maxLines: 1,
+                        style: LTType.inter(size: 13, weight: FontWeight.w800, color: LT.t1),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                _Pill(
+                  key: const ValueKey('hum-review-retake'),
+                  label: l.humReviewRetake,
+                  icon: LtIcons.restart,
+                  height: 40,
+                  onTap: _retakeNow,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _Pill(
+                          key: const ValueKey('hum-review-key'),
+                          label: l.humReviewKey(widget.keyLabel),
+                          trailing: LtIcons.expandMore,
+                          height: 40,
+                          onTap: widget.onKey,
+                        ),
+                        if (widget.hasTake) ...[
+                          const SizedBox(width: 6),
+                          _Pill(
+                            key: const ValueKey('hum-review-take'),
+                            label: l.humReviewPlayTake,
+                            icon: widget.playingTake ? LtIcons.stop : LtIcons.mic,
+                            height: 40,
+                            onTap: widget.onPlayTake,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                _Pill(
+                  key: const ValueKey('hum-review-apply'),
+                  label: l.humReviewApply,
+                  icon: LtIcons.check,
+                  primary: true,
+                  height: 44,
+                  onTap: widget.onApply,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _review(BuildContext context, L10n l) {
+    if (widget.phone) return _reviewPhone(context, l);
     final ko = Localizations.localeOf(context).languageCode == 'ko';
     final name = _instrumentName(l);
     final withName = ko ? koWithRo(name) : name;

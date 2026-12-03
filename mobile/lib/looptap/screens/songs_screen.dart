@@ -177,23 +177,8 @@ class _SongsScreenState extends State<SongsScreen> {
     if (!context.mounted || start == null) return;
     switch (start) {
       case NewSongStart.hum:
-        if (!_desktop) {
-          // (the phone's own "start with a hum" screen is ui-024 E; until
-          // then, the guide it had)
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder:
-                  (_) => EditScreen(
-                    song: store.createNew(),
-                    guidedStart: true,
-                    guidedEntrySource: firstSong ? 'first_song' : 'new_song',
-                  ),
-            ),
-          );
-          return;
-        }
-        // ui-006 B: record, listen, editor; a song with the melody only,
-        // made when "add this melody" is pressed
+        // ui-006 B (ui-024 E: on a phone too): record, listen, editor; a song
+        // with the melody only, made when "add this melody" is pressed
         final song = store.createHumStart();
         Navigator.of(context).push(
           MaterialPageRoute(

@@ -368,12 +368,15 @@ class _EditScreenState extends State<EditScreen>
     if (_vocalRouteTimer != null) return;
     _refreshVocalRoute();
     _vocalRouteTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
-      if (!mounted || _desktop || !_vocalScreen || _phoneArrange || _vocalSoundView) {
+      final watched = _humStart || (_vocalScreen && !_phoneArrange && !_vocalSoundView);
+      if (!mounted || _desktop || !watched) {
         timer.cancel();
         _vocalRouteTimer = null;
         return;
       }
-      if (_vocalTake == null && !_vocalStarting && !_vocalAsking) _refreshVocalRoute();
+      if (_vocalTake == null && !_vocalStarting && !_vocalAsking && _humTakeOf == null && !_humAsking) {
+        _refreshVocalRoute();
+      }
     });
   }
 
@@ -622,7 +625,8 @@ class _EditScreenState extends State<EditScreen>
 
   // ── ui-006 B: "start with a hum" (desktop) ──
   /// The three-step screen is up. Nothing is saved while it is.
-  late bool _humStart = widget.humStart && _desktop;
+  // (ui-024 E: on a phone too)
+  late bool _humStart = widget.humStart;
   final _humStartKey = GlobalKey<HumStartScreenState>();
 
   /// The take clicks on every beat ("sing along with the metronome"),
@@ -643,6 +647,10 @@ class _EditScreenState extends State<EditScreen>
   /// as they were: always heard.
   bool get _humListenRule => _desktop && (!_guided || _humStart);
 
+  /// ui-024 E: the phone's "start with a hum". The phone knows whether a
+  /// headset is on (the vocal screen's watch, ui-023 B).
+  bool get _phoneHumStart => !_desktop && _humStart;
+
   /// A hum take's clock is running: 'window' (the editor's hum window,
   /// which plays the section) or 'start' ("start with a hum": clicks only).
   String? _humTakeOf;
@@ -650,7 +658,7 @@ class _EditScreenState extends State<EditScreen>
 
   /// The take's click and backing are heard.
   bool get _humHeard =>
-      !_humListenRule || LoopPrefs.instance.vocalBackingOn.value;
+      _phoneHumStart ? _vocalEarphones : !_humListenRule || LoopPrefs.instance.vocalBackingOn.value;
 
   /// The take's beat goes to the screen instead of the speakers.
   bool get _humShown => _humTakeOf != null && !_humHeard;
@@ -670,13 +678,19 @@ class _EditScreenState extends State<EditScreen>
   /// vocal screen's question and answer). false: closed without an answer,
   /// no take.
   Future<bool> _askHumListening() async {
-    if (!_humListenRule || LoopPrefs.instance.vocalBackingAsked.value) {
+    if (_phoneHumStart) {
+      // (the route as it is now; the question only where the device cannot
+      // be asked)
+      await _refreshVocalRoute();
+      if (!mounted) return false;
+      if (!_vocalRouteUnknown || LoopPrefs.instance.vocalBackingAsked.value) return true;
+    } else if (!_humListenRule || LoopPrefs.instance.vocalBackingAsked.value) {
       return true;
     }
     if (_humAsking) return false;
     _humAsking = true;
     try {
-      final answer = await askListenMode(context);
+      final answer = await askListenMode(context, phone: !_desktop);
       return answer != null && mounted;
     } finally {
       _humAsking = false;
@@ -8134,6 +8148,8 @@ class _EditScreenState extends State<EditScreen>
       _humStart = false;
       _activeId = 'melody';
       _inputModes['melody'] = 'grid';
+      // ui-024 E: the phone's edit view of the melody
+      if (!_desktop) _phoneView = 'edit';
       _dirty = true;
       _humReveal = (
         track: 'melody',
@@ -8495,6 +8511,8 @@ class _EditScreenState extends State<EditScreen>
     // No tracks (ui-006 D; ui-024 D on a phone): the editor itself, with
     // the "no tracks yet" cards.
     final pitched = _isPitched;
+    // ui-024 E: the phone's "start with a hum" follows the headset
+    if (_phoneHumStart) _watchVocalRoute();
     // System back / edge-swipe goes through the same save + sweep as the back
     // arrow (C4) — the route never pops on its own.
     return DesktopCommands(
@@ -8576,6 +8594,7 @@ class _EditScreenState extends State<EditScreen>
                   Positioned.fill(
                     child: HumStartScreen(
                       key: _humStartKey,
+                      phone: !_desktop,
                       bpm: _bpm,
                       bars: _bars,
                       notes: _tracks['melody']?.pitchNotes ?? const [],
@@ -8596,7 +8615,8 @@ class _EditScreenState extends State<EditScreen>
                       // ui-028: through speakers the beat is shown
                       beat: _humBeat,
                       heard: _humHeard,
-                      listenSwitch: true,
+                      // (a phone knows how the singer listens: no switch)
+                      listenSwitch: _desktop,
                       beforeTake: _askHumListening,
                       onRecordedMs: (ms) => _humRecordedMs = ms,
                       maxMs: kGuidedHumMaxMs,
