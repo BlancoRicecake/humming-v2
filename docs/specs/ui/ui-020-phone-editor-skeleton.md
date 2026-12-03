@@ -1,6 +1,7 @@
 # ui-020 폰 편집기 뼈대 (PWO-01)
 
 - **Status:** 구현됨 (2026-12-02, Heo "시작" 뒤). 실제 폰에서는 아직 확인 전이다.
+- **2026-12-03 (Heo):** 트랙 창의 **"그루브 끄기"를 뺐다**("PC에서 없앤 기능의 버튼을 폰에 남기지 않는다"). 아래 글의 "그루브 끄기"(F, Claude가 정한 것 11, 수용 기준 8)는 이제 맞지 않는다: 그루브가 걸린 트랙에도 그루브 줄이 없고, 값은 남아 그대로 재생된다.
 - **구현 결과:** 지시서와 달라진 점은 `docs/work-orders/phone-implementation-vs-work-orders.md`, 폰에서 직접 볼 것은 `docs/work-orders/phone-manual-checks.md`, 만든 화면의 그림은 `docs/work-orders/screens-phone/built/PWO-01/`. 구현하면서 바뀐 곳은 이 문서에 반영했고 "Claude가 정한 것" 14번부터가 구현 중에 정한 것이다.
 - **시작한 까닭:** 작업 지시서 `docs/work-orders/humtrack-phone-work-orders.md`의 PWO-01. 그림은 `docs/work-orders/screens-phone/PWO-01_skeleton/`(01~06)과 `PWO-extra/`의 02(트랙 창), 03(트랙 추가), 09(작은 폰).
 - **같이 읽을 것:** `docs/work-orders/phone-work-orders-code-check.md`(지시서를 코드와 맞춰 본 결과). 이 계획서는 그 결과를 반영해 지시서와 다르게 하는 곳을 "Claude가 정한 것"에 모았다.

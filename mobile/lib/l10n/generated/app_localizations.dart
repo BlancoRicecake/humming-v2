@@ -8281,12 +8281,6 @@ abstract class L10n {
   /// **'아래로'**
   String get phoneTrackMoveDown;
 
-  /// ui-020 F: 폰 트랙 창. 그루브가 걸린 트랙에만 보인다
-  ///
-  /// In ko, this message translates to:
-  /// **'그루브 끄기'**
-  String get phoneGrooveOff;
-
   /// No description provided for @phonePadRange.
   ///
   /// In ko, this message translates to:

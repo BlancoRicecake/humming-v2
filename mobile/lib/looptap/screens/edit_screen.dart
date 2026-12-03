@@ -6202,7 +6202,7 @@ class _EditScreenState extends State<EditScreen>
     // and close it). ui-020 E: the phone = a panel over everything under
     // its top bar (the mixer button opens and closes it). The phone's mixer
     // sheet with Pan and the groove button is gone: Pan is in the track
-    // window, and a groove can only be turned off there.
+    // window; a groove has no control on the phone (as on the desktop).
     if (_guided) return; // the guided start covers the work area
     if (!_desktop && _noTracks) return; // ui-024 D: nothing to mix
     if (_mixerOpen) {
@@ -6210,14 +6210,6 @@ class _EditScreenState extends State<EditScreen>
     } else {
       setState(() => _mixerOpen = true);
     }
-  }
-
-  /// A groove edit: one undo step ([coalesce] for slider drags), then make
-  /// Play Song pick it up (single-section playback reads it every step).
-  void _grooveEdit(VoidCallback change, {bool coalesce = false}) {
-    _pushUndo(coalesce: coalesce);
-    setState(change);
-    if (_songSection != null) _reflattenSong();
   }
 
   Future<void> _openHum() async {
@@ -8933,7 +8925,6 @@ class _EditScreenState extends State<EditScreen>
           pan: clampPan(_pan[id]),
           canMoveUp: at > 0,
           canMoveDown: at >= 0 && at < rows.length - 1,
-          hasGroove: _hasGroove(id),
           locked: _songSection != null || _viewLocked,
         );
       },
@@ -8952,7 +8943,6 @@ class _EditScreenState extends State<EditScreen>
       onDelete: () => _deleteTrackAsk(id),
       onMoveUp: () => _moveTrack(id, -1),
       onMoveDown: () => _moveTrack(id, 1),
-      onGrooveOff: () => _grooveOff(id),
     );
   }
 
@@ -8971,23 +8961,6 @@ class _EditScreenState extends State<EditScreen>
     final to = at + dir;
     if (at < 0 || to < 0 || to >= ids.length) return;
     _reorderTracks(at, to);
-  }
-
-  /// A groove is set on track [id] (song-wide, or for a section).
-  bool _hasGroove(String id) =>
-      _trackGrooves[id] != null ||
-      _sections.any((s) => s.grooveOverrides[id] != null);
-
-  /// ui-020 F: "turn groove off": track [id] plays as written again (the
-  /// song's swing applies to it). One undo step.
-  void _grooveOff(String id) {
-    if (!_hasGroove(id) || _songSection != null) return;
-    _grooveEdit(() {
-      _trackGrooves.remove(id);
-      for (final s in _sections) {
-        s.grooveOverrides.remove(id);
-      }
-    });
   }
 
   /// ui-020 C: the section tools' "Name" (one undo step; a blank name is

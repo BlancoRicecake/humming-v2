@@ -1620,7 +1620,6 @@
   "phoneSectionAdd": "Add section",
   "phoneTrackMoveUp": "Move up",
   "phoneTrackMoveDown": "Move down",
-  "phoneGrooveOff": "Turn groove off",
   "phonePadRange": "Range",
   "phoneDrumSounds": "Sounds {n}/{max}",
   "@phoneDrumSounds": {"placeholders": {"n": {"type": "int"}, "max": {"type": "int"}}},

@@ -2,9 +2,12 @@
 // phone's track window, opened by a long press on a track's name in the
 // arrange view. The desktop track menu's entries with the same names and
 // handlers (rename, instrument, duplicate, clear, delete), plus what the
-// phone has nowhere else: Pan (it left the mixer), move up / down (the long
-// press no longer starts a reorder drag) and "turn groove off" (only on a
-// track that has a groove; the phone has no way to set one).
+// phone has nowhere else: Pan (it left the mixer) and move up / down (the
+// long press no longer starts a reorder drag).
+//
+// (2026-12-03, the owner: what the desktop no longer has keeps no button on
+// the phone. "Turn groove off" was here; a track's groove stays in the song
+// and plays, as on the desktop, with no control on either.)
 //
 // The window only shows; the editor owns the values and the handlers.
 // [read] is asked again after every change made while the window is open.
@@ -25,7 +28,6 @@ class PhoneTrackSheetData {
     required this.pan,
     required this.canMoveUp,
     required this.canMoveDown,
-    required this.hasGroove,
     this.locked = false,
   });
 
@@ -41,15 +43,15 @@ class PhoneTrackSheetData {
 
   /// -1 (left) .. 1 (right).
   final double pan;
-  final bool canMoveUp, canMoveDown, hasGroove;
+  final bool canMoveUp, canMoveDown;
 
   /// Song preview / recording: nothing changes.
   final bool locked;
 }
 
 /// Opens the track window. The entries that lead somewhere else (rename,
-/// instrument, duplicate, clear, delete) close it first; Pan, move up / down
-/// and "turn groove off" act in place.
+/// instrument, duplicate, clear, delete) close it first; Pan and move up /
+/// down act in place.
 Future<void> showPhoneTrackSheet(
   BuildContext context, {
   required PhoneTrackSheetData Function() read,
@@ -62,7 +64,6 @@ Future<void> showPhoneTrackSheet(
   required VoidCallback onDelete,
   required VoidCallback onMoveUp,
   required VoidCallback onMoveDown,
-  required VoidCallback onGrooveOff,
 }) {
   return showGeneralDialog<void>(
     context: context,
@@ -88,7 +89,6 @@ Future<void> showPhoneTrackSheet(
                   onDelete: onDelete,
                   onMoveUp: onMoveUp,
                   onMoveDown: onMoveDown,
-                  onGrooveOff: onGrooveOff,
                 ),
               ),
             ),
@@ -117,12 +117,11 @@ class _PhoneTrackSheet extends StatefulWidget {
     required this.onDelete,
     required this.onMoveUp,
     required this.onMoveDown,
-    required this.onGrooveOff,
   });
 
   final PhoneTrackSheetData Function() read;
   final VoidCallback onRename, onInstrument, onPanReset, onDuplicate, onClear, onDelete;
-  final VoidCallback onMoveUp, onMoveDown, onGrooveOff;
+  final VoidCallback onMoveUp, onMoveDown;
   final ValueChanged<double> onPan;
 
   @override
@@ -192,13 +191,6 @@ class _PhoneTrackSheetState extends State<_PhoneTrackSheet> {
     final right = <Widget>[
       _row('track-sheet-duplicate', LtIcons.copy, l.trackMenuDuplicate, unlessLocked(() => _leave(widget.onDuplicate))),
       _row('track-sheet-clear', LtIcons.backspace, l.trackMenuClear, unlessLocked(() => _leave(widget.onClear))),
-      if (d.hasGroove)
-        _row(
-          'track-sheet-groove-off',
-          Symbols.motion_photos_off,
-          l.phoneGrooveOff,
-          unlessLocked(() => _stay(widget.onGrooveOff)),
-        ),
       _row(
         'track-sheet-delete',
         LtIcons.delete,

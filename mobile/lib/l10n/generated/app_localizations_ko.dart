@@ -4561,9 +4561,6 @@ class L10nKo extends L10n {
   String get phoneTrackMoveDown => '아래로';
 
   @override
-  String get phoneGrooveOff => '그루브 끄기';
-
-  @override
   String get phonePadRange => '음역';
 
   @override

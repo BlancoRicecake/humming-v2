@@ -786,8 +786,6 @@ void main() {
       for (final text in ['이름 바꾸기', '악기 바꾸기', '좌우', '위로', '아래로', '트랙 복제', '노트 모두 지우기', '트랙 삭제']) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      // no groove on this track: no "turn groove off"
-      expect(phoneKey('track-sheet-groove-off'), findsNothing);
       // every row is finger-sized
       for (final key in ['track-sheet-rename', 'track-sheet-duplicate', 'track-sheet-delete', 'track-sheet-up']) {
         expect(tester.getSize(phoneKey(key)).height, greaterThanOrEqualTo(48), reason: key);
@@ -924,7 +922,9 @@ void main() {
       expect((await h.save(tester)).pan.containsKey('melody'), isFalse);
     });
 
-    testWidgets('8. "turn groove off" shows only on a track with a groove and takes it off', (tester) async {
+    // (2026-12-03, the owner: what the desktop no longer has keeps no button
+    // on the phone; "turn groove off" was here)
+    testWidgets('8. a track with a groove has no groove row, and the groove stays in the song', (tester) async {
       final song = Song(
         id: 'groove',
         title: 'Groove',
@@ -932,18 +932,11 @@ void main() {
         trackGrooves: {'melody': const GrooveAssign(grooveId: 'builtin:swing8')},
       );
       await h.open(tester, song);
-      await openWindow(tester, 'bass');
+      await openWindow(tester, 'melody');
       expect(phoneKey('track-sheet-groove-off'), findsNothing);
+      expect(find.textContaining('그루브'), findsNothing);
       await tester.tap(phoneKey('track-sheet-close'));
       await tester.pumpAndSettle();
-      await openWindow(tester, 'melody');
-      expect(find.text('그루브 끄기'), findsOneWidget);
-      await tester.tap(phoneKey('track-sheet-groove-off'));
-      await tester.pump();
-      expect(phoneKey('track-sheet-groove-off'), findsNothing, reason: 'nothing left to turn off');
-      expect((await h.save(tester)).trackGrooves, isEmpty);
-      h.commands(tester).undo();
-      await tester.pump();
       expect((await h.save(tester)).trackGrooves.keys, ['melody']);
     });
 

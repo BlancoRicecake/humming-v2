@@ -4839,9 +4839,6 @@ class L10nEn extends L10n {
   String get phoneTrackMoveDown => 'Move down';
 
   @override
-  String get phoneGrooveOff => 'Turn groove off';
-
-  @override
   String get phonePadRange => 'Range';
 
   @override
