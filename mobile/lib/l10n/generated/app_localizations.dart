@@ -8401,6 +8401,30 @@ abstract class L10n {
   /// **'킷 바꾸기'**
   String get phoneKitChange;
 
+  /// No description provided for @phonePadLeft.
+  ///
+  /// In ko, this message translates to:
+  /// **'왼쪽 {n}'**
+  String phonePadLeft(int n);
+
+  /// No description provided for @phonePadRight.
+  ///
+  /// In ko, this message translates to:
+  /// **'오른쪽 {n}'**
+  String phonePadRight(int n);
+
+  /// No description provided for @phonePadAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'패드 추가'**
+  String get phonePadAdd;
+
+  /// No description provided for @phoneMySoundEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 소리는 PC에서 만들 수 있어요'**
+  String get phoneMySoundEmpty;
+
   /// No description provided for @phoneNotesCount.
   ///
   /// In ko, this message translates to:

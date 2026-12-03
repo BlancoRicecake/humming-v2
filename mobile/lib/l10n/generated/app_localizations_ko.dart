@@ -4625,6 +4625,22 @@ class L10nKo extends L10n {
   String get phoneKitChange => '킷 바꾸기';
 
   @override
+  String phonePadLeft(int n) {
+    return '왼쪽 $n';
+  }
+
+  @override
+  String phonePadRight(int n) {
+    return '오른쪽 $n';
+  }
+
+  @override
+  String get phonePadAdd => '패드 추가';
+
+  @override
+  String get phoneMySoundEmpty => '내 소리는 PC에서 만들 수 있어요';
+
+  @override
   String phoneNotesCount(int count) {
     return '음 $count개';
   }

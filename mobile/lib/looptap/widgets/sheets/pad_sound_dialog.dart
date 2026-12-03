@@ -5,6 +5,11 @@
 // and a menu on every sound (change it again, rename, delete). A click
 // plays a sound and gives it to the pad at once, and the window stays open
 // so several can be tried.
+//
+// ui-022 part 2, E (the phone): the same window, wider and lower. The
+// title names the pad by its hand ("left 1"), the built-in sounds are five
+// to a row, and nothing makes or manages a sound (no record, no file, no
+// export, no menu): a phone only listens and picks.
 import 'package:flutter/material.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
@@ -65,11 +70,13 @@ Future<bool> showPadSoundDialog(
   VoidCallback? onBeforeRecord,
   bool Function(String id)? soundInUse,
   void Function(String oldKind, String newKind)? onReplaced,
+  bool phone = false,
 }) async {
   final remove = await showLtModal<bool>(
     context,
-    width: 460,
+    width: phone ? 640 : 460,
     child: _PadSoundDialog(
+      phone: phone,
       keyLabel: keyLabel,
       current: current,
       others: others,
@@ -96,10 +103,12 @@ Future<void> showMySoundLibraryDialog(
   VoidCallback? onBeforeRecord,
   bool Function(String id)? soundInUse,
   void Function(String oldKind, String newKind)? onReplaced,
+  bool phone = false,
 }) => showLtModal<bool>(
   context,
-  width: 460,
+  width: phone ? 520 : 460,
   child: _PadSoundDialog(
+    phone: phone,
     keyLabel: '',
     current: '',
     others: const {},
@@ -127,10 +136,14 @@ class _PadSoundDialog extends StatefulWidget {
     required this.soundInUse,
     required this.onReplaced,
     this.library = false,
+    this.phone = false,
   });
 
   /// The library window: no pad to give a sound to.
   final bool library;
+
+  /// ui-022 part 2, E: the phone's look (listen and pick only).
+  final bool phone;
   final String keyLabel, current;
   final Set<String> others;
   final bool canRemove;
@@ -246,6 +259,11 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
     final spec = kDrumSpecs[kind]!;
     final on = kind == _current;
     final taken = _others.contains(kind);
+    final name = LTType.inter(
+      size: 13,
+      weight: on ? FontWeight.w800 : FontWeight.w500,
+      color: on ? LT.bg : LT.t1,
+    );
     final body = Semantics(
       button: true,
       selected: on,
@@ -255,8 +273,9 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
         behavior: HitTestBehavior.opaque,
         onTap: taken ? null : () => _pick(kind),
         child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          height: widget.phone ? 44 : 36,
+          // (five to a row on the phone: a little more room for the name)
+          padding: EdgeInsets.symmetric(horizontal: widget.phone ? 8 : 10),
           decoration: BoxDecoration(
             color: on ? LT.amber : LT.surface2,
             borderRadius: BorderRadius.circular(10),
@@ -265,7 +284,7 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
           child: Row(
             children: [
               SizedBox(
-                width: 28,
+                width: widget.phone ? 24 : 28,
                 child: Text(
                   spec.short,
                   style: LTType.inter(
@@ -276,16 +295,21 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
                 ),
               ),
               Expanded(
-                child: Text(
-                  drumLabel(l, kind),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: LTType.inter(
-                    size: 13,
-                    weight: on ? FontWeight.w800 : FontWeight.w500,
-                    color: on ? LT.bg : LT.t1,
-                  ),
-                ),
+                child:
+                    widget.phone
+                        // a narrow tile: a long name is made smaller, not cut
+                        // (two names may differ only at their end)
+                        ? FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(drumLabel(l, kind), maxLines: 1, style: name),
+                        )
+                        : Text(
+                          drumLabel(l, kind),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: name,
+                        ),
               ),
             ],
           ),
@@ -299,12 +323,15 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
     );
   }
 
+  /// Three to a row; five on the phone (three rows: the window stays low).
+  int get _columns => widget.phone ? 5 : 3;
+
   List<Widget> _builtIn(L10n l) => [
-    for (var row = 0; row < kPadSoundKinds.length; row += 3) ...[
+    for (var row = 0; row < kPadSoundKinds.length; row += _columns) ...[
       if (row > 0) const SizedBox(height: 6),
       Row(
         children: [
-          for (var i = row; i < row + 3; i++) ...[
+          for (var i = row; i < row + _columns; i++) ...[
             if (i > row) const SizedBox(width: 6),
             Expanded(
               child:
@@ -326,8 +353,9 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
     final taken = !widget.library && _others.contains(kind);
     final there = _library.hasFile(id);
     final usable = there && !taken;
+    final phone = widget.phone;
     final row = Container(
-      height: 40,
+      height: phone ? 44 : 40,
       padding: const EdgeInsets.only(left: 4, right: 10),
       decoration: BoxDecoration(
         color: on ? kMySoundColor.withValues(alpha: .18) : LT.surface2,
@@ -376,7 +404,9 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
                 style: LTType.inter(size: 11, color: LT.t3),
               ),
             ),
-            const SizedBox(width: 6),
+            // (the phone only listens and picks: nothing goes into the library)
+            if (!phone) const SizedBox(width: 6),
+            if (!phone)
             TextButton(
               key: ValueKey('my-sound-adopt-$id'),
               onPressed: _library.full ? null : () => _library.adopt(id, name),
@@ -393,7 +423,7 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
               l.mySoundSeconds((ms / 1000).toStringAsFixed(1)),
               style: LTType.mono(size: 11, color: LT.t2),
             ),
-          if (inLibrary) _menu(l, id),
+          if (inLibrary && !phone) _menu(l, id),
         ],
       ),
     );
@@ -637,6 +667,34 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
       for (final s in sounds) _mySound(l, id: s.id, name: s.name, ms: s.ms, inLibrary: true),
       for (final e in songOnly) _mySound(l, id: e.key, name: e.value, inLibrary: false),
     ];
+    if (widget.phone) {
+      // ui-022 part 2, E: the list alone (made and managed on the desktop)
+      const rowHeight = 44.0, gap = 6.0;
+      final shown = widget.library ? 4 : 3;
+      return [
+        if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 18),
+            child: Text(
+              l.phoneMySoundEmpty,
+              key: const ValueKey('my-sound-empty'),
+              textAlign: TextAlign.center,
+              style: LTType.inter(size: 13, color: LT.t2),
+            ),
+          )
+        else
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: shown * rowHeight + (shown - 1) * gap),
+            child: ListView.separated(
+              key: const ValueKey('my-sound-list'),
+              shrinkWrap: true,
+              itemCount: rows.length,
+              separatorBuilder: (_, __) => const SizedBox(height: gap),
+              itemBuilder: (_, i) => rows[i],
+            ),
+          ),
+      ];
+    }
     final full = _library.full;
     return [
       if (rows.isEmpty)
@@ -772,87 +830,105 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    final phone = widget.phone;
+    final title = Text(
+      widget.library
+          ? (phone ? l.padSoundMine : l.mySoundLibrary)
+          : l.padSoundTitle(widget.keyLabel),
+      key: const ValueKey('pad-sound-title'),
+      maxLines: phone ? 1 : null,
+      overflow: phone ? TextOverflow.ellipsis : null,
+      style: LTType.inter(size: 15, weight: FontWeight.w800, color: LT.t1),
+    );
+    final close = IconBtn(
+      key: const ValueKey('pad-sound-close'),
+      icon: LtIcons.close,
+      size: phone ? 32 : 28,
+      tooltip: l.close,
+      onTap: () => Navigator.of(context).pop(false),
+    );
+    // the phone says how many recorded sounds there are
+    final mine = {
+      for (final s in _library.sounds) s.id,
+      ..._songSounds.keys,
+    }.length;
+    // longer words or a larger text size: scaled down, never cut
+    final tabs = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: LT.surface2,
+          borderRadius: BorderRadius.circular(LTRadius.pill),
+          border: Border.all(color: LT.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _tab(
+              'pad-sound-basic',
+              l.padSoundBasic,
+              on: !_mine,
+              onTap: () => setState(() => _mine = false),
+            ),
+            _tab(
+              'pad-sound-mine',
+              phone && mine > 0 ? '${l.padSoundMine} $mine' : l.padSoundMine,
+              on: _mine,
+              onTap: () => setState(() => _mine = true),
+            ),
+          ],
+        ),
+      ),
+    );
+    final remove = TextButton.icon(
+      key: const ValueKey('pad-remove'),
+      onPressed: widget.canRemove ? () => Navigator.of(context).pop(true) : null,
+      style: TextButton.styleFrom(
+        foregroundColor: LT.danger,
+        minimumSize: Size(0, phone ? 44 : 36),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      icon: const Ms(LtIcons.delete, size: 16, color: LT.danger),
+      label: Text(l.padRemove),
+    );
     return Column(
       key: ValueKey(widget.library ? 'my-sound-library' : 'pad-sound-dialog'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                widget.library ? l.mySoundLibrary : l.padSoundTitle(widget.keyLabel),
-                key: const ValueKey('pad-sound-title'),
-                style: LTType.inter(
-                  size: 15,
-                  weight: FontWeight.w800,
-                  color: LT.t1,
+        if (phone)
+          // one line: the title, the two tabs, close
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(child: title),
+                    if (!widget.library) ...[
+                      const SizedBox(width: 12),
+                      Flexible(child: tabs),
+                    ],
+                  ],
                 ),
               ),
-            ),
-            IconBtn(
-              key: const ValueKey('pad-sound-close'),
-              icon: LtIcons.close,
-              size: 28,
-              tooltip: l.close,
-              onTap: () => Navigator.of(context).pop(false),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (!widget.library)
-        Align(
-          alignment: Alignment.centerLeft,
-          // longer words or a larger text size: scaled down, never cut
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: LT.surface2,
-                borderRadius: BorderRadius.circular(LTRadius.pill),
-                border: Border.all(color: LT.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _tab(
-                    'pad-sound-basic',
-                    l.padSoundBasic,
-                    on: !_mine,
-                    onTap: () => setState(() => _mine = false),
-                  ),
-                  _tab(
-                    'pad-sound-mine',
-                    l.padSoundMine,
-                    on: _mine,
-                    onTap: () => setState(() => _mine = true),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (!widget.library) const SizedBox(height: 12),
+              close,
+            ],
+          )
+        else ...[
+          Row(children: [Expanded(child: title), close]),
+          const SizedBox(height: 10),
+          if (!widget.library) Align(alignment: Alignment.centerLeft, child: tabs),
+        ],
+        if (phone || !widget.library) const SizedBox(height: 12),
         if (_mine) ..._mySounds(l) else ..._builtIn(l),
-        if (!widget.library) const SizedBox(height: 12),
+        if (!widget.library) SizedBox(height: phone ? 8 : 12),
         if (!widget.library)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const ValueKey('pad-remove'),
-            onPressed:
-                widget.canRemove ? () => Navigator.of(context).pop(true) : null,
-            style: TextButton.styleFrom(
-              foregroundColor: LT.danger,
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            icon: const Ms(LtIcons.delete, size: 16, color: LT.danger),
-            label: Text(l.padRemove),
+          Align(
+            alignment: phone ? Alignment.centerRight : Alignment.centerLeft,
+            child: remove,
           ),
-        ),
       ],
     );
   }

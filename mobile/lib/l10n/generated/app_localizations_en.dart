@@ -4905,6 +4905,22 @@ class L10nEn extends L10n {
   String get phoneKitChange => 'Change kit';
 
   @override
+  String phonePadLeft(int n) {
+    return 'Left $n';
+  }
+
+  @override
+  String phonePadRight(int n) {
+    return 'Right $n';
+  }
+
+  @override
+  String get phonePadAdd => 'Add pad';
+
+  @override
+  String get phoneMySoundEmpty => 'You can make your own sounds on a PC';
+
+  @override
   String phoneNotesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
