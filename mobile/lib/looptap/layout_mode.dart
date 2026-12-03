@@ -25,6 +25,40 @@ abstract final class LayoutMode {
   /// The device is used with fingers (a phone, a tablet).
   static bool get touch => !desktopOs;
 
-  /// The desktop layout is in use.
-  static bool wide(BuildContext context) => desktopOs;
+  /// The least the desktop layout needs (the PC's own smallest window), and
+  /// the least a device's screen is, on its shorter side, to count as a
+  /// tablet.
+  static const double minWideWidth = 960, minWideHeight = 600, minTabletShortSide = 600;
+
+  /// Tests: the shorter side of the device's screen; null = the real one.
+  static double? debugDeviceShortSide;
+
+  /// The desktop layout is in use: a PC, or a tablet whose window is large
+  /// enough now (split view, a resized window and a turn to portrait make it
+  /// the phone layout). The caller is rebuilt when the window changes.
+  static bool wide(BuildContext context) => wideFor(MediaQuery.sizeOf(context));
+
+  /// [wide] without listening to the window (for initState).
+  static bool wideNow(BuildContext context) {
+    final window = context.getInheritedWidgetOfExactType<MediaQuery>()?.data.size;
+    return window == null ? desktopOs : wideFor(window);
+  }
+
+  static bool wideFor(Size window) {
+    if (desktopOs) return true;
+    return window.width >= minWideWidth &&
+        window.height >= minWideHeight &&
+        _deviceShortSide(window) >= minTabletShortSide;
+  }
+
+  /// The shorter side of the device's screen in logical pixels (the window's
+  /// own where the display is not known).
+  static double _deviceShortSide(Size window) {
+    final forced = debugDeviceShortSide;
+    if (forced != null) return forced;
+    final display = WidgetsBinding.instance.platformDispatcher.implicitView?.display;
+    final ratio = display?.devicePixelRatio ?? 0;
+    final side = display == null || ratio <= 0 ? 0.0 : display.size.shortestSide / ratio;
+    return side > 0 ? side : window.shortestSide;
+  }
 }

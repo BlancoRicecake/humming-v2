@@ -321,8 +321,10 @@ void main() {
 
   // ui-020 E: the phone has its own panel under the top bar (no Pan, no
   // groove: phone_editor_skeleton_test.dart); never the docked desktop one
+  // (ui-029: a touch device of 1100 x 800 is a tablet now, with the desktop
+  // layout: the phone is a phone's size)
   editorTest('phone: its own mixer panel; no docked panel', (tester) async {
-    await open(tester, const Size(1100, 800), desktop: false);
+    await open(tester, const Size(844, 390), desktop: false);
     await tester.tap(find.byTooltip('Mixer'));
     await tester.pumpAndSettle();
     expect(find.byType(PhoneMixerPanel), findsOneWidget);

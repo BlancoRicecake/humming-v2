@@ -190,10 +190,6 @@ class EditScreen extends StatefulWidget {
   @visibleForTesting
   static void debugForgetPhoneViews() => _EditScreenState._phoneViewOf.clear();
 
-  /// The device is a PC (Windows / macOS / Linux; tests may force it). The
-  /// song list follows the same rule.
-  static bool get desktopUi => LayoutMode.desktopOs;
-
   @override
   State<EditScreen> createState() => _EditScreenState();
 }
@@ -252,7 +248,37 @@ class _EditScreenState extends State<EditScreen>
 
   /// ui-029: the desktop LAYOUT is in use (a PC; a tablet whose window is
   /// large enough). What the device can do is [_pc].
-  bool get _desktop => EditScreen.desktopUi;
+  bool get _desktop => _wideNow;
+  bool _wideNow = false;
+  bool _syncingLayout = false;
+
+  /// ui-029 A: the window became large enough for the desktop layout, or too
+  /// small for it (a tablet's split view, a window being resized, a turn to
+  /// portrait). Called at the start of every build. The song, what was
+  /// changed, undo, the track and the section stay, and what plays goes on;
+  /// the view goes to the same side (arrange / edit). Not during a take: the
+  /// layout waits until the take has ended.
+  void _syncLayout() {
+    final wide = LayoutMode.wide(context);
+    if (wide == _wideNow || _layoutLocked) return;
+    final arrange = _wideNow ? _arrangeView : _phoneView == 'arrange';
+    _wideNow = wide;
+    // (what only one of the layouts has is put away)
+    _mixerOpen = false;
+    _inspectorOverlay = false;
+    _phoneSectionTools = false;
+    if (wide) {
+      _syncingLayout = true;
+      LoopPrefs.instance.setDesktopView(arrange ? LoopPrefs.kDesktopViewArrange : LoopPrefs.kDesktopViewEdit);
+      _syncingLayout = false;
+    } else {
+      _phoneView = arrange ? 'arrange' : 'edit';
+    }
+  }
+
+  /// A take is being recorded or counted in (a vocal take, a hum take, the
+  /// record button): the layout does not change under it.
+  bool get _layoutLocked => _viewLocked || _humTakeOf != null || _phoneHumWindow;
 
   /// ui-029: the device is a PC: it has file windows and a web checkout, and
   /// cannot say whether a headset is on.
@@ -428,7 +454,7 @@ class _EditScreenState extends State<EditScreen>
   StreamSubscription<bool>? _vocalPreviewSub;
 
   void _layoutPrefsChanged() {
-    if (mounted) setState(() {});
+    if (mounted && !_syncingLayout) setState(() {});
   }
 
   double _trackLabelWidth = 220;
@@ -1588,6 +1614,7 @@ class _EditScreenState extends State<EditScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _wideNow = LayoutMode.wideNow(context);
     LoopPrefs.instance.gridFocus.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.timelineCollapsed.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.desktopView.addListener(_layoutPrefsChanged);
@@ -8472,6 +8499,7 @@ class _EditScreenState extends State<EditScreen>
   // ── build ─────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
+    _syncLayout();
     // No tracks (ui-006 D; ui-024 D on a phone): the editor itself, with
     // the "no tracks yet" cards.
     final pitched = _isPitched;

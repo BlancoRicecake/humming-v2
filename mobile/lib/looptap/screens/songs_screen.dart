@@ -51,7 +51,7 @@ class SongsScreen extends StatefulWidget {
   const SongsScreen({super.key});
 
   /// Tests force the song list's desktop (true) or phone (false) flow; null =
-  /// the editor's rule ([EditScreen.desktopUi]).
+  /// the editor's rule ([LayoutMode.wide]).
   @visibleForTesting
   static bool? debugDesktopOverride;
 
@@ -187,7 +187,7 @@ class _SongsScreenState extends State<SongsScreen> {
   }
 
   /// The desktop UI (the editor's own rule; tests set the override).
-  bool get _desktop => SongsScreen.debugDesktopOverride ?? EditScreen.desktopUi;
+  bool get _desktop => SongsScreen.debugDesktopOverride ?? LayoutMode.wide(context);
 
   /// A new song. A free account at its quota (4 songs) sees the paywall
   /// first. Then the three ways of the same weight (ui-006 A; ui-024 C: on a
