@@ -118,7 +118,6 @@ import '../widgets/sheets/vocal_record_modal.dart';
 import '../widgets/sheets/vocal_editor.dart';
 import '../widgets/sheets/vocal_midi_sheet.dart';
 import '../widgets/surfaces/drum_surface.dart';
-import '../widgets/surfaces/fill_launchpad.dart';
 import '../widgets/surfaces/live_pads.dart';
 import '../widgets/surfaces/step_grid.dart';
 import '../widgets/surfaces/vocal_surface.dart';
@@ -994,10 +993,12 @@ class _EditScreenState extends State<EditScreen>
 
   /// ui-010 C: the sample pad has the same one screen (its pads have a
   /// "sound" button, and there is no beatbox).
-  bool get _padDesk =>
-      _desktop &&
-      _meta.kind == TrackKind.drums &&
-      trackNameKind(_meta) == TrackNameKind.samplePad;
+  bool get _padDesk => _desktop && _padTrack;
+
+  /// The active track is a sample pad. (ui-022 part 2, D: the phone has its
+  /// pads' "sound" buttons, "+ pad" and no hum too.)
+  bool get _padTrack =>
+      _meta.kind == TrackKind.drums && trackNameKind(_meta) == TrackNameKind.samplePad;
   bool get _beatDesk => _drumDesk || _padDesk;
   bool get _hasInputToggle => _meta.kind != TrackKind.vocal && !_beatDesk;
   // ui-009 C: on desktop every pitched track opens on the side the user
@@ -2979,10 +2980,19 @@ class _EditScreenState extends State<EditScreen>
   /// The "sound" button of a pad: the pad sound window. Every sound picked
   /// while it is open is ONE undo step.
   Future<void> _openPadSound(String kind, String side) async {
-    if (_songSection != null || _viewLocked || !_padDesk) return;
+    if (_songSection != null || _viewLocked || !_padTrack) return;
     final rows = _beatKinds;
     if (!rows.contains(kind)) return;
-    final slot = DrumHands.of(rows, samplePad: true).slotOf(kind, leftHand: side == 'L');
+    final hands = DrumHands.of(rows, samplePad: true);
+    final slot = hands.slotOf(kind, leftHand: side == 'L');
+    // ui-022 part 2, E: a phone has no play keys: the pad's hand and place
+    String phoneName() {
+      final l = L10n.of(context);
+      final left = side == 'L';
+      final n = (left ? hands.left : hands.right).indexOf(kind) + 1;
+      return left ? l.phonePadLeft(n) : l.phonePadRight(n);
+    }
+
     final keys = instrumentKeys(
       kDrumHandsGroup,
       LoopPrefs.instance.keyboardBindings.value[kDrumHandsGroup],
@@ -2992,7 +3002,13 @@ class _EditScreenState extends State<EditScreen>
     var pushed = false;
     final remove = await showPadSoundDialog(
       context,
-      keyLabel: slot == null ? '' : instrumentKeyLabel(keys[slot]),
+      phone: !_desktop,
+      keyLabel:
+          !_desktop
+              ? phoneName()
+              : slot == null
+              ? ''
+              : instrumentKeyLabel(keys[slot]),
       current: kind,
       others: {
         for (final k in rows)
@@ -3055,7 +3071,7 @@ class _EditScreenState extends State<EditScreen>
   /// "+ pad": one more pad, with the first built-in sound no pad has yet;
   /// its sound window opens so another can be picked.
   Future<void> _addPad() async {
-    if (_songSection != null || _viewLocked || !_padDesk) return;
+    if (_songSection != null || _viewLocked || !_padTrack) return;
     final rows = _beatKinds;
     if (rows.length >= kDrumRowsMax) return;
     final kind = kPadSoundKinds.where((k) => !rows.contains(k)).firstOrNull;
@@ -3943,11 +3959,12 @@ class _EditScreenState extends State<EditScreen>
 
   /// ui-010 D-3: the "my sounds" library window (the Track tab's row).
   Future<void> _openMySounds() async {
-    if (_songSection != null || _viewLocked || !_padDesk) return;
+    if (_songSection != null || _viewLocked || !_padTrack) return;
     final track = _activeId;
     var pushed = false;
     await showMySoundLibraryDialog(
       context,
+      phone: !_desktop,
       songSounds: _usedPadSounds,
       onListen: (sound) {
         if (!mounted || track != _activeId) return;
@@ -5072,41 +5089,6 @@ class _EditScreenState extends State<EditScreen>
           vol: _vol[_activeId] ?? 1,
         );
       }
-    });
-  }
-
-  // Beat-Fill launchpad: open the percussion picker for pad [padIndex] and
-  // reassign its sound. Notes already recorded with the swapped-away sound are
-  // REMAPPED to the new sound, so the pattern keeps playing on the pad with its
-  // new timbre.
-  Future<void> _openFillPadPicker(int padIndex) async {
-    if (_songSection != null) return; // editing disabled while previewing
-    final current = _sec.fillKinds[padIndex];
-    final picked = await showLtModal<String>(
-      context,
-      child: FillPaletteSheet(
-        current: current,
-        onPreview:
-            (k) => _audio.playDrum(
-              k,
-              channel: _meta.channel,
-              vol: _vol[_activeId] ?? 1,
-            ),
-      ),
-    );
-    if (picked == null || picked == current) return;
-    _pushUndo();
-    setState(() {
-      _sec.fillKinds[padIndex] = picked;
-      // Remap the swapped-away sound's notes → the new sound, deduping any
-      // (kind, step) collision with notes the new sound already had. Operate on
-      // the ACTIVE beat-fill track (could be an added instance, not 'beatDec').
-      // copyWith keeps each hit's velocity, timing, chance and mute.
-      final track = _activeTrack;
-      final remapped = remapDrumKind(track.drumNotes, current, picked);
-      track.drumNotes
-        ..clear()
-        ..addAll(remapped);
     });
   }
 
@@ -8398,7 +8380,7 @@ class _EditScreenState extends State<EditScreen>
       hum: () {
         if (_guided || _recording || _countDown > 0) return;
         if (trackById(_activeType).kind == TrackKind.vocal) return;
-        if (_padDesk) return; // ui-010 C: no hum on the sample pad
+        if (_padTrack) return; // ui-010 C: no hum on the sample pad
         _openHum();
       },
       // ui-006 B: Space on the hum start = its own main button
@@ -9153,6 +9135,16 @@ class _EditScreenState extends State<EditScreen>
             onTap: _songSection != null || _viewLocked ? null : _openPhoneDrumSounds,
           ),
         ],
+        // ui-022 part 2, D: the recorded sounds (a phone listens to them)
+        if (_padTrack) ...[
+          const SizedBox(width: 6),
+          Pill(
+            key: const ValueKey('phone-my-sounds'),
+            label: l.padSoundMine,
+            icon: LtIcons.graphicEq,
+            onTap: _songSection != null || _viewLocked ? null : _openMySounds,
+          ),
+        ],
         // melody pads: what a pad plays (one note, the key's triad, a power
         // chord). The bass always plays one note.
         if (_meta.group == 'melody' && pads) ...[
@@ -9238,7 +9230,9 @@ class _EditScreenState extends State<EditScreen>
                     child: left,
                   ),
                 ),
-                if (_meta.kind != TrackKind.vocal)
+                // (no hum on the sample pad: a hum gives kick, snare and
+                // hi-hat, which its pads may not have)
+                if (_meta.kind != TrackKind.vocal && !_padTrack)
                   PhoneHumButton(
                     label: l.gridHum,
                     height: height,
@@ -9291,6 +9285,17 @@ class _EditScreenState extends State<EditScreen>
         context,
         anchor: anchor,
         items: [
+          // a sample pad: one more pad (eight at most)
+          if (_padTrack)
+            PhoneMoreAction(
+              'pad-add',
+              LtIcons.add,
+              l.phonePadAdd,
+              onTap:
+                  _songSection != null || _viewLocked || _beatKinds.length >= kDrumRowsMax
+                      ? null
+                      : _addPad,
+            ),
           PhoneMoreAction(
             'kit',
             LtIcons.drums,
@@ -9733,22 +9738,8 @@ class _EditScreenState extends State<EditScreen>
               ),
         );
       }
-      // Pads mode: Beat-Fill gets the launchpad (6 square pads, no beat grid);
-      // the main drums keep the two-thumb + center-grid DrumSurface.
-      if (isFill) {
-        return ValueListenableBuilder<double>(
-          valueListenable: _playStep,
-          builder:
-              (_, ps, __) => FillLaunchpad(
-                kinds: _fillKinds,
-                notes: map,
-                playStep: ps,
-                steps: _steps,
-                onHit: _hitDrum,
-                onSwap: _openFillPadPicker,
-              ),
-        );
-      }
+      // Pads: the pads of both hands with the beat grid between them. (ui-022
+      // part 2, D: the sample pad too, with a "sound" button on every pad.)
       return ValueListenableBuilder<double>(
         valueListenable: _playStep,
         builder:
@@ -9759,6 +9750,9 @@ class _EditScreenState extends State<EditScreen>
               steps: _steps,
               bars: _bars,
               specs: specs,
+              samplePad: _padTrack,
+              onSound:
+                  !_padTrack || _viewLocked || _songSection != null ? null : _openPadSound,
               // ui-022 C: a recorded sound whose file is not on this device
               absent: {
                 for (final spec in specs)

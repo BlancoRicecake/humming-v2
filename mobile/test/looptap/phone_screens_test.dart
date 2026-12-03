@@ -8,6 +8,8 @@
 // Malgun Gothic stands in for Inter (Korean and Latin in one file), so the
 // widths are close to the app's, not equal.
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -15,7 +17,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humming/l10n/generated/app_localizations.dart';
+import 'package:humming/looptap/audio/my_sound_kit.dart';
 import 'package:humming/looptap/models/loop_models.dart';
+import 'package:humming/looptap/music/pad_sounds.dart';
+import 'package:humming/looptap/state/my_sound_library.dart';
 import 'package:humming/looptap/music/theory.dart';
 import 'package:humming/looptap/screens/edit_screen.dart';
 import 'package:humming/looptap/state/loop_prefs.dart';
@@ -283,6 +288,186 @@ void main() {
       await shot('PWO-02/$name-pads');
     }
     LoopPrefs.instance.editSurface.value = 'pads';
+
+    // ── ui-022 part 2 (PWO-03): the drums and the sample pad ──
+    final library = MySoundLibrary.instance;
+    library.debugUseFolder(Directory('${h.root.path}/looptap/mysounds'));
+    PadSoundNames.forgetAll();
+    MySoundKit.instance.debugReset();
+    addTearDown(() {
+      library.debugUseFolder(null);
+      MySoundKit.instance.debugReset();
+    });
+    Int16List knock(double seconds) {
+      final n = (seconds * 44100).round();
+      return Int16List.fromList([
+        for (var i = 0; i < n; i++)
+          (math.sin(2 * math.pi * 180 * i / 44100) * math.exp(-i / (.15 * 44100)) * 24000).round(),
+      ]);
+    }
+
+    /// The song with the drum track's rows [drums] and the sample pad's
+    /// pads [pads] (null: as they are).
+    Song beatSong(String id, {List<String>? drums, List<String>? pads, Map<String, String> padSounds = const {}}) {
+      final base = song(id);
+      for (final sec in base.sections) {
+        if (drums != null) sec.tracks['drums']!.drumKinds = List.of(drums);
+        if (pads != null) sec.tracks['beatDec']!.drumKinds = List.of(pads);
+      }
+      final a = base.sections.first;
+      if (drums != null) {
+        for (final (kind, steps) in [
+          ('crash', [0]),
+          ('ride', [8, 12, 24, 28]),
+          ('midi_46', [14, 30]),
+          ('midi_50', [27, 29]),
+          ('rimshot', [6, 22]),
+          ('cowbell', [3, 19]),
+        ]) {
+          if (!drums.contains(kind)) continue;
+          for (final step in steps) {
+            a.tracks['drums']!.drumNotes.add(DrumNote(kind: kind, step: step));
+          }
+        }
+      }
+      final padKinds = pads ?? a.fillKinds;
+      for (var i = 0; i < padKinds.length && i < 6; i++) {
+        for (var step = i; step < 32; step += 6 + i * 2) {
+          a.tracks['beatDec']!.drumNotes.add(DrumNote(kind: padKinds[i], step: step));
+        }
+      }
+      return Song(
+        id: base.id,
+        title: base.title,
+        bpm: base.bpm,
+        bars: base.bars,
+        key: base.key,
+        scale: base.scale,
+        sections: base.sections,
+        padSounds: Map.of(padSounds),
+      );
+    }
+
+    Future<void> openTrack(
+      Song s,
+      String track, {
+      Size size = kPhone,
+      EdgeInsets insets = EdgeInsets.zero,
+      String locale = 'ko',
+    }) async {
+      await open(s, size: size, insets: insets, locale: locale);
+      await tap('phone-view-edit');
+      await tap('phone-track-chip');
+      await tap('phone-track-item-$track');
+    }
+
+    Future<void> closeWindow(String key) async {
+      await tap(key);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    const seven = ['crash', 'ride', 'midi_46', 'hihat', 'midi_50', 'snare', 'kick'];
+    const eight = ['crash', 'ride', 'midi_46', 'hihat', 'midi_50', 'rimshot', 'snare', 'kick'];
+
+    // A. the drum pads: three sounds, five, eight
+    await openTrack(beatSong('d1'), 'drums');
+    await shot('PWO-03/01-drum-pads-three');
+    await tap('phone-tool-more');
+    await shot('PWO-03/02-drum-more');
+    await closeMenu();
+    // C. the sounds
+    await tap('phone-drum-sounds');
+    await shot('PWO-03/03-drum-sounds-window');
+    await tap('phone-drum-sound-crash');
+    await tap('phone-drum-sound-cowbell');
+    await shot('PWO-03/04-drum-sounds-window-five');
+    await closeWindow('phone-drum-sounds-close');
+    await shot('PWO-03/05-drum-pads-five');
+    await openTrack(beatSong('d2', drums: eight), 'drums');
+    await shot('PWO-03/06-drum-pads-eight');
+    // B. the drum grid
+    await tap('phone-surface-grid');
+    await shot('PWO-03/07-drum-grid-eight-rows');
+    await openTrack(beatSong('d3', drums: seven), 'drums');
+    await tap('phone-surface-grid');
+    await shot('PWO-03/08-drum-grid-seven-rows');
+    await tap('phone-drum-tool-erase');
+    await shot('PWO-03/09-drum-grid-erase-tool');
+    await openTrack(beatSong('d4'), 'drums');
+    await tap('phone-surface-grid');
+    await shot('PWO-03/10-drum-grid-three-rows');
+    // (section B is four bars: the cells keep their width and the grid scrolls)
+    await tap('phone-view-arrange');
+    await tap('phone-section-chip-1');
+    await tap('phone-view-edit');
+    await shot('PWO-03/11-drum-grid-four-bars');
+
+    // D. the sample pad
+    final clap = library.add(name: '내 박수', pcm: knock(.3));
+    final door = library.add(name: '문 두드리기', pcm: knock(.5));
+    await openTrack(beatSong('p1'), 'beatDec');
+    await shot('PWO-03/12-sample-pad');
+    await tap('phone-tool-more');
+    await shot('PWO-03/13-sample-pad-more');
+    await closeMenu();
+    // E. the pad sound window
+    await tap('pad-sound-L-clap');
+    await shot('PWO-03/14-pad-sound-window');
+    await tap('pad-sound-mine');
+    await shot('PWO-03/15-pad-sound-window-mine');
+    await closeWindow('pad-sound-close');
+    await tap('phone-my-sounds');
+    await shot('PWO-03/16-my-sounds');
+    await closeWindow('pad-sound-close');
+    await tap('phone-surface-grid');
+    await shot('PWO-03/17-sample-pad-grid');
+    // pads with recorded sounds: one here, one whose file is not on this phone
+    final lost = library.add(name: '컵 소리', pcm: knock(.2));
+    library.remove(lost.id, keepFile: false);
+    await openTrack(
+      beatSong(
+        'p2',
+        pads: [mySoundKind(clap.id), mySoundKind(lost.id), 'clap', 'shaker', 'tambourine', 'cowbell', 'maracas', 'claves'],
+        padSounds: {clap.id: '내 박수', lost.id: '컵 소리'},
+      ),
+      'beatDec',
+    );
+    await tester.pump(const Duration(seconds: 6)); // (the notice goes)
+    await tester.pumpAndSettle();
+    await shot('PWO-03/18-sample-pad-eight-my-sounds');
+    library
+      ..remove(clap.id, keepFile: false)
+      ..remove(door.id, keepFile: false);
+    await openTrack(beatSong('p3'), 'beatDec');
+    await tap('pad-sound-R-claves');
+    await tap('pad-sound-mine');
+    await shot('PWO-03/19-pad-sound-window-mine-empty');
+    await closeWindow('pad-sound-close');
+    library.add(name: '내 박수', pcm: knock(.3));
+
+    // the small phone, a notch and a home bar, English
+    for (final (name, size, insets, locale) in const [
+      ('20-667x375', kPhoneSmall, EdgeInsets.zero, 'ko'),
+      ('21-notch', kPhone, kPhoneInsets, 'ko'),
+      ('22-en-667x375', kPhoneSmall, EdgeInsets.zero, 'en'),
+    ]) {
+      await openTrack(beatSong('x-$name', drums: eight), 'drums', size: size, insets: insets, locale: locale);
+      await shot('PWO-03/$name-drum-pads-eight');
+      await tap('phone-drum-sounds');
+      await shot('PWO-03/$name-drum-sounds-window');
+      await closeWindow('phone-drum-sounds-close');
+      await tap('phone-surface-grid');
+      await shot('PWO-03/$name-drum-grid-eight-rows');
+      await tap('phone-track-chip');
+      await tap('phone-track-item-beatDec');
+      await tap('phone-surface-pads');
+      await shot('PWO-03/$name-sample-pad');
+      await tap('pad-sound-L-clap');
+      await shot('PWO-03/$name-pad-sound-window');
+      await tap('pad-sound-mine');
+      await shot('PWO-03/$name-pad-sound-window-mine');
+      await closeWindow('pad-sound-close');
+    }
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);
   });

@@ -19,7 +19,6 @@ import 'package:humming/looptap/widgets/desktop_instrument.dart';
 import 'package:humming/looptap/widgets/desktop_workspace.dart';
 import 'package:humming/looptap/widgets/sheets/pad_sound_dialog.dart';
 import 'package:humming/looptap/widgets/surfaces/drum_surface.dart';
-import 'package:humming/looptap/widgets/surfaces/fill_launchpad.dart';
 import 'package:provider/provider.dart';
 
 import '../support/desktop_view.dart';
@@ -146,7 +145,6 @@ void main() {
         await open(tester, locale: locale, size: size);
         final ko = locale == 'ko';
         expect(k('drum-desk-grid'), findsOneWidget);
-        expect(find.byType(FillLaunchpad), findsNothing);
         expect(rows(tester), sixPads, reason: 'the pads of the section, in their order');
         // no Pads | Grid switch, no hum / beatbox; the play keys are there
         expect(find.descendant(of: k('desktop-tool-row'), matching: find.text(ko ? '그리드' : 'Grid')), findsNothing);

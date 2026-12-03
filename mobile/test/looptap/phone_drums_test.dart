@@ -350,6 +350,11 @@ void main() {
     await tester.tap(k('phone-drum-sounds'));
     await tester.pumpAndSettle();
     expect(k('phone-drum-sounds-window'), findsOneWidget);
+    // close is in the window's top right corner
+    expect(
+      tester.getRect(k('phone-drum-sounds-close')).right,
+      closeTo(tester.getRect(k('phone-drum-sounds-window')).right, 1),
+    );
   }
 
   Future<void> toggleSound(WidgetTester tester, String kind) async {

@@ -126,21 +126,27 @@ class _PhoneDrumSoundsState extends State<_PhoneDrumSounds> {
       children: [
         Row(
           children: [
-            Flexible(
-              child: Text(
-                l.drumSoundsTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1),
+            // (the title and the count take what the close button leaves)
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      l.drumSoundsTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.t1),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${rows.length} / $kDrumRowsMax',
+                    key: const ValueKey('phone-drum-sounds-count'),
+                    style: LTType.mono(size: 12, color: LT.t2),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 10),
-            Text(
-              '${rows.length} / $kDrumRowsMax',
-              key: const ValueKey('phone-drum-sounds-count'),
-              style: LTType.mono(size: 12, color: LT.t2),
-            ),
-            const Spacer(),
             IconBtn(
               key: const ValueKey('phone-drum-sounds-close'),
               icon: LtIcons.close,

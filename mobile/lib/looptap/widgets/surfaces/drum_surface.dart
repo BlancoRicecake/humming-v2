@@ -266,7 +266,7 @@ class _DrumPad extends StatelessWidget {
               button: true,
               label: L10n.of(context).ltFillPadSound,
               child: GestureDetector(
-                key: soundKey == null ? null : ValueKey(soundKey),
+                key: soundKey == null ? null : ValueKey<String>(soundKey!),
                 behavior: HitTestBehavior.opaque,
                 onTap: onSound,
                 child: const SizedBox(
