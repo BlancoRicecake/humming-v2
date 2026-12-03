@@ -2,15 +2,21 @@
 // with a grid of selectable instruments. Picking is live — the host swaps the
 // program + plays a preview note via onPick, so the user can audition several
 // before closing. The chosen GM program persists on the song.
+//
+// ui-030 D (PWO-10): on the phone it is the window frame of the other phone
+// windows: the categories in a list on the left, the instruments in a grid
+// on the right. What a press does is the same.
 import 'package:flutter/material.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../../layout_mode.dart';
 import '../../music/instruments.dart';
 import '../../music/soundfont_catalog.dart';
 import '../../state/loop_prefs.dart';
 import '../../theme/atoms.dart';
 import '../../theme/tokens.dart';
 import 'lt_modal.dart';
+import 'phone_sheet.dart';
 
 Future<void> showInstrumentSheet(
   BuildContext context, {
@@ -19,15 +25,17 @@ Future<void> showInstrumentSheet(
   required int currentProgram,
   required void Function(int program) onPick,
 }) {
-  return showLtModal(
-    context,
-    child: _InstrumentSheet(
-      trackId: trackId,
-      trackLabel: trackLabel,
-      currentProgram: currentProgram,
-      onPick: onPick,
-    ),
+  Widget sheet({bool phone = false}) => _InstrumentSheet(
+    trackId: trackId,
+    trackLabel: trackLabel,
+    currentProgram: currentProgram,
+    onPick: onPick,
+    phone: phone,
   );
+  if (!LayoutMode.desktop) {
+    return showPhoneSheet<void>(context, label: 'instrument', builder: (_) => sheet(phone: true));
+  }
+  return showLtModal(context, child: sheet());
 }
 
 class _InstrumentSheet extends StatefulWidget {
@@ -36,11 +44,15 @@ class _InstrumentSheet extends StatefulWidget {
     required this.trackLabel,
     required this.currentProgram,
     required this.onPick,
+    this.phone = false,
   });
   final String trackId;
   final String trackLabel;
   final int currentProgram;
   final void Function(int program) onPick;
+
+  /// ui-030 D: the phone's window frame.
+  final bool phone;
 
   @override
   State<_InstrumentSheet> createState() => _InstrumentSheetState();
@@ -146,6 +158,68 @@ class _InstrumentSheetState extends State<_InstrumentSheet> {
     LoopPrefs.instance.toggleInstrumentFavorite(_favoriteKey, program);
   }
 
+  /// ui-030 D: the phone's window. The categories on the left, the chosen
+  /// category's instruments on the right (three in a row; two on a narrow
+  /// phone, one with large text).
+  Widget _phone(L10n l, List<InstrumentCategory> categories, int categoryIndex) {
+    final category = categories[categoryIndex];
+    return PhoneSheet(
+      key: const ValueKey('instrument-window'),
+      title: l.ltInstrumentSheetTitle(widget.trackLabel),
+      leftFlex: 1,
+      rightFlex: 3,
+      left: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < categories.length; i++)
+            _CategoryRow(
+              key: ValueKey('instrument-category-$i'),
+              label: categories[i].label,
+              selected: i == categoryIndex,
+              onTap: () => setState(() => _categoryIndex = i),
+            ),
+        ],
+      ),
+      right: ValueListenableBuilder<Map<int, double>>(
+        valueListenable: SoundfontCatalog.instance.downloadProgress,
+        builder:
+            (context, prog, _) => LayoutBuilder(
+              builder: (context, constraints) {
+                final columns =
+                    MediaQuery.textScalerOf(context).scale(13) > 18
+                        ? 1
+                        : constraints.maxWidth < 480
+                        ? 2
+                        : 3;
+                final width = (constraints.maxWidth - 6 * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final inst in category.instruments)
+                      SizedBox(
+                        width: width,
+                        child: _PickButton(
+                          key: ValueKey('instrument-${inst.program}'),
+                          label: inst.label,
+                          favorite: _favorites.contains(inst.program),
+                          selected: inst.program == _program,
+                          onTap: () => _pick(inst.program),
+                          onFavorite: () => _toggleFavorite(inst.program),
+                          cloud: isDynamicSlot(inst.program),
+                          progress: prog[inst.program],
+                          downloaded: SoundfontCatalog.instance.isDownloaded(inst.program),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
@@ -155,6 +229,7 @@ class _InstrumentSheetState extends State<_InstrumentSheet> {
             .clamp(0, categories.length - 1)
             .toInt();
     final category = categories[categoryIndex];
+    if (widget.phone) return _phone(l, categories, categoryIndex);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -231,6 +306,44 @@ class _InstrumentSheetState extends State<_InstrumentSheet> {
   }
 }
 
+/// ui-030 D: a category in the phone window's list.
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({super.key, required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? LT.lime : Colors.transparent,
+          borderRadius: BorderRadius.circular(LTRadius.control),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(LTRadius.control),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: LTType.inter(size: 13, weight: FontWeight.w700, color: selected ? LT.bg : LT.t2),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip({
     required this.label,
@@ -258,6 +371,7 @@ class _CategoryChip extends StatelessWidget {
 
 class _PickButton extends StatelessWidget {
   const _PickButton({
+    super.key,
     required this.label,
     required this.favorite,
     required this.selected,
