@@ -4,7 +4,7 @@
 - **누구에게:** 폰 작업 지시서([humtrack-phone-work-orders.md](humtrack-phone-work-orders.md))를 쓴 쪽과 Heo. 다음 묶음을 쓰거나 고칠 때 "지시서대로 됐다고 믿어도 되는 것"과 "다르게 된 것"을 가리려고 읽는 문서예요.
 - **가지:** `feat/ui-phone-refresh` (폴더 `.worktrees/ui-phone-refresh`). 올리지(push) 않았어요.
 - **묶음이 끝날 때마다** 아래에 한 장씩 더해요. 지금은 PWO-01, PWO-03 F, WO-11, PWO-02, dr-002, PWO-03 A~E, PWO-04, PWO-05, WO-12, PWO-06, PWO-07, PWO-10, PWO-08이에요.
-- **같이 볼 것:** 지시서를 코드와 맞춰 본 결과 [phone-work-orders-code-check.md](phone-work-orders-code-check.md), 묶음의 계획서 `docs/specs/ui/ui-02x-….md`, 폰에서 직접 볼 것 [phone-manual-checks.md](phone-manual-checks.md).
+- **같이 볼 것:** 지시서를 코드와 맞춰 본 결과 [phone-work-orders-code-check.md](phone-work-orders-code-check.md), 묶음의 계획서 `docs/specs/ui/ui-02x-….md`, 폰에서 직접 볼 것 [phone-manual-checks.md](phone-manual-checks.md), 한 바퀴 점검(지시서 PWO-10의 E)의 결과와 고칠 것 목록 [phone-sweep.md](phone-sweep.md).
 
 ---
 
