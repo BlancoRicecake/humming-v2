@@ -4661,6 +4661,25 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get cloudBadgeNotKept => '클라우드에 올리지 않아요';
+
+  @override
+  String get cloudKeep => '클라우드에 올리기';
+
+  @override
+  String get cloudDeleteAsk => '클라우드에 올려 둔 것도 지울까요?';
+
+  @override
+  String get cloudDeleteBoth => '둘 다 지우기';
+
+  @override
+  String get cloudDeleteDeviceOnly => '이 기기에서만 지우기';
+
+  @override
+  String get cloudDeleteCopyFailed =>
+      '클라우드에 올려 둔 것은 지우지 못했어요. 클라우드의 곡 목록에서 다시 지워 주세요.';
+
+  @override
   String phoneSongsPicked(int n) {
     return '$n곡 고름';
   }

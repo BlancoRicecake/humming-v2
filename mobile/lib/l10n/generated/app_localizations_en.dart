@@ -4965,6 +4965,25 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get cloudBadgeNotKept => 'Not kept in the cloud';
+
+  @override
+  String get cloudKeep => 'Upload to cloud';
+
+  @override
+  String get cloudDeleteAsk => 'Delete the cloud copy too?';
+
+  @override
+  String get cloudDeleteBoth => 'Delete both';
+
+  @override
+  String get cloudDeleteDeviceOnly => 'Only on this device';
+
+  @override
+  String get cloudDeleteCopyFailed =>
+      'The cloud copy could not be deleted. Delete it from the cloud\'s list.';
+
+  @override
   String phoneSongsPicked(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

@@ -96,6 +96,27 @@ class _SongsScreenState extends State<SongsScreen> {
     final songs = _pickedSongs(store);
     if (songs.isEmpty) return;
     final l = L10n.of(context);
+    // ui-026 D: songs with a cloud copy ask about the copy too
+    final copies = await cloudCopiesOf(songs);
+    if (!context.mounted) return;
+    if (copies.isNotEmpty) {
+      final choice = await askDeleteWithCloud(
+        context,
+        title: _desktop ? l.ltSongsDeletePickedTitle(songs.length) : l.phoneSongsDeleteTitle(songs.length),
+      );
+      if (choice == null) return;
+      try {
+        for (final song in songs) {
+          await store.delete(song.id);
+        }
+      } catch (_) {
+        if (context.mounted) showSongSaveError(context);
+      }
+      // (the picking ends with the songs; the cloud's answer is not waited for)
+      if (mounted) _endSelect();
+      if (choice == DeleteWithCloud.both && context.mounted) await deleteCloudCopies(context, copies.values);
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder:
@@ -857,6 +878,20 @@ class _Grid extends StatelessWidget {
   Future<void> _deleteSong(BuildContext context, Song song) async {
     final store = context.read<LoopStore>();
     final l = L10n.of(context);
+    // ui-026 D: a song with a cloud copy asks about the copy too
+    final copies = await cloudCopiesOf([song]);
+    if (!context.mounted) return;
+    if (copies.isNotEmpty) {
+      final choice = await askDeleteWithCloud(context, title: l.projectDeleteTitle(song.title));
+      if (choice == null) return;
+      try {
+        await store.delete(song.id);
+      } catch (_) {
+        if (context.mounted) showSongSaveError(context);
+      }
+      if (choice == DeleteWithCloud.both && context.mounted) await deleteCloudCopies(context, copies.values);
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder:
@@ -1143,6 +1178,7 @@ class _SongCardState extends State<_SongCard> {
               onBackup: widget.onBackup,
               onCloud: widget.onCloud,
               onDelete: widget.onDelete,
+              songId: song.id,
             ),
           ),
         ],
@@ -1160,8 +1196,12 @@ class _CardMenu extends StatelessWidget {
     required this.onBackup,
     required this.onCloud,
     required this.onDelete,
+    required this.songId,
     this.onSelectMany,
   });
+
+  /// ui-026 D: the song (is it "not kept in the cloud"?).
+  final String songId;
 
   /// "Select several" (the phone; null: no such item).
   final VoidCallback? onSelectMany;
@@ -1291,6 +1331,9 @@ class _CardMenu extends StatelessWidget {
           case 'cloud':
             onCloud();
             break;
+          case 'keep':
+            CloudAutoBackup.instance.keep(songId);
+            break;
           case 'delete':
             onDelete();
             break;
@@ -1302,7 +1345,22 @@ class _CardMenu extends StatelessWidget {
       itemBuilder: (_) {
         // biz-001 D: while songs go up by themselves there is nothing to
         // back up by hand
-        final cloud = cloudBackupBuilt && !CloudAutoBackup.instance.active ? cloudItem : null;
+        // ui-026 D: except on a song whose cloud copy was deleted: "upload
+        // to cloud" keeps it there again
+        final auto = CloudAutoBackup.instance;
+        final cloud =
+            !cloudBackupBuilt
+                ? null
+                : !auto.active
+                ? cloudItem
+                : auto.stateOf(songId) == CloudAutoState.notKept
+                ? item(
+                  'keep',
+                  const Icon(Icons.cloud_upload_outlined, size: 16, color: LT.t1),
+                  l.cloudKeep,
+                  key: const ValueKey('card-cloud-keep'),
+                )
+                : null;
         // ui-024 B: the phone's order is the desktop's, with the cloud
         // backup and "select several" before delete
         return desktop

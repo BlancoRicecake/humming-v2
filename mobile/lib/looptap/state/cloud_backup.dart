@@ -295,6 +295,74 @@ class CloudLinks {
       });
 }
 
+/// ui-026 D: the songs of an account that are NOT kept in the cloud any more:
+/// their cloud copy was deleted (here, or on another device), so the
+/// automatic backup does not upload them again by itself. An upload the user
+/// asks for ("upload to cloud", "back up to cloud") takes the song off the
+/// list.
+///
+/// One file per account beside its links
+/// (`looptap/cloud_links/<owner>.notkept.json`: a list of song ids), written
+/// in the same queue as the links.
+class CloudNotKept {
+  /// Counts the changes (the automatic backup looks again on each).
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
+  static Future<File> _file(String owner) async => File(
+    '${(await LoopStorage.documentsDirectory()).path}/looptap/cloud_links/${CloudLinks._safe(owner)}.notkept.json',
+  );
+
+  static Future<Set<String>> _read(String owner) async {
+    try {
+      final f = await _file(owner);
+      if (!await f.exists()) return {};
+      final j = jsonDecode(await f.readAsString());
+      return {
+        if (j is List)
+          for (final id in j)
+            if (id is String) id,
+      };
+    } catch (_) {
+      return {}; // unreadable: as if nothing was marked
+    }
+  }
+
+  /// [owner]'s songs that are not kept in the cloud (after any pending
+  /// write).
+  static Future<Set<String>> load(String owner) => CloudLinks._serial(() => _read(owner));
+
+  static Future<void> _change(String owner, bool Function(Set<String> all) change) =>
+      CloudLinks._serial(() async {
+        final all = await _read(owner);
+        if (!change(all)) return;
+        final f = await _file(owner);
+        await f.parent.create(recursive: true);
+        final tmp = File('${f.path}.$pid-${CloudLinks._seq++}.tmp');
+        try {
+          await tmp.writeAsString(jsonEncode(all.toList()..sort()), flush: true);
+          await CloudLinks._replace(tmp, f.path);
+        } catch (_) {
+          try {
+            if (await tmp.exists()) await tmp.delete();
+          } catch (_) {}
+          rethrow;
+        }
+        changes.value++;
+      });
+
+  static Future<void> add(String owner, Iterable<String> songIds) {
+    final ids = songIds.toList();
+    if (ids.isEmpty) return Future.value();
+    return _change(owner, (all) {
+      final before = all.length;
+      all.addAll(ids);
+      return all.length != before;
+    });
+  }
+
+  static Future<void> remove(String owner, String songId) => _change(owner, (all) => all.remove(songId));
+}
+
 /// The signed-in account changed while a cloud action was running: it stops
 /// before sending anything for, or writing anything into, the other account.
 class CloudAccountChanged extends CloudException {
@@ -627,6 +695,7 @@ Future<CloudLink> backupSong(
   final next = CloudLink(projectId, version, includeAudio, songAt: _savedAt(song));
   api.checkOwner();
   await CloudLinks.put(api.owner, song.id, next);
+  await CloudNotKept.remove(api.owner, song.id);
   return next;
 }
 
@@ -649,6 +718,7 @@ Future<CloudLink> keepThisDevice(
   );
   api.checkOwner();
   await CloudLinks.put(api.owner, song.id, next);
+  await CloudNotKept.remove(api.owner, song.id);
   return next;
 }
 
@@ -675,6 +745,7 @@ Future<CloudLink> backupAsNewCopy(
   final next = CloudLink(copyId, version, includeAudio, songAt: _savedAt(song));
   api.checkOwner();
   await CloudLinks.put(api.owner, song.id, next);
+  await CloudNotKept.remove(api.owner, song.id);
   return next;
 }
 
@@ -702,7 +773,16 @@ Future<({Song song, int missing})> restoreCopy(
 }
 
 /// Delete the cloud copy only (local songs stay); forgets links to it.
-Future<void> deleteCopy(CloudBackupApi api, String projectId) async {
+/// ui-026 D: the songs here that the copy was of are marked "not kept in the
+/// cloud" ([notKept] false: they are being deleted here too).
+Future<void> deleteCopy(CloudBackupApi api, String projectId, {bool notKept = true}) async {
   await api.delete(projectId);
+  if (notKept) {
+    final links = await CloudLinks.load(api.owner);
+    await CloudNotKept.add(api.owner, [
+      for (final e in links.entries)
+        if (e.value.projectId == projectId) e.key,
+    ]);
+  }
   await CloudLinks.removeProject(api.owner, projectId);
 }

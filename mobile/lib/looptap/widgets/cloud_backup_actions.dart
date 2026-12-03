@@ -9,6 +9,7 @@ import '../../main.dart' show engineApi;
 import '../../services/auth_service.dart';
 import '../models/loop_models.dart';
 import '../screens/cloud_backup_screen.dart';
+import '../state/cloud_auto_backup.dart' show cloudBackupBuilt;
 import '../state/cloud_backup.dart';
 import '../state/loop_storage.dart';
 import '../state/loop_store.dart';
@@ -23,9 +24,102 @@ import '../../services/observability_service.dart';
 // "try again", success offers "view" (the cloud list), and the dialog says
 // when this song was last backed up.
 
+/// Tests: the cloud of whoever is "signed in", in place of the app's own.
+@visibleForTesting
+CloudBackupApi? Function()? debugCloudApi;
+
+/// ui-026 D: the songs among [songs] that have a cloud copy of the signed-in
+/// account, as this device has it written down (song id → cloud project
+/// id). Nothing is asked of the server: deleting a song must not wait for
+/// the internet. Empty when signed out or in a build without the cloud.
+Future<Map<String, String>> cloudCopiesOf(Iterable<Song> songs) async {
+  if (!cloudBackupBuilt) return const {};
+  try {
+    final api = cloudApi();
+    if (api == null) return const {};
+    final links = await CloudLinks.load(api.owner);
+    return {
+      for (final s in songs)
+        if (links[s.id] case final link?) s.id: link.projectId,
+    };
+  } catch (_) {
+    return const {};
+  }
+}
+
+enum DeleteWithCloud { both, deviceOnly }
+
+/// ui-026 D: the delete confirmation of songs that have a cloud copy: the
+/// copy too, this device only, or not at all (null).
+Future<DeleteWithCloud?> askDeleteWithCloud(BuildContext context, {required String title}) {
+  final l = L10n.of(context);
+  return showDialog<DeleteWithCloud>(
+    context: context,
+    builder:
+        (dctx) => AlertDialog(
+          key: const ValueKey('songs-delete-cloud'),
+          backgroundColor: LT.surface,
+          title: Text(title, style: LTType.inter(size: 16, weight: FontWeight.w800, color: LT.danger)),
+          content: Text(
+            '${l.projectDeleteBody}\n\n${l.cloudDeleteAsk}',
+            style: LTType.inter(size: 13, color: LT.t1, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dctx).pop(),
+              child: Text(l.cancel, style: LTType.inter(size: 14, weight: FontWeight.w700, color: LT.t3)),
+            ),
+            TextButton(
+              key: const ValueKey('songs-delete-device-only'),
+              onPressed: () => Navigator.of(dctx).pop(DeleteWithCloud.deviceOnly),
+              child: Text(
+                l.cloudDeleteDeviceOnly,
+                style: LTType.inter(size: 14, weight: FontWeight.w700, color: LT.t1),
+              ),
+            ),
+            TextButton(
+              key: const ValueKey('songs-delete-both'),
+              onPressed: () => Navigator.of(dctx).pop(DeleteWithCloud.both),
+              child: Text(
+                l.cloudDeleteBoth,
+                style: LTType.inter(size: 14, weight: FontWeight.w800, color: LT.danger),
+              ),
+            ),
+          ],
+        ),
+  );
+}
+
+/// ui-026 D: "delete both": the cloud copies of songs that were just
+/// deleted here. One that could not be deleted is said (it can still be
+/// deleted from the cloud's list).
+Future<void> deleteCloudCopies(BuildContext context, Iterable<String> projectIds) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final l = L10n.of(context);
+  final api = cloudApi();
+  var failed = api == null;
+  if (api != null) {
+    for (final id in projectIds.toSet()) {
+      try {
+        await deleteCopy(api, id, notKept: false);
+      } catch (e) {
+        debugPrint('[cloud] delete with the song failed: ${e.runtimeType}');
+        failed = true;
+      }
+    }
+  }
+  if (failed) {
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l.cloudDeleteCopyFailed), duration: const Duration(seconds: 6)));
+  }
+}
+
 /// The API for the account signed in now (null when signed out). It stays
 /// bound to that account: a switch mid-action stops it (CloudAccountChanged).
 CloudBackupApi? cloudApi() {
+  final debug = debugCloudApi;
+  if (debug != null) return debug();
   final owner = AuthService.instance.current.userId;
   if (owner == null) return null;
   return CloudBackupApi(

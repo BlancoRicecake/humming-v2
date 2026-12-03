@@ -9,8 +9,8 @@
 // so nothing is uploaded twice, also after a restart.
 //
 // A song the cloud has a newer version of (edited on another device) is never
-// overwritten: it waits for the user ("get it as a new song"). A copy deleted
-// in the cloud is uploaded again as long as the song is on this PC.
+// overwritten: it waits for the user ("get it as a new song"). A song whose
+// cloud copy was deleted is not uploaded again by itself (ui-026 D).
 //
 // Nothing happens (no icon, no switch, no request) unless: Windows, a build
 // with HUMTRACK_CLOUD_BACKUP, signed in, Pro, a server with the cloud
@@ -42,6 +42,10 @@ enum CloudAutoState {
 
   /// The cloud has a newer version from another device: not overwritten.
   changedElsewhere,
+
+  /// ui-026 D: its cloud copy was deleted; not uploaded again by itself
+  /// ("upload to cloud" on the song's menu keeps it there again).
+  notKept,
 }
 
 class CloudAutoBackup extends ChangeNotifier {
@@ -87,12 +91,14 @@ class CloudAutoBackup extends ChangeNotifier {
     _apiOf = api;
     store.addListener(_changed);
     LoopPrefs.instance.cloudAutoBackup.addListener(_changed);
+    CloudNotKept.changes.addListener(_forced);
     _changed();
   }
 
   void detach() {
     _store?.removeListener(_changed);
     LoopPrefs.instance.cloudAutoBackup.removeListener(_changed);
+    CloudNotKept.changes.removeListener(_forced);
     _store = null;
     _apiOf = null;
     _forget(account: true);
@@ -144,6 +150,7 @@ class CloudAutoBackup extends ChangeNotifier {
   Object? errorOf(String songId) => _errors[songId];
 
   /// How many songs are in each state (the account window's status line).
+  /// (songs that are not kept in the cloud are not counted)
   ({int total, int done, int working, int failed, int elsewhere}) get counts {
     var done = 0, working = 0, failed = 0, elsewhere = 0;
     for (final s in _states.values) {
@@ -156,12 +163,18 @@ class CloudAutoBackup extends ChangeNotifier {
           failed++;
         case CloudAutoState.changedElsewhere:
           elsewhere++;
+        case CloudAutoState.notKept:
+          break;
       }
     }
-    return (total: _states.length, done: done, working: working, failed: failed, elsewhere: elsewhere);
+    return (total: done + working + failed + elsewhere, done: done, working: working, failed: failed, elsewhere: elsewhere);
   }
 
   void _changed() => unawaited(refresh());
+
+  /// (a song became "not kept in the cloud", or kept again: the songs are
+  /// the same, so look regardless)
+  void _forced() => unawaited(refresh(force: true));
 
   void _forget({bool account = false}) {
     for (final t in _timers.values) {
@@ -249,12 +262,28 @@ class CloudAutoBackup extends ChangeNotifier {
     final signature = '${api.owner}|${[for (final s in songs) '${s.id}:${_at(s)}'].join(',')}';
     if (!force && signature == _lastSignature) return;
     final links = await CloudLinks.load(api.owner);
+    final off = await CloudNotKept.load(api.owner);
     if (_owner != api.owner || !active) return;
     _lastSignature = signature;
     final ids = <String>{};
     for (final song in songs) {
       ids.add(song.id);
       final at = _at(song);
+      if (off.contains(song.id)) {
+        // ui-026 D: its cloud copy was deleted: left alone
+        _seen[song.id] = at;
+        _timers.remove(song.id)?.cancel();
+        _queue.remove(song.id);
+        _errors.remove(song.id);
+        _conflicts.remove(song.id);
+        _states[song.id] = CloudAutoState.notKept;
+        continue;
+      }
+      if (_states[song.id] == CloudAutoState.notKept) {
+        // kept again: as a song never looked at
+        _states.remove(song.id);
+        _seen.remove(song.id);
+      }
       if (links[song.id]?.songAt == at) {
         _seen[song.id] = at;
         _timers.remove(song.id)?.cancel();
@@ -312,7 +341,7 @@ class CloudAutoBackup extends ChangeNotifier {
     final api = active ? _apiOf?.call() : null;
     if (store == null || api == null || api.owner != _owner) return;
     final song = store.songs.where((s) => s.id == songId).firstOrNull;
-    if (song == null) return;
+    if (song == null || _states[songId] == CloudAutoState.notKept) return;
     final at = _at(song);
     _states[songId] = CloudAutoState.uploading;
     notifyListeners();
@@ -336,8 +365,14 @@ class CloudAutoBackup extends ChangeNotifier {
           }
           return;
         }
-        // the cloud copy was deleted: this PC's song goes up again
-        await keepThisDevice(api, song, c);
+        // ui-026 D: the cloud copy was deleted (on another device): the
+        // song is not uploaded again by itself
+        await CloudLinks.put(api.owner, songId, null);
+        await CloudNotKept.add(api.owner, [songId]);
+        if (_owner == api.owner && _states.containsKey(songId)) {
+          _states[songId] = CloudAutoState.notKept;
+        }
+        return;
       }
       settle(CloudAutoState.done);
     } on CloudAccountChanged {
@@ -375,6 +410,16 @@ class CloudAutoBackup extends ChangeNotifier {
     _states[songId] = CloudAutoState.waiting;
     notifyListeners();
     _schedule(songId, Duration.zero);
+  }
+
+  /// ui-026 D: "upload to cloud" on a song that is not kept there: it is
+  /// kept again, and goes up now.
+  Future<void> keep(String songId) async {
+    final owner = _owner;
+    if (owner == null) return;
+    await CloudNotKept.remove(owner, songId);
+    await refresh(force: true);
+    if (_states[songId] == CloudAutoState.waiting) _schedule(songId, Duration.zero);
   }
 
   /// The cloud's newer version of [songId] (for the "changed on another

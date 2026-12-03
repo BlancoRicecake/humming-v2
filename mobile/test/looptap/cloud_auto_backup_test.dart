@@ -320,15 +320,73 @@ void main() {
     expect(cloud.puts, puts, reason: 'nothing more to upload');
   });
 
-  test('a copy deleted in the cloud goes up again while the song is here', () async {
+  // ui-026 D (it used to go up again while the song was here)
+  test('16. a copy deleted on another device is not uploaded again: the song is "not kept"', () async {
     attach();
     await store.upsert(song('lt1'));
     await until(() => auto.stateOf('lt1') == CloudAutoState.done, what: 'done');
-    // deleted on another device: this PC still has the link
+    // deleted on another device: this device still has the link
     cloud.rows.clear();
-    await store.upsert(song('lt1', title: '다시 올라갈 곡'));
-    await until(() => cloud.rows['lt1']?['title'] == '다시 올라갈 곡', what: 'up again');
+    await store.upsert(song('lt1', title: '고친 곡'));
+    await until(() => auto.stateOf('lt1') == CloudAutoState.notKept, what: 'not kept');
+    expect(cloud.rows, isEmpty);
+    expect(await CloudNotKept.load(me), {'lt1'});
+    expect((await CloudLinks.load(me))['lt1'], isNull, reason: 'the stale link goes');
+    expect(auto.counts.total, 0, reason: 'not counted');
+    // saved again: left alone, also after a restart of the program
+    await store.upsert(song('lt1', title: '또 고친 곡'));
+    await idle();
+    auto.debugReset();
+    attach();
+    await until(() => auto.stateOf('lt1') == CloudAutoState.notKept, what: 'not kept after restart');
+    await idle();
+    expect(cloud.rows, isEmpty);
+  });
+
+  test('15, 17. a copy deleted from this device is not uploaded again; "upload to cloud" keeps the song there again', () async {
+    attach();
+    await store.upsert(song('lt1'));
+    await store.upsert(song('lt2'));
+    await until(() => auto.counts.done == 2, what: 'both up');
+    await deleteCopy(api()!, 'lt1');
+    await until(() => auto.stateOf('lt1') == CloudAutoState.notKept, what: 'not kept');
+    expect(auto.stateOf('lt2'), CloudAutoState.done, reason: 'the other song is as it was');
+    await store.upsert(song('lt1', title: '고친 곡'));
+    await idle();
+    expect(cloud.rows.keys, ['lt2']);
+    final puts = cloud.puts;
+
+    await auto.keep('lt1');
+    await until(() => auto.stateOf('lt1') == CloudAutoState.done, what: 'kept again');
+    expect(cloud.rows['lt1']?['title'], '고친 곡');
+    expect(cloud.puts, puts + 1);
+    expect(await CloudNotKept.load(me), isEmpty);
+    // and from now on it goes up by itself again
+    await store.upsert(song('lt1', title: '한 번 더'));
+    await until(() => cloud.rows['lt1']?['title'] == '한 번 더', what: 'by itself again');
+  });
+
+  test('17. backing a song up by hand takes its "not kept" mark off', () async {
+    await store.upsert(song('lt1'));
+    await CloudNotKept.add(me, ['lt1']);
+    expect(await CloudNotKept.load(me), {'lt1'});
+    await backupSong(api()!, store.songs.single, includeAudio: false);
+    expect(await CloudNotKept.load(me), isEmpty);
+    expect(cloud.rows.keys, ['lt1']);
+  });
+
+  test('19. "not kept" is kept for each account apart', () async {
+    attach();
+    await store.upsert(song('lt1'));
     await until(() => auto.stateOf('lt1') == CloudAutoState.done, what: 'done');
+    await deleteCopy(api()!, 'lt1');
+    await until(() => auto.stateOf('lt1') == CloudAutoState.notKept, what: 'not kept');
+    // another account signs in on this device: the song is not marked for it
+    me = 'user-b';
+    store.change((s) {});
+    await until(() => auto.stateOf('lt1') == CloudAutoState.done, what: 'up for the other account');
+    expect(await CloudNotKept.load('user-a'), {'lt1'});
+    expect(await CloudNotKept.load('user-b'), isEmpty);
   });
 
   test('a song deleted here leaves its cloud copy and its mark goes', () async {

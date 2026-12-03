@@ -8449,6 +8449,42 @@ abstract class L10n {
   /// **'녹음 {n}개'**
   String cloudSongsTakes(int n);
 
+  /// No description provided for @cloudBadgeNotKept.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드에 올리지 않아요'**
+  String get cloudBadgeNotKept;
+
+  /// No description provided for @cloudKeep.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드에 올리기'**
+  String get cloudKeep;
+
+  /// No description provided for @cloudDeleteAsk.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드에 올려 둔 것도 지울까요?'**
+  String get cloudDeleteAsk;
+
+  /// No description provided for @cloudDeleteBoth.
+  ///
+  /// In ko, this message translates to:
+  /// **'둘 다 지우기'**
+  String get cloudDeleteBoth;
+
+  /// No description provided for @cloudDeleteDeviceOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 기기에서만 지우기'**
+  String get cloudDeleteDeviceOnly;
+
+  /// No description provided for @cloudDeleteCopyFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'클라우드에 올려 둔 것은 지우지 못했어요. 클라우드의 곡 목록에서 다시 지워 주세요.'**
+  String get cloudDeleteCopyFailed;
+
   /// No description provided for @phoneSongsPicked.
   ///
   /// In ko, this message translates to:

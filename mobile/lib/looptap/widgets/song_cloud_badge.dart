@@ -46,6 +46,8 @@ class SongCloudBadge extends StatelessWidget {
             l.cloudElsewhereTitle,
             () => showCloudElsewhereDialog(context, songId),
           ),
+          // ui-026 D: its cloud copy was deleted
+          CloudAutoState.notKept => (LtIcons.cloudOff, LT.t3, l.cloudBadgeNotKept, null),
         };
         final mark = Container(
           key: ValueKey('song-cloud-$songId-${state.name}'),
