@@ -124,6 +124,36 @@ void main() {
       }
     }
 
+    // (the sweep at a tablet's sizes: large device text, the mixer, the
+    // song list)
+    for (final (name, size) in kTablets) {
+      for (final locale in const ['ko', 'en']) {
+        testWidgets('2. large text (1.3): the editor, the mixer and the song list do not overflow: $name $locale', (
+          tester,
+        ) async {
+          LayoutMode.debugDeviceShortSide = size.shortestSide;
+          window(tester, size);
+          await h.open(tester, song(id: 'big-$name-$locale'), size: size, locale: locale, textScale: 1.3);
+          expect(desktopShown(), isTrue);
+          expect(h.overflows, isEmpty, reason: 'edit view');
+          tester.widget<Arrangement>(find.byType(Arrangement)).onSelect('drums');
+          await tester.pumpAndSettle();
+          expect(h.overflows, isEmpty, reason: 'drums');
+          await tester.tap(k('view-arrange'));
+          await tester.pumpAndSettle();
+          expect(h.overflows, isEmpty, reason: 'arrange view');
+          await tester.tap(k('top-mixer'));
+          await tester.pumpAndSettle();
+          expect(h.overflows, isEmpty, reason: 'the mixer');
+          h.store.library.addAll([for (var i = 0; i < 5; i++) song(id: 'big-l$i-$name-$locale')]);
+          await h.openWidget(tester, const SongsScreen(), locale: locale, textScale: 1.3);
+          await tester.pumpAndSettle();
+          expect(k('songs-select'), findsOneWidget);
+          expect(h.overflows, isEmpty, reason: 'the song list');
+        });
+      }
+    }
+
     testWidgets('2. the song list is the desktop one', (tester) async {
       h.store.library.addAll([for (var i = 0; i < 5; i++) song(id: 'l$i')]);
       window(tester, kTabletAir);

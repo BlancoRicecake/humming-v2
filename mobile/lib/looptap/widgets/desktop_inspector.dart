@@ -68,7 +68,9 @@ class DesktopInspector extends StatelessWidget {
         onTap: () => onTab(t),
         child: Container(
           height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          // (ui-029 B: a tablet's collapse button is 48 wide: the tabs give
+          // the room back, so large English text still fits)
+          padding: EdgeInsets.symmetric(horizontal: LayoutMode.touch ? 6 : 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: on ? LT.surface3 : null,
