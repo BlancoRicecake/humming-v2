@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -76,6 +77,7 @@ class StepGrid extends StatefulWidget {
     this.showChance = true,
     this.velocityLaneFold = false,
     this.phoneSimple = false,
+    this.fingers = false,
     this.reveal,
   });
 
@@ -124,6 +126,14 @@ class StepGrid extends StatefulWidget {
   /// with a selection, and everything else lives in the ⋯ sheet. The
   /// velocity lane shows only with a selection, chord bars side by side.
   final bool phoneSimple;
+
+  /// ui-029 D: the desktop look on a tablet. A finger works the roll by the
+  /// phone's rules, with the desktop's tools (add / select / erase are the
+  /// phone's add / pick / erase): a tap on empty space adds, a drag there
+  /// moves the roll, two fingers zoom. A mouse or a trackpad keeps the
+  /// desktop's rules. What is shown stays the desktop's (the tool row, the
+  /// Notes tab, the velocity lane).
+  final bool fingers;
 
   /// ui-001 stage 4 (desktop edit view): the editor draws this grid's tools
   /// (tool row) and selection inspector (Notes tab) from the grid's own item
@@ -246,7 +256,33 @@ class _StepGridState extends State<StepGrid> {
   PhoneGridTool? get _tool =>
       widget.phoneSimple
           ? (widget.phoneTools?.tool ?? PhoneGridTool.add)
+          : _fingerRules
+          ? (_erasing
+              ? PhoneGridTool.erase
+              : _editing
+              ? PhoneGridTool.pick
+              : PhoneGridTool.add)
           : null;
+
+  /// ui-029 D: the last pointer on the roll was a mouse (a tablet with a
+  /// mouse or a trackpad): the desktop's rules.
+  bool _mouseNow = false;
+
+  /// The phone's rules for what a press, a drag and two fingers do: the
+  /// phone's roll, and the desktop look under a finger.
+  bool get _fingerRules => widget.phoneSimple || (widget.fingers && !_mouseNow);
+
+  /// A press of this kind is for the rules in use now; if not, the rules
+  /// change and this press does nothing.
+  bool _acceptPointer(PointerDeviceKind kind) {
+    final mouse = kind == PointerDeviceKind.mouse || kind == PointerDeviceKind.trackpad;
+    if (mouse == _mouseNow) return true;
+    setState(() {
+      _mouseNow = mouse;
+      _resetGesture();
+    });
+    return false;
+  }
 
   /// The pick tool: the picked note pressed now; let go without a drag, it
   /// leaves the selection (a drag moves everything picked).
@@ -480,7 +516,7 @@ class _StepGridState extends State<StepGrid> {
 
   void _start(GridPointer p) {
     if (!widget.enabled) return;
-    if (widget.phoneSimple) {
+    if (_fingerRules) {
       _preSelection = Set.of(_selected);
       _held = false;
       _holdTimer?.cancel();
@@ -552,7 +588,7 @@ class _StepGridState extends State<StepGrid> {
       // ui-009 F.5: on desktop a note that was not picked resizes from its
       // end too; ui-021 C: on the phone as well (before: only a picked one)
       _resizing =
-          (already || widget.chrome != null || widget.phoneSimple) &&
+          (already || widget.chrome != null || _fingerRules) &&
           _onEnd(note, p);
     });
   }
@@ -565,7 +601,7 @@ class _StepGridState extends State<StepGrid> {
   /// its end; a note shorter than 20 px only moves.
   bool _onEnd(PitchNote note, GridPointer p) {
     final unit = p.unitFor(widget.steps);
-    if (widget.phoneSimple) {
+    if (_fingerRules) {
       final width = note.soundingSteps * unit;
       if (width < 20) return false;
       final fromEnd = (note.endSteps - p.position) * unit;
@@ -914,7 +950,7 @@ class _StepGridState extends State<StepGrid> {
       });
       return;
     }
-    if (widget.phoneSimple &&
+    if (_fingerRules &&
         origin != null &&
         _anchor == null &&
         _marquee == null &&
@@ -928,7 +964,7 @@ class _StepGridState extends State<StepGrid> {
       }
       return;
     }
-    if (widget.phoneSimple && held && preview == null && _anchor != null) {
+    if (_fingerRules && held && preview == null && _anchor != null) {
       final note = _anchor!;
       final next = Set.of(_preSelection);
       if (!next.remove(note)) next.add(note);
@@ -2983,15 +3019,19 @@ class _StepGridState extends State<StepGrid> {
   bool get _addEdits =>
       widget.chrome != null && !_editing && !_erasing && widget.onEdit != null;
   bool get _gestures =>
-      (widget.phoneSimple || _editing || _addEdits) && widget.onEdit != null;
+      (_fingerRules || _editing || _addEdits) && widget.onEdit != null;
 
   /// The roll itself (the keys, the lane with its notes).
-  Widget _roll(List<PitchNote> display, Set<PitchNote> selected) => AbsorbPointer(
+  Widget _roll(List<PitchNote> display, Set<PitchNote> selected) => Listener(
+      // (ui-029 D: a mouse moving over the roll: the desktop's rules, before
+      // it presses)
+      onPointerHover: widget.fingers ? (e) => _acceptPointer(e.kind) : null,
+      child: AbsorbPointer(
       absorbing: !widget.enabled,
       child: PitchGridSurface(
         ladder: widget.ladder,
         focusMidi: widget.focusMidi,
-        eraseMode: widget.onEdit == null || (!widget.phoneSimple && _erasing),
+        eraseMode: widget.onEdit == null || (!_fingerRules && _erasing),
         onPreview: widget.onPreview,
         notes: display,
         onPlace: _place,
@@ -3010,10 +3050,11 @@ class _StepGridState extends State<StepGrid> {
         onGestureCancel:
             !_gestures
                 ? null
-                : widget.phoneSimple
+                : _fingerRules
                 ? _cancelPress
                 : _cancel,
-        twoFinger: widget.phoneSimple,
+        twoFinger: _fingerRules,
+        acceptPointer: widget.fingers ? _acceptPointer : null,
         // phone (2026-11-02): a note drags / selects; empty space MOVES the
         // roll (sideways, up / down); a tap there adds a note (or clears a
         // selection); held 1 s there, a drag selects an area
@@ -3021,7 +3062,7 @@ class _StepGridState extends State<StepGrid> {
         // picks an area); the erase tool none (a tap on a note takes it
         // away, a drag moves the roll)
         claimGesture:
-            widget.phoneSimple && widget.onEdit != null
+            _fingerRules && widget.onEdit != null
                 ? (p) => switch (_tool) {
                   PhoneGridTool.pick => true,
                   PhoneGridTool.erase => false,
@@ -3032,8 +3073,8 @@ class _StepGridState extends State<StepGrid> {
                 : null,
         onSecondaryDown: widget.chrome != null ? _deleteAt : null,
         cursorAt: widget.chrome != null ? _cursorAt : null,
-        panEmpty: widget.phoneSimple && widget.onEdit != null,
-        onEmptyTap: widget.phoneSimple && widget.onEdit != null ? _emptyTap : null,
+        panEmpty: _fingerRules && widget.onEdit != null,
+        onEmptyTap: _fingerRules && widget.onEdit != null ? _emptyTap : null,
         onNoteTap:
             widget.onEdit != null && _tool == PhoneGridTool.erase
                 ? _deleteAt
@@ -3062,7 +3103,7 @@ class _StepGridState extends State<StepGrid> {
         keyHighlight: widget.keyHighlight,
         reveal: _phoneReveal ?? widget.reveal,
       ),
-    );
+    ));
 
   /// ui-006 D: "shall we put the first note in?"
   Widget _emptyGuide() {

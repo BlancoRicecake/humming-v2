@@ -10076,6 +10076,8 @@ class _EditScreenState extends State<EditScreen>
                 focusToggle: false, // 편집 확대 removed (2026-11-02)
                 // phone: no modes / tool row, selection bar + ⋯ sheet
                 phoneSimple: !_desktop,
+                // ui-029 D: a tablet's desktop look takes a finger
+                fingers: _desktop && LayoutMode.touch,
                 // ui-001 stage 3: the minimap follows this roll's view; the
                 // edit view keeps the velocity lane at its 38 px minimum
                 // (ui-021 F: the phone's "more" zooms through it)

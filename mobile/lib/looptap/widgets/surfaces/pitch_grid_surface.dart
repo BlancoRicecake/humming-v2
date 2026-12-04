@@ -18,6 +18,7 @@ import 'package:flutter/services.dart' show HapticFeedback, HardwareKeyboard;
 import '../../../l10n/generated/app_localizations.dart';
 import 'package:flutter/gestures.dart'
     show
+        PointerDeviceKind,
         PointerScrollEvent,
         PointerSignalEvent,
         VelocityTracker,
@@ -319,6 +320,7 @@ class PitchGridSurface extends StatefulWidget {
     this.onEmptyTap,
     this.onNoteTap,
     this.twoFinger = false,
+    this.acceptPointer,
     this.bottomInset = 0,
     this.longPressDelay = const Duration(milliseconds: 400),
     this.selected = const {},
@@ -401,6 +403,12 @@ class PitchGridSurface extends StatefulWidget {
   /// roll. What the first finger had started is given up
   /// ([onGestureCancel]); nothing is added or picked by either finger.
   final bool twoFinger;
+
+  /// ui-029 D: asked at every press on the lane, before anything else: is
+  /// this kind of pointer (a finger, a mouse) the one the rules given now
+  /// are for? false: the press does nothing (the owner changes its rules
+  /// for the next one).
+  final bool Function(PointerDeviceKind kind)? acceptPointer;
 
   /// ui-021 D (phone): this much of the roll's bottom is under something
   /// that floats over it (the row for the picked notes). The roll keeps its
@@ -751,6 +759,7 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
   }
 
   void _down(PointerDownEvent e) {
+    if (_pointer == null && !(widget.acceptPointer?.call(e.kind) ?? true)) return;
     if (e.buttons == kSecondaryButton &&
         _pointer == null &&
         widget.onSecondaryDown != null) {
