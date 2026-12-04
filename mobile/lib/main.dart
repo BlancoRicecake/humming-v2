@@ -20,6 +20,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
 
 import 'api/engine_api.dart';
+import 'looptap/input_kind.dart';
 import 'looptap/app.dart';
 import 'looptap/state/loop_prefs.dart';
 import 'services/auth_service.dart';
@@ -40,6 +41,8 @@ Future<void> main() async {
   // 시 아래 본문을 그대로 실행 — graceful-degrade). lib/services/observability_service.dart.
   await ObservabilityService.instance.bootstrap(() async {
     WidgetsFlutterBinding.ensureInitialized();
+    // ui-029: fingers on the screen, a hardware keyboard seen (a tablet)
+    InputKind.instance.start();
     registerThirdPartyLicenses();
     if (Platform.isAndroid || Platform.isIOS) {
       await SystemChrome.setPreferredOrientations(const [

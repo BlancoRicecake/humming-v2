@@ -1628,6 +1628,8 @@ class _EditScreenState extends State<EditScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     InputKind.instance.start();
+    // (ui-029 E: a keyboard seen for the first time: the key names appear)
+    InputKind.instance.keysSeen.addListener(_layoutPrefsChanged);
     _wideNow = LayoutMode.wideNow(context);
     LoopPrefs.instance.gridFocus.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.timelineCollapsed.addListener(_layoutPrefsChanged);
@@ -1720,6 +1722,7 @@ class _EditScreenState extends State<EditScreen>
     LoopPrefs.instance.gridFocus.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.timelineCollapsed.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.desktopView.removeListener(_layoutPrefsChanged);
+    InputKind.instance.keysSeen.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.inspectorOpen.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.gridInKeyOnly.removeListener(_layoutPrefsChanged);
     LoopPrefs.instance.phoneGridRow.removeListener(_layoutPrefsChanged);
@@ -3154,7 +3157,7 @@ class _EditScreenState extends State<EditScreen>
       context,
       phone: !_desktop,
       keyLabel:
-          !_desktop
+          !_desktop || !InputKind.instance.keys
               ? phoneName()
               : slot == null
               ? ''
@@ -3389,7 +3392,8 @@ class _EditScreenState extends State<EditScreen>
           },
         ),
       ],
-      if (_beatDesk) ...[
+      // (ui-029 E: with a keyboard)
+      if (_beatDesk && InputKind.instance.keys) ...[
         const SizedBox(width: 8),
         // ui-010 B.3: the play keys window
         Opacity(
@@ -8289,6 +8293,7 @@ class _EditScreenState extends State<EditScreen>
                 ),
               ),
               const SizedBox(width: 2),
+              if (InputKind.instance.keys)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -9892,7 +9897,7 @@ class _EditScreenState extends State<EditScreen>
       capturePointerFocus: _inputMode != 'grid',
       // 편집 확대 and (ui-001 stage 2) the grid mode give the roll the
       // key-hint row's space; pad mode keeps it. Keys still play either way.
-      showKeyHints: _inputMode != 'grid',
+      showKeyHints: _inputMode != 'grid' && InputKind.instance.keys,
       group: pitched ? 'piano' : 'drums',
       identity: identity,
       labels:

@@ -747,7 +747,7 @@ class _Row extends StatelessWidget {
     MenuItemButton item(String key, IconData icon, String label, VoidCallback? onTap, {Color? color, String? keys}) => MenuItemButton(
       key: ValueKey('track-menu-$key-$id'),
       leadingIcon: Ms(icon, size: 18, color: onTap == null ? LT.t3 : color ?? LT.t2),
-      trailingIcon: keys == null ? null : Text(keys, style: LTType.mono(size: 11, color: LT.t3)),
+      trailingIcon: keys == null || !InputKind.instance.keys ? null : Text(keys, style: LTType.mono(size: 11, color: LT.t3)),
       onPressed: onTap,
       child: Text(label, style: color == null || onTap == null ? null : TextStyle(color: color)),
     );

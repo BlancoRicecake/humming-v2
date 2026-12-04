@@ -16,6 +16,7 @@ import '../../music/percussion.dart';
 import '../../music/pitch_note_edit.dart' show QuantizeGrid;
 import '../../music/theory.dart' show kBeatsPerBar, kStepsPerBeat;
 import '../../state/loop_prefs.dart';
+import '../../input_kind.dart';
 import '../../theme/atoms.dart';
 import '../../theme/pad_scale.dart';
 import '../../theme/tokens.dart';
@@ -1817,8 +1818,9 @@ class _DrumGridState extends State<DrumGrid> {
                             side: side,
                             spec: widget.specs.firstWhere((d) => d.kind == kind),
                             onHit: widget.onHit!,
+                            // (ui-029 E: the key of a pad goes with a keyboard)
                             keyLabel: switch (hands.slotOf(kind, leftHand: side == 'L')) {
-                              final slot? => instrumentKeyLabel(keys[slot]),
+                              final slot? when InputKind.instance.keys => instrumentKeyLabel(keys[slot]),
                               _ => null,
                             },
                           ),

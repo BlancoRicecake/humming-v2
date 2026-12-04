@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/iap_types.dart' show usesWebCheckout;
+import '../input_kind.dart';
 import '../layout_mode.dart';
 import '../widgets/first_song_card.dart';
 import '../widgets/new_song_dialog.dart';
@@ -205,7 +206,7 @@ class _SongsScreenState extends State<SongsScreen> {
     final l = L10n.of(context);
     final firstSong = userSongCount(store.songs) == 0;
     final start =
-        firstCard && !_desktop ? NewSongStart.hum : await showNewSongDialog(context, phone: !_desktop);
+        firstCard && !_desktop ? NewSongStart.hum : await showNewSongDialog(context, phone: !_desktop || !InputKind.instance.keys);
     if (!context.mounted || start == null) return;
     switch (start) {
       case NewSongStart.hum:

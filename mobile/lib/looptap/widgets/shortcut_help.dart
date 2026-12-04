@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../input_kind.dart';
 import '../theme/tokens.dart';
 import 'sheets/lt_modal.dart';
 
@@ -217,10 +218,13 @@ String desktopShortcutLabel(L10n l, DesktopShortcutId id) => switch (id) {
   DesktopShortcutId.hum => l.shortcutHum,
 };
 
-bool _isMac(BuildContext context) => Theme.of(context).platform == TargetPlatform.macOS;
+// (ui-029 E: an iPad's keyboard has the same key)
+bool _isMac(BuildContext context) =>
+    Theme.of(context).platform == TargetPlatform.macOS || Theme.of(context).platform == TargetPlatform.iOS;
 
-/// "Ctrl+Z" / "F1, Ctrl+/" — all registered keys of [id].
-String desktopShortcutKeys(BuildContext context, DesktopShortcutId id) => [
+/// "Ctrl+Z" / "F1, Ctrl+/" — all registered keys of [id]. (ui-029 E: nothing
+/// on a tablet until a keyboard has been seen: no key names in the tooltips.)
+String desktopShortcutKeys(BuildContext context, DesktopShortcutId id) => !InputKind.instance.keys ? '' : [
   for (final s in kDesktopShortcuts)
     if (s.id == id) s.keysLabel(mac: _isMac(context)),
 ].join(', ');

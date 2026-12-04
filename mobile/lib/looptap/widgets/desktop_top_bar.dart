@@ -14,6 +14,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
+import '../input_kind.dart';
 import '../layout_mode.dart';
 import 'shortcut_help.dart';
 import 'touch_target.dart';
@@ -698,7 +699,9 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
           active: widget.mixerOpen,
           onTap: widget.onMixer,
         ),
-        const SizedBox(width: 6),
+        // (ui-029 E: the shortcut window's button goes with a keyboard)
+        if (InputKind.instance.keys) const SizedBox(width: 6),
+        if (InputKind.instance.keys)
         _ToolButton(
           key: const ValueKey('top-shortcuts'),
           icon: Symbols.help,

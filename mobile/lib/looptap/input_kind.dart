@@ -37,10 +37,13 @@ class InputKind {
 
   /// Listen (once; the editor and the song list call it).
   void start() {
+    // (the keyboard's handlers can be cleared under us, as the test binding
+    // does between tests: put ours back every time)
+    HardwareKeyboard.instance.removeHandler(_key);
+    HardwareKeyboard.instance.addHandler(_key);
     if (_started) return;
     _started = true;
     GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
-    HardwareKeyboard.instance.addHandler(_key);
   }
 
   void _pointer(PointerEvent event) {

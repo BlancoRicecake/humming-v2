@@ -15,6 +15,7 @@ import '../../audio/headset.dart' show openAppSettings;
 import '../../l10n/generated/app_localizations.dart';
 import '../models/loop_models.dart';
 import '../music/instruments.dart' show instrumentLabel;
+import '../input_kind.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
 import 'beat_flash.dart';
@@ -630,7 +631,7 @@ class HumStartScreenState extends State<HumStartScreen> {
         key: const ValueKey('hum-start'),
         label: l.humReadyStart,
         icon: LtIcons.mic,
-        kbd: widget.phone ? null : 'Space',
+        kbd: widget.phone || !InputKind.instance.keys ? null : 'Space',
         primary: true,
         height: phone ? 48 : 56,
         onTap: _startTake,
@@ -685,7 +686,7 @@ class HumStartScreenState extends State<HumStartScreen> {
       _Pill(
         key: const ValueKey('hum-cancel'),
         label: l.cancel,
-        kbd: widget.phone ? null : 'Esc',
+        kbd: widget.phone || !InputKind.instance.keys ? null : 'Esc',
         onTap: _cancelTake,
       ),
     ]);
@@ -790,7 +791,7 @@ class HumStartScreenState extends State<HumStartScreen> {
             key: const ValueKey('hum-done'),
             label: l.humRecDone,
             icon: LtIcons.check,
-            kbd: widget.phone ? null : 'Enter',
+            kbd: widget.phone || !InputKind.instance.keys ? null : 'Enter',
             primary: true,
             height: widget.phone ? 48 : 56,
             onTap: take.finishTake,
@@ -825,7 +826,7 @@ class HumStartScreenState extends State<HumStartScreen> {
     _Pill(
       key: const ValueKey('hum-cancel'),
       label: l.cancel,
-      kbd: widget.phone ? null : 'Esc',
+      kbd: widget.phone || !InputKind.instance.keys ? null : 'Esc',
       onTap: _cancelTake,
     ),
   ]);
