@@ -14,6 +14,7 @@ import '../models/loop_models.dart';
 import '../music/theory.dart';
 import '../music/audition.dart';
 import '../music/timeline_view.dart';
+import '../input_kind.dart';
 import '../layout_mode.dart';
 import 'desktop_song_sections.dart' show SongSectionBand;
 import 'timeline_ruler.dart';
@@ -535,8 +536,14 @@ class Arrangement extends StatelessWidget {
                 // (translucent) so tapping a lane keeps selecting its track.
                 return GestureDetector(
                   behavior: HitTestBehavior.translucent,
-                  onHorizontalDragStart: (d) => seek(d.localPosition),
-                  onHorizontalDragUpdate: (d) => seek(d.localPosition),
+                  // (ui-029 C: two fingers move the timeline: nothing is
+                  // scrubbed under them)
+                  onHorizontalDragStart: (d) {
+                    if (InputKind.instance.fingers < 2) seek(d.localPosition);
+                  },
+                  onHorizontalDragUpdate: (d) {
+                    if (InputKind.instance.fingers < 2) seek(d.localPosition);
+                  },
                   child: line,
                 );
               },
@@ -809,7 +816,8 @@ class _Row extends StatelessWidget {
     Widget chip = Tooltip(
       // (ui-020: the phone row says both itself, and its long press opens
       // the track window, not a tooltip)
-      message: phone != null ? '' : t == null ? '$name\n$detail' : '${detail.isEmpty ? name : '$name · $detail'}\n${t.hint}',
+      // (ui-029 C: on a tablet the long press moves the row: no tooltip)
+      message: phone != null || (LayoutMode.touch && reorderIndex != null) ? '' : t == null ? '$name\n$detail' : '${detail.isEmpty ? name : '$name · $detail'}\n${t.hint}',
       waitDuration: t == null ? Duration.zero : const Duration(milliseconds: 700),
       child: Container(
         key: ValueKey('track-label-${meta.id}'),

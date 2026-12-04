@@ -30,6 +30,7 @@ import '../../music/guitar_stroke.dart' show strokeMark;
 import '../../music/theory.dart';
 import '../../music/timeline_view.dart';
 import '../../state/loop_prefs.dart';
+import '../../layout_mode.dart';
 import '../../theme/tokens.dart';
 
 const int _kStepsPerBar = kBeatsPerBar * kStepsPerBeat;
@@ -1159,13 +1160,13 @@ class _PitchGridSurfaceState extends State<PitchGridSurface>
         btn(
           'grid-zoom-out',
           Icons.remove,
-          L10n.of(context).gridZoomOutWheel,
+          LayoutMode.touch ? L10n.of(context).timelineZoomOut : L10n.of(context).gridZoomOutWheel,
           v.zoom > 1 ? () => v.setZoom(v.zoom / 2) : null,
         ),
         btn(
           'grid-zoom-in',
           Icons.add,
-          L10n.of(context).gridZoomInWheel,
+          LayoutMode.touch ? L10n.of(context).timelineZoomIn : L10n.of(context).gridZoomInWheel,
           v.zoom < v.maxZoom ? () => v.setZoom(v.zoom * 2) : null,
         ),
         const SizedBox(width: PitchGridAxis.gap),

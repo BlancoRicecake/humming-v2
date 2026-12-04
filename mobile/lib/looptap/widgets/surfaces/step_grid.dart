@@ -19,6 +19,7 @@ import '../../music/pitch_clipboard.dart';
 import '../../music/theory.dart';
 import '../../state/loop_prefs.dart';
 import '../../theme/atoms.dart';
+import '../../layout_mode.dart';
 import '../../theme/tokens.dart';
 import '../sheets/arp_sheet.dart';
 import '../sheets/chord_type_sheet.dart';
@@ -2119,7 +2120,7 @@ class _StepGridState extends State<StepGrid> {
       Text(
         key: const ValueKey('note-selection-status'),
         _selected.isEmpty
-            ? _l.gridSelectHint
+            ? (LayoutMode.touch ? _l.gridSelectHintTouch : _l.gridSelectHint)
             : _editable.isEmpty
             ? _l.gridLockedNotes
             : _l.gridSelectedCount(_selected.length),

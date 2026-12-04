@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart' show DragStartBehavior, PointerScrollEvent;
+import 'package:flutter/gestures.dart' show DragStartBehavior, PointerDeviceKind, PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../theme/tokens.dart';
 import 'desktop_song_sections.dart' show TimelineZoom;
+import '../layout_mode.dart';
 import 'shortcut_help.dart';
 import 'touch_target.dart';
 import '../music/audition.dart';
@@ -359,6 +360,49 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
     }
   }
 
+  // ui-029 C: two fingers on a tablet: spreading them zooms (where they
+  // are), moving them together moves the timeline. (A PC: Ctrl + wheel and
+  // Shift + wheel.) One finger stays what a mouse drag is.
+  final Map<int, Offset> _fingers = {};
+  double _pinchDistance = 0, _pinchMiddle = 0;
+
+  void _fingerDown(PointerDownEvent e) {
+    if (!LayoutMode.touch || e.kind != PointerDeviceKind.touch) return;
+    _fingers[e.pointer] = e.localPosition;
+    if (_fingers.length == 2) _pinchFrom();
+  }
+
+  void _pinchFrom() {
+    final at = _fingers.values.toList();
+    _pinchDistance = (at[0] - at[1]).distance;
+    _pinchMiddle = (at[0].dx + at[1].dx) / 2;
+  }
+
+  void _fingerMove(PointerMoveEvent e) {
+    if (!_fingers.containsKey(e.pointer)) return;
+    _fingers[e.pointer] = e.localPosition;
+    if (_fingers.length != 2) return;
+    final at = _fingers.values.toList();
+    final distance = (at[0] - at[1]).distance, middle = (at[0].dx + at[1].dx) / 2;
+    // (the two fingers report one at a time: moving both the same way must
+    // not read as a pinch, so the distance has to change by more than a
+    // finger's step)
+    if (_pinchDistance > 24 && distance > 24 && (distance - _pinchDistance).abs() > 24) {
+      final x = middle - widget.labelWidth - 8;
+      _zoomAt((x / _laneWidth).clamp(0.0, 1.0), distance / _pinchDistance);
+      _pinchDistance = distance;
+    }
+    final dx = middle - _pinchMiddle;
+    if (dx.abs() >= 1 && _scroll.hasClients) {
+      _scroll.jumpTo((_scroll.offset - dx).clamp(0.0, _scroll.position.maxScrollExtent));
+      _pinchMiddle = middle;
+    }
+  }
+
+  void _fingerUp(PointerEvent e) {
+    if (_fingers.remove(e.pointer) != null && _fingers.length == 2) _pinchFrom();
+  }
+
   void _fitAll() => _show(1, 0);
   void _fitLoop() {
     final range = widget.loopRange;
@@ -505,6 +549,10 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
                   onPointerSignal: (e) {
                     if (e is PointerScrollEvent) _wheel(e);
                   },
+                  onPointerDown: _fingerDown,
+                  onPointerMove: _fingerMove,
+                  onPointerUp: _fingerUp,
+                  onPointerCancel: _fingerUp,
                   child: ScrollConfiguration(
                     behavior: const _SongWheelBehavior(),
                     child: content,
@@ -601,7 +649,7 @@ class DesktopSplitHandle extends StatelessWidget {
       onDecrease: () => onDelta(-_keyStep),
       child: Tooltip(
         message:
-            L10n.of(context).workspaceResizeHint,
+            LayoutMode.touch ? L10n.of(context).workspaceResizeHintTouch : L10n.of(context).workspaceResizeHint,
         child: MouseRegion(
           cursor: SystemMouseCursors.resizeUpDown,
           child: GestureDetector(

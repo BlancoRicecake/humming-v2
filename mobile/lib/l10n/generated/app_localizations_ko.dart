@@ -4228,6 +4228,31 @@ class L10nKo extends L10n {
   String get workspaceResizeHint => '위아래로 끌어 크기 조절 · 두 번 클릭해 초기화';
 
   @override
+  String get workspaceResizeHintTouch => '위아래로 끌어 크기 조절 · 두 번 눌러 초기화';
+
+  @override
+  String get trackRowHintTouch => '한 번 더 누르면 음을 넣는 화면이 열려요';
+
+  @override
+  String get firstTrackHintTouch => '줄을 한 번 더 누르면 음을 넣는 화면이 열려요';
+
+  @override
+  String get inspectorBalanceHintTouch => '두 번 누르면 가운데로';
+
+  @override
+  String get rulerTooltipTouch => '끌어서 반복 구간 지정 · 양 끝을 끌어 조절 · 눌러서 재생 위치 이동';
+
+  @override
+  String get minimapOverviewTooltipTouch =>
+      '곡 전체 · 누르기: 재생 위치 이동 · 사각형 끌기: 그리드 이동';
+
+  @override
+  String get gridSelectHintTouch => '노트 누르기 · 빈 곳을 끌어 범위 선택';
+
+  @override
+  String get timelineZoomFitTouch => '두 번 누르면 전체 보기';
+
+  @override
   String get auditionRangeLoopOn => '구간 반복 켬';
 
   @override

@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1395;
+const int kLongL10nTexts = 1403;
 
 class LongL10n extends L10nKo {
   @override
@@ -2257,6 +2257,22 @@ class LongL10n extends L10nKo {
   String get workspaceResize => longText(super.workspaceResize);
   @override
   String get workspaceResizeHint => longText(super.workspaceResizeHint);
+  @override
+  String get workspaceResizeHintTouch => longText(super.workspaceResizeHintTouch);
+  @override
+  String get trackRowHintTouch => longText(super.trackRowHintTouch);
+  @override
+  String get firstTrackHintTouch => longText(super.firstTrackHintTouch);
+  @override
+  String get inspectorBalanceHintTouch => longText(super.inspectorBalanceHintTouch);
+  @override
+  String get rulerTooltipTouch => longText(super.rulerTooltipTouch);
+  @override
+  String get minimapOverviewTooltipTouch => longText(super.minimapOverviewTooltipTouch);
+  @override
+  String get gridSelectHintTouch => longText(super.gridSelectHintTouch);
+  @override
+  String get timelineZoomFitTouch => longText(super.timelineZoomFitTouch);
   @override
   String get auditionRangeLoopOn => longText(super.auditionRangeLoopOn);
   @override

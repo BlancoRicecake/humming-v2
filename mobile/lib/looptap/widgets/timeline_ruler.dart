@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../music/audition.dart';
 import '../music/timeline_view.dart';
+import '../input_kind.dart';
+import '../layout_mode.dart';
 import '../theme/tokens.dart';
 import 'touch_target.dart';
 
@@ -190,7 +192,7 @@ class _TimelineRulerState extends State<TimelineRuler> {
         );
       }
       return Tooltip(
-        message: L10n.of(context).rulerTooltip,
+        message: LayoutMode.touch ? L10n.of(context).rulerTooltipTouch : L10n.of(context).rulerTooltip,
         waitDuration: const Duration(milliseconds: 800),
         child: MouseRegion(
           cursor: SystemMouseCursors.resizeLeftRight,
@@ -201,7 +203,9 @@ class _TimelineRulerState extends State<TimelineRuler> {
             // anchor at the pointer-down, not after the touch slop
             dragStartBehavior: DragStartBehavior.down,
             onHorizontalDragStart: (d) => _start(d.localPosition.dx, width),
-            onHorizontalDragUpdate: (d) => _update(d.localPosition.dx, width),
+            onHorizontalDragUpdate: (d) {
+              if (InputKind.instance.fingers < 2) _update(d.localPosition.dx, width);
+            },
             onHorizontalDragEnd: (_) => _end(),
             onHorizontalDragCancel: () => setState(() {
               _mode = null;

@@ -7717,6 +7717,54 @@ abstract class L10n {
   /// **'위아래로 끌어 크기 조절 · 두 번 클릭해 초기화'**
   String get workspaceResizeHint;
 
+  /// No description provided for @workspaceResizeHintTouch.
+  ///
+  /// In ko, this message translates to:
+  /// **'위아래로 끌어 크기 조절 · 두 번 눌러 초기화'**
+  String get workspaceResizeHintTouch;
+
+  /// No description provided for @trackRowHintTouch.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 번 더 누르면 음을 넣는 화면이 열려요'**
+  String get trackRowHintTouch;
+
+  /// No description provided for @firstTrackHintTouch.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄을 한 번 더 누르면 음을 넣는 화면이 열려요'**
+  String get firstTrackHintTouch;
+
+  /// No description provided for @inspectorBalanceHintTouch.
+  ///
+  /// In ko, this message translates to:
+  /// **'두 번 누르면 가운데로'**
+  String get inspectorBalanceHintTouch;
+
+  /// No description provided for @rulerTooltipTouch.
+  ///
+  /// In ko, this message translates to:
+  /// **'끌어서 반복 구간 지정 · 양 끝을 끌어 조절 · 눌러서 재생 위치 이동'**
+  String get rulerTooltipTouch;
+
+  /// No description provided for @minimapOverviewTooltipTouch.
+  ///
+  /// In ko, this message translates to:
+  /// **'곡 전체 · 누르기: 재생 위치 이동 · 사각형 끌기: 그리드 이동'**
+  String get minimapOverviewTooltipTouch;
+
+  /// No description provided for @gridSelectHintTouch.
+  ///
+  /// In ko, this message translates to:
+  /// **'노트 누르기 · 빈 곳을 끌어 범위 선택'**
+  String get gridSelectHintTouch;
+
+  /// No description provided for @timelineZoomFitTouch.
+  ///
+  /// In ko, this message translates to:
+  /// **'두 번 누르면 전체 보기'**
+  String get timelineZoomFitTouch;
+
   /// No description provided for @auditionRangeLoopOn.
   ///
   /// In ko, this message translates to:

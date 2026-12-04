@@ -4496,6 +4496,33 @@ class L10nEn extends L10n {
   String get workspaceResizeHint => 'Drag to resize · Double-click to reset';
 
   @override
+  String get workspaceResizeHintTouch => 'Drag to resize · double-tap to reset';
+
+  @override
+  String get trackRowHintTouch => 'Press again to open the note editor';
+
+  @override
+  String get firstTrackHintTouch =>
+      'Press the row again to open the screen where you put the notes in';
+
+  @override
+  String get inspectorBalanceHintTouch => 'Double-tap to centre';
+
+  @override
+  String get rulerTooltipTouch =>
+      'Drag to set the loop range · drag its ends to adjust · tap to move the playhead';
+
+  @override
+  String get minimapOverviewTooltipTouch =>
+      'Whole song · tap: move the playhead · drag the box: scroll the grid';
+
+  @override
+  String get gridSelectHintTouch => 'Tap notes · drag empty space to select';
+
+  @override
+  String get timelineZoomFitTouch => 'Double-tap to fit the whole song';
+
+  @override
   String get auditionRangeLoopOn => 'Range loop on';
 
   @override

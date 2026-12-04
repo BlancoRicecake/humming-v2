@@ -20,6 +20,7 @@ import '../music/theory.dart' show TrackMeta;
 import '../music/pan.dart' show clampPan;
 import '../state/loop_prefs.dart';
 import '../theme/atoms.dart';
+import '../layout_mode.dart';
 import '../theme/tokens.dart';
 import 'touch_target.dart';
 import 'shortcut_help.dart';
@@ -435,7 +436,7 @@ class _InspectorTrackPanelState extends State<InspectorTrackPanel> {
                         ],
                       ),
                       Tooltip(
-                        message: l.inspectorBalanceHint,
+                        message: LayoutMode.touch ? l.inspectorBalanceHintTouch : l.inspectorBalanceHint,
                         waitDuration: const Duration(milliseconds: 700),
                         child: GestureDetector(
                           key: const ValueKey('inspector-pan'),

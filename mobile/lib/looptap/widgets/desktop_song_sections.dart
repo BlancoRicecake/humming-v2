@@ -20,6 +20,7 @@ import '../music/timeline_view.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
 import 'arrangement.dart' show SongSpan;
+import '../layout_mode.dart';
 import 'section_bar.dart' show LinkBadge;
 import 'touch_target.dart';
 
@@ -422,6 +423,8 @@ class _SongSectionBandState extends State<SongSectionBand> {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _click(i),
                   onSecondaryTap: () => widget.onMenu(i),
+                  // (ui-029 C: a tablet has no right click)
+                  onLongPress: LayoutMode.touch ? () => widget.onMenu(i) : null,
                   onHorizontalDragStart: (_) => _startDrag(i),
                   onHorizontalDragUpdate: (d) {
                     if (_dragIdx == i) setState(() => _dragDx += d.delta.dx);
@@ -692,7 +695,7 @@ class DesktopSectionTools extends StatelessWidget {
             ),
           ),
           Tooltip(
-            message: l.timelineZoomFit,
+            message: LayoutMode.touch ? l.timelineZoomFitTouch : l.timelineZoomFit,
             child: GestureDetector(
               key: const ValueKey('timeline-zoom-label'),
               behavior: HitTestBehavior.opaque,

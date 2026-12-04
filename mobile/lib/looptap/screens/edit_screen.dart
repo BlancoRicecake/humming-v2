@@ -61,6 +61,7 @@ import '../../api/engine_api.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/models.dart' as eng;
 import '../audio/loop_audio.dart';
+import '../input_kind.dart';
 import '../layout_mode.dart';
 import '../audio/my_sound_kit.dart';
 import '../audio/vocal_fx_processor.dart';
@@ -1626,6 +1627,7 @@ class _EditScreenState extends State<EditScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    InputKind.instance.start();
     _wideNow = LayoutMode.wideNow(context);
     LoopPrefs.instance.gridFocus.addListener(_layoutPrefsChanged);
     LoopPrefs.instance.timelineCollapsed.addListener(_layoutPrefsChanged);
@@ -2850,6 +2852,12 @@ class _EditScreenState extends State<EditScreen>
               });
               return;
             }
+            // ui-029 C: a tablet's desktop layout: the same press (a PC
+            // double-clicks the row)
+            if (_desktop && LayoutMode.touch && _arrangeView && id == _activeId && !_viewLocked && !_guided) {
+              _openTrackEditor(id);
+              return;
+            }
             setState(() {
               _activeId = id;
               _phoneSectionTools = false;
@@ -3497,7 +3505,7 @@ class _EditScreenState extends State<EditScreen>
       borderRadius: BorderRadius.circular(LTRadius.chip),
     ),
     child: Text(
-      L10n.of(context).firstTrackHint,
+      LayoutMode.touch ? L10n.of(context).firstTrackHintTouch : L10n.of(context).firstTrackHint,
       style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.bg),
     ),
   );
@@ -4010,7 +4018,7 @@ class _EditScreenState extends State<EditScreen>
                 : folded
                 ? l.editTrackPick
                 : withShortcut(context, l.minimapToArrange, DesktopShortcutId.viewToggle),
-        overviewTooltip: l.minimapOverviewTooltip,
+        overviewTooltip: LayoutMode.touch ? l.minimapOverviewTooltipTouch : l.minimapOverviewTooltip,
         icon: _meta.icon,
         color: _meta.color,
         onArrange:
@@ -4182,7 +4190,7 @@ class _EditScreenState extends State<EditScreen>
   TrackRowTools _trackRowTools() => TrackRowTools(
     names: _trackDisplayNames,
     renaming: _trackRenaming,
-    hint: L10n.of(context).trackRowHint,
+    hint: LayoutMode.touch ? L10n.of(context).trackRowHintTouch : L10n.of(context).trackRowHint,
     locked: _songSection != null || _viewLocked,
     onRename: _renameTrack,
     hasInstrument:
