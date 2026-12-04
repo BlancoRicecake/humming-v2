@@ -21,6 +21,7 @@ import '../theme/atoms.dart';
 import '../theme/tokens.dart';
 import 'arrangement.dart' show SongSpan;
 import 'section_bar.dart' show LinkBadge;
+import 'touch_target.dart';
 
 /// The section lengths the tools and the chip's handle offer.
 const List<int> kSectionBarChoices = [1, 2, 4, 8, 16];
@@ -68,7 +69,9 @@ class SongSectionBand extends StatefulWidget {
   /// Recording / counting in: nothing can be changed.
   final bool locked;
 
-  static const double height = 28;
+  /// (ui-029 B: 40 on a tablet: a chip is pressed, held and dragged with a
+  /// finger.)
+  static double get height => touchSize(28, 40);
 
   @override
   State<SongSectionBand> createState() => _SongSectionBandState();
@@ -446,8 +449,9 @@ class _SongSectionBandState extends State<SongSectionBand> {
   Widget _handle(L10n l, double width, List<(int, int)> extents) {
     final r = _rect(widget.activeIdx, width, extents);
     return Positioned(
-      left: r.right - 9,
-      width: 10,
+      // (ui-029 B: 28 wide for a finger, still ending 1 past the chip)
+      left: r.right - (touchSize(10, 28) - 1),
+      width: touchSize(10, 28),
       top: 0,
       bottom: 0,
       child: Tooltip(
@@ -539,7 +543,7 @@ class DesktopSectionTools extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: child,
     );
-    Widget action(String key, IconData icon, String text, VoidCallback? onTap, {Color? color, String? tooltip}) => Tooltip(
+    Widget action(String key, IconData icon, String text, VoidCallback? onTap, {Color? color, String? tooltip}) => TouchTarget(width: 0, child: Tooltip(
       message: tooltip ?? text,
       child: TextButton.icon(
         key: ValueKey(key),
@@ -556,8 +560,8 @@ class DesktopSectionTools extends StatelessWidget {
           shape: const StadiumBorder(side: BorderSide(color: LT.border)),
         ),
       ),
-    );
-    Widget step(String key, IconData icon, String tooltip, VoidCallback? onTap) => Tooltip(
+    ));
+    Widget step(String key, IconData icon, String tooltip, VoidCallback? onTap) => TouchTarget(child: Tooltip(
       message: tooltip,
       child: InkResponse(
         key: ValueKey(key),
@@ -569,7 +573,7 @@ class DesktopSectionTools extends StatelessWidget {
           child: Center(child: Ms(icon, size: 16, color: onTap == null || locked ? LT.t3 : LT.t1)),
         ),
       ),
-    );
+    ));
     final tools = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -591,7 +595,7 @@ class DesktopSectionTools extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final b in kSectionBarChoices)
-                Tooltip(
+                TouchTarget(width: 0, child: Tooltip(
                   message: l.sectionChipBars(b),
                   child: Semantics(
                     selected: b == bars,
@@ -599,7 +603,7 @@ class DesktopSectionTools extends StatelessWidget {
                       key: ValueKey('section-tool-bars-$b'),
                       onTap: locked || b == bars ? null : () => onBars(b),
                       child: Container(
-                        constraints: const BoxConstraints(minWidth: 30),
+                        constraints: BoxConstraints(minWidth: touchSize(30, 40)),
                         height: 32,
                         margin: const EdgeInsets.all(2),
                         padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -615,7 +619,7 @@ class DesktopSectionTools extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
+                )),
             ],
           ),
         ),
@@ -681,7 +685,7 @@ class DesktopSectionTools extends StatelessWidget {
             message: l.timelineZoomOut,
             child: IconButton(
               key: const ValueKey('timeline-zoom-out'),
-              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+              constraints: BoxConstraints.tightFor(width: touchSize(36), height: touchSize(36)),
               padding: EdgeInsets.zero,
               onPressed: zoom.zoomOut,
               icon: const Icon(Icons.remove, size: 16),
@@ -695,7 +699,7 @@ class DesktopSectionTools extends StatelessWidget {
               onDoubleTap: zoom.fit,
               child: SizedBox(
                 width: 46,
-                height: 36,
+                height: touchSize(36),
                 child: Center(child: Text(zoom.label, style: LTType.mono(size: 12, color: LT.t2))),
               ),
             ),
@@ -704,7 +708,7 @@ class DesktopSectionTools extends StatelessWidget {
             message: l.timelineZoomIn,
             child: IconButton(
               key: const ValueKey('timeline-zoom-in'),
-              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+              constraints: BoxConstraints.tightFor(width: touchSize(36), height: touchSize(36)),
               padding: EdgeInsets.zero,
               onPressed: zoom.zoomIn,
               icon: const Icon(Icons.add, size: 16),

@@ -21,6 +21,7 @@ import '../music/pan.dart' show clampPan;
 import '../state/loop_prefs.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
+import 'touch_target.dart';
 import 'shortcut_help.dart';
 import 'surfaces/grid_chrome.dart';
 
@@ -92,7 +93,7 @@ class DesktopInspector extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
+          TouchBand(child: SizedBox(
             height: headerHeight,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -127,7 +128,7 @@ class DesktopInspector extends StatelessWidget {
                 ],
               ),
             ),
-          ),
+          )),
           const Divider(height: 1, thickness: 1, color: LT.border),
           Expanded(
             child:
@@ -536,10 +537,12 @@ class _InspectorTrackPanelState extends State<InspectorTrackPanel> {
                                           behavior: HitTestBehavior.opaque,
                                           onTap: () => setState(() => _renaming = true),
                                           // 36 px wide, as tall as the name line
-                                          child: const SizedBox(
-                                            width: 36,
-                                            height: 24,
-                                            child: Center(child: Ms(LtIcons.edit, size: 15, color: LT.t3)),
+                                          child: const TouchTarget(
+                                            child: SizedBox(
+                                              width: 36,
+                                              height: 24,
+                                              child: Center(child: Ms(LtIcons.edit, size: 15, color: LT.t3)),
+                                            ),
                                           ),
                                         ),
                                       ),

@@ -2,6 +2,7 @@ import '../widgets/desktop_workspace.dart';
 import '../widgets/desktop_top_bar.dart';
 import '../widgets/desktop_section_band.dart';
 import '../widgets/timeline_minimap.dart';
+import '../widgets/touch_target.dart';
 import '../widgets/surfaces/pitch_grid_surface.dart'
     show PitchGridLook, GridReveal, PitchGridViewLink, PitchKeyHighlight;
 import '../widgets/surfaces/grid_chrome.dart';
@@ -465,7 +466,9 @@ class _EditScreenState extends State<EditScreen>
     if (mounted && !_syncingLayout) setState(() {});
   }
 
-  double _trackLabelWidth = 220;
+  // (ui-029 B: a tablet's row buttons are 44 wide each: the names keep
+  // their room)
+  double _trackLabelWidth = LayoutMode.touch ? 300 : 220;
 
   // ui-001 stage 3: the roll view the minimap follows (owned by the StepGrid),
   // the arrange view's timeline zoom/scroll while the edit view is shown, the
@@ -2787,7 +2790,7 @@ class _EditScreenState extends State<EditScreen>
           labelWidth: _desktop ? _trackLabelWidth : 170,
           showHeader: _desktop,
           touchRows: !_desktop,
-          addTrackHeight: _desktop ? 30 : 40,
+          addTrackHeight: _desktop ? touchSize(30) : 40,
           // ui-020 G: the desktop's track names; C: a long press on a name
           // opens the track window (the rows are no longer dragged: the
           // window moves a track up / down)
@@ -3791,10 +3794,12 @@ class _EditScreenState extends State<EditScreen>
   Widget _desktopToolRow(bool pitched) {
     return SizedBox(
       key: const ValueKey('desktop-tool-row'),
-      height: 40,
+      // (ui-029 B: 44 on a tablet; a press anywhere in the row's height
+      // reaches the tool at that place)
+      height: touchSize(40),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
+        child: TouchBand(child: Row(
           children: [
             if (_hasInputToggle) ...[
               _inputToggle(),
@@ -3842,7 +3847,7 @@ class _EditScreenState extends State<EditScreen>
             // ui-001 stage 5: in-key toggle and the primary hum button
             ..._toolRowEnd(),
           ],
-        ),
+        )),
       ),
     );
   }

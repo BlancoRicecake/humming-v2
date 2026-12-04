@@ -10,7 +10,9 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../music/solo_status.dart';
+import '../layout_mode.dart';
 import '../theme/tokens.dart';
+import 'touch_target.dart';
 
 /// Solo controls for the desktop track header (only while a Solo is active).
 class DesktopSoloHeader extends StatelessWidget {
@@ -50,19 +52,25 @@ class DesktopSoloHeader extends StatelessWidget {
     Widget link(String key, String text, VoidCallback? onTap, Color color) =>
         GestureDetector(
           key: ValueKey(key),
+          // (ui-029 B: on a tablet the words take a finger: wider, and the
+          // header's whole height)
+          behavior: HitTestBehavior.opaque,
           onTap: enabled ? onTap : null,
-          child: Text(
-            text,
-            maxLines: 1,
-            style: LTType.inter(
-              size: 10,
-              weight: FontWeight.w800,
-              color: enabled ? color : LT.t3,
-              height: 1,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: LayoutMode.touch ? 8 : 0),
+            child: Text(
+              text,
+              maxLines: 1,
+              style: LTType.inter(
+                size: 10,
+                weight: FontWeight.w800,
+                color: enabled ? color : LT.t3,
+                height: 1,
+              ),
             ),
           ),
         );
-    return FittedBox(
+    return TouchBand(child: FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
       child: Row(
@@ -100,6 +108,6 @@ class DesktopSoloHeader extends StatelessWidget {
           ],
         ],
       ),
-    );
+    ));
   }
 }

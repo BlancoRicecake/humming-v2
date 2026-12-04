@@ -147,6 +147,8 @@ void main() {
   testWidgets(
     'desktop section band supports keyboard menu, rename and 28px targets',
     (tester) async {
+      // (ui-029: the band is a PC's here; on a tablet it is 40 high)
+      EditScreen.debugDesktopOverride = true;
       var menus = 0;
       final verse = Section(id: 'keyboard-section', name: 'Verse');
       final renaming = ValueNotifier<int?>(null);

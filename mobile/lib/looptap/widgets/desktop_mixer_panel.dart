@@ -16,6 +16,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../music/theory.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
+import 'touch_target.dart';
 
 class DesktopMixerPanel extends StatefulWidget {
   const DesktopMixerPanel({
@@ -46,8 +47,11 @@ class DesktopMixerPanel extends StatefulWidget {
   /// The close button and Esc (while the focus is inside the panel).
   final VoidCallback onClose;
 
-  static const double headerHeight = 36, bodyHeight = 136;
-  static const double height = headerHeight + bodyHeight;
+  /// (ui-029 B: on a tablet the close button and the Solo / mute buttons
+  /// take 44.)
+  static double get headerHeight => touchSize(36, 45); // (44 and the line under it)
+  static double get bodyHeight => touchSize(136, 150);
+  static double get height => headerHeight + bodyHeight;
 
   /// A strip is never narrower than this: 960 x 600 still shows four.
   static const double minStripWidth = 150;
@@ -120,10 +124,10 @@ class _DesktopMixerPanelState extends State<DesktopMixerPanel> {
             key: const ValueKey('mixer-panel-close'),
             radius: 18,
             onTap: widget.onClose,
-            child: const SizedBox(
-              width: 36,
-              height: 36,
-              child: Center(child: Ms(LtIcons.close, size: 18, color: LT.t2)),
+            child: SizedBox(
+              width: touchSize(36),
+              height: touchSize(36),
+              child: const Center(child: Ms(LtIcons.close, size: 18, color: LT.t2)),
             ),
           ),
         ),
@@ -289,7 +293,7 @@ class _DesktopMixerPanelState extends State<DesktopMixerPanel> {
     Color fill,
     Color onFill,
     VoidCallback onTap,
-  ) => Semantics(
+  ) => TouchTarget(child: Semantics(
     toggled: on,
     child: TextButton(
       key: ValueKey(key),
@@ -317,5 +321,5 @@ class _DesktopMixerPanelState extends State<DesktopMixerPanel> {
         ),
       ),
     ),
-  );
+  ));
 }

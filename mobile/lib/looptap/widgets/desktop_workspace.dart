@@ -8,6 +8,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../theme/tokens.dart';
 import 'desktop_song_sections.dart' show TimelineZoom;
 import 'shortcut_help.dart';
+import 'touch_target.dart';
 import '../music/audition.dart';
 import '../music/timeline_view.dart';
 
@@ -205,7 +206,8 @@ class DesktopTimeline extends StatefulWidget {
 
   /// The zoom row above the content and the scroll bar under it ([builder]).
   static const double headerHeight = 32;
-  static const double scrollBarHeight = 14;
+  /// (ui-029 C: 28 on a tablet: the strip is dragged with a finger.)
+  static double get scrollBarHeight => touchSize(14, 28);
   @override
   State<DesktopTimeline> createState() => _DesktopTimelineState();
 }
@@ -538,7 +540,7 @@ class _DesktopTimelineState extends State<DesktopTimeline> {
                         scrollDirection: Axis.horizontal,
                         child: SizedBox(
                           width: widget.labelWidth + 8 + _laneWidth * _ez,
-                          height: 14,
+                          height: DesktopTimeline.scrollBarHeight,
                         ),
                       ),
                     ),
@@ -587,7 +589,8 @@ class DesktopSplitHandle extends StatelessWidget {
   final bool folded;
   final VoidCallback? onFold;
   final String? foldTooltip;
-  static const double height = 16;
+  /// (ui-029 B: 28 on a tablet, for a finger.)
+  static double get height => touchSize(16, 28);
   static const double _keyStep = 24;
 
   @override
@@ -660,7 +663,7 @@ class DesktopSplitHandle extends StatelessWidget {
                 key: const ValueKey('edit-tracks-fold'),
                 behavior: HitTestBehavior.opaque,
                 onTap: fold,
-                child: Container(
+                child: TouchTarget(height: 28, child: Container(
                   width: 30,
                   height: 16,
                   decoration: BoxDecoration(
@@ -673,7 +676,7 @@ class DesktopSplitHandle extends StatelessWidget {
                     size: 14,
                     color: LT.t2,
                   ),
-                ),
+                )),
               ),
             ),
           ),

@@ -7,6 +7,7 @@ import '../../models/loop_models.dart';
 import '../../music/theory.dart' show kBeatsPerBar, kStepsPerBeat;
 import '../../music/timeline_view.dart';
 import '../../theme/tokens.dart';
+import '../touch_target.dart';
 import 'pitch_grid_surface.dart' show PitchGridAxis;
 
 /// Shares the piano-roll time axis. Chord notes keep the same time position;
@@ -114,7 +115,8 @@ class _VelocityLaneState extends State<VelocityLane> {
     for (var i = 0; i < widget.notes.length; i++) {
       final n = widget.notes[i];
       if (n.startSteps < 0 || n.startSteps >= widget.steps) continue;
-      if ((_x(n.startSteps) + offsets[i] - p.dx).abs() <= 8) {
+      // (ui-029 B: 22 for a finger; the nearest bar wins)
+      if ((_x(n.startSteps) + offsets[i] - p.dx).abs() <= touchSize(8, 22)) {
         candidates.add(i);
       }
     }

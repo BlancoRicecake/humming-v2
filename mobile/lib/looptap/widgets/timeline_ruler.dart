@@ -4,6 +4,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../music/audition.dart';
 import '../music/timeline_view.dart';
 import '../theme/tokens.dart';
+import 'touch_target.dart';
 
 class TimelineRuler extends StatefulWidget {
   const TimelineRuler({
@@ -45,7 +46,8 @@ class _TimelineRulerState extends State<TimelineRuler> {
   int _anchor = 0;
   PlaybackRange? _preview;
 
-  static const double _handleSlop = 8;
+  // (ui-029 B: 22 for a finger)
+  static double get _handleSlop => touchSize(8, 22);
 
   int get _bars => (widget.steps / 16).ceil().clamp(1, 1 << 20);
   double _stepAt(double dx, double width) => widget.view.stepAt(dx / width);

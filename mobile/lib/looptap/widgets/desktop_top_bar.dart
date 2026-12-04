@@ -14,7 +14,9 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
+import '../layout_mode.dart';
 import 'shortcut_help.dart';
+import 'touch_target.dart';
 import 'transport_bar.dart' show BpmPopover;
 
 class DesktopTopBar extends StatefulWidget {
@@ -177,7 +179,9 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
       // right group fits beside it; on a narrow window (960 minimum) the
       // centre slides left and the title takes what remains (ellipsis).
       child: LayoutBuilder(builder: (context, constraints) {
-        final width = constraints.maxWidth;
+        // (ui-029 B: a tablet's buttons take 44 each: the narrow-window
+        // rules start that much earlier)
+        final width = constraints.maxWidth - (LayoutMode.touch ? 96 : 0);
         // Give the editable title and save status a full row when enlarged
         // labels would otherwise consume the available space.
         final stacked = largeText && width < 1280;
@@ -274,7 +278,12 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
     );
     final retry = widget.onRetrySave;
     if (!widget.saveFailed || retry == null) {
-      return Semantics(liveRegion: true, child: line);
+      // (a slot too narrow for the dot: nothing, rather than an overflow)
+      return LayoutBuilder(
+        builder:
+            (context, box) =>
+                box.maxWidth < 14 ? const SizedBox.shrink() : Semantics(liveRegion: true, child: line),
+      );
     }
     return Tooltip(
       message: l.saveStateRetry,
@@ -384,7 +393,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
       return cell;
     }
 
-    return Tooltip(
+    return TouchTarget(width: 0, child: Tooltip(
       message:
           widget.noTracks
               ? ''
@@ -410,7 +419,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   // ── centre: metronome · count-in · loop · stop · play · play all · record · song info ──
@@ -514,7 +523,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
         ),
         if (widget.showRecord) ...[
           const SizedBox(width: 6),
-          Tooltip(
+          TouchTarget(child: Tooltip(
             message: withShortcut(context, l.shortcutRecord, DesktopShortcutId.record),
             child: GestureDetector(
               key: const ValueKey('top-record'),
@@ -543,7 +552,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
                 ),
               ),
             ),
-          ),
+          )),
         ],
         const SizedBox(width: 12),
         _songInfo(l, compact: compact),
@@ -572,7 +581,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
   // ui-008 C: BPM | key only. The section length is the arrange view's
   // section tools row now.
   Widget _songInfo(L10n l, {bool compact = false}) {
-    return KeyedSubtree(
+    return TouchTarget(width: 0, child: KeyedSubtree(
       key: const ValueKey('top-song-info'),
       child: Container(
           height: 36,
@@ -614,7 +623,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
                     key: const ValueKey('top-bpm'),
                     behavior: HitTestBehavior.opaque,
                     onTap: _toggleBpm,
-                    child: Row(
+                    child: TouchTarget(width: 36, height: 34, child: Row(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
@@ -625,7 +634,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
                           Text('BPM', style: LTType.inter(size: 9, color: LT.t3)),
                         ],
                       ],
-                    ),
+                    )),
                   ),
                 ),
               ),
@@ -637,7 +646,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
                   key: const ValueKey('top-key'),
                   behavior: HitTestBehavior.opaque,
                   onTap: widget.onKey,
-                  child: ConstrainedBox(
+                  child: TouchTarget(width: 36, height: 34, child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: compact ? 44 : double.infinity),
                     child: Text(
                       widget.keyLabel,
@@ -645,13 +654,13 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
                       overflow: TextOverflow.ellipsis,
                       style: LTType.inter(size: 12, weight: FontWeight.w700, color: LT.lime),
                     ),
-                  ),
+                  )),
                 ),
               ),
             ],
           ),
       ),
-    );
+    ));
   }
 
   // ── right: undo · redo · mixer · shortcuts · export ──
@@ -697,7 +706,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
           onTap: widget.onShortcuts,
         ),
         const SizedBox(width: 10),
-        Tooltip(
+        TouchTarget(width: 0, child: Tooltip(
           message: l.projectOptionExport,
           child: GestureDetector(
             key: const ValueKey('top-export'),
@@ -740,7 +749,7 @@ class _DesktopTopBarState extends State<DesktopTopBar> {
               ),
             ),
           ),
-        ),
+        )),
       ],
     );
   }
@@ -785,7 +794,7 @@ class _ToolButton extends StatelessWidget {
   final bool active;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
+  Widget build(BuildContext context) => TouchTarget(child: Tooltip(
     message: tooltip,
     child: GestureDetector(
       onTap: onTap,
@@ -801,5 +810,5 @@ class _ToolButton extends StatelessWidget {
         child: Center(child: Ms(icon, size: 18, color: active ? LT.lime : LT.t2)),
       ),
     ),
-  );
+  ));
 }

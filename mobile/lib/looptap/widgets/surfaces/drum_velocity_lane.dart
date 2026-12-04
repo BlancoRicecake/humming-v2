@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/material.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../touch_target.dart';
 
 import '../../models/loop_models.dart';
 import '../../theme/tokens.dart';
@@ -68,7 +69,7 @@ class _DrumVelocityLaneState extends State<DrumVelocityLane> {
       for (final n in widget.notes)
         if (n.startSteps >= 0 &&
             n.startSteps < widget.steps &&
-            (_x(n) - p.dx).abs() <= 10)
+            (_x(n) - p.dx).abs() <= touchSize(10, 22))
           n,
     ];
     if (candidates.isEmpty) return null;

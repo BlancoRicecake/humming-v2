@@ -14,7 +14,10 @@ import '../models/loop_models.dart';
 import '../music/theory.dart';
 import '../music/audition.dart';
 import '../music/timeline_view.dart';
+import '../layout_mode.dart';
+import 'desktop_song_sections.dart' show SongSectionBand;
 import 'timeline_ruler.dart';
+import 'touch_target.dart';
 import '../theme/atoms.dart';
 import '../theme/tokens.dart';
 
@@ -201,8 +204,9 @@ class Arrangement extends StatelessWidget {
 
   /// A thin row's height: 23 px (26 with the gap under it: WO-04 "트랙 줄
   /// 높이 26, 안쪽 줄 22"), or more when the text is larger.
+  /// (ui-029 B: 33 on a tablet, 36 with the gap, for a finger.)
   static double thinRowHeightFor(TextScaler scaler) =>
-      math.max(23.0, scaler.scale(13) * 1.4 + 4);
+      math.max(LayoutMode.touch ? 33.0 : 23.0, scaler.scale(13) * 1.4 + 4);
 
   /// ui-008 F (desktop): track names, the row menu, the muted look.
   final TrackRowTools? tools;
@@ -230,7 +234,9 @@ class Arrangement extends StatelessWidget {
   final double? minRowHeight;
 
   /// The header above the lanes when a section band is shown (desktop).
-  static const double bandHeaderHeight = 48;
+  /// (The band, 4, the ruler's 16. ui-029 B: the band is higher on a
+  /// tablet.)
+  static double get bandHeaderHeight => SongSectionBand.height + 20;
 
   /// Row height limits for [min] .. [max] at this text scale (a row never
   /// gets shorter than its text).
@@ -584,10 +590,10 @@ class Arrangement extends StatelessWidget {
                     (d) => onLabelWidthChanged!(
                       labelWidth + d.delta.dx,
                     ),
-                child: const SizedBox(
-                  width: 16,
+                child: SizedBox(
+                  width: touchSize(16, 28),
                   height: 28,
-                  child: Icon(
+                  child: const Icon(
                     Icons.drag_indicator,
                     size: 13,
                     color: LT.t3,
@@ -641,7 +647,7 @@ class Arrangement extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         SizedBox(
-                          height: 28,
+                          height: SongSectionBand.height,
                           child: Row(
                             children: [
                               Expanded(
@@ -934,9 +940,11 @@ class _Row extends StatelessWidget {
                   key: ValueKey('solo-${meta.id}'),
                   onTap: onToggleSolo,
                   behavior: HitTestBehavior.opaque,
+                  // (ui-029 B: the desktop row on a tablet: 44 wide, the
+                  // row's height)
                   child: SizedBox(
-                    width: touch ? 36 : 22,
-                    height: touch ? double.infinity : 32,
+                    width: touch ? 36 : touchSize(22),
+                    height: touch || LayoutMode.touch ? double.infinity : 32,
                     child: Center(
                       child: Text(
                         'S',
@@ -989,8 +997,8 @@ class _Row extends StatelessWidget {
                   onTap: onToggleMute,
                   behavior: HitTestBehavior.opaque,
                   child: SizedBox(
-                    width: 22,
-                    height: 32,
+                    width: touchSize(22),
+                    height: LayoutMode.touch ? double.infinity : 32,
                     child: Center(
                       child: Ms(
                         muted ? LtIcons.volumeOff : LtIcons.volumeUp,
@@ -1008,10 +1016,10 @@ class _Row extends StatelessWidget {
                     key: ValueKey('track-menu-${meta.id}'),
                     onTap: () => menu.isOpen ? menu.close() : menu.open(),
                     behavior: HitTestBehavior.opaque,
-                    child: const SizedBox(
-                      width: 22,
-                      height: 32,
-                      child: Center(child: Ms(Icons.more_vert, size: 15, color: LT.t2)),
+                    child: SizedBox(
+                      width: touchSize(22),
+                      height: LayoutMode.touch ? double.infinity : 32,
+                      child: const Center(child: Ms(Icons.more_vert, size: 15, color: LT.t2)),
                     ),
                   ),
                 ),
