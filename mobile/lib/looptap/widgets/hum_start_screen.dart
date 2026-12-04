@@ -141,7 +141,13 @@ class HumStartScreen extends StatefulWidget {
     this.listenSwitch = false,
     this.beforeTake,
     this.phone = false,
+    this.micList,
   });
+
+  /// ui-029 H: the ready screen lists the microphones (a PC). A phone and a
+  /// tablet record with their own microphone: its name alone. null: as
+  /// [phone] says.
+  final bool? micList;
 
   /// ui-024 E: the phone's look. The same three steps and words, lower (a
   /// landscape phone is 375 to 430 high), without what belongs to a
@@ -558,7 +564,7 @@ class HumStartScreenState extends State<HumStartScreen> {
             const Ms(LtIcons.mic, size: 18, color: LT.t1),
             const SizedBox(width: 4),
             // (a phone records with its own microphone: no list)
-            if (phone)
+            if (!(widget.micList ?? !phone))
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(

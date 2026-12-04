@@ -378,6 +378,14 @@ class _EditScreenState extends State<EditScreen>
           ? LoopPrefs.instance.vocalBackingOn.value
           : (_vocalRoute ?? HeadsetRoute.none) != HeadsetRoute.none;
 
+  /// What the desktop record screen says: a take is recorded with the
+  /// backing and the click. (A PC: the switch's value; a tablet: its
+  /// headset, and the switch only where the device cannot be asked.)
+  bool get _vocalHeard =>
+      _pc
+          ? _vocalRoute != HeadsetRoute.none || LoopPrefs.instance.vocalBackingOn.value
+          : _vocalEarphones;
+
   /// The beats of a take that has no click (shown on the record screen).
   final BeatSignal _vocalBeat = BeatSignal();
 
@@ -675,15 +683,16 @@ class _EditScreenState extends State<EditScreen>
 
   bool _humAsking = false;
 
-  /// The rule holds on the desktop screens: "start with a hum" and the
-  /// editor's hum window. (A PC cannot tell whether headphones are on: the
-  /// saved value alone decides.) The phone's hum, and its guided panel, are
-  /// as they were: always heard.
-  bool get _humListenRule => _desktop && (!_guided || _humStart);
+  /// The rule holds on a PC's screens: "start with a hum" and the editor's
+  /// hum window. (A PC cannot tell whether headphones are on: the saved
+  /// value alone decides.) The phone's guided panel is as it was: always
+  /// heard.
+  bool get _humListenRule => _pc && (!_guided || _humStart);
 
-  /// ui-024 E: the phone's "start with a hum". The phone knows whether a
-  /// headset is on (the vocal screen's watch, ui-023 B).
-  bool get _phoneHumStart => !_desktop && _humStart;
+  /// ui-024 E: "start with a hum" on a phone or a tablet (ui-029 H: a
+  /// tablet shows the desktop screen). The device knows whether a headset
+  /// is on (the vocal screen's watch, ui-023 B).
+  bool get _phoneHumStart => !_pc && _humStart;
 
   /// ui-030 A: the phone's hum window inside the editor is open. The same
   /// rule as "start with a hum": the phone says whether a headset is on.
@@ -6206,7 +6215,8 @@ class _EditScreenState extends State<EditScreen>
 
   Future<void> _openHum() async {
     if (_noTracks) return; // ui-006 D: no track to put the notes on
-    if (!_desktop && !_guided) {
+    // (ui-029 H: a tablet too: the window follows the device's headset)
+    if (!_pc && !_guided) {
       await _openPhoneHum();
       return;
     }
@@ -6255,7 +6265,7 @@ class _EditScreenState extends State<EditScreen>
     _takePlayer?.stop();
     if (_playingTake) setState(() => _playingTake = false);
     final l = L10n.of(context);
-    final beatbox = _phoneDrumTrack;
+    final beatbox = _phoneDrumTrack || _drumDesk;
     _phoneHumWindow = true;
     _watchVocalRoute();
     try {
@@ -6827,8 +6837,9 @@ class _EditScreenState extends State<EditScreen>
         if (mounted && route != _vocalRoute) setState(() => _vocalRoute = route);
       });
     }
-    // ui-023 A: a phone's take without the click shows the beat
-    final silent = !_desktop && take != null && take.route == HeadsetRoute.none;
+    // ui-023 A: a phone's (ui-029: a tablet's) take without the click shows
+    // the beat
+    final silent = !_pc && take != null && take.route == HeadsetRoute.none;
     Widget surface(RecordTakeView? state) => ValueListenableBuilder<double>(
       valueListenable: _playStep,
       builder: (context, step, _) {
@@ -6848,10 +6859,7 @@ class _EditScreenState extends State<EditScreen>
           phone: !_desktop,
           beat: silent ? _vocalBeat : null,
           bpm: _bpm,
-          note:
-              _vocalRoute == HeadsetRoute.none && !LoopPrefs.instance.vocalBackingOn.value
-                  ? l.vocalRecNoBacking
-                  : null,
+          note: _vocalHeard ? null : l.vocalRecNoBacking,
         );
       },
     );
@@ -7038,11 +7046,16 @@ class _EditScreenState extends State<EditScreen>
       // what is on the take: a click goes to the sound side
       _vocalTool('vocal-sound-chip', LtIcons.graphicEq, _vocalSoundLabel(l), !song && !locked ? () => _setVocalView('sound') : null, color: _meta.color),
       // (2026-12-01) how the singer listens, where the program cannot tell
-      if (_vocalRoute == HeadsetRoute.none) ...[
+      // (ui-029 H: a tablet knows; it says how the take will be recorded,
+      // and has the switch only where the device cannot be asked)
+      if (_pc ? _vocalRoute == HeadsetRoute.none : _vocalRouteUnknown) ...[
         const SizedBox(width: 6),
         // (ui-028: one switch with the hum screens; on, a take plays the
         // backing and the click)
         ListenModeSwitch(id: 'vocal-backing-toggle', enabled: !locked),
+      ] else if (!_pc) ...[
+        const SizedBox(width: 6),
+        ListenModeStatus(earphones: _vocalEarphones),
       ],
     ];
   }
@@ -8607,8 +8620,10 @@ class _EditScreenState extends State<EditScreen>
                       // ui-028: through speakers the beat is shown
                       beat: _humBeat,
                       heard: _humHeard,
-                      // (a phone knows how the singer listens: no switch)
-                      listenSwitch: _desktop,
+                      // (a phone and a tablet know how the singer listens: no
+                      // switch; and they record with their own microphone)
+                      listenSwitch: _pc,
+                      micList: _pc,
                       beforeTake: _askHumListening,
                       onRecordedMs: (ms) => _humRecordedMs = ms,
                       maxMs: kGuidedHumMaxMs,

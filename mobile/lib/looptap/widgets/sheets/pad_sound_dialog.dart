@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'dart:io';
 
+import '../../layout_mode.dart';
 import '../../music/my_sound_export.dart';
 import '../../music/pad_sounds.dart';
 import '../../state/loop_prefs.dart';
@@ -772,6 +773,9 @@ class _PadSoundDialogState extends State<_PadSoundDialog> {
       const SizedBox(height: 10),
       const Divider(height: 1, color: LT.border),
       const SizedBox(height: 6),
+      // (ui-029 G: a save window is a PC's; a tablet makes and picks sounds
+      // but has no kit file to save)
+      if (LayoutMode.desktopOs)
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(

@@ -28,6 +28,44 @@ Future<bool?> askListenMode(BuildContext context, {bool phone = false}) async {
   return earphones;
 }
 
+/// ui-029 H: how a take will be recorded where the device knows it (a
+/// tablet's desktop record screen): the switch's look, nothing to press.
+class ListenModeStatus extends StatelessWidget {
+  const ListenModeStatus({super.key, required this.earphones});
+  final bool earphones;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final color = earphones ? LT.lime : null;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const ValueKey('vocal-listen-status'),
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: LT.surface2,
+          borderRadius: BorderRadius.circular(LTRadius.pill),
+          border: Border.all(color: color == null ? LT.border : color.withValues(alpha: .5)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Ms(earphones ? LtIcons.headphones : LtIcons.headsetOff, size: 16, color: color ?? LT.t2),
+            const SizedBox(width: 6),
+            Text(
+              earphones ? l.vocalBackingToggle : l.phoneListenSpeaker,
+              maxLines: 1,
+              style: LTType.inter(size: 12, weight: FontWeight.w700, color: color ?? LT.t1),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The switch: an icon and "listening on headphones", lime when on, with a
 /// tooltip that says what on and off do.
 class ListenModeSwitch extends StatelessWidget {
