@@ -1133,6 +1133,7 @@
   "vocalAskSpeakersSub": "반주와 박자 소리 없이 녹음해요. 화면의 숫자로 박자를 봐요.",
   "vocalAskLater": "나중에 녹음 화면의 \"이어폰으로 듣는 중\"에서 바꿀 수 있어요.",
   "vocalBackingToggle": "이어폰으로 듣는 중",
+  "vocalBackingToggleOff": "스피커로 듣는 중",
   "vocalBackingTipOn": "켜짐: 반주와 박자 소리를 들으며 녹음해요",
   "vocalBackingTipOff": "꺼짐: 반주와 박자 소리 없이 녹음해요. 이어폰을 쓰면 켜 주세요",
   "vocalRangeSection": "이 섹션",

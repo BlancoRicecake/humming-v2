@@ -353,9 +353,11 @@ void main() {
 
     uiTest('the switch on the record screen turns it on and off, and using it is an answer', (tester) async {
       await open(tester);
-      expect(find.descendant(of: k('vocal-backing-toggle'), matching: find.text('이어폰으로 듣는 중')), findsOneWidget);
+      // (QA 2026-12-05: off, the switch says what is chosen)
+      expect(find.descendant(of: k('vocal-backing-toggle'), matching: find.text('스피커로 듣는 중')), findsOneWidget);
       expect(find.text('반주와 박자 소리 없이 녹음돼요'), findsOneWidget);
       await press(tester, 'vocal-backing-toggle');
+      expect(find.descendant(of: k('vocal-backing-toggle'), matching: find.text('이어폰으로 듣는 중')), findsOneWidget);
       expect(LoopPrefs.instance.vocalBackingOn.value, isTrue);
       expect(LoopPrefs.instance.vocalBackingAsked.value, isTrue);
       expect(find.text('반주와 박자 소리 없이 녹음돼요'), findsNothing);

@@ -628,9 +628,15 @@ class DesktopSplitHandle extends StatelessWidget {
     this.folded = false,
     this.onFold,
     this.foldTooltip,
+    this.resizable = true,
   });
   final ValueChanged<double> onDelta;
   final VoidCallback onReset;
+
+  /// (QA 2026-12-05) false: there is no room to resize into (one track: the
+  /// list above is as low and as high as it gets). No grip, no "drag to
+  /// resize", nothing to drag; the fold button stays.
+  final bool resizable;
 
   /// ui-009 B: a 30 x 16 button beside the grip folds the list above the
   /// handle away / brings it back. Null [onFold] = no button.
@@ -643,7 +649,9 @@ class DesktopSplitHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final handle = Semantics(
+    final Widget handle = !resizable
+        ? SizedBox(key: const ValueKey('split-handle-fixed'), height: height, width: double.infinity)
+        : Semantics(
       label: L10n.of(context).workspaceResize,
       onIncrease: () => onDelta(_keyStep),
       onDecrease: () => onDelta(-_keyStep),

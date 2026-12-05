@@ -2721,6 +2721,9 @@ class L10nKo extends L10n {
   String get vocalBackingToggle => '이어폰으로 듣는 중';
 
   @override
+  String get vocalBackingToggleOff => '스피커로 듣는 중';
+
+  @override
   String get vocalBackingTipOn => '켜짐: 반주와 박자 소리를 들으며 녹음해요';
 
   @override

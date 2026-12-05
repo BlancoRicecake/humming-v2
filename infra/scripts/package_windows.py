@@ -29,7 +29,14 @@ NATIVE = {
 }
 REQUIRED = {'HumTrack.exe', 'flutter_windows.dll', 'data/app.so',
             'data/icudtl.dat', 'data/flutter_assets/NOTICES.Z',
-            'data/flutter_assets/assets/legal/GeneralUser-GS-LICENSE.txt'}
+            'data/flutter_assets/assets/legal/GeneralUser-GS-LICENSE.txt',
+            # (QA 2026-12-05) without these the program starts and a feature
+            # is dead: instrument input, MP3, the file windows, recording,
+            # playing a take, the sign-in link, opening a web page
+            'humtrack_guitar.dll', 'humtrack_mp3.dll',
+            'file_selector_windows_plugin.dll', 'record_windows_plugin.dll',
+            'audioplayers_windows_plugin.dll', 'app_links_plugin.dll',
+            'url_launcher_windows_plugin.dll'}
 CONFIG = {'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'ENGINE_URL', 'SENTRY_DSN_MOBILE'}
 # ops-002: where the public installer is served from. The program accepts an
 # installer only over https from hum-track.com or a subdomain of it.

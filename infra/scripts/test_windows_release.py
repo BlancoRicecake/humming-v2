@@ -76,6 +76,18 @@ class WindowsReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.pack()
         self.assertFalse((self.root / 'candidate').exists())
 
+    def test_missing_native_part_is_refused_before_output(self):
+        for name in ['humtrack_guitar.dll', 'humtrack_mp3.dll', 'file_selector_windows_plugin.dll',
+                     'record_windows_plugin.dll', 'audioplayers_windows_plugin.dll',
+                     'app_links_plugin.dll', 'url_launcher_windows_plugin.dll']:
+            with self.subTest(name=name):
+                kept = (self.build / name).read_bytes()
+                (self.build / name).unlink()
+                with self.assertRaisesRegex(ValueError, 'Incomplete Flutter distribution'):
+                    self.pack()
+                self.assertFalse((self.root / 'candidate').exists())
+                (self.build / name).write_bytes(kept)
+
     def test_invalid_license_bundle_is_refused_before_output(self):
         (self.build / 'data/flutter_assets/NOTICES.Z').write_bytes(b'corrupt bundle')
         with self.assertRaises(ValueError): self.pack()

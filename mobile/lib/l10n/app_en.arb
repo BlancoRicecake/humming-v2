@@ -985,6 +985,7 @@
   "vocalAskSpeakersSub": "No backing and no click while you record. Follow the count on screen.",
   "vocalAskLater": "You can change this later with \"Listening on headphones\" on the record screen.",
   "vocalBackingToggle": "Listening on headphones",
+  "vocalBackingToggleOff": "Listening on speakers",
   "vocalBackingTipOn": "On: you hear the backing and the click while you record",
   "vocalBackingTipOff": "Off: no backing and no click while you record. Turn it on when you use headphones",
   "vocalRangeSection": "This section",

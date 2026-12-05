@@ -46,7 +46,7 @@ class LongL10nDelegate extends LocalizationsDelegate<L10n> {
 
 /// How many texts the stand-in covers (a test compares it with the ARB file,
 /// so a forgotten regeneration is noticed).
-const int kLongL10nTexts = 1403;
+const int kLongL10nTexts = 1404;
 
 class LongL10n extends L10nKo {
   @override
@@ -1509,6 +1509,8 @@ class LongL10n extends L10nKo {
   String get vocalAskLater => longText(super.vocalAskLater);
   @override
   String get vocalBackingToggle => longText(super.vocalBackingToggle);
+  @override
+  String get vocalBackingToggleOff => longText(super.vocalBackingToggleOff);
   @override
   String get vocalBackingTipOn => longText(super.vocalBackingTipOn);
   @override

@@ -5035,6 +5035,12 @@ abstract class L10n {
   /// **'이어폰으로 듣는 중'**
   String get vocalBackingToggle;
 
+  /// No description provided for @vocalBackingToggleOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'스피커로 듣는 중'**
+  String get vocalBackingToggleOff;
+
   /// No description provided for @vocalBackingTipOn.
   ///
   /// In ko, this message translates to:

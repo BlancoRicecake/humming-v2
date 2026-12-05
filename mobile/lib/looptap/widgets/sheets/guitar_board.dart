@@ -844,10 +844,12 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
 
   void changeInstalled(GuitarEffect effect) => setState(() {
     if (pedals.installed.remove(effect)) {
-      if (pedals.enabled.remove(effect) && active)
+      if (pedals.enabled.remove(effect) && active) {
         engine!.setEffects(pedals.enabled);
-      if (pedals.selected == effect)
+      }
+      if (pedals.selected == effect) {
         pedals.selected = pedals.installed.firstOrNull ?? GuitarEffect.amp;
+      }
     } else {
       pedals.installed.add(effect);
       pedals.selected = effect;
@@ -1074,12 +1076,13 @@ class _GuitarBoardState extends State<GuitarBoard> with WidgetsBindingObserver {
 
   Widget faceArt(GuitarEffect e) {
     final spec = newFaces[e];
-    if (spec != null)
+    if (spec != null) {
       return Image.asset(
         'assets/guitar/${spec.$1}.png',
         fit: BoxFit.fill,
         excludeFromSemantics: true,
       );
+    }
     final cx = hardwarePositions[e]!.$1;
     return LayoutBuilder(
       builder: (_, box) {

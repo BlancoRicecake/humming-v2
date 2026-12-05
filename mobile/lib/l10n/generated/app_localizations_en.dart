@@ -2868,6 +2868,9 @@ class L10nEn extends L10n {
   String get vocalBackingToggle => 'Listening on headphones';
 
   @override
+  String get vocalBackingToggleOff => 'Listening on speakers';
+
+  @override
   String get vocalBackingTipOn =>
       'On: you hear the backing and the click while you record';
 

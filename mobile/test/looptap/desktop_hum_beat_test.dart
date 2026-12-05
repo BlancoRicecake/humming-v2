@@ -464,10 +464,12 @@ void main() {
     uiTest('7. the ready screen\'s switch changes the tempo line and the saved value', (tester) async {
       answered(headphones: false);
       await pumpEditor(tester, humStart: true);
-      expect(find.descendant(of: k('hum-listen-mode'), matching: find.text('이어폰으로 듣는 중')), findsOneWidget);
+      // (QA 2026-12-05: off, the switch says what is chosen)
+      expect(find.descendant(of: k('hum-listen-mode'), matching: find.text('스피커로 듣는 중')), findsOneWidget);
       expect(tester.widget<Text>(k('hum-ready-tempo')).data, contains('화면 깜빡임'));
       await tester.tap(k('hum-listen-mode'));
       await tester.pump();
+      expect(find.descendant(of: k('hum-listen-mode'), matching: find.text('이어폰으로 듣는 중')), findsOneWidget);
       expect(prefs.vocalBackingOn.value, isTrue);
       expect(tester.widget<Text>(k('hum-ready-tempo')).data, '빠르기 120 BPM · 박자 소리에 맞춰 불러요');
       await tester.tap(k('hum-listen-mode'));

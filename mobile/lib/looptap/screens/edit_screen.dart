@@ -3676,6 +3676,8 @@ class _EditScreenState extends State<EditScreen>
             ),
           DesktopSplitHandle(
             folded: folded,
+            // (folded, a drag opens the list; open, it needs room to move)
+            resizable: folded || limits.hi - limits.lo >= 1,
             foldTooltip: folded ? l.editTracksUnfold : l.editTracksFold,
             onFold:
                 _viewLocked

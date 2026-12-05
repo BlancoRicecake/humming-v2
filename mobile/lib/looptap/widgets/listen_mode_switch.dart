@@ -130,7 +130,9 @@ class ListenModeSwitch extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        l.vocalBackingToggle,
+                        // (QA 2026-12-05: off said "listening on
+                        // headphones" too, in grey)
+                        on ? l.vocalBackingToggle : l.vocalBackingToggleOff,
                         maxLines: 1,
                         style: LTType.inter(
                           size: 12,
