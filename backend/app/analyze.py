@@ -597,14 +597,25 @@ def _refine_note_onsets(
         if peak <= 0:
             continue
         strong_thr = max(0.08, peak * 0.45, float(np.percentile(score, 55)))
+        # (QA 2026-12-05) The window can open while the score is still falling
+        # from the PREVIOUS note's release (a note-off has spectral flux too).
+        # That falling run is not this note's attack: taking it pulled a start
+        # into the rest before it (a 16th early on the grid). Look only after
+        # the score has stopped falling.
+        valley = 0
+        if int(idx[0]) > 0 and float(score[int(idx[0]) - 1]) > float(local[0]):
+            while valley + 1 < local.size and local[valley + 1] <= local[valley]:
+                valley += 1
         strong = np.where(local >= strong_thr)[0]
+        if valley:
+            strong = strong[strong > valley]
         if strong.size:
             # Prefer the first clear attack inside the window. The strongest
             # score can be the later pitch-stable vowel, which makes MIDI notes
             # feel consistently late on hummed/sung material.
             best_i = int(idx[int(strong[0])])
         else:
-            best_i = int(idx[int(np.argmax(local))])
+            best_i = int(idx[valley + int(np.argmax(local[valley:]))])
         if score[best_i] < max(0.08, float(np.percentile(score, 55))):
             continue
         old_start = float(n.start)
