@@ -20,8 +20,8 @@
 // cloud copy was deleted is not uploaded again by itself (ui-026 D).
 //
 // Nothing happens (no icon, no switch, no request) unless: Windows, a build
-// with HUMTRACK_CLOUD_BACKUP, signed in, Pro, a server with the cloud
-// feature, and the account window's switch (default on).
+// with HUMTRACK_CLOUD_BACKUP and (2026-12-05) HUMTRACK_CLOUD_AUTO_PC, signed
+// in, Pro, a server with the cloud feature, and the account window's switch.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -90,6 +90,18 @@ class CloudAutoBackup extends ChangeNotifier {
   @visibleForTesting
   static bool? debugPhoneAuto;
 
+  /// (2026-12-05) this build may run the automatic backup on Windows
+  /// (HUMTRACK_CLOUD_AUTO_PC). Off, as on phones, until the privacy policy
+  /// says so: the one in force from 2026-12-07 says a song is stored when
+  /// the user picks it and is "not synchronised by itself". Backing a song
+  /// up by hand and getting songs stay (HUMTRACK_CLOUD_BACKUP).
+  static const bool _pcAutoBuilt = bool.fromEnvironment('HUMTRACK_CLOUD_AUTO_PC');
+  static bool get pcAutoBuilt => debugPcAuto ?? _pcAutoBuilt;
+
+  /// Tests / QA: the Windows build switch.
+  @visibleForTesting
+  static bool? debugPcAuto;
+
   /// ui-026 B: while songs wait for Wi-Fi, how often the connection is
   /// looked at again.
   static Duration wifiRecheck = const Duration(seconds: 30);
@@ -149,7 +161,8 @@ class CloudAutoBackup extends ChangeNotifier {
 
   static bool get _phone =>
       defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
-  static bool get _platform => usesWebCheckout(defaultTargetPlatform) || (_phone && phoneAutoBuilt);
+  static bool get _platform =>
+      (usesWebCheckout(defaultTargetPlatform) && pcAutoBuilt) || (_phone && phoneAutoBuilt);
 
   final _Lifecycle _life = _Lifecycle();
   bool _observing = false;

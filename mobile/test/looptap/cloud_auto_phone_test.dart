@@ -220,6 +220,9 @@ void main() {
 
   test('the desktop is as it was: no Wi-Fi question, no PRO row', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    // (2026-12-05: in a build with the Windows switch)
+    CloudAutoBackup.debugPcAuto = true;
+    addTearDown(() => CloudAutoBackup.debugPcAuto = null);
     network = NetworkKind.cellular;
     attach();
     await store.upsert(song('lt1'));

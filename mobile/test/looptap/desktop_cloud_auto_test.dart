@@ -82,12 +82,15 @@ void main() {
     );
     LoopPrefs.instance.cloudAutoBackup.value = true;
     CloudAutoBackup.debugBuilt = true;
+    // (2026-12-05: the Windows automatic backup is behind its own build switch)
+    CloudAutoBackup.debugPcAuto = true;
     store = _Store();
   });
   tearDown(() async {
     debugDefaultTargetPlatformOverride = null;
     auto.debugReset();
     CloudAutoBackup.debugBuilt = null;
+    CloudAutoBackup.debugPcAuto = null;
     CloudAutoBackup.debugTake = null;
     LoopPrefs.instance.cloudAutoBackup.value = true;
     SongsScreen.debugDesktopOverride = null;

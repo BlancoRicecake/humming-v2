@@ -83,6 +83,8 @@ void main() {
     me = 'user-a';
     LoopPrefs.instance.cloudAutoBackup.value = true;
     CloudAutoBackup.debugBuilt = true;
+    // (2026-12-05: the Windows automatic backup is behind its own build switch)
+    CloudAutoBackup.debugPcAuto = true;
     CloudAutoBackup.quiet = const Duration(milliseconds: 40);
     CloudAutoBackup.retryAfter = const Duration(minutes: 5);
   });
@@ -91,12 +93,27 @@ void main() {
     // an upload that was on its way finishes writing before the folder goes
     await Future<void>.delayed(const Duration(milliseconds: 200));
     CloudAutoBackup.debugBuilt = null;
+    CloudAutoBackup.debugPcAuto = null;
     CloudAutoBackup.quiet = const Duration(seconds: 30);
     CloudAutoBackup.retryAfter = const Duration(minutes: 5);
     LoopPrefs.instance.cloudAutoBackup.value = true;
     debugDefaultTargetPlatformOverride = null;
     LoopStorage.rootOverride = null;
     await root.delete(recursive: true);
+  });
+
+  // 2026-12-05: the privacy policy in force from 2026-12-07 says a song is
+  // "not synchronised by itself". The first Windows release is built without
+  // the switch: backing up by hand and getting songs stay.
+  test('a Windows build without HUMTRACK_CLOUD_AUTO_PC: no switch is offered and nothing goes up by itself', () async {
+    CloudAutoBackup.debugPcAuto = false;
+    attach();
+    expect(auto.offered, isFalse);
+    await store.upsert(song('lt1', vocal: true));
+    await Future<void>.delayed(CloudAutoBackup.quiet * 4);
+    await idle();
+    expect(cloud.puts, 0);
+    expect(auto.counts.total, 0);
   });
 
   test('a saved song goes up by itself, recordings included, and is not uploaded twice', () async {
